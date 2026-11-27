@@ -45,7 +45,7 @@ las de la Propuesta 6 que siguen igual.
 | P7-02 | `P7-02-tablero-cargando` | **Cargando.** Cada parte llega por su cuenta: lo que ya llegó se ve, lo demás guarda su lugar con un esqueleto; «Actualizar», deshabilitado | — (la 03 no consultaba nada) |
 | P7-03 | `P7-03-tablero-error-parcial` (y `-completo`) | **Partes que no cargaron.** Fallan los pedidos activos y las comisiones: cada parte lo dice con «Intentar de nuevo» y el resto sigue | — |
 | P7-04 | `P7-04-tablero-sin-poner-al-dia` | **Sin poner al día.** La consulta de cada 30 s falló: la cifra anterior se queda y dice desde cuándo | — |
-| P7-05 | `P7-05-tablero-nada-que-atender` | **Nada que atender.** Sin repartidores por dar de alta y con porcentaje global: «Nada que atender por ahora»; lo que espera una decisión sigue | 56 |
+| P7-05 | `P7-05-tablero-nada-que-atender` | **Nada que atender.** Sin repartidores por dar de alta y con una comisión que le aplica a cada lavandería: «Nada que atender por ahora»; lo que espera una decisión sigue | 56 |
 | P7-06 | `P7-06-lavanderias` (y `-completo`) | **Lavanderías.** Resumen por estado, el alta en ámbar, la búsqueda y la lista agrupada por estado, las pendientes primero, con la calificación de cada una | 06 |
 | P7-07 | `P7-07-lavanderia-activa` (y `-completo`) | **Ficha de una lavandería activa.** Foto principal, calificación con el semáforo y su marca, comisión, y los datos en tarjetas; las acciones fijas abajo | 07 |
 | P7-08 | `P7-08-repartidores` (y `-completo`) | **Repartidores.** Resumen por estado; los pendientes de alta arriba con «Revisar y dar de alta»; los demás agrupados, con sus entregas del mes | 14 |
@@ -86,6 +86,30 @@ No se copian aquí: siguen en `mocks/Lavandi - Propuesta 06 - Administracion/` c
     el mapa, y el resumen y el horario siguen. Sin pedidos, va «0 pedidos activos», sin barras ni horario, con «No hay
     pedidos activos.» (`MonitoreoDePedidos.php:84`).
 - **Las fichas del repartidor** (15, 18 y 19) no cambian.
+- **Las demás secciones del mosaico**, una por una (C-249 pide que ganen jerarquía con el mismo lenguaje; esto dice
+  cuáles lo toman y por qué las otras no):
+  - **Usuarios (21 a 24 y 66): se queda igual.** `GET usuarios` va en páginas de 25 y solo acepta `buscar` y `pagina`
+    (`UsuariosController.php:74-85`): no filtra por estado. Un resumen por estado, como el de P7-06 y P7-08, contaría solo
+    la página a la vista o pediría una ruta nueva. El total de cuentas sí llega (`pagina.total`), pero junto a «Solo los
+    usuarios activos de un periodo · Por confirmar · DD-111» se leería como los usuarios activos, que esperan DD-111
+    (`UsuariosController.php:27-28`).
+  - **Comisiones (28 a 30, 67 y 68): toma piezas nuevas, sin dibujarse otra vez.** El global va en una `TarjetaDeCifra`
+    ancha, sin «›» y sin número («Sin porcentaje» o «— %», con desde cuándo rige), con «Fijar porcentaje» debajo; la 29
+    lo edita dentro de esa tarjeta, como hoy. Arriba de «Por lavandería», con `TituloDeGrupo`, van primero las
+    lavanderías a las que no les aplica ninguna (`aplica = null`), que son las que cuenta el renglón del tablero; las
+    demás siguen por nombre. Para dejar fuera las de baja, como el tablero, necesita el `estado` de `GET lavanderias`
+    (punto 3 de «Lo que queda abierto»), y el orden pide su línea en E32 (punto 4).
+  - **Conciliación (32 a 35): se queda igual.** Hasta conciliar no hay nada que resumir: la única ruta es
+    `POST conciliaciones`, que lee la pasarela al pedirla, y no hay una lista de conciliaciones pasadas
+    (`ConciliacionesController.php:38`; ver «Lo que el tablero no muestra»). La 33 ya abre con `resumen`, cuántas filas
+    hay de cada resultado, con la cifra en grande en cada renglón, antes de las diferencias.
+  - **Avisos masivos (36 a 40): se queda igual.** Es una acción con su historial: `GET avisos-masivos` trae los enviados
+    sin páginas, del más reciente al más antiguo, con a cuántos teléfonos salió o «En cola»
+    (`AvisosMasivosController.php:41-46`). No hay una cifra que resumir sin inventar una métrica, como avisos por mes, y
+    el aviso a un segmento espera DD-113 (`AvisosMasivosController.php:18`).
+  - **Descargas (51 a 55 y 70): se queda igual.** `GET descargas` trae las de la cuenta que siguen vivas, con su
+    `estado` (`DescargasController.php:49` y `:97-102`), y cada fila de la 54 ya lleva su insignia y su acción («Guardar
+    .csv», «Pedirla otra vez»). Un resumen por estado no ahorra ningún toque, y no hay un estado de «ya se bajó».
 
 ## El tablero
 
@@ -104,7 +128,7 @@ Si «Para atender» crece, lo que baja es su final, no las cifras.
    como botón secundario, deshabilitado mientras consulta (P7-02). Sin logotipo ni nombre del producto.
 2. **Cómo va el negocio** (cuatro `TarjetaDeCifra`):
    - **Pedidos activos:** 9, «Ahora, en todas las plazas · Se pone al día cada 30 s».
-   - **Pedidos:** 31, «noviembre, hasta hoy», con dos barras: la de noviembre sin relleno porque el mes sigue en curso,
+   - **Pedidos:** 31, «Noviembre, hasta hoy», con dos barras: la de noviembre sin relleno porque el mes sigue en curso,
      y la de octubre llena, con 24. No lleva diferencia, porcentaje ni color de juicio.
    - **Ingresos:** $7,750.00, «Noviembre, hasta hoy · 31 pagos confirmados», en una tarjeta ancha. En la app, la cifra va
      en un solo renglón que se encoge si no cabe.
@@ -112,7 +136,10 @@ Si «Para atender» crece, lo que baja es su final, no las cifras.
 3. **Para atender** (`ListaParaAtender`). Arriba va lo que la administración resuelve, cada renglón con su cuenta en un
    cuadro del color de acción:
    - los repartidores por dar de alta, con sus nombres;
-   - el porcentaje global sin fijar.
+   - las lavanderías a las que no les aplica ninguna comisión, sin contar las dadas de baja, con sus nombres: «1
+     lavandería sin comisión que le aplique · Lavandería de prueba 1». Se resuelve fijando el global o un porcentaje
+     propio. La falta del global no es un pendiente: el contrato dice «Porcentaje de comisión por socio o global»
+     (`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`, Módulo D #5), y ni E32 ni `ComisionesController` piden un global.
 
    Debajo, bajo «Esperan una decisión», va lo que no puede resolver todavía, con la cuenta en un cuadro de borde ámbar y
    su marca:
@@ -135,6 +162,11 @@ Si «Para atender» crece, lo que baja es su final, no las cifras.
   nueva.
 - **Cada parte por su cuenta:** se pinta cuando llega su respuesta (P7-02). Si falla, lo dice en su lugar con «Intentar
   de nuevo», sin tocar a las demás (P7-03).
+  - **El renglón de las comisiones** necesita dos: `GET comisiones` y el `estado` de `GET lavanderias`, que el tablero
+    ya consulta. Mientras falta alguna, su lugar dice «Revisando las comisiones…» (P7-02); si falla cualquiera, «No se
+    pudieron revisar las comisiones» (P7-03).
+  - **La lavandería pendiente** sale de `GET lavanderias`: mientras llega, su lugar, bajo «Esperan una decisión», dice
+    «Revisando las lavanderías…» (P7-02). Cada esqueleto va en el bloque donde va a quedar su renglón.
 - **Cada 30 s:** solo `GET monitoreo`, con `useConsultaPeriodica` (ADR-0007; ADR-0022, decisión 12), mientras el tablero
   está a la vista y la app al frente. Alimenta la tarjeta de pedidos activos, el renglón del rechazado y «Ahora».
   - **Si una de esas consultas falla:** la cifra anterior se queda con «Sin poner al día desde las HH:MM» (P7-04).
@@ -153,11 +185,11 @@ una respuesta (como los dos conteos de E03), elige un campo o da formato a una f
 | Lo que se ve | Ruta | Campo |
 |---|---|---|
 | Pedidos activos **9**; «● 9 activos» en Monitoreo de pedidos | `GET monitoreo` | cuántos trae `pedidos` |
-| Pedidos **31**, «noviembre, hasta hoy»; nov. 31 y oct. 24 | `GET indicadores/operaciones?granularidad=mes` (F-I01) | `indicadores.pedidos_totales.periodos[0]`: `pedidos`, `periodo` («noviembre 2026»), `pedidos_anterior`, `periodo_anterior` («octubre 2026») (`IndicadoresController.php:81`). Sin fechas, el rango es el mes en curso (`Rango::deLosFiltros()`, `Rango.php:32-48`). Cuenta todo pedido que llegó a Confirmado (`PedidosTotales.php:12`) |
+| Pedidos **31**, «Noviembre, hasta hoy»; nov. 31 y oct. 24 | `GET indicadores/operaciones?granularidad=mes` (F-I01) | `indicadores.pedidos_totales.periodos[0]`: `pedidos`, `periodo` («noviembre 2026»), `pedidos_anterior`, `periodo_anterior` («octubre 2026») (`IndicadoresController.php:81`). Sin fechas, el rango es el mes en curso (`Rango::deLosFiltros()`, `Rango.php:32-48`). Cuenta todo pedido que llegó a Confirmado (`PedidosTotales.php:12`) |
 | Ingresos **$7,750.00** · **31** pagos confirmados | `GET ingresos` sin parámetros | `total.ingresos_texto`, `total.pagos`. Sin `desde` ni `hasta`, el mes en curso hasta hoy, por día (`IngresosController.php:36-38`; E37), el mismo rango con que se abre P7-09 |
 | Usuarios activos, sin cifra, «Por confirmar · DD-111» | — | Sin consulta: ver «Lo que el tablero no muestra» |
 | «Repartidores por dar de alta» **2** y sus nombres; «● 2 por dar de alta» en Repartidores | `GET repartidores` | `repartidores[]` con `estado = "pendiente"`: cuántos y `nombre`. Hasta dos nombres; con más, «A, B y N más» |
-| «Sin porcentaje global de comisión» | `GET comisiones` | `global` es `null` («null mientras no se guarde ninguno», `ComisionesController.php:41`). Un solo renglón, aunque varias lavanderías no tengan porcentaje propio |
+| «Lavandería sin comisión que le aplique» **1** y su nombre | `GET comisiones` y `GET lavanderias` | `lavanderias[]` con `aplica = null` («null si no tiene propio y no hay global», `ComisionesController.php:51`): cuántas y `nombre`, hasta dos nombres, como los repartidores. `GET comisiones` trae todas, en cualquier estado (`ComisionesController.php:42`) y sin el estado; las dadas de baja se dejan fuera con el `estado` de `GET lavanderias`, por `id_publico`. Que `global` sea `null` no basta: con porcentajes propios, a todas les aplica uno |
 | «Lavandería pendiente de alta» **1** y su nombre, «Por confirmar · DD-053» | `GET lavanderias` | `lavanderias[]` con `estado = "pendiente"`: cuántas y `nombre`. El alta espera DD-053 (E17) |
 | «Pedido rechazado que sigue activo» **1**: B3V7N1QS · Plaza de prueba Durango, «Por confirmar · DD-103, DD-016» | `GET monitoreo` | `pedidos[]` con `estado.codigo = "rechazado"`: `folio`, `plaza`. «El rechazado sigue activo mientras DD-103 y DD-016 no digan qué pasa con él» (`MonitoreoController.php:81-82`) |
 | «Ahora»: Confirmado 2, Aceptado 1, Recolectado 1, En proceso 2, Listo 1, En proceso de entrega 1; aparte, Rechazado 1 | `GET monitoreo` | `pedidos[].estado.nombre`, contados, en el orden de `estados_pedido` (ADR-0021). Un estado sin pedidos va con su raya y su 0 |
@@ -232,6 +264,8 @@ una respuesta (como los dos conteos de E03), elige un campo o da formato a una f
 - **Lavanderías activas frente a registradas (F-I06):** espera DD-083. Ninguna pantalla pone activas frente al total
   como proporción. Los conteos por estado de P7-06 son de su campo `estado`.
 - **Comisiones por socio y en total (F-I10):** esperan DD-020 y DD-013.
+- **Que falte el porcentaje global:** el Módulo D #5 dice «por socio o global», y EL CLIENTE puede usar solo porcentajes
+  propios. Lo que el tablero avisa es que a una lavandería no le aplique ninguno.
 - **Pedidos por estado del rango (F-I02):** sus «activos» son del rango y no coinciden con los activos de ahora. Se
   quedan en Indicadores (43).
 - **La última conciliación:** la conciliación solo tiene `POST conciliaciones`, que lee la pasarela, y ninguna ruta
@@ -253,8 +287,11 @@ una respuesta (como los dos conteos de E03), elige un campo o da formato a una f
 Todas se arman con vistas de React Native y los tokens, sin librería nueva (ADR-0022, alternativa 5, y «No entra ninguna
 librería nueva», `ADR-0022-administracion-en-la-app.md:385`; ADR-0013). Ninguna usa íconos: la app no tiene librería de
 íconos ni `react-native-svg` (`ADR-0022-administracion-en-la-app.md:80`). Las flechas son «‹» y «›», como `Encabezado`
-(`movil/src/piezas/Encabezado.tsx:6`) y `FilaDeLavanderia`. Ningún color sale de fuera de `theme.ts`. Cada cifra va
-también en texto o en el anuncio del lector de pantalla.
+(`movil/src/piezas/Encabezado.tsx:6`) y `FilaDeLavanderia`; «›» va a 24, `tipografia.escala.titulo`, como la de
+`FilaDeLavanderia` (`movil/src/administracion/lavanderias/FilaDeLavanderia.tsx:58-61`). Ningún color de la interfaz sale
+de fuera de `theme.ts`: texto, fondos y bordes son tokens tal cual, sin opacidad. Solo el dibujo del mapa y el relleno de
+las fotos llevan otros colores, porque en la app ahí van `react-native-maps` y la imagen. Cada cifra va también en texto
+o en el anuncio del lector de pantalla.
 
 | Pieza | Qué es | Dónde | Se arma con |
 |---|---|---|---|
@@ -264,11 +301,11 @@ también en texto o en el anuncio del lector de pantalla.
 | `ListaParaAtender` y `FilaParaAtender` | El cuadro con la cuenta (lleno si se resuelve, con borde ámbar si espera una DD, con borde de error si falló), título, detalle, la marca y «›». Lleva el subencabezado «Esperan una decisión». La fila de error lleva «Intentar de nuevo»; sin nada, «Nada que atender por ahora» | P7-01 a P7-05 | `MarcaPorConfirmar` |
 | `MosaicoDeSecciones` | Dos columnas de tarjetas de texto de al menos 76 pt, con «›». Hay un renglón de estado solo donde E03 pide un conteo: el punto y el texto, «2 por dar de alta» o «9 activos», nunca un número suelto | P7-01 a P7-05 | `Pressable` y los tokens |
 | `BarrasHorizontales` | Un renglón por cosa: nombre, barra de un solo color y cifra; una raya si es 0. Tiene tres variantes: una fila aparte bajo una línea (Rechazado, en neutro), la barra sin relleno del periodo en curso y la de cuatro columnas de Ingresos (periodo, barra, pagos e ingresos) | P7-01, P7-09, P7-10 | Vistas |
-| `Esqueleto` | Bloques del color hundido, sin animación (respeta el movimiento reducido), con un texto para el lector de pantalla: «Cargando ingresos…» | P7-02 | `superficie_hundida` |
+| `Esqueleto` | Bloques del color hundido, sin animación (respeta el movimiento reducido), con un texto para el lector de pantalla: «Cargando ingresos…». En «Para atender», un renglón en cada bloque, con el giro y su texto a la vista: «Revisando las comisiones…» arriba y «Revisando las lavanderías…» bajo «Esperan una decisión» | P7-02 | `superficie_hundida` |
 | `ResumenPorEstado` | El total y una `InsigniaDeEstado` con su cuenta por estado | P7-06, P7-08 | `InsigniaDeEstado` |
 | `TituloDeGrupo` | El título del grupo con su cuenta en una píldora | P7-06, P7-08 | `TituloDeSeccion` |
 | `TarjetaDePendiente` | Borde ámbar a la izquierda, nombre, insignia y un botón secundario | P7-08 | Los tokens, `Boton` |
-| `FotoPrincipal` | La foto arriba de la ficha con «1 de N fotos» | P7-07 | `Image` |
+| `FotoPrincipal` | La foto arriba de la ficha con «1 de N fotos» en un letrero de `superficie`, con `texto` y borde `borde` | P7-07 | `Image` |
 | `DiasDeLaSemana` | Siete días: los que tienen ventanas, llenos del color de acción; los que no, con borde | P7-07 | Vistas |
 | `FilaDelHorario` y `LineaDeAhora` | La hora a la izquierda y el folio, su insignia y su plaza a la derecha; la línea «Ahora · HH:MM» | P7-10 | `InsigniaDeEstado` |
 
@@ -281,15 +318,18 @@ también en texto o en el anuncio del lector de pantalla.
 
 **Textos nuevos de la app:** «Actualizar», «Todas las plazas · al día a las HH:MM», «Consultando todas las plazas…»,
 «Pedidos activos», «Ahora, en todas las plazas», «Se pone al día cada 30 s», «Sin poner al día desde las HH:MM»,
-«Pedidos», «noviembre, hasta hoy», «Ingresos», «Usuarios activos», «Sin cifra hasta que se defina qué actividad
-cuenta.», «Para atender», «Repartidores por dar de alta», «Sin porcentaje global de comisión», «A las lavanderías sin
-porcentaje propio no les aplica ninguno.», «Esperan una decisión», «Lavandería pendiente de alta», «Pedido rechazado que
+«Pedidos», «Noviembre, hasta hoy», «Ingresos», «Usuarios activos», «Sin cifra hasta que se defina qué actividad
+cuenta.», «Para atender», «Repartidores por dar de alta», «Lavandería sin comisión que le aplique», «Esperan una decisión», «Lavandería pendiente de alta», «Pedido rechazado que
 sigue activo», «Nada que atender por ahora», «No se pudo cargar esta cifra.», «No se pudieron revisar las comisiones»,
-«No se pudieron revisar los pedidos activos», «Sin los pedidos activos: no se revisaron los rechazados.», «Revisando
-lavanderías y comisiones…», «2 por dar de alta», «9 activos», «Ahora», «Ver el mapa», «Pedidos activos por estado», «Por
+«No se pudieron revisar los pedidos activos», «Sin los pedidos activos: no se revisaron los rechazados.», «Revisando las
+comisiones…», «Revisando las lavanderías…», «2 por dar de alta», «9 activos», «Ahora», «Ver el mapa», «Pedidos activos por estado», «Por
 plaza», «Calificación: N de 5», «Sin calificaciones», «Cortes del semáforo», «Por dar de alta», «Revisar y dar de alta»,
 «N entregas en lo que va de noviembre», «Lo que todavía no entra en estas cifras», «Cada día», «hoy, en curso», «Por
-estado», «Recolecciones», «Ahora · HH:MM», «Qué pasa con él:».
+estado», «Recolecciones», «Ahora · HH:MM», «Qué pasa con él:» y, en el anuncio de «Cada día», «N pagos».
+
+Los que llevan una cuenta cambian con ella: «1 pago» y «N pagos»; «1 entrega» y «N entregas»; «Lavandería sin comisión
+que le aplique» y «Lavanderías sin comisión que les aplique»; «Repartidor por dar de alta» y «Repartidores por dar de
+alta»; «1 activo» y «N activos».
 
 Ninguno trae el nombre del producto ni el dominio (E03; `CLAUDE.md` §5). Los mensajes de error son los de la app («Algo
 salió mal. Intenta de nuevo.», `movil/src/acceso/mensajes.ts`).
@@ -303,7 +343,7 @@ salió mal. Intenta de nuevo.», `movil/src/acceso/mensajes.ts`).
 | El encabezado con «Actualizar» (deshabilitado mientras consulta) y «al día a las HH:MM»; el título «Administración» con `Titulo`, sin logotipo ni «Tablero» | operación | contrato y uso | P7-01 a P7-05 |
 | El renglón «Sin los pedidos activos: no se revisaron los rechazados.» cuando falla `GET monitoreo` | operación | contrato y uso | P7-03 |
 | El mosaico solo de texto, con «›» y sin íconos | operación y negocio | contrato, uso y técnico | P7-01 a P7-05 |
-| El periodo en curso marcado («noviembre, hasta hoy» y la barra sin relleno; «hoy, en curso» en Ingresos), sin color de juicio | negocio | contrato, uso y técnico | P7-01, P7-09 |
+| El periodo en curso marcado («Noviembre, hasta hoy» y la barra sin relleno; «hoy, en curso» en Ingresos), sin color de juicio | negocio | contrato, uso y técnico | P7-01, P7-09 |
 | El `Esqueleto` sin animación, con su texto para el lector de pantalla | negocio | contrato | P7-02 |
 | Los dos grupos de E03 en el mosaico, «Gestión» y «Estado del negocio» | negocio | contrato | P7-01 a P7-05 |
 | «Lo que el tablero no muestra, y por qué» | operación | contrato | Esta nota |
@@ -356,14 +396,14 @@ salió mal. Intenta de nuevo.», `movil/src/acceso/mensajes.ts`).
 5. **Folios con L** (los tres). Ahora son W9C4D7PK y T7Q4K9ZE, con el alfabeto de `FolioDelPedido.php:19`, revisado por
    el generador.
 6. **La lavandería de baja sin su línea** (los tres). Lleva «Sin calificaciones»: el ranking la incluye.
-7. **«nov. 31 / oct. 24» sin aviso del mes en curso** (contrato y uso). Ahora dice «noviembre, hasta hoy», y la barra va
+7. **«nov. 31 / oct. 24» sin aviso del mes en curso** (contrato y uso). Ahora dice «Noviembre, hasta hoy», y la barra va
    sin relleno.
 8. **La ruta `GET administracion/tablero`** (contrato y técnico). Ya no es opción: seis consultas a rutas que existen.
 9. **La consulta cada 30 s, sin escribir** (contrato y uso). Está escrita en «Cuándo consulta» y en «Lo que queda
    abierto».
 10. **«Para atender 4» contaba lo que no se resuelve** (uso). El título va sin cuenta.
 11. **El tablero de casi tres pantallas** (uso). Salieron «Ingresos por día» y el monto promedio, y «Ahora» se compactó:
-    mide 2175 pt, unas 2.6 pantallas, con lo que importa en la primera.
+    mide 2154 pt, unas 2.6 pantallas, con lo que importa en la primera.
 12. **Dos totales distintos para «lo mismo»** (uso y técnico). La tarjeta y P7-09 usan el mismo rango.
 13. **La gráfica de 26 barras para tocar, de 12 pt** (técnico). Ya no hay nada que tocar en las barras. Cada cifra va en
     texto en «Cada día».
@@ -372,8 +412,30 @@ salió mal. Intenta de nuevo.», `movil/src/acceso/mensajes.ts`).
 15. **La regla de muchos nombres** (uso). Hasta dos; con más, «A, B y N más».
 16. **«Activas» que podía leerse como F-I06** (contrato). Los resúmenes ponen el nombre del estado de la insignia
     («Activa 2»), no «lavanderías activas».
-17. **Tamaños de letra fuera de la escala.** Todos están en la escala de `tokens.json` (14, 16, 18, 20, 24, 30 y 36).
-    Lo revisa el script.
+17. **Tamaños de letra fuera de la escala.** Todos están en la escala de `tokens.json` (14, 16, 18, 20, 24, 30 y 36),
+    también «›» y «‹». Lo revisa el script.
+
+### Las que señaló la verificación
+
+18. **El renglón «Sin porcentaje global de comisión»** (importante). Salía con `global = null`, aunque el contrato pide
+    «por socio o global» y ni E32 ni `ComisionesController` piden un global: con solo porcentajes propios, el tablero
+    habría tenido para siempre una alerta falsa. Ahora cuenta las lavanderías a las que no les aplica ninguna
+    (`aplica = null`), sin las de baja, con la misma regla de la 28 («no le aplica ninguno: falta el global»). Cambió
+    en P7-01, P7-03 y P7-04, en la condición de P7-05 y en esta nota.
+19. **«›» a 28** (menor). Iba fuera de la escala, y el script no la medía. Ahora va a 24, como `FilaDeLavanderia`, y el
+    script mide todas las letras, también las flechas.
+20. **«1 de 3 fotos» en `rgba(23,28,33,.82)`** (menor). Era `neutro.900` con opacidad, un color que no está declarado.
+    Ahora va en `superficie` con `texto` y borde, tokens tal cual. La línea entre los días de «Cada día» (`#EFEFF1`)
+    tampoco era un token: ahora es `borde`. El script revisa que todo color de la interfaz sea un token.
+21. **El anuncio de «Cada día»** (menor). Decía «1 pagos» y leía los días del más antiguo al más reciente. Ahora dice
+    «1 pago» y va en el orden de la vista, del más reciente al más antiguo.
+22. **El esqueleto de P7-02 en el bloque equivocado** (menor). «Revisando lavanderías y comisiones…» iba en lo que se
+    resuelve, y la lavandería pendiente salía después en «Esperan una decisión». Ahora hay uno en cada bloque, donde va a
+    quedar su renglón.
+23. **«noviembre» y «Noviembre»** (menor). Las dos tarjetas dicen «Noviembre, hasta hoy».
+24. **Las secciones que siguen igual, sin decir por qué** (recomendado). «Las pantallas de la Propuesta 6 que siguen
+    igual» dice ahora, una por una, por qué Usuarios, Conciliación, Avisos y Descargas se quedan igual y qué piezas toma
+    Comisiones.
 
 ## Datos de prueba
 
@@ -385,6 +447,9 @@ salió mal. Intenta de nuevo.», `movil/src/acceso/mensajes.ts`).
 - **Los nombres** son los de la Propuesta 6: las cinco lavanderías con sus plazas, los repartidores 1 a 5, más el 6 y
   el 7, activos, y las dos plazas de prueba.
 - **Las calificaciones** son las de la 46 (4.8, 4.2 y 3.9). La pendiente y la de baja salen «Sin calificaciones».
+- **Las comisiones:** no hay global, como en la 28. Tienen porcentaje propio, sin cifra, Durango Centro (P7-07), Durango
+  Norte y la suspendida. Lavandería de prueba 1 no tiene, así que no le aplica ninguno, como en la 28: es la del renglón
+  del tablero. La de baja tampoco tiene, pero no cuenta.
 - **Los folios** son 7K2M9QXA y R6T3N8VB, de la Propuesta 6, y otros siete nuevos, todos con el alfabeto del folio.
 - **Ningún precio ni porcentaje lleva cifra.** Cada pantalla dice al pie «Ejemplo para ilustrar · datos de prueba».
 - **No se comparan con los de la Propuesta 6**, que usaba otro rango y otras cantidades (por ejemplo, 13 pagos en la 31
@@ -395,7 +460,9 @@ salió mal. Intenta de nuevo.», `movil/src/acceso/mensajes.ts`).
 - Un script, dentro de cada HTML, midió con Chrome sin ventana:
   - que nada se salga de los 390 de ancho ni quede cortado;
   - que cada enlace y botón mida 44 pt o más y tenga destino;
-  - que toda letra esté en la escala de `tokens.json`.
+  - que toda letra esté en la escala de `tokens.json`, también «›» y «‹»;
+  - que todo color de texto, fondo y borde sea un token de `theme.ts`, fuera del dibujo del mapa y del relleno de las
+    fotos.
 
   Las 10 pasan sin observaciones. Cada PNG se revisó a ojo.
 - **Áreas táctiles:**
@@ -424,7 +491,8 @@ Esto no lo decide la maqueta. Son líneas que hay que escribir en la spec o en e
    los conteos (456-461), y la decisión 11 (`ADR-0022-administracion-en-la-app.md:294`). Cambia esto:
    - el inicio pasa a ser el tablero de cuatro partes, con el mismo título y las secciones en el mismo orden;
    - «Cerrar sesión» pasa de fijo abajo al final del desplazamiento;
-   - el inicio hace seis consultas;
+   - el inicio hace seis consultas, y el renglón de las comisiones cruza `GET comisiones` con el `estado` de
+     `GET lavanderias`;
    - `GET monitoreo` se consulta cada 30 s, una excepción a «sin consulta periódica»;
    - cada parte falla por su cuenta, en lugar de «si una consulta falla su entrada va sin insignia»;
    - entra «Actualizar».
@@ -437,10 +505,12 @@ Esto no lo decide la maqueta. Son líneas que hay que escribir en la spec o en e
      - si Indicadores › Usuarios (44) también va sin cifra, como F-I06, con `en_espera` en la respuesta, lo que cambia
        `IndicadoresController` y E53. Hoy dibuja la línea que daría la ruta.
 3. **Las consultas cruzadas de las listas y la ficha:** la calificación (`indicadores/socios`) en P7-06 y P7-07, las
-   entregas (`indicadores/socios`) en P7-08 y la comisión (`comisiones`) en P7-07.
-   - Cada una es una consulta más que E13 y E19 no tienen. Necesitan su línea en E13, E19 o design.md §4.
+   entregas (`indicadores/socios`) en P7-08, la comisión (`comisiones`) en P7-07 y el estado (`lavanderias`) en
+   Comisiones, para dejar fuera las de baja.
+   - Cada una es una consulta más que E13, E19 y E32 no tienen. Necesitan su línea en E13, E19, E32 o design.md §4.
    - Son opcionales: si fallan, la fila va sin ese dato. Si no se aprueban, se quitan sin tocar lo demás.
 4. **Agrupar por estado** las lavanderías (la ruta las da por nombre) y los repartidores pide una línea en E13 y E19.
+   Poner primero, en Comisiones, las lavanderías a las que no les aplica ninguna pide la suya en E32.
 5. **«Cada día» en Ingresos** sustituye la tabla de la 31 por `BarrasHorizontales` con los mismos periodos y la misma
    cifra en texto.
    - **Lo que hay que escribir:** la composición de F-D06 en design.md §4.
