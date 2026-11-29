@@ -828,6 +828,21 @@ Claude, por delegación de Arthur, C-245):
 11. En Comisiones, el grupo de arriba se llama "Sin comisión que les aplique", como el renglón del tablero.
 12. En el monitoreo, el encabezado del día del teléfono lleva "· hoy", y la línea "Ahora" va al final si ya empezaron
     todas las recolecciones y al principio si ninguna.
+13. El título de un grupo (`TituloDeGrupo`) es `TituloDeSeccion` tal cual, a 20 pt (`titulo_menor`), como dicen esta
+    sección y `NOTAS.md` («se arma con `TituloDeSeccion`»), y no a los 18 pt de la `.tgrupo` de P7-06 y P7-08: así la
+    app tiene una sola pieza de título de sección, y en Comisiones el grupo "Sin comisión que les aplique" y "Por
+    lavandería" van al mismo tamaño. Vale para las tareas 24.6, 24.8 y 24.11.
+14. Una medida de la maqueta que `tokens.json` no tiene se arma con los tokens de espaciado: exacta si una suma de ellos
+    la da (el alto de la foto, 120; el de cada día, 40; el renglón de las barras, 28) y, si no, con la más cercana; en un
+    empate, el comentario de la pieza dice cuál tomó y por qué. En `src/piezas/` no hay medidas literales, y el
+    comentario de cada pieza dice la medida de la maqueta y la que tomó. En las de las tareas 24.3 y 24.4, entre ellas:
+    el alto de la barra de P7-09, de 10 a 12; los rellenos de 14 de la `.resumen` y la `.pendiente`, a 16, iguales entre
+    sí como en P7-08; los de 6 entre los días y en la línea de aparte, a 8; el letrero de la foto, de 2 y 10 a 4 y 12, y
+    a 12 de la orilla en vez de 10; y los anchos mínimos de las cifras, de 26, 42 y 70 a 24, 40 y 72. Vale también para
+    las piezas de las tareas 24.2, 24.10 y 24.12.
+15. En `BarrasHorizontales`, el largo de cada barra se mide frente a la mayor cifra de toda la lista, también la de los
+    renglones de aparte (el rechazado): si el rechazado fuera la mayor y no contara, su barra pasaría del largo de su
+    pista.
 
 Si Arthur ve alguna distinta en el emulador, se cambia aquí y en su escenario.
 

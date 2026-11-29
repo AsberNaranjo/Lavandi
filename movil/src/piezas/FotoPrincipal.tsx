@@ -9,6 +9,10 @@
 // - Mientras la foto llega, su lugar va en el color hundido. Es la imagen de la lavandería: el único color que no sale
 //   de theme.ts.
 // - La foto se anuncia al lector de pantalla con lo que la pantalla le da ("Foto principal de la lavandería").
+// - Siempre lleva foto, y con ella `fotos` trae al menos una: `foto` es la primera de `fotos`
+//   (servidor/app/Http/Resources/LavanderiaDelSocioResource.php:78). La ruta permite `foto = null`; esta pieza no tiene
+//   un estado sin foto, y qué pone entonces la ficha lo decide la tarea 24.7.
+// - Cada parte lleva delante el testID de la pieza ("foto-principal-letrero").
 //
 // No trae fotos propias: la dirección llega por propiedades, del servidor. No es uno de los seis componentes del design
 // system: se arma con la imagen de React Native y los tokens (ADR-0013).
@@ -41,7 +45,7 @@ function letreroDe(fotos: number): string {
 export function FotoPrincipal({ url, fotos, paraLeer, children, testID = 'foto-principal' }: Propiedades) {
   return (
     <View style={estilos.tarjeta} testID={testID}>
-      <View style={estilos.area} testID="area-de-la-foto">
+      <View style={estilos.area} testID={`${testID}-area`}>
         <Image
           accessible
           accessibilityRole="image"
@@ -50,7 +54,7 @@ export function FotoPrincipal({ url, fotos, paraLeer, children, testID = 'foto-p
           resizeMode="cover"
           style={estilos.foto}
         />
-        <View style={estilos.letrero} testID="letrero-de-las-fotos">
+        <View style={estilos.letrero} testID={`${testID}-letrero`}>
           <Text style={[estilos.textoDelLetrero, letra('cuerpo', 'semifuerte')]}>{letreroDe(fotos)}</Text>
         </View>
       </View>
@@ -60,7 +64,8 @@ export function FotoPrincipal({ url, fotos, paraLeer, children, testID = 'foto-p
 }
 
 // Las medidas del .hero de P7-07: el letrero a doce de la orilla de abajo y de la derecha (diez en la maqueta), con el
-// relleno de InsigniaDeEstado, y lo de abajo con doce arriba y dieciséis a los lados y abajo.
+// relleno de InsigniaDeEstado, cuatro arriba y abajo y doce a los lados (dos y diez en la maqueta), y lo de abajo con
+// doce arriba y dieciséis a los lados y abajo, tal cual. Diez y dos no están en tokens.json.
 const estilos = StyleSheet.create({
   tarjeta: {
     overflow: 'hidden',

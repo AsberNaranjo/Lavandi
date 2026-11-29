@@ -6,12 +6,18 @@
 // - Recibe los estados con su nombre, su cuenta y su tono, ya contados por la pantalla con el campo `estado` de su ruta:
 //   no sabe de lavanderías ni de repartidores, y no cuenta nada.
 // - Un estado sin ninguno no lleva insignia (design.md, sección 5, «Lo que se decide aquí», punto 8).
-// - La cuenta va escrita en la insignia, tras el nombre del estado: la insignia es la de la app, que no cambia. El color
-//   nunca va solo: el nombre va escrito (design system, reglas transversales).
+// - La cuenta va escrita en la insignia, tras el nombre del estado, en su tono: la insignia es la de la app, que no
+//   cambia. P7-06 y P7-08 ponen la cuenta en negritas y en el color del texto ("Pendiente <b>1</b>"), y eso esta pieza
+//   no lo puede dar sin cambiar InsigniaDeEstado. El color nunca va solo: el nombre va escrito (design system, reglas
+//   transversales).
+// - La forma de las insignias la da la pantalla, la misma que la de sus filas, para que un estado no salga con dos
+//   formas en la misma pantalla.
 // - Lo que va dentro del resumen, como el alta en espera de Lavanderías (administracion-app-E17), llega como hijo y va
 //   bajo una línea, debajo de las insignias: esta pieza no sabe de las DD.
 // - El total se anuncia en un solo anuncio ("5 lavanderías en 2 plazas"), y las insignias juntas, con lo que cuentan y
 //   la cuenta de cada estado: "Cuántas hay en cada estado. Pendiente: 1; Suspendida: 1; …".
+// - Cada parte lleva delante el testID de la pieza ("resumen-por-estado-estado-pendiente"), para no chocar con las filas
+//   de la lista.
 //
 // No es uno de los seis componentes del design system: se arma con InsigniaDeEstado y los tokens (ADR-0013).
 import type { ReactNode } from 'react';
@@ -72,14 +78,14 @@ export function ResumenPorEstado({
               nombre={`${nombre} ${cuenta}`}
               tono={tono}
               forma={forma}
-              testID={`estado-${codigo}`}
+              testID={`${testID}-estado-${codigo}`}
             />
           ))}
         </View>
       ) : null}
       {children ? (
         <>
-          <View style={estilos.linea} testID="linea-del-resumen" />
+          <View style={estilos.linea} testID={`${testID}-linea`} />
           {children}
         </>
       ) : null}
@@ -87,12 +93,13 @@ export function ResumenPorEstado({
   );
 }
 
-// Las medidas de la .resumen de P7-06 y P7-08: doce entre partes y entre el borde y el contenido, dieciséis a los lados.
+// Las medidas de la .resumen de P7-06 y P7-08: doce entre partes y dieciséis a los lados. Arriba y abajo, la maqueta
+// pone catorce, que tokens.json no tiene: van dieciséis, como en TarjetaDePendiente, que en P7-08 lleva el mismo
+// relleno.
 const estilos = StyleSheet.create({
   resumen: {
     gap: espaciado[3],
-    paddingVertical: espaciado[3],
-    paddingHorizontal: espaciado[4],
+    padding: espaciado[4],
     borderWidth: grosor.control,
     borderColor: color.semantico.borde,
     borderRadius: radio.grande,
