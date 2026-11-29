@@ -57,26 +57,37 @@ Cita: A → `NSV-2026-001-v8.pdf:3:Cláusula I`; A → `NSV-2026-001-v8.pdf:21:A
 `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Control de acceso y Separación por tipo de usuario); C → C-247; D →
 ADR-0022, decisión 11
 
-#### Scenario: administracion-app-E03 — El inicio del módulo
+#### Scenario: administracion-app-E03 — El inicio del módulo es un tablero
 
 - **DADO** la administración con la sesión iniciada en la app
 - **CUANDO** abre el inicio de su módulo
-- **ENTONCES** ve el título "Administración" y las entradas en dos grupos
-- **Y** en "Gestión", las de Lavanderías, Repartidores, Usuarios, Monitoreo de pedidos, Comisiones, Ingresos,
-  Conciliación y Avisos masivos, en el orden del Módulo D; en "Estado del negocio", las de Indicadores y Descargas
-- **Y** junto a Repartidores, cuántos repartidores están pendientes de alta, y junto a Monitoreo de pedidos, cuántos
-  pedidos activos hay, los mismos que dan esas pantallas (administracion-app-E19 y E28); sin repartidores pendientes,
-  Repartidores no lleva conteo
-- **Y** cada entrada abre su pantalla dentro de la app
-- **Y** abajo, fijo, está "Cerrar sesión"
+- **ENTONCES** ve el título "Administración" y, debajo, un tablero que se lee de arriba abajo: cómo va el negocio, en
+  cuatro tarjetas de cifra (administracion-app-E64); lo que hay que atender, en "Para atender" y "Esperan una decisión"
+  (E65 a E67); las secciones; y "Ahora", los pedidos activos por estado y por plaza (E68)
+- **Y** las secciones van en un mosaico de dos columnas, en dos grupos: en "Gestión", Lavanderías, Repartidores,
+  Usuarios, Monitoreo de pedidos, Comisiones, Ingresos, Conciliación y Avisos masivos, en el orden del Módulo D; en
+  "Estado del negocio", Indicadores y Descargas. Cada una es una tarjeta solo de texto, con "›", que abre su pantalla
+  dentro de la app
+- **Y** dos secciones llevan un renglón de estado, con el punto y su texto, nunca un número suelto: en Repartidores,
+  cuántos repartidores están pendientes de alta ("2 por dar de alta", en el color de atención), y en Monitoreo de
+  pedidos, cuántos pedidos activos hay ("9 activos", en el de información), los mismos que dan esas pantallas
+  (administracion-app-E19 y E28); sin repartidores pendientes, Repartidores no lleva renglón, y una sección cuya
+  consulta no llegó tampoco
+- **Y** "Cerrar sesión" va al final del desplazamiento, ya no fijo abajo, con su confirmación (administracion-app-E04)
+- **Y** cada cifra sale de una ruta que ya existe, y la app no calcula ninguna: cuenta las filas de una respuesta,
+  elige un campo o da formato a una fecha
 - **Y** ningún texto del módulo trae escritos en el código el nombre del producto ni el dominio
 
-Criterio: A43-6
+Criterio: A43-6, A43-7
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1 a #7); A → `NSV-2026-001-v8.pdf:22:ANEXO A,
-Sección A.5`; C → C-248 de `acta-2026-11-20-modelo-y-pasarela.md` (el desarrollo sigue la Propuesta 6 del concilio:
-los grupos y los dos conteos son de sus imágenes 03 y 56, en `mocks/Lavandi - Propuesta 06 - Administracion/`; son
-diseño, no contrato); D → ADR-0022, decisiones 11 y 17
+Sección A.5` ("muestra en pantalla el estado del negocio sin necesidad de exportar ni procesar información
+manualmente"); A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` ("Panel de administración muestra datos reales de
+pedidos y usuarios activos"); C → C-249 de `acta-2026-11-20-modelo-y-pasarela.md` (el inicio es un tablero, que
+reemplaza el inicio de enlaces de las imágenes 03 y 56 de la Propuesta 6; el desarrollo sigue la Propuesta 7 del
+concilio, P7-01 a P7-05 de `mocks/Lavandi - Propuesta 07 - Administracion tablero/`: su composición es diseño, no
+contrato); C → C-248 (los dos grupos y los dos conteos venían de la Propuesta 6 y se quedan); D → ADR-0022, decisiones
+11 y 17, y su adenda del 2026-11-26, "El inicio es un tablero"
 
 #### Scenario: administracion-app-E04 — Cierra su sesión
 
@@ -1024,3 +1035,429 @@ Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`; A → `NSV-2026-001-
 #6)
 
 SIN RESPUESTA — bloquea: administracion-app-E63 (DD-083; DD-020; DD-013; indicadores-E11 y E18; administracion-E19)
+
+### Requirement: El tablero del inicio
+
+El inicio de la administración DEBE (MUST) ser un tablero que diga, sin ir a otra pantalla, cómo va el negocio y qué
+necesita atención (administracion-app-E03). Sus cifras DEBEN (MUST) salir de las rutas que ya tiene la administración
+(`monitoreo`, `ingresos`, `indicadores/operaciones`, `repartidores`, `lavanderias` y `comisiones`): el tablero NO DEBE
+(MUST NOT) pedir una ruta nueva ni calcular una cifra, ni mostrar una métrica fuera de las del A.5 y del Módulo D. Lo
+que espera una DD DEBE (MUST) ir sin cifra y con "Por confirmar · DD-NNN". Cada parte DEBE (MUST) cargar y fallar por
+su cuenta, sin detener a las demás. Solo `GET monitoreo` DEBE (MUST) consultarse cada 30 segundos, mientras el tablero
+está a la vista y la app al frente; lo demás se pide al abrir el tablero, al volver a él y con "Actualizar".
+
+Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` ("Panel de administración muestra datos reales de pedidos y
+usuarios activos"); A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1 a #7); A →
+`NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` ("muestra en pantalla el estado del negocio sin necesidad de exportar ni
+procesar información manualmente"); A → `NSV-2026-001-v8.pdf:25:ANEXO A, Sección A.8` (fuera, los "Reportes de métricas
+o análisis de desempeño adicionales a los previstos en la Sección A.5"); C → C-249 de
+`acta-2026-11-20-modelo-y-pasarela.md` ("Yo creo que de inicio debería ser un dashboard"; "Ninguna cifra se inventa"; la
+composición es la de la Propuesta 7, P7-01 a P7-05, que es diseño, no contrato); D → ADR-0007; D → ADR-0022, decisiones
+9 y 12, y su adenda del 2026-11-26, "El inicio es un tablero"
+
+#### Scenario: administracion-app-E64 — Cómo va el negocio, en cuatro tarjetas
+
+- **DADO** 9 pedidos activos en dos plazas, 31 pedidos que llegaron a Confirmado en el mes en curso y 24 en el
+  anterior, y 31 pagos confirmados por la pasarela en el mes en curso, que suman $7,750.00
+- **CUANDO** la administración abre el inicio
+- **ENTONCES** la primera tarjeta, "Pedidos activos", dice 9, "Ahora, en todas las plazas" y "Se pone al día cada 30
+  s": cuántos pedidos trae `GET /api/administracion/monitoreo` (administracion-app-E28)
+- **Y** la segunda, "Pedidos", dice 31 y "Noviembre, hasta hoy", con dos barras: la del mes en curso, "nov." con 31,
+  sin relleno porque el mes sigue en curso, y la del anterior, "oct." con 24, llena. Son `pedidos` y `pedidos_anterior`
+  del periodo de `GET /api/administracion/indicadores/operaciones?granularidad=mes` (F-I01, con la regla de
+  indicadores-E01 a E03), con su `periodo` y su `periodo_anterior`. No lleva diferencia, porcentaje ni color de juicio
+- **Y** la tercera, ancha, "Ingresos", dice $7,750.00 y "Noviembre, hasta hoy · 31 pagos confirmados": `total.ingresos_texto`
+  y `total.pagos` de `GET /api/administracion/ingresos` sin parámetros, el mes en curso hasta hoy, que es el rango con
+  que abre Ingresos (administracion-app-E37 y E79), así que las dos dan el mismo total. La cifra va en un renglón que se
+  encoge si no cabe
+- **Y** la cuarta, ancha, "Usuarios activos", va sin cifra, con "Por confirmar · DD-111" y "Sin cifra hasta que se
+  defina qué actividad cuenta.", y el tablero no consulta `indicadores/usuarios` (administracion-app-E74)
+- **Y** el mes de cada tarjeta sale de la respuesta, no del teléfono: de `periodo` y `periodo_anterior` en la de
+  Pedidos, y de `rango.desde` en la de Ingresos; con un solo pago, "1 pago confirmado"
+- **Y** "Pedidos activos" abre el monitoreo; "Pedidos", los indicadores en Operaciones; "Ingresos", los ingresos.
+  "Usuarios activos" no lleva "›" y no abre nada
+- **Y** cada cifra va también en el anuncio del lector de pantalla: "Pedidos de noviembre 2026, hasta hoy: 31. Octubre
+  2026: 24."
+
+Criterio: A43-6, A43-7
+
+Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3`; A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`
+(Operaciones, "Pedidos totales"; Financiero, "Ingresos brutos"); A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`
+(Módulo D #4, "Vista en tiempo real de todos los pedidos activos", y #6, "Ingresos por periodo"); B →
+`servidor/app/Http/Controllers/Api/Administracion/IndicadoresController.php:81` (los campos de F-I01) y
+`servidor/app/Http/Controllers/Api/Administracion/IngresosController.php:36` (sin fechas, el mes en curso hasta hoy);
+C → C-249 (P7-01 de la Propuesta 7); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E65 — Para atender: lo que la administración resuelve
+
+- **DADO** dos repartidores pendientes, "Repartidor de prueba 4" y "Repartidor de prueba 3"; una lavandería activa sin
+  porcentaje propio, "Lavandería de prueba 1", sin porcentaje global; otra dada de baja, también sin porcentaje propio;
+  y las demás con su porcentaje propio
+- **CUANDO** la administración abre el inicio
+- **ENTONCES** bajo "Para atender", un título sin cuenta, va primero "Repartidores por dar de alta", con 2 en un cuadro
+  lleno del color de acción y "Repartidor de prueba 4 y Repartidor de prueba 3": los de `estado = "pendiente"` de
+  `GET /api/administracion/repartidores`, en el orden de la respuesta; al tocarlo, abre Repartidores
+- **Y** después, "Lavandería sin comisión que le aplique", con 1 y "Lavandería de prueba 1": las lavanderías con
+  `aplica = null` de `GET /api/administracion/comisiones` cuyo `estado`, buscado por `id_publico` en
+  `GET /api/administracion/lavanderias`, no es `baja`. La de baja no cuenta. Al tocarlo, abre Comisiones
+- **Y** sin porcentaje global, pero con un porcentaje propio en cada lavandería que no está de baja, ese renglón no
+  sale: la falta del global no es un pendiente, porque el contrato da la comisión "por socio o global"
+- **Y** cada renglón nombra hasta dos; con más, "A, B y N más". Su título concuerda con la cuenta: "Repartidor por dar
+  de alta" y "Repartidores por dar de alta"; "Lavandería sin comisión que le aplique" y "Lavanderías sin comisión que
+  les aplique"
+- **Y** ninguno resuelve nada desde el tablero: abre la pantalla donde se resuelve
+
+Criterio: A43-6
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #2, "Alta, baja, suspensión y edición de socios
+repartidores.", y #5, "Porcentaje de comisión por socio o global."); A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`
+(Módulo C #1: el alta del repartidor corresponde a EL CLIENTE); B →
+`servidor/app/Http/Controllers/Api/Administracion/ComisionesController.php:42` (todas las lavanderías, en cualquier
+estado) y `:51` ("null si no tiene propio y no hay global"); B →
+`servidor/app/Http/Controllers/Api/Administracion/RepartidoresController.php:79`; C → C-249 (P7-01); D → ADR-0022,
+adenda del 2026-11-26; `design.md`, sección 5 (el cruce de las comisiones con las lavanderías)
+
+#### Scenario: administracion-app-E66 — Esperan una decisión
+
+- **DADO** una lavandería pendiente de alta, "Lavandería de prueba Durango Norte", y un pedido rechazado que sigue
+  activo, B3V7N1QS, de Plaza de prueba Durango
+- **CUANDO** la administración abre el inicio
+- **ENTONCES** debajo de lo que se resuelve, bajo "Esperan una decisión", va "Lavandería pendiente de alta", con 1 en un
+  cuadro con borde ámbar, "Lavandería de prueba Durango Norte" y "Por confirmar · DD-053": las de
+  `estado = "pendiente"` de `GET /api/administracion/lavanderias`, cuyo alta espera DD-053 (administracion-app-E17); al
+  tocarlo, abre su ficha, y con más de una, Lavanderías
+- **Y** "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Por confirmar · DD-103,
+  DD-016": los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
+  `plaza`; al tocarlo, abre el monitoreo
+- **Y** cada renglón nombra hasta dos, como los de "Para atender", y su título concuerda con la cuenta: "Lavanderías
+  pendientes de alta"; "Pedidos rechazados que siguen activos"
+- **Y** ninguno ofrece una acción ni una cifra más que su cuenta
+- **Y** sin nada que espere una decisión, "Esperan una decisión" no sale
+
+Criterio: A43-6
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta", y #4, "pedidos activos"); B →
+`servidor/app/Http/Controllers/Api/Administracion/MonitoreoController.php:81` ("El rechazado sigue activo mientras
+DD-103 y DD-016 no digan qué pasa con él"); C → C-249 (P7-01; "lo que espera una DD sale «Por confirmar»"); D →
+ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E67 — Nada que atender por ahora
+
+- **DADO** ningún repartidor pendiente y una comisión que le aplica a cada lavandería que no está de baja, con una
+  lavandería pendiente de alta y un pedido rechazado activo
+- **CUANDO** la administración abre el inicio
+- **ENTONCES** bajo "Para atender" va "Nada que atender por ahora", sin cuadro ni "›"
+- **Y** "Esperan una decisión" sigue, con sus dos renglones
+- **Y** Repartidores, en las secciones, no lleva renglón de estado
+
+Criterio: A43-6
+
+Cita: C → C-249 (P7-05 de la Propuesta 7); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E68 — Ahora: los pedidos activos por estado y por plaza
+
+- **DADO** 9 pedidos activos: 2 Confirmado, 1 Aceptado, 1 Recolectado, 2 En proceso, 1 Listo, 1 En proceso de entrega
+  y 1 Rechazado; 5 de Plaza de prueba Durango y 4 de Plaza de prueba Torreón
+- **CUANDO** la administración baja hasta "Ahora", en el inicio
+- **ENTONCES** "Pedidos activos por estado" trae un renglón por estado activo, con su nombre, una barra de un solo color
+  y su cuenta, en el orden de `estados` de `GET /api/administracion/monitoreo` (administracion-app-E69); un estado sin
+  pedidos va con su raya y su 0
+- **Y** Rechazado va aparte, bajo una línea, en neutro: no en el color de error, mientras DD-103 no diga qué pasa con él
+- **Y** "Por plaza" cuenta los mismos pedidos por su `plaza`: "Plaza de prueba Durango 5", "Plaza de prueba Torreón 4".
+  Divide la lista; no es un filtro ni un indicador
+- **Y** "Ver el mapa" abre el monitoreo, y al pie dice "Se pone al día cada 30 s, con la tarjeta de arriba."
+- **Y** el anuncio del lector de pantalla trae cada cifra: "Pedidos activos por estado. Confirmado: 2; Aceptado: 1; …"
+- **Y** sin pedidos activos, en lugar de las barras dice "No hay pedidos activos.", el texto del panel
+
+Criterio: A43-6, A43-7
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #4, "Vista en tiempo real de todos los pedidos
+activos con mapa."); B → `servidor/app/Filament/Pages/MonitoreoDePedidos.php:84` ("No hay pedidos activos."); C → C-249
+(P7-01); D → ADR-0021 (los estados operativos); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E69 — El monitoreo dice cuáles son sus estados activos
+
+- **DADO** pedidos activos en algunos estados y ninguno en otros
+- **CUANDO** la administración pide `GET /api/administracion/monitoreo`
+- **ENTONCES** la respuesta trae, además de `pedidos` y `marcadores`, `estados`: cada estado que el monitoreo cuenta
+  como activo con la regla de administracion-E06, con su `codigo` y su `nombre`, el mismo que lleva un pedido en ese
+  estado, en el orden del modelo del pedido: Confirmado, Aceptado, Rechazado, Recolectado, En proceso, Listo y En
+  proceso de entrega
+- **Y** los trae también sin ningún pedido activo, y nunca Entregado ni Por pagar
+- **Y** la lista sale de la misma que decide qué pedidos están activos, así que un estado activo nunca falta en
+  `estados` ni sobra uno que no lo es
+- **Y** su contrato con la app lo dice, en `servidor/tests/Contratos/administracion/monitoreo.json` y
+  `monitoreo.vacio.json`, y la app lo lee campo por campo: un `estados` que no es del contrato cuenta como falla del
+  servidor
+
+Criterio: A43-7
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #4); B → `servidor/app/Models/Pedido.php:119` (los
+estados activos del monitoreo) y `servidor/app/Pedidos/NombresDelEstado.php:22` (sus nombres); D → ADR-0021; D →
+ADR-0022, decisiones 9 y 10, y su adenda del 2026-11-26; `design.md`, F-D04
+
+#### Scenario: administracion-app-E70 — Mientras carga, cada parte llega por su cuenta
+
+- **DADO** el inicio recién abierto, con las respuestas llegando a destiempo
+- **CUANDO** todavía falta alguna
+- **ENTONCES** se piden a la vez las seis rutas, y ninguna más: `monitoreo`, `ingresos`,
+  `indicadores/operaciones?granularidad=mes`, `repartidores`, `lavanderias` y `comisiones`
+- **Y** el encabezado dice "Consultando todas las plazas…", con el giro, y "Actualizar" está deshabilitado
+- **Y** cada parte se pinta cuando llega su respuesta; la que falta guarda su lugar con un esqueleto sin animación y un
+  texto para el lector de pantalla: "Cargando los pedidos del mes…", "Cargando los ingresos…"
+- **Y** en "Para atender", cada esqueleto va en el bloque donde va a quedar su renglón: "Revisando las comisiones…",
+  arriba, mientras falta `GET comisiones` o `GET lavanderias`, y "Revisando las lavanderías…", bajo "Esperan una
+  decisión", mientras falta `GET lavanderias`
+- **Y** la tarjeta de Usuarios activos no espera nada
+
+Criterio: A43-6
+
+Cita: C → C-249 (P7-02 de la Propuesta 7); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E71 — Una parte que no carga no detiene a las demás
+
+- **DADO** el inicio recién abierto, con `GET monitoreo` y `GET comisiones` que fallan y las demás que llegan
+- **CUANDO** se pintan las respuestas
+- **ENTONCES** la tarjeta "Pedidos activos" dice "No se pudo cargar esta cifra." con "Intentar de nuevo"
+- **Y** en "Para atender", en el lugar del renglón de las comisiones, va "No se pudieron revisar las comisiones", con el
+  mensaje de la app para esa falla ("Algo salió mal. Intenta de nuevo.") e "Intentar de nuevo"
+- **Y** bajo "Esperan una decisión" va "No se pudieron revisar los pedidos activos", con "Sin los pedidos activos: no se
+  revisaron los rechazados." e "Intentar de nuevo", para que la falta del renglón no se lea como que no hay ninguno
+- **Y** en "Ahora" va "No se pudieron cargar los pedidos activos." con "Intentar de nuevo", y Monitoreo de pedidos, en
+  las secciones, va sin renglón de estado
+- **Y** las demás partes siguen con sus cifras, y cada "Intentar de nuevo" vuelve a pedir solo la ruta de su parte, o
+  las dos del renglón de las comisiones
+- **Y** si falla `GET lavanderias`, el renglón de las comisiones también dice que no se pudieron revisar, porque necesita
+  las dos respuestas
+- **Y** con un 401, el cliente del módulo borra la sesión y vuelve al inicio de sesión (administracion-app-E05)
+
+Criterio: A43-6
+
+Cita: C → C-249 (P7-03 de la Propuesta 7); B → `movil/src/acceso/mensajes.ts` (los mensajes de la app); D → ADR-0022,
+adenda del 2026-11-26; D → ADR-0018, decisión 1
+
+#### Scenario: administracion-app-E72 — Solo el monitoreo se pone al día solo
+
+- **DADO** el inicio a la vista, con la app al frente
+- **CUANDO** pasan 30 segundos
+- **ENTONCES** el tablero vuelve a pedir `GET monitoreo`, y nada más, y con su respuesta pone al día la tarjeta de
+  pedidos activos, el renglón del pedido rechazado, "Ahora" y el renglón de Monitoreo de pedidos
+- **Y** si esa consulta falla, se quedan las cifras de la última respuesta, y la tarjeta y el pie de "Ahora" dicen, en
+  ámbar, "Sin poner al día desde las HH:MM", con la hora del teléfono en que llegó esa respuesta; la siguiente que
+  llega lo quita
+- **Y** el encabezado dice "Todas las plazas · al día a las HH:MM", con la hora del teléfono en que llegó la última
+  respuesta que se pintó
+- **Y** con otra pantalla encima o con la app al fondo deja de consultar, y al volver consulta de inmediato, con la regla
+  de administracion-app-E29
+- **Y** las otras cinco rutas no se piden con el tiempo
+
+Criterio: A43-6, A43-7
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #4, "Vista en tiempo real"); C → C-249 (P7-04 de la
+Propuesta 7); D → ADR-0007; D → ADR-0022, decisión 12, y su adenda del 2026-11-26
+
+#### Scenario: administracion-app-E73 — Actualizar y volver al tablero
+
+- **DADO** el inicio con todas sus partes
+- **CUANDO** la administración toca "Actualizar", o vuelve al inicio desde otra pantalla
+- **ENTONCES** el tablero vuelve a pedir las seis rutas, y cada parte se pone al día cuando llega la suya
+- **Y** la consulta del monitoreo vuelve a contar 30 segundos desde ahí
+- **Y** mientras consulta, "Actualizar" está deshabilitado
+- **Y** jalar la pantalla hacia abajo no actualiza nada: el botón es la única forma
+
+Criterio: A43-6
+
+Cita: C → C-249 (P7-01 a P7-05: "Actualizar", deshabilitado mientras consulta); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E74 — La cifra de usuarios activos en el tablero
+
+- **DADO** cuentas que usaron la aplicación en el mes en curso
+- **CUANDO** la administración abre el inicio
+- **ENTONCES** la tarjeta "Usuarios activos" dice cuántas son, con la regla de indicadores-E07 y la de administracion-E02
+
+Criterio: A43-7
+
+Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` ("Panel de administración muestra datos reales de pedidos y
+usuarios activos"); A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (Usuarios, "Usuarios activos"); B →
+`servidor/app/Indicadores/UsuariosActivos.php:13` y `servidor/config/app.php:89` (nada escribe todavía
+`actividad_usuarios`)
+
+SIN RESPUESTA — bloquea: administracion-app-E74 (DD-111; BR-33; indicadores-E07)
+
+### Requirement: Las pantallas del Módulo D con el lenguaje del tablero
+
+Las pantallas de lavanderías (lista y ficha), repartidores, ingresos, monitoreo y comisiones DEBEN (MUST) ganar
+jerarquía con el lenguaje del tablero: un resumen arriba, lo pendiente primero, los grupos con su cuenta y la cifra
+principal en grande. NO DEBEN (MUST NOT) cambiar sus reglas, sus acciones ni sus confirmaciones (administracion-app-E13
+a E16, E19 a E23, E28 a E30, E32 a E34 y E37). Cada cifra DEBE (MUST) salir de una ruta que ya existe. Lo que una
+pantalla toma de otra ruta (la calificación, las entregas, la comisión o el estado de la lavandería) es un dato más: si
+esa consulta falla, la pantalla sigue sin él. Usuarios, Conciliación, Avisos masivos y Descargas se quedan como están.
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, #2, #4, #5 y #6); C → C-249 ("Las demás
+pantallas. Ganan jerarquía visual con el mismo lenguaje del tablero."; P7-06 a P7-10 de la Propuesta 7, y donde no
+cambian, las de la Propuesta 6); D → ADR-0022, decisión 9, y su adenda del 2026-11-26
+
+#### Scenario: administracion-app-E75 — Lavanderías: el resumen y los grupos por estado
+
+- **DADO** cinco lavanderías en dos plazas: una pendiente, una suspendida, dos activas y una dada de baja
+- **CUANDO** la administración abre Lavanderías (`GET /api/administracion/lavanderias`)
+- **ENTONCES** arriba ve "5 lavanderías" y "en 2 plazas", y la cuenta de cada estado, en su insignia: "Pendiente 1",
+  "Suspendida 1", "Activa 2" y "Dada de baja 1": cuántas trae la respuesta, cuántos `plaza.nombre` distintos y cuántas
+  de cada `estado`. Son conteos de su campo, no las lavanderías activas frente a registradas (F-I06, DD-083)
+- **Y** dentro del resumen va el alta en espera: "Dar de alta una lavandería", "Por confirmar · DD-053" y "La lista y
+  las fichas no ofrecen el alta." (administracion-app-E17)
+- **Y** debajo, "Buscar por nombre" y la lista en grupos, cada uno con su cuenta: "Pendientes", "Suspendidas",
+  "Activas" y "Dadas de baja", en ese orden; dentro de cada grupo, por nombre, en el orden de la ruta
+- **Y** un estado sin lavanderías no lleva insignia ni grupo; con una, "1 lavandería" y "en 1 plaza"
+- **Y** con una búsqueda, el resumen y los grupos cuentan las que trae la respuesta, porque la búsqueda la hace el
+  servidor (administracion-app-E13)
+- **Y** cada fila sigue abriendo su ficha
+
+Criterio: A43-6
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1); B →
+`servidor/app/Http/Controllers/Api/Administracion/LavanderiasController.php:102` (por nombre, sin páginas); C → C-249
+(P7-06 de la Propuesta 7); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E76 — Lavanderías: la calificación de cada una
+
+- **DADO** tres lavanderías con calificaciones, con promedios 4.8, 4.2 y 3.9, y una pendiente y una de baja sin ellas
+- **CUANDO** la administración abre Lavanderías
+- **ENTONCES** cada fila lleva una línea más: "Calificación: 4.8 de 5", o "Sin calificaciones": el `promedio` de su
+  fila en `calificacion_por_lavanderia.lavanderias` de `GET /api/administracion/indicadores/socios` (F-I07), buscada
+  por `id_publico`. La de baja también la lleva, porque el ranking la incluye
+- **Y** la lista no lleva el semáforo, que solo sale en la ficha y en los indicadores, con su marca
+- **Y** si esa consulta falla, o una lavandería no viene en el ranking, su fila va sin esa línea y la lista sigue
+
+Criterio: A43-6
+
+Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (Socios, "Calificación promedio por lavandería"); B →
+`servidor/app/Indicadores/RankingDeLavanderias.php:11-16` (el promedio de todas sus calificaciones, sin depender del
+rango, de toda lavandería que no se borró); C → C-249 (P7-06); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E77 — La ficha de la lavandería
+
+- **DADO** una lavandería activa con tres fotos, una calificación de 4.8 en el lugar 1 con el semáforo en verde, y su
+  porcentaje propio
+- **CUANDO** la administración abre su ficha
+- **ENTONCES** arriba va su foto principal (`foto` de `GET /api/administracion/lavanderias/{lavanderia}`) con "1 de 3
+  fotos", cuántas trae `fotos`; debajo, su nombre, su insignia y su plaza
+- **Y** dos tarjetas de cifra: "Calificación", con "4.8 de 5", el semáforo con su texto ("Verde") y "lugar 1", de su
+  fila del ranking de `GET /api/administracion/indicadores/socios` (`promedio`, `semaforo_texto` y `lugar`), que abre
+  los indicadores en Socios; y "Comisión", con "Propio" y el porcentaje que le aplica con "· le aplica el propio", de
+  su fila de `GET /api/administracion/comisiones` (`aplica`), que abre Comisiones. Con el global, "Global" y "· le
+  aplica el global"; sin ninguno, "Ninguno" y "no le aplica ninguno: falta el global"
+- **Y** con calificaciones, bajo las dos tarjetas va "Cortes del semáforo", con "Por confirmar · DD-114"
+- **Y** cada dato va en su tarjeta: "Dirección", "Servicios y precios", "Ventanas de disponibilidad", con los siete días
+  dibujados (los que tienen ventanas, llenos; los que no, con borde) y su texto, y "Descripción y fotos"
+- **Y** las acciones no cambian: "Editar" y solo las de su estado, fijas abajo, con lo que espera DD-104 en ámbar sobre
+  ellas (administracion-app-E13 a E16 y E18)
+- **Y** las fichas de una lavandería pendiente, suspendida o de baja tienen la misma composición, con su estado y sus
+  acciones; sin calificaciones, "Sin calificaciones", sin semáforo, sin lugar y sin la marca de DD-114
+- **Y** si la calificación o la comisión no llegan, su tarjeta dice "No se pudo cargar esta cifra." con "Intentar de
+  nuevo", y el resto de la ficha sigue
+
+Criterio: A43-6
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1 y #5); A → `NSV-2026-001-v8.pdf:22:ANEXO A,
+Sección A.5` (Socios, "Ranking con semáforo"); C → C-249 (P7-07 de la Propuesta 7; las fichas 09 a 11 de la
+Propuesta 6 toman su composición); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E78 — Repartidores: los pendientes primero y las entregas del mes
+
+- **DADO** siete repartidores: dos pendientes sin plaza, tres activos, uno suspendido y uno dado de baja, y entregas en
+  el mes en curso
+- **CUANDO** la administración abre Repartidores (`GET /api/administracion/repartidores`)
+- **ENTONCES** arriba ve "7 repartidores" y "Pendiente 2", "Activo 3", "Suspendido 1" y "Dado de baja 1": cuántos trae
+  la respuesta y cuántos de cada `estado`
+- **Y** primero va "Por dar de alta", con su cuenta y "La validación de sus datos ocurre fuera de la plataforma. En su
+  ficha eliges la plaza del alta.", y una tarjeta por pendiente, con borde ámbar, su nombre, su insignia, "Sin plaza" y
+  "Revisar y dar de alta", que abre su ficha, donde se elige la plaza (administracion-app-E20): la lista no da de alta
+- **Y** después "Activos", "Suspendidos" y "Dados de baja", cada uno con su cuenta; dentro de cada grupo, en el orden de
+  la ruta, del registro más nuevo al más viejo
+- **Y** cada fila lleva "6 entregas en lo que va de noviembre": `entregas` de su fila en
+  `entregas_por_repartidor.repartidores` de `GET /api/administracion/indicadores/socios` (F-I08), por `id_publico`, con
+  el rango que da la ruta sin parámetros, el mes en curso hasta hoy, y el mes de su `rango.desde`; con una, "1 entrega"
+- **Y** si un repartidor no viene en esa respuesta, o la consulta falla, su fila va sin esa línea
+- **Y** sin pendientes no va "Por dar de alta", y un estado sin repartidores no lleva insignia ni grupo
+
+Criterio: A43-6
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #2); A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección
+A.3` (Módulo C #1: "El alta, validación y autorización del repartidor corresponden a EL CLIENTE"); A →
+`NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (Socios, "Entregas completadas por repartidor"); B →
+`servidor/app/Http/Controllers/Api/Administracion/RepartidoresController.php:79` (del más nuevo al más viejo) y
+`servidor/app/Indicadores/EntregasPorRepartidor.php:19-21` (quiénes salen); C → C-249 (P7-08 de la Propuesta 7; la 62
+de la Propuesta 6, sin pendientes); D → ADR-0022, adenda del 2026-11-26
+
+#### Scenario: administracion-app-E79 — Ingresos: el total en grande y cada día
+
+- **DADO** 31 pagos confirmados por la pasarela en el mes en curso, que suman $7,750.00, con días sin pagos
+- **CUANDO** la administración abre Ingresos sin elegir rango
+- **ENTONCES** ve el rango de administracion-app-E37, el mes en curso hasta hoy, por día, en su tarjeta
+  (`rango.descripcion`, "Del 01/11/2026 al 26/11/2026, por día") con "Cambiar", que abre la hoja del rango, y "Al día a
+  las HH:MM. Esta pantalla no se pone al día sola."
+- **Y** "Ingresos del periodo", con el total en grande, $7,750.00, y "31 pagos confirmados por la pasarela"
+  (`total.ingresos_texto` y `total.pagos`): el mismo total de la tarjeta del tablero (administracion-app-E64)
+- **Y** "Lo que todavía no entra en estas cifras", con "Reembolsos y ajustes" y "Por confirmar · DD-012, DD-016", y
+  "Comisiones del periodo" y "Por confirmar · DD-020", sin cifra (administracion-app-E39 y E40)
+- **Y** "Cada día", del más reciente al más antiguo, con "Periodo", "Pagos" e "Ingresos": cada periodo de `periodos`,
+  con su barra, del largo de sus `ingresos`, sus `pagos` y su `ingresos_texto`, también los días sin pagos, con su raya
+  y "$0.00"; el de hoy dice "hoy, en curso" y su barra va sin relleno
+- **Y** por semana o por mes, el bloque se llama "Cada semana" o "Cada mes", y el periodo que sigue en curso dice "en
+  curso"
+- **Y** el lector de pantalla lee cada periodo en el orden de la vista: "jue. 26/11/2026: $250.00, 1 pago"
+- **Y** "Descargar" sigue al final (administracion-app-E56)
+
+Criterio: A43-6, A43-7
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #6, "Ingresos por periodo"); B →
+`servidor/app/Http/Controllers/Api/Administracion/IngresosController.php:36` (sin fechas, el mes en curso hasta hoy) y
+su contrato de `periodos` ("también los que no tienen pagos"); C → C-249 (P7-09 de la Propuesta 7); D → ADR-0022,
+decisión 9, y su adenda del 2026-11-26
+
+#### Scenario: administracion-app-E80 — Monitoreo: el resumen y las recolecciones como horario
+
+- **DADO** 9 pedidos activos en dos plazas, con recolecciones de ayer y de hoy, uno de ellos rechazado
+- **CUANDO** la administración abre el monitoreo
+- **ENTONCES** arriba va 9 en grande, "pedidos activos" y "Todas las plazas · se pone al día cada 30 s"; debajo, "Por
+  estado" y "Por plaza", con la regla de "Ahora" del tablero (administracion-app-E68)
+- **Y** después el mapa, con "R: recolección · E: entrega en otra dirección" (administracion-app-E28 a E30)
+- **Y** "Recolecciones", como un horario: un encabezado por `ventana.fecha` ("mié. 25/11/2026", y el del día del
+  teléfono con "· hoy"), y en cada pedido la hora a la izquierda ("09:00 a 10:00") y a la derecha su folio, su insignia
+  y su plaza, en el orden de la respuesta
+- **Y** la línea "Ahora · HH:MM", con la hora del teléfono, va entre el último pedido cuya recolección ya empezó
+  (`ventana.inicio`) y el primero cuya recolección no ha empezado; si ya empezaron todas, al final, y si ninguna, al
+  principio
+- **Y** el pedido rechazado lleva "Qué pasa con él:" y "Por confirmar · DD-103, DD-016"
+- **Y** sin la llave del mapa de Android, el aviso va donde estaría el mapa, y el resumen y el horario siguen (imagen
+  26 de la Propuesta 6); sin pedidos activos, "0 pedidos activos", sin barras ni horario, y "No hay pedidos activos."
+  (imagen 27)
+- **Y** se sigue poniendo al día cada 30 segundos, con la regla de administracion-app-E29; con un pedido, "1 pedido
+  activo"
+
+Criterio: A43-6, A43-7
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #4, "Vista en tiempo real de todos los pedidos
+activos con mapa."); C → C-249 (P7-10 de la Propuesta 7; las 26 y 27 de la Propuesta 6 toman su composición); D →
+ADR-0022, decisiones 12 y 13, y su adenda del 2026-11-26
+
+#### Scenario: administracion-app-E81 — Comisiones: el global en su tarjeta y primero las que no tienen ninguna
+
+- **DADO** una lavandería activa sin porcentaje propio y sin global, otra de baja sin porcentaje propio, y las demás con
+  el suyo
+- **CUANDO** la administración abre Comisiones
+- **ENTONCES** el global va en una tarjeta ancha de cifra, sin "›": su porcentaje, o "Sin porcentaje" sin ningún número,
+  con desde cuándo rige, y debajo "Fijar porcentaje"; se fija dentro de esa misma tarjeta (administracion-app-E32 a E34)
+- **Y** arriba de "Por lavandería" va, con su cuenta, "Sin comisión que les aplique": las de `aplica = null` que no
+  están de baja, con el mismo cruce de `GET comisiones` con `GET lavanderias` del tablero (administracion-app-E65); las
+  demás siguen en "Por lavandería", por nombre, también la de baja
+- **Y** si `GET lavanderias` falla, la pantalla va sin ese grupo, con todas en "Por lavandería", por nombre
+- **Y** las acciones de cada lavandería y sus confirmaciones no cambian
+
+Criterio: A43-6
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #5, "Porcentaje de comisión por socio o global."); B
+→ `servidor/app/Http/Controllers/Api/Administracion/ComisionesController.php:42` y `:51`; C → C-249 (la Propuesta 7,
+«Las pantallas de la Propuesta 6 que siguen igual», Comisiones: toma piezas nuevas sin dibujarse otra vez); D →
+ADR-0022, adenda del 2026-11-26
