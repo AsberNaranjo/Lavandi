@@ -5,6 +5,9 @@
 //
 // Mientras llegan los nuevos se quedan los que había, con el rango que los pidió. La respuesta de una consulta que ya no
 // es la última, porque se aplicó otro rango o la pantalla se cerró, no se pinta.
+//
+// Con cada respuesta se guarda el instante del teléfono en que llegó: de él salen "Al día a las HH:MM" y el periodo que
+// sigue en curso (P7-09 de la Propuesta 7; administracion-app-E79). Es la hora del reloj del teléfono, no una cifra.
 import { useCallback, useEffect, useState } from 'react';
 
 import { useApiDeLaAdministracion, type FallaDeLaAdministracion } from '../api';
@@ -12,8 +15,11 @@ import { diaParaElServidor, type RangoElegido } from '../rango/rango';
 import { consultarIngresos, type FiltrosDeLosIngresos, type IngresosDelPeriodo } from './api';
 
 export interface LecturaDeLosIngresos {
-  /** Los últimos que llegaron, con el rango elegido que los pidió (null: el que dio el servidor); null mientras no llega nada. */
-  cifras: { ingresos: IngresosDelPeriodo; pedidosCon: RangoElegido | null } | null;
+  /**
+   * Los últimos que llegaron, con el rango elegido que los pidió (null: el que dio el servidor) y el instante del teléfono
+   * en que llegaron; null mientras no llega nada.
+   */
+  cifras: { ingresos: IngresosDelPeriodo; pedidosCon: RangoElegido | null; llegada: Date } | null;
   /** Por qué no llegó la última consulta; null si llegó o si todavía no responde. */
   falla: FallaDeLaAdministracion | null;
   /** El rango que eligió la administración; null mientras usa el del servidor. */
@@ -47,7 +53,7 @@ export function useIngresos(): LecturaDeLosIngresos {
         return;
       }
       if (resultado.ok) {
-        setCifras({ ingresos: resultado.datos, pedidosCon: elegido });
+        setCifras({ ingresos: resultado.datos, pedidosCon: elegido, llegada: new Date() });
         setFalla(null);
       } else {
         setFalla(resultado);

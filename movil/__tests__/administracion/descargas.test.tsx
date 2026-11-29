@@ -1177,7 +1177,7 @@ describe('administracion-app-E56: "Descargar" en Indicadores, Ingresos y Concili
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E56 — (%s) en Ingresos, "Descargar" bajo la tabla abre la pieza en su lugar con el rango y la granularidad de la pantalla por omisión; "Cancelar" lo regresa y "Pedir la descarga" pide el reporte de los ingresos',
+    'administracion-app-E56 — (%s) en Ingresos, "Descargar" al final, bajo cada periodo, abre la pieza en su lugar con el rango y la granularidad de la pantalla por omisión; "Cancelar" lo regresa y "Pedir la descarga" pide el reporte de los ingresos',
     async (plataforma) => {
       await abrirLosIngresos(plataforma);
 
@@ -1200,7 +1200,7 @@ describe('administracion-app-E56: "Descargar" en Indicadores, Ingresos y Concili
       expect(descargas.pedidas()).toEqual([{ reporte: 'ingresos-por-periodo', ...DE_LOS_INGRESOS }]);
       expect(pieza().getByText('Del 01/03/2027 al 05/03/2027, por día')).toBeOnTheScreen();
       // Las cifras siguen en la pantalla, sin pedirlas otra vez.
-      expect(screen.getByTestId('tabla-de-los-periodos')).toBeOnTheScreen();
+      expect(screen.getByTestId('cada-periodo')).toBeOnTheScreen();
       expect(consultasDeLosIngresos(servidor())).toEqual([{}]);
     },
   );
@@ -1487,7 +1487,7 @@ describe('administracion-app-E53 y administracion-app-E63: lo que espera una res
       expect(comisiones.getByText('Por confirmar · DD-020')).toBeOnTheScreen();
       expect(comisiones.queryByText('Descargar')).not.toBeOnTheScreen();
       expect(screen.getAllByText('Descargar')).toHaveLength(1);
-      expect(within(screen.getByTestId('cifras-del-periodo')).queryByText('Descargar')).not.toBeOnTheScreen();
+      expect(within(screen.getByTestId('lo-que-todavia-no-entra')).queryByText('Descargar')).not.toBeOnTheScreen();
     },
   );
 });

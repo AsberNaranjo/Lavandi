@@ -473,16 +473,18 @@ describe('administracion-app-E49: los ingresos brutos', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       await fireEvent.press(await screen.findByRole('link', { name: 'Ingresos' }));
-      await screen.findByTestId('tabla-de-los-periodos');
+      await screen.findByTestId('cada-periodo');
       await aplicarEneroYFebreroPorMes();
 
-      const ingresos = within(screen.getByTestId('tabla-de-los-periodos'));
+      // En "Cada mes" de Ingresos (P7-09; administracion-app-E79), cada periodo con el monto de su barra.
+      const ingresos = within(screen.getByTestId('cada-periodo'));
       await waitFor(() =>
-        expect(ingresos.getByTestId('periodo-2027-02-01').props.accessibilityLabel).toBe('febrero 2027: $1,250.50'),
+        expect(ingresos.getByTestId('barras-de-cada-periodo-cifra-2027-02-01').props.children).toBe('$1,250.50'),
       );
       PAGOS_DE_ENERO_Y_FEBRERO.forEach(({ inicio, periodo }, indice) => {
         const [enLaBarra] = enLasBarras[indice];
-        expect(ingresos.getByTestId(`periodo-${inicio}`).props.accessibilityLabel).toBe(`${periodo}: ${enLaBarra}`);
+        expect(textosDe(within(ingresos.getByTestId(`barras-de-cada-periodo-nombre-${inicio}`)))).toEqual([periodo]);
+        expect(ingresos.getByTestId(`barras-de-cada-periodo-cifra-${inicio}`).props.children).toBe(enLaBarra);
       });
     },
   );
