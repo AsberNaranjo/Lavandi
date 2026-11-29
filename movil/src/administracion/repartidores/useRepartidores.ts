@@ -8,12 +8,11 @@
 // Agrupar es solo de presentación (ADR-0022, decisión 9): el estado de cada uno lo da el servidor.
 import { useMemo } from 'react';
 
-import type { FallaDeLaAdministracion } from '../api';
 import { consultarRepartidores, type EstadoDelRepartidor, type RepartidorEnLaLista } from './api';
-import { useLectura } from './useLectura';
+import { useLectura, type Lectura } from './useLectura';
 
 /** Los grupos de la lista, en el orden de P7-08, que es también el de las insignias de su resumen. */
-export const ORDEN_DE_LOS_GRUPOS: readonly EstadoDelRepartidor[] = ['pendiente', 'activo', 'suspendido', 'baja'];
+const ORDEN_DE_LOS_GRUPOS: readonly EstadoDelRepartidor[] = ['pendiente', 'activo', 'suspendido', 'baja'];
 
 /** Los repartidores de un estado, en el orden de la ruta. */
 export interface GrupoDeRepartidores {
@@ -29,14 +28,8 @@ export interface RepartidoresPorEstado {
   grupos: GrupoDeRepartidores[];
 }
 
-export interface ListaDeLosRepartidores {
-  /** Lo último que llegó; null mientras no llega nada. */
-  datos: RepartidoresPorEstado | null;
-  /** Por qué no llegó la última consulta; null si llegó o si todavía no responde. */
-  falla: FallaDeLaAdministracion | null;
-  /** Consulta ya, como "Intentar de nuevo". */
-  consultarDeNuevo(): void;
-}
+/** La lectura de la lista, ya agrupada: la de useLectura, sin poner, que la lista no usa. */
+export type ListaDeLosRepartidores = Omit<Lectura<RepartidoresPorEstado>, 'poner'>;
 
 export function useRepartidores(): ListaDeLosRepartidores {
   const { datos, falla, consultarDeNuevo } = useLectura(consultarRepartidores);

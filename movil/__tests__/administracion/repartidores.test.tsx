@@ -596,6 +596,8 @@ describe('administracion-app-E78: los pendientes primero y las entregas del mes 
       ]);
       for (const pendiente of [OTRO_PENDIENTE, PENDIENTE]) {
         const tarjeta = tarjetaDe(pendiente);
+        // El borde ámbar de la tarjeta, el de atención, el mismo tono que su insignia.
+        expect(tarjeta).toHaveStyle({ borderLeftColor: color.estado.atencion });
         expect(within(tarjeta).getByText(pendiente.nombre as string)).toBeOnTheScreen();
         expect(within(tarjeta).getByText('Pendiente')).toHaveStyle({ color: color.estado.atencion });
         expect(within(tarjeta).getByText('Sin plaza')).toBeOnTheScreen();
@@ -659,9 +661,10 @@ describe('administracion-app-E78: los pendientes primero y las entregas del mes 
     },
   );
 
-  test('administracion-app-E78 — con una, "1 entrega"; el mes es el de rango.desde de la respuesta, no el del teléfono, y un repartidor que no viene en ella va sin esa línea', async () => {
+  test('administracion-app-E78 — con una, "1 entrega"; el mes es el de rango.desde de la respuesta, no el del teléfono; se cruzan por id_publico, no por nombre, y un repartidor que no viene en ella va sin esa línea', async () => {
     entregas().entregas = [
-      [ACTIVO, 9],
+      // En la respuesta, el activo trae otro nombre que en la lista, con su id_publico: sus entregas son las suyas.
+      [{ ...ACTIVO, nombre: 'Nombre anterior' }, 9],
       [SUSPENDIDO, 1],
     ];
     entregas().rango = {
@@ -728,6 +731,32 @@ describe('administracion-app-E78: los pendientes primero y las entregas del mes 
     expect(screen.queryByText(/en lo que va de/)).not.toBeOnTheScreen();
     expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
     expect(filaDe(ACTIVO)).toBeOnTheScreen();
+  });
+
+  test('administracion-app-E78 — sin conexión al abrir, fallan la lista y las entregas: "Intentar de nuevo" pide las dos y las filas traen sus entregas sin salir de la pantalla', async () => {
+    servidor().interceptar = ({ metodo, ruta }) => {
+      if (metodo === 'GET' && (ruta === RUTA_DE_LA_LISTA || ruta === '/administracion/indicadores/socios')) {
+        throw new TypeError('Network request failed');
+      }
+      return undefined;
+    };
+
+    await abrirLaAppConLaAdministracion('android', RUTA_DE_LA_LISTA);
+    expect(await screen.findByText(MENSAJES.sinConexion)).toBeOnTheScreen();
+    await waitFor(() => expect(consultasDeLasEntregas(servidor())).toBe(1));
+    await asentar();
+
+    servidor().interceptar = null;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(
+      await within(await screen.findByTestId(`repartidor-${ACTIVO.id_publico}`)).findByText(
+        '9 entregas en lo que va de noviembre',
+      ),
+    ).toBeOnTheScreen();
+    expect(within(filaDe(ACTIVO_7)).getByText('6 entregas en lo que va de noviembre')).toBeOnTheScreen();
+    expect(consultasDeLasEntregas(servidor())).toBe(2);
+    expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
   });
 
   test('administracion-app-E78 — al volver de una ficha se piden otra vez, y si esa consulta falla, las filas quedan sin esa línea', async () => {
