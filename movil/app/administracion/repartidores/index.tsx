@@ -20,13 +20,17 @@
 //
 // Sin ningún repartidor, la pantalla dice lo de antes, como el panel con su tabla vacía (administracion-app-E19): P7-08
 // no dibuja ese caso, y sin repartidores no hay estados que resumir. Si la lista no llega, sin escenario propio: los
-// mensajes generales de la app e "Intentar de nuevo", como la imagen 05 de la Propuesta 06. Con un 401, el cliente de la
-// administración ya volvió al inicio de sesión (administracion-app-E05).
+// mensajes generales de la app e "Intentar de nuevo", como la imagen 05 de la Propuesta 06, que vuelve a pedir la lista y
+// las entregas del mes. Con un 401, el cliente de la administración ya volvió al inicio de sesión (administracion-app-E05).
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { RepartidorEnLaLista } from '../../../src/administracion/repartidores/api';
-import { estadoYPlazaEnTexto, InsigniaYPlaza, TONO } from '../../../src/administracion/repartidores/InsigniaYPlaza';
+import {
+  estadoYPlazaEnTexto,
+  InsigniaYPlaza,
+  TONO_DEL_ESTADO,
+} from '../../../src/administracion/repartidores/InsigniaYPlaza';
 import { rutaDelRepartidor } from '../../../src/administracion/repartidores/rutas';
 import {
   cuantosRepartidores,
@@ -54,6 +58,12 @@ export default function Repartidores() {
   const { datos, falla, consultarDeNuevo } = useRepartidores();
   const entregas = useEntregasDelMes();
   const abrirLaFicha = (repartidor: RepartidorEnLaLista) => router.push(rutaDelRepartidor(repartidor.id_publico));
+  // "Intentar de nuevo" pide la lista y también las entregas del mes: si al abrir sin conexión fallaron las dos, al
+  // volver la red las filas traen sus entregas sin salir de la pantalla.
+  const intentarDeNuevo = () => {
+    consultarDeNuevo();
+    entregas.consultarDeNuevo();
+  };
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.titulo, alRegresar: regresar }}>
@@ -66,7 +76,7 @@ export default function Repartidores() {
       {falla ? (
         <>
           <MensajeDeError texto={mensajeDeLosRepartidores(falla)} />
-          <Boton variante="secundario" onPress={consultarDeNuevo}>
+          <Boton variante="secundario" onPress={intentarDeNuevo}>
             {TEXTOS.intentarDeNuevo}
           </Boton>
         </>
@@ -81,7 +91,7 @@ export default function Repartidores() {
               codigo: estado,
               nombre: TEXTOS.estados[estado],
               cuenta: repartidores.length,
-              tono: TONO[estado],
+              tono: TONO_DEL_ESTADO[estado],
               forma: 'cuadrada',
             }))}
           />
@@ -91,7 +101,7 @@ export default function Repartidores() {
               grupo.estado === 'pendiente' ? (
                 <PorDarDeAlta key={grupo.estado} grupo={grupo} alAbrir={abrirLaFicha} />
               ) : (
-                <GrupoDelEstado key={grupo.estado} grupo={grupo} entregas={entregas} alAbrir={abrirLaFicha} />
+                <GrupoDelEstado key={grupo.estado} grupo={grupo} entregas={entregas.datos} alAbrir={abrirLaFicha} />
               ),
             )}
         </>
@@ -117,7 +127,7 @@ function PorDarDeAlta({ grupo: { estado, repartidores }, alAbrir }: PropiedadesD
         <TarjetaDePendiente
           key={repartidor.id_publico}
           nombre={repartidor.nombre ?? TEXTOS.sinNombre}
-          estado={{ codigo: estado, nombre: TEXTOS.estados[estado], tono: TONO[estado], forma: 'cuadrada' }}
+          estado={{ codigo: estado, nombre: TEXTOS.estados[estado], tono: TONO_DEL_ESTADO[estado], forma: 'cuadrada' }}
           detalle={repartidor.plaza?.nombre ?? TEXTOS.sinPlaza}
           accion={TEXTOS.revisarYDarDeAlta}
           alTocar={() => alAbrir(repartidor)}

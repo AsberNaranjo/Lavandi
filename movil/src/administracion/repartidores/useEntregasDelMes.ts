@@ -10,14 +10,16 @@
 // - Es un dato más de la lista (design.md, sección 4, F-D02, «Con la Propuesta 7»): mientras no llega, si la consulta
 //   falla, o si un repartidor no viene en ella (EntregasPorRepartidor deja fuera al pendiente y al de baja sin entregas,
 //   EntregasPorRepartidor.php:19-21), su fila va sin esa línea, sin mensaje de error, y la lista sigue.
-// - Se pide como la lista, al abrir la pantalla y cada vez que vuelve a verse (useLectura), con el cliente de la
-//   administración: con un 401, ya volvió al inicio de sesión (administracion-app-E05).
+// - Se pide como la lista: al abrir la pantalla, cada vez que vuelve a verse (useLectura) y con "Intentar de nuevo", que
+//   pide las dos (consultarDeNuevo): si al abrir sin conexión fallaron las dos, al volver la red las filas traen sus
+//   entregas sin salir de la pantalla. Va con el cliente de la administración: con un 401, ya volvió al inicio de sesión
+//   (administracion-app-E05).
 import { useMemo } from 'react';
 
 import type { PedirALaAdministracion } from '../api';
 import { mesDeUnaFecha } from '../fechas';
 import { consultarIndicadores } from '../indicadores/api';
-import { useLectura } from './useLectura';
+import { useLectura, type Lectura } from './useLectura';
 
 /** Las entregas del mes, listas para sus filas. */
 export interface EntregasDelMes {
@@ -32,10 +34,15 @@ function consultarLasEntregas(pedir: PedirALaAdministracion) {
   return consultarIndicadores(pedir, 'socios', null, 'colonia');
 }
 
-/** Las entregas del mes por repartidor; null mientras no llegan o si la última consulta falló. */
-export function useEntregasDelMes(): EntregasDelMes | null {
-  const { datos, falla } = useLectura(consultarLasEntregas);
-  return useMemo(() => {
+/**
+ * Las entregas del mes por repartidor: en datos, null mientras no llegan o si la última consulta falló; y
+ * consultarDeNuevo, para "Intentar de nuevo".
+ */
+export type LasEntregasDelMes = Pick<Lectura<EntregasDelMes>, 'datos' | 'consultarDeNuevo'>;
+
+export function useEntregasDelMes(): LasEntregasDelMes {
+  const { datos, falla, consultarDeNuevo } = useLectura(consultarLasEntregas);
+  const entregas = useMemo<EntregasDelMes | null>(() => {
     if (!datos || falla || datos.categoria !== 'socios') {
       return null;
     }
@@ -46,7 +53,8 @@ export function useEntregasDelMes(): EntregasDelMes | null {
     const filas = datos.indicadores.entregas_por_repartidor.repartidores;
     return {
       mes: mes.nombre,
-      porRepartidor: new Map(filas.map(({ id_publico: idPublico, entregas }) => [idPublico, entregas])),
+      porRepartidor: new Map(filas.map(({ id_publico: idPublico, entregas: delMes }) => [idPublico, delMes])),
     };
   }, [datos, falla]);
+  return { datos: entregas, consultarDeNuevo };
 }
