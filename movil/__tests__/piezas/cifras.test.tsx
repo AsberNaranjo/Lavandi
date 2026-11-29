@@ -814,8 +814,10 @@ describe('administracion-app-E64 (tarea 24.2): la comparación de dos periodos',
 
     const pistas = () => screen.getAllByTestId(new RegExp(`^${parte('pista-')}`), { includeHiddenElements: true });
     expect(pistas()).toHaveLength(2);
+    // La pista parte de cero y se encoge: con flexGrow solo, la barra al 100 % la hacía del ancho del renglón y sacaba
+    // la cifra de la tarjeta (visto en el emulador de Android, con "oct." en 0).
     for (const pista of pistas()) {
-      expect(pista).toHaveStyle({ flexGrow: 1, height: espaciado[2] + 2 * grosor.control });
+      expect(pista).toHaveStyle({ flex: 1, height: espaciado[2] + 2 * grosor.control });
     }
 
     // Una cifra más ancha que el mínimo ensancha la columna de las dos.

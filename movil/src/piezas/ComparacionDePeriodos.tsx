@@ -141,8 +141,10 @@ const estilos = StyleSheet.create({
   periodoAnterior: {
     color: color.semantico.texto_suave,
   },
+  // La pista parte de cero y se encoge, como la de BarrasHorizontales: con flexGrow solo, la barra al 100 % la hace del
+  // ancho del renglón y saca la cifra de la tarjeta.
   pista: {
-    flexGrow: 1,
+    flex: 1,
     flexDirection: 'row',
     height: ALTO_DE_LA_BARRA,
   },
