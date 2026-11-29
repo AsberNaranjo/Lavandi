@@ -11,7 +11,8 @@
 // src/administracion/comisiones/sinComision.ts; si GET lavanderias falla, sin ese grupo. La pantalla pide las dos rutas
 // al abrirse: donde una prueba cuenta las peticiones, cuenta también la de las lavanderías. Sin su manejador, GET
 // lavanderias responde como un servidor sin lavanderías (__tests__/apoyo/administracion.ts): el cruce no da ninguna y la
-// pantalla va como antes, todas en "Por lavandería".
+// pantalla va como antes, todas en "Por lavandería". Lo que la Propuesta 7 no dibuja (un grupo sin ninguna no sale, y la
+// pantalla espera las dos respuestas antes de pintarse) es de design.md, sección 5, «Lo que se decide aquí», 16 a 18.
 //
 // El Módulo D #5 pide "Porcentaje de comisión por socio o global." (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3). Arthur
 // decidió que la administración lo hace en la app (C-247); cómo, lo decide ADR-0022 (decisiones 9 y 11). Las reglas son
@@ -129,12 +130,24 @@ function nombresDelGrupo(grupo: 'sin-comision' | 'por-lavanderia'): string[] {
     .map((tarjeta) => within(tarjeta).getAllByText(/.+/)[0].props.children as string);
 }
 
-/** Las veces que la app pidió la lista de las lavanderías, con su consulta: "GET /administracion/lavanderias". */
-function listasPedidas(): string[] {
+/**
+ * Las veces que la app pidió la lista de las lavanderías, con su consulta: "GET /administracion/lavanderias". Con
+ * `desde`, solo las que pidió después de esa petición: servidor().peticiones().length tomado antes de un toque.
+ */
+function listasPedidas(desde = 0): string[] {
   return servidor()
     .peticiones()
+    .slice(desde)
     .filter(({ ruta }) => ruta === RUTA_DE_LAS_LAVANDERIAS || ruta.startsWith(`${RUTA_DE_LAS_LAVANDERIAS}?`))
     .map(({ metodo, ruta }) => `${metodo} ${ruta}`);
+}
+
+/** Cuántas veces la app pidió las comisiones después de esa petición, como consultas() desde ahí. */
+function consultasDesde(desde: number): number {
+  return servidor()
+    .peticiones()
+    .slice(desde)
+    .filter(({ metodo, ruta }) => metodo === 'GET' && ruta === RUTA_DE_LAS_COMISIONES).length;
 }
 
 function enlace(accion: string, lavanderia: Pick<LavanderiaGuardada, 'nombre'>) {
@@ -171,14 +184,18 @@ describe('administracion-app-E03: cada entrada abre su pantalla dentro de la app
     async (plataforma) => {
       await abrirLaAppConLaAdministracion(plataforma, RUTA_DEL_INICIO);
       await screen.findByRole('header', { name: 'Administración' });
+      // Solo cuenta lo que se pide al tocar "Comisiones": el inicio pide lo suyo al abrirse.
+      const antes = servidor().peticiones().length;
 
       await fireEvent.press(screen.getByRole('link', { name: 'Comisiones' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_COMISIONES));
       expect(await screen.findByRole('header', { name: 'Comisiones' })).toBeOnTheScreen();
       expect(await screen.findByTestId(TARJETA_DEL_GLOBAL)).toBeOnTheScreen();
-      expect(consultas(servidor())).toBe(1);
-      expect(listasPedidas()).toEqual([`GET ${RUTA_DE_LAS_LAVANDERIAS}`]);
+      // La tarjeta del global se anuncia con su etiqueta, en uno solo con lo que dice.
+      expect(screen.getByLabelText(/^Porcentaje global/)).toBeOnTheScreen();
+      expect(consultasDesde(antes)).toBe(1);
+      expect(listasPedidas(antes)).toEqual([`GET ${RUTA_DE_LAS_LAVANDERIAS}`]);
 
       await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
 
@@ -296,7 +313,9 @@ describe('administracion-app-E32: el porcentaje global y el de cada lavandería'
 
       expect(await screen.findByTestId(TARJETA_DEL_GLOBAL)).toBeOnTheScreen();
       expect(screen.queryByText(MENSAJES.sinConexion)).toBeNull();
+      // "Intentar de nuevo" vuelve a pedir las dos rutas (design.md, sección 5, «Lo que se decide aquí», 18).
       expect(consultas(servidor())).toBe(2);
+      expect(listasPedidas()).toHaveLength(2);
     },
   );
 });
@@ -784,6 +803,61 @@ describe('administracion-app-E81: el global en su tarjeta de cifra y primero las
       expect(tarjetaDelGlobal().getByText('Sin porcentaje')).toBeOnTheScreen();
       expect(textosDe(DE_TORREON)).toContain('Sin porcentaje propio · no le aplica ninguno: falta el global');
       expect(screen.queryByText(MENSAJES.sinConexion)).toBeNull();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E81 — (%s) si GET lavanderias llega después de las comisiones, la pantalla sigue cargando hasta que llega y sale de una vez con el grupo',
+    async (plataforma) => {
+      guardarEnElServidor(UNA_SIN_COMISION);
+      new LavanderiasDelServidor(servidor(), CON_SU_ESTADO);
+      // El servidor contesta la lista de las lavanderías como siempre, pero su respuesta espera hasta que la prueba la
+      // suelta; las comisiones llegan en cuanto se piden.
+      let soltar: () => void = () => undefined;
+      const espera = new Promise<void>((resolver) => {
+        soltar = resolver;
+      });
+      const comoElServidor = servidor().fetch.getMockImplementation() as (
+        url: string,
+        opciones?: RequestInit,
+      ) => Promise<unknown>;
+      servidor().fetch.mockImplementation(async (url: string, opciones?: RequestInit) => {
+        if (url.endsWith(RUTA_DE_LAS_LAVANDERIAS)) {
+          await espera;
+        }
+        return comoElServidor(url, opciones);
+      });
+
+      await abrirLaAppConLaAdministracion(plataforma, RUTA_DE_LAS_COMISIONES);
+      await waitFor(() => expect(consultas(servidor())).toBe(1));
+      await waitFor(() => expect(listasPedidas()).toHaveLength(1));
+      // Las comisiones ya llegaron a la app: su respuesta está resuelta y la app tuvo tiempo de leerla (los relojes de
+      // expo-router en pruebas son falsos).
+      const deLasComisiones = servidor().fetch.mock.calls.findIndex(([url]: [string]) =>
+        url.endsWith(RUTA_DE_LAS_COMISIONES),
+      );
+      await act(async () => {
+        await servidor().fetch.mock.results[deLasComisiones].value;
+        await jest.advanceTimersByTimeAsync(0);
+      });
+
+      // Mientras la otra no llega, ni el global ni ninguna lavandería: solo "Cargando las comisiones…".
+      expect(screen.getByText('Cargando las comisiones…')).toBeOnTheScreen();
+      expect(screen.queryByTestId(TARJETA_DEL_GLOBAL)).toBeNull();
+      expect(screen.queryAllByTestId(/^comision-[0-9a-z]{26}$/)).toEqual([]);
+
+      await act(async () => {
+        soltar();
+      });
+
+      // Al llegar, la primera vez que se pinta ya va con el grupo: ninguna lavandería cambia de lugar.
+      expect(await screen.findByTestId(TARJETA_DEL_GLOBAL)).toBeOnTheScreen();
+      expect(gruposDeLaLista()).toEqual(['sin-comision', 'por-lavanderia']);
+      expect(nombresDelGrupo('sin-comision')).toEqual([DE_TORREON.nombre]);
+      expect(screen.getByRole('header', { name: 'Sin comisión que les aplique: 1' })).toBeOnTheScreen();
+      expect(screen.queryByText('Cargando las comisiones…')).toBeNull();
+      expect(consultas(servidor())).toBe(1);
+      expect(listasPedidas()).toHaveLength(1);
     },
   );
 
