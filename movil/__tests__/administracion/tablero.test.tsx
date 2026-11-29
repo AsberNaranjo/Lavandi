@@ -12,7 +12,7 @@
 // tablero.ts), con los datos de la Propuesta 7. El reloj del teléfono es el de la prueba: el jueves 26 de noviembre de
 // 2026 a las 10:42, como la maqueta, para que la hora de "al día a las" no dependa de la máquina.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { leerToken } from '../../src/sesion/almacen';
@@ -427,7 +427,8 @@ describe('administracion-app-E66: Esperan una decisión', () => {
       await abrirElTableroCompleto(plataforma);
 
       const esperan = screen.getByTestId('esperan-una-decision');
-      expect(within(esperan).getByText('Esperan una decisión')).toBeOnTheScreen();
+      // Se lee como encabezado, para saltar a él (design.md, sección 5, «Lo que se decide aquí», punto 27).
+      expect(within(esperan).getByRole('header', { name: 'Esperan una decisión' })).toBeOnTheScreen();
       expect(renglonesParaAtender().esperan).toEqual(['atender-lavanderias-pendientes', 'atender-pedidos-rechazados']);
       expect(textosDe(screen.getByTestId('atender-lavanderias-pendientes'))).toBe(
         '1 · Lavandería pendiente de alta · Lavandería de prueba Durango Norte · Por confirmar · DD-053',
@@ -773,6 +774,39 @@ describe('administracion-app-E71: una parte que no carga no detiene a las demás
     },
   );
 
+  // Los tres lugares donde el monitoreo dice su error con "Intentar de nuevo" (la tabla "Cada parte, mientras llega y si
+  // falla" del design.md): los tres piden GET monitoreo y vuelven a contar sus 30 s.
+  const LUGARES_DEL_MONITOREO = [
+    ['la tarjeta de pedidos activos', 'tarjeta-pedidos-activos'],
+    ['el renglón del pedido rechazado', 'atender-pedidos-rechazados'],
+    ['"Ahora"', 'ahora-tarjeta'],
+  ] as const;
+
+  test.each(
+    PLATAFORMAS.flatMap((plataforma) =>
+      LUGARES_DEL_MONITOREO.map(([lugar, testID]) => [plataforma, lugar, testID] as const),
+    ),
+  )(
+    'administracion-app-E71 — (%s) "Intentar de nuevo" del monitoreo, en %s, pide solo GET monitoreo y vuelve a contar sus 30 s desde ahí',
+    async (plataforma, _lugar, testID) => {
+      tablero().fallar('monitoreo', 500);
+      await abrirElTableroCompleto(plataforma);
+      await pasan(20_000);
+      expect(tablero().consultas('monitoreo')).toBe(1);
+
+      tablero().fallar('monitoreo', null);
+      await fireEvent.press(within(screen.getByTestId(testID)).getByRole('link', { name: 'Intentar de nuevo' }));
+      await waitFor(() => expect(screen.getByTestId('tarjeta-pedidos-activos-cifra')).toHaveTextContent('9'));
+      expect(consultasDeCadaRuta()).toEqual({ ...todasPedidas(1), monitoreo: 2 });
+
+      // Sin el reinicio, la siguiente habría salido a los 30 s de abrir; sale a los 30 s de tocarlo.
+      await pasan(20_000);
+      expect(tablero().consultas('monitoreo')).toBe(2);
+      await pasan(10_000);
+      expect(consultasDeCadaRuta()).toEqual({ ...todasPedidas(1), monitoreo: 3 });
+    },
+  );
+
   // Cada ruta que falla sola: dónde dice su error y qué "Intentar de nuevo" la pide.
   const CADA_RUTA: readonly {
     parte: ParteDelTablero;
@@ -840,6 +874,56 @@ describe('administracion-app-E71: una parte que no carga no detiene a las demás
       await waitFor(() => expect(screen.getByTestId(llega.testID)).toHaveTextContent(llega.texto));
       expect(consultasDeCadaRuta()).toEqual({ ...todasPedidas(1), [parte]: 2 });
       expect(screen.queryByText(MENSAJES.servidor)).not.toBeOnTheScreen();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E71 — (%s) si fallan las seis, cada tarjeta dice su error, y el encabezado, sin ninguna respuesta que decir, queda en "Todas las plazas", sin hora, con "Actualizar"',
+    async (plataforma) => {
+      for (const parte of PARTES_DEL_TABLERO) {
+        tablero().fallar(parte, 500);
+      }
+
+      await abrirElTablero(plataforma);
+
+      // design.md, sección 5, «Lo que se decide aquí», punto 24.
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled());
+      expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent(/^Todas las plazas$/);
+      expect(screen.queryByTestId('consultando-el-tablero')).not.toBeOnTheScreen();
+      for (const [testID, etiqueta] of [
+        ['tarjeta-pedidos-activos', 'Pedidos activos'],
+        ['tarjeta-pedidos', 'Pedidos'],
+        ['tarjeta-ingresos', 'Ingresos'],
+      ] as const) {
+        expect(textosDe(screen.getByTestId(testID))).toBe(`${etiqueta} · No se pudo cargar esta cifra. · Intentar de nuevo`);
+      }
+      expect(consultasDeCadaRuta()).toEqual(todasPedidas(1));
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E71 y administracion-app-E73 — (%s) una parte que no es el monitoreo y falla con "Actualizar", después de haber tenido cifra, guarda la que tenía mientras llega y luego dice su error en su lugar, sin la cifra vieja',
+    async (plataforma) => {
+      await abrirElTableroCompleto(plataforma);
+      tablero().fallar('ingresos', 500);
+      tablero().retener('ingresos');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Actualizar' }));
+
+      // Mientras llega, se queda la que tenía (design.md, sección 5, «Lo que se decide aquí», punto 25).
+      await waitFor(() => expect(consultasDeCadaRuta()).toEqual(todasPedidas(2)));
+      expect(screen.getByTestId('tarjeta-ingresos-cifra')).toHaveTextContent('$7,750.00');
+
+      await soltar('ingresos');
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled());
+      expect(textosDe(screen.getByTestId('tarjeta-ingresos'))).toBe(
+        'Ingresos · No se pudo cargar esta cifra. · Intentar de nuevo',
+      );
+      expect(screen.queryByText('$7,750.00')).not.toBeOnTheScreen();
+      // "Sin poner al día desde las HH:MM" es solo del monitoreo.
+      expect(screen.queryByText(/^Sin poner al día/)).not.toBeOnTheScreen();
+      expect(screen.getByTestId('tarjeta-pedidos-activos-cifra')).toHaveTextContent('9');
     },
   );
 
@@ -1040,6 +1124,48 @@ describe('administracion-app-E73: Actualizar y volver al tablero', () => {
       await pasan(10_000);
       expect(tablero().consultas('monitoreo')).toBe(3);
       expect(tablero().consultas('ingresos')).toBe(2);
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E73 y administracion-app-E70 — (%s) el encabezado dice sin mover el foco que consulta y cuándo quedó al día: en iPhone se lo anuncia a VoiceOver al empezar y al terminar cada ronda, y no cada 30 s; en Android lo lee la región viva',
+    async (plataforma) => {
+      // El apoyo ya lo deja sin lector de pantalla; aquí se cuentan solo los anuncios de esta prueba.
+      const anuncio = jest.mocked(AccessibilityInfo.announceForAccessibilityWithOptions);
+      anuncio.mockClear();
+      tablero().retener('ingresos');
+      await abrirElTablero(plataforma);
+      await waitFor(() => expect(tablero().pedidas()).toEqual(PETICIONES_DEL_TABLERO));
+      expect(screen.getByTestId('al-dia-del-tablero')).toHaveProp('accessibilityLiveRegion', 'polite');
+      // Al abrir, "Consultando todas las plazas…" no se anuncia: VoiceOver ya lee la pantalla nueva.
+      expect(anuncio).not.toHaveBeenCalled();
+
+      await soltar('ingresos');
+      await waitFor(() => expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent(AL_DIA_A_LAS_10_42));
+
+      // La consulta de cada 30 s no es una ronda: el encabezado cambia de hora sin anunciarse.
+      await pasan(2 * TREINTA_SEGUNDOS);
+      await waitFor(() =>
+        expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent('Todas las plazas · al día a las 10:43'),
+      );
+      const alAbrir = plataforma === 'ios' ? [[AL_DIA_A_LAS_10_42, { queue: true }]] : [];
+      expect(anuncio.mock.calls).toEqual(alAbrir);
+
+      tablero().retener('ingresos');
+      await fireEvent.press(screen.getByRole('button', { name: 'Actualizar' }));
+      await waitFor(() => expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent('Consultando todas las plazas…'));
+      await soltar('ingresos');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled());
+
+      expect(anuncio.mock.calls).toEqual(
+        plataforma === 'ios'
+          ? [
+              ...alAbrir,
+              ['Consultando todas las plazas…', { queue: true }],
+              ['Todas las plazas · al día a las 10:43', { queue: true }],
+            ]
+          : [],
+      );
     },
   );
 

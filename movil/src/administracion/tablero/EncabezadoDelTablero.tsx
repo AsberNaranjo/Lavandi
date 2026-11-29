@@ -5,8 +5,15 @@
 // - el título "Administración" con Titulo, a la izquierda, sin logotipo ni nombre del producto;
 // - a su derecha, "Actualizar", Boton secundario, deshabilitado mientras consulta (P7-02);
 // - debajo, "Todas las plazas · al día a las HH:MM", con la hora del teléfono en que llegó la última respuesta que se
-//   pintó, o, mientras consulta, el giro y "Consultando todas las plazas…" (P7-02), que se anuncia sin mover el foco.
-//   Antes de que llegue ninguna respuesta y sin consultar, "Todas las plazas", sin hora: no hay una que decir.
+//   pintó, o, mientras consulta, el giro y "Consultando todas las plazas…" (P7-02). Antes de que llegue ninguna
+//   respuesta y sin consultar, "Todas las plazas", sin hora: no hay una que decir (design.md, sección 5, «Lo que se
+//   decide aquí», punto 24).
+//
+// El renglón se anuncia sin mover el foco, como el role="status" de P7-02. En Android lo hace accessibilityLiveRegion,
+// que lee cada cambio del texto; esa propiedad solo existe en Android, así que en iPhone el encabezado se lo anuncia a
+// VoiceOver (anunciar() de src/piezas/Selector.tsx) cuando empieza una ronda y cuando termina (punto 23). Al abrir no
+// anuncia "Consultando todas las plazas…", como en Android, que solo lee los cambios: VoiceOver ya lee la pantalla
+// nueva.
 //
 // No consulta nada: el estado llega por propiedades (src/administracion/tablero/useTablero.ts). Se arma con las piezas
 // y los tokens de la app, sin librería ni íconos (ADR-0013; ADR-0022, alternativa 5). Las medidas de la maqueta que
@@ -14,9 +21,11 @@
 // título y el botón, como la maqueta; el renglón del título, del alto de "Actualizar"; ocho entre el giro y su texto;
 // y los 2 entre el renglón del título y el de la hora, que empatan entre 0 y 4, van juntos, como los de "Cada día" de
 // Ingresos (punto 19).
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '../../piezas/Boton';
+import { anunciar } from '../../piezas/Selector';
 import { Titulo } from '../../piezas/Titulo';
 import { letra } from '../../tema/letra';
 import { color, espaciado, tipografia } from '../../tema/theme';
@@ -32,6 +41,13 @@ interface Propiedades {
 }
 
 export function EncabezadoDelTablero({ consultando, alDiaA, alActualizar }: Propiedades) {
+  const alDia = consultando
+    ? TEXTOS.consultando
+    : alDiaA
+      ? alDiaALas(horaDelTelefono(alDiaA))
+      : TEXTOS.todasLasPlazas;
+  useAnuncioEnIPhone(consultando, alDia);
+
   return (
     <View style={estilos.encabezado} testID="encabezado-del-tablero">
       <View style={estilos.renglon}>
@@ -48,16 +64,28 @@ export function EncabezadoDelTablero({ consultando, alDiaA, alActualizar }: Prop
         {consultando ? (
           <ActivityIndicator color={color.semantico.accion} testID="consultando-el-tablero" />
         ) : null}
-        <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>
-          {consultando
-            ? TEXTOS.consultando
-            : alDiaA
-              ? alDiaALas(horaDelTelefono(alDiaA))
-              : TEXTOS.todasLasPlazas}
-        </Text>
+        <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{alDia}</Text>
       </View>
     </View>
   );
+}
+
+/**
+ * En iPhone, anuncia lo que dice el renglón cuando empieza una ronda ("Consultando todas las plazas…") y cuando termina
+ * ("Todas las plazas · al día a las 10:42"); en Android ya lo lee accessibilityLiveRegion. La consulta de cada 30 s
+ * no es una ronda: no se anuncia.
+ */
+function useAnuncioEnIPhone(consultando: boolean, alDia: string) {
+  const antes = useRef(consultando);
+  useEffect(() => {
+    if (antes.current === consultando) {
+      return;
+    }
+    antes.current = consultando;
+    if (Platform.OS === 'ios') {
+      anunciar(alDia);
+    }
+  }, [consultando, alDia]);
 }
 
 const estilos = StyleSheet.create({

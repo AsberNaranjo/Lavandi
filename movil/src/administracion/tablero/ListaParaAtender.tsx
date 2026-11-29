@@ -7,7 +7,7 @@
 //   resolver ni nada que lo esté revisando, "Nada que atender por ahora", sin cuadro ni "›" (P7-05);
 // - debajo, bajo el subencabezado "Esperan una decisión", lo que no puede resolver todavía. Sin nada que espere una
 //   decisión ni nada que lo esté revisando, el subencabezado y su bloque no salen (design.md, sección 5, «Lo que se
-//   decide aquí», punto 3).
+//   decide aquí», punto 3). El subencabezado se lee como encabezado, aunque en la maqueta es un div .subcab (punto 27).
 //
 // Una línea de borde separa cada renglón del anterior y del subencabezado, como la .lista. No decide qué renglones van:
 // los recibe ya armados, en su orden (app/administracion/index.tsx). Se arma con las vistas y los tokens, sin librería
