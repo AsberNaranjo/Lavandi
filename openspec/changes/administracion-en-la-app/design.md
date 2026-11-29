@@ -856,6 +856,19 @@ Claude, por delegación de Arthur, C-245):
     10 de la maqueta empatan entre 8 y 12, y van a 12, como entre las partes de las demás tarjetas (`.tarj`); entre el
     título de "Cada día" y su explicación, los 2 de la maqueta empatan entre 0 y 4, y van juntos, porque la maqueta
     acerca la explicación al título con su margen negativo.
+20. En Comisiones, "Sin comisión que les aplique" no sale si el cruce no da ninguna, ni si `GET lavanderias` falló:
+    es la regla 8 de Lavanderías y Repartidores, un grupo sin ninguna no sale. Sin ninguna lavandería en
+    `GET comisiones`, "Por lavandería" sale con "No hay lavanderías.", como antes (administracion-app-E32). Vale para la
+    tarea 24.11 (administracion-app-E81).
+21. En Comisiones, "Por lavandería" no sale si todas van en "Sin comisión que les aplique": sería un título sin nada
+    debajo, y "No hay lavanderías." diría que no hay ninguna cuando sí las hay, arriba (administracion-app-E81).
+22. Comisiones pide `GET comisiones` y `GET lavanderias` a la vez y se pinta cuando llegan las dos, para que ninguna
+    lavandería cambie de grupo después de pintada; "Intentar de nuevo" vuelve a pedir las dos. `GET lavanderias` sigue
+    siendo opcional, como dice el punto 3 de «Lo que queda abierto» de `NOTAS.md`: si falla, la pantalla va sin el
+    grupo y sin ningún mensaje; si tarda, "Cargando las comisiones…" sigue a la vista, a lo más hasta el plazo de la API
+    (`plazoDeLaApi()`, `movil/src/configuracion/entorno.ts:48`), que la da por fallada. Pintar con `GET comisiones` en
+    cuanto llega y armar el grupo al llegar la otra movería las lavanderías ya pintadas; si se prefiere así, se cambia
+    aquí, en `useComisiones.ts` y en su prueba de administracion-app-E81 (administracion-app-E81).
 
 Si Arthur ve alguna distinta en el emulador, se cambia aquí y en su escenario.
 

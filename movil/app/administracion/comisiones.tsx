@@ -1,12 +1,20 @@
 // Comisiones, la configuración de comisiones de la administración (F-D05; NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3,
-// Módulo D #5, "Porcentaje de comisión por socio o global."; administracion-app-E32 a E34): se abre con "Comisiones" en
-// el inicio del módulo (administracion-app-E03).
+// Módulo D #5, "Porcentaje de comisión por socio o global."; administracion-app-E32 a E34 y E81): se abre con
+// "Comisiones" en el inicio del módulo (administracion-app-E03).
 //
-// - Arriba, el porcentaje global y desde cuándo rige, en UTC, con "Fijar porcentaje". Sin global, "Sin porcentaje" y
-//   ningún número (administracion-app-E32).
-// - Debajo, "Por lavandería": cada una, de todas las plazas, con su plaza y, en una frase, su porcentaje propio y el que
+// - Arriba, el porcentaje global en una TarjetaDeCifra ancha, sin "›", porque no abre nada: su porcentaje como la cifra
+//   y desde cuándo rige, en UTC, como el detalle; sin global, "Sin porcentaje" en el lugar de la cifra y ningún número
+//   (administracion-app-E32 y E81). Debajo, dentro de la tarjeta, "Fijar porcentaje" o su formulario, como la imagen 29.
+// - Debajo, las lavanderías, de todas las plazas, cada una con su plaza y, en una frase, su porcentaje propio y el que
 //   le aplica, con de dónde sale (propio o global), como los da GET /api/administracion/comisiones. Cada una lleva
 //   "Fijar porcentaje propio" y, si tiene uno, "Quitar porcentaje propio", que pide confirmarlo.
+// - Van en dos grupos (administracion-app-E81): arriba, con TituloDeGrupo y su cuenta, "Sin comisión que les aplique",
+//   las que da el cruce de GET comisiones con GET lavanderias (src/administracion/comisiones/sinComision.ts), las mismas
+//   que cuenta el tablero; debajo, "Por lavandería", las demás, por nombre, también la de baja. Si GET lavanderias falla,
+//   sin el grupo de arriba, con todas en "Por lavandería", como antes. Un grupo sin ninguna no sale, con la regla de
+//   los grupos por estado de Lavanderías y Repartidores (design.md, sección 5, «Lo que se decide aquí», 8, y para
+//   Comisiones, 20 y 21); sin ninguna lavandería, "Por lavandería" dice que no hay, como antes. La pantalla se pinta
+//   cuando llegan las dos consultas, e "Intentar de nuevo" pide las dos (la misma sección, 22).
 // - El porcentaje se escribe dentro de su tarjeta, vacío: la app no propone ninguno, porque los captura EL CLIENTE. Al
 //   guardar, la pantalla pone las comisiones que responde el servidor (administracion-app-E33); con un 422, su mensaje
 //   va junto al campo y el porcentaje vigente sigue a la vista, sin cambio (administracion-app-E34).
@@ -18,9 +26,11 @@
 // imagen 05 de la Propuesta 06. Con un 401, el cliente de la administración ya volvió al inicio de sesión
 // (administracion-app-E05).
 //
-// La composición es la de las imágenes 28, 29, 30, 67 y 68 de la Propuesta 06: el encabezado con el regreso al inicio
-// del módulo, la tarjeta del global, el título "Por lavandería" y una tarjeta por lavandería, con sus acciones como
-// enlaces. El formulario lleva "Guardar" y "Cancelar" en una fila.
+// La composición es la de las imágenes 28, 29, 30, 67 y 68 de la Propuesta 06, con las piezas de la Propuesta 7, que no
+// la dibuja otra vez («Las pantallas de la Propuesta 6 que siguen igual», Comisiones): el encabezado con el regreso al
+// inicio del módulo, la tarjeta del global, los dos grupos y una tarjeta por lavandería, con sus acciones como enlaces.
+// El formulario lleva "Guardar" y "Cancelar" en una fila. "Sin comisión que les aplique" y "Por lavandería" van al mismo
+// tamaño: TituloDeGrupo es TituloDeSeccion con su cuenta (design.md, sección 5, «Lo que se decide aquí», 13).
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import type { ComisionDeLaLavanderia, PorcentajeGlobal } from '../../src/administracion/comisiones/api';
@@ -30,13 +40,14 @@ import {
   mensajeDeLasComisiones,
   queLeAplica,
   TEXTOS_DE_LAS_COMISIONES as TEXTOS,
-  vigenteDesdeEnTexto,
+  vigenteDesdeDelGlobal,
 } from '../../src/administracion/comisiones/textos';
 import {
   esElDestino,
   useComisiones,
   type ComisionesDeLaPantalla,
   type FormularioDelPorcentaje,
+  type GruposDeLasLavanderias,
 } from '../../src/administracion/comisiones/useComisiones';
 import { RUTA_DEL_INICIO_DE_LA_ADMINISTRACION } from '../../src/administracion/rutas';
 import { useRegresar } from '../../src/navegacion/regresar';
@@ -47,6 +58,8 @@ import { Enlace } from '../../src/piezas/Enlace';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
+import { TarjetaDeCifra } from '../../src/piezas/TarjetaDeCifra';
+import { TituloDeGrupo } from '../../src/piezas/TituloDeGrupo';
 import { TituloDeSeccion } from '../../src/piezas/TituloDeSeccion';
 import { letra } from '../../src/tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../../src/tema/theme';
@@ -54,7 +67,7 @@ import { color, espaciado, grosor, radio, tipografia } from '../../src/tema/them
 export default function ComisionesDeLaAdministracion() {
   const regresar = useRegresar(RUTA_DEL_INICIO_DE_LA_ADMINISTRACION);
   const pantalla = useComisiones();
-  const { comisiones, falla, consultarDeNuevo } = pantalla;
+  const { comisiones, grupos, falla, consultarDeNuevo } = pantalla;
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.titulo, alRegresar: regresar }}>
@@ -72,14 +85,10 @@ export default function ComisionesDeLaAdministracion() {
           </Boton>
         </>
       ) : null}
-      {comisiones ? (
+      {comisiones && grupos ? (
         <>
           <TarjetaDelGlobal global={comisiones.global} pantalla={pantalla} />
-          <TituloDeSeccion>{TEXTOS.porLavanderia}</TituloDeSeccion>
-          {comisiones.lavanderias.length === 0 ? <Parrafo alineacion="inicio">{TEXTOS.sinLavanderias}</Parrafo> : null}
-          {comisiones.lavanderias.map((lavanderia) => (
-            <TarjetaDeLaLavanderia key={lavanderia.id_publico} lavanderia={lavanderia} pantalla={pantalla} />
-          ))}
+          <LosGrupos grupos={grupos} pantalla={pantalla} />
           <EsperaDeLosRepartidores />
         </>
       ) : null}
@@ -87,33 +96,60 @@ export default function ComisionesDeLaAdministracion() {
   );
 }
 
-// El global: su porcentaje, o "Sin porcentaje", y desde cuándo rige; debajo, "Fijar porcentaje" o su formulario
-// (imágenes 28, 29 y 67).
+// El global, en una TarjetaDeCifra ancha y sin "›": su porcentaje, o "Sin porcentaje" en la letra de título, sin ningún
+// número, y desde cuándo rige; debajo, dentro de la tarjeta, "Fijar porcentaje" o su formulario (imágenes 28, 29 y 67;
+// administracion-app-E81). Se anuncia como la tarjeta: "Porcentaje global: 12.50 %. Vigente desde …".
 function TarjetaDelGlobal({ global, pantalla }: { global: PorcentajeGlobal | null; pantalla: ComisionesDeLaPantalla }) {
   const destino = { tipo: 'global' } as const;
   const { formulario } = pantalla;
   return (
-    <View style={estilos.tarjeta} testID="comision-global">
-      <View style={estilos.cabecera}>
-        <Text accessibilityRole="header" style={[estilos.tituloDeLaTarjeta, letra('titulares', 'fuerte')]}>
-          {TEXTOS.porcentajeGlobal}
-        </Text>
-        <Text style={[estilos.valorDelGlobal, letra('cuerpo', 'semifuerte')]}>{globalEnTexto(global)}</Text>
+    <TarjetaDeCifra
+      ancho="ancha"
+      etiqueta={TEXTOS.porcentajeGlobal}
+      cifra={globalEnTexto(global)}
+      cifraEnPalabra={global === null}
+      detalle={vigenteDesdeDelGlobal(global)}
+      testID="comision-global"
+    >
+      <View style={estilos.dentroDelGlobal}>
+        {formulario && esElDestino(formulario, destino) ? (
+          <Formulario etiqueta={TEXTOS.porcentaje} formulario={formulario} pantalla={pantalla} />
+        ) : (
+          <Boton variante="secundario" onPress={() => pantalla.abrir(destino)}>
+            {TEXTOS.fijarPorcentaje}
+          </Boton>
+        )}
       </View>
-      {global ? (
-        <View style={estilos.dato}>
-          <Text style={[estilos.etiqueta, letra('cuerpo', 'regular')]}>{TEXTOS.vigenteDesde}</Text>
-          <Text style={[estilos.valor, letra('cuerpo', 'regular')]}>{vigenteDesdeEnTexto(global.vigente_desde)}</Text>
+    </TarjetaDeCifra>
+  );
+}
+
+// Los dos grupos de las lavanderías, cada uno con su título y sus tarjetas (administracion-app-E81): arriba, "Sin
+// comisión que les aplique" con su cuenta, si hay alguna; debajo, "Por lavandería", con las demás, o que no hay ninguna
+// si GET comisiones no trajo lavanderías.
+function LosGrupos({ grupos, pantalla }: { grupos: GruposDeLasLavanderias; pantalla: ComisionesDeLaPantalla }) {
+  const { sinComision, porLavanderia } = grupos;
+  const sinNinguna = sinComision.length === 0 && porLavanderia.length === 0;
+  return (
+    <>
+      {sinComision.length > 0 ? (
+        <View style={estilos.grupo} testID="comisiones-sin-comision">
+          <TituloDeGrupo titulo={TEXTOS.sinComision} cuenta={sinComision.length} testID="titulo-sin-comision" />
+          {sinComision.map((lavanderia) => (
+            <TarjetaDeLaLavanderia key={lavanderia.id_publico} lavanderia={lavanderia} pantalla={pantalla} />
+          ))}
         </View>
       ) : null}
-      {formulario && esElDestino(formulario, destino) ? (
-        <Formulario etiqueta={TEXTOS.porcentaje} formulario={formulario} pantalla={pantalla} />
-      ) : (
-        <Boton variante="secundario" onPress={() => pantalla.abrir(destino)}>
-          {TEXTOS.fijarPorcentaje}
-        </Boton>
-      )}
-    </View>
+      {porLavanderia.length > 0 || sinNinguna ? (
+        <View style={estilos.grupo} testID="comisiones-por-lavanderia">
+          <TituloDeSeccion>{TEXTOS.porLavanderia}</TituloDeSeccion>
+          {sinNinguna ? <Parrafo alineacion="inicio">{TEXTOS.sinLavanderias}</Parrafo> : null}
+          {porLavanderia.map((lavanderia) => (
+            <TarjetaDeLaLavanderia key={lavanderia.id_publico} lavanderia={lavanderia} pantalla={pantalla} />
+          ))}
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -230,6 +266,15 @@ const estilos = StyleSheet.create({
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.cuerpo,
   },
+  // TarjetaDeCifra deja ocho a la derecha, donde iría "›"; sin "›", el botón y el formulario del global llevan otros
+  // ocho para quedar a dieciséis de los dos lados, como la imagen 29.
+  dentroDelGlobal: {
+    paddingRight: espaciado[2],
+  },
+  // Un grupo de la lista, con el mismo espacio entre su título y sus tarjetas que el contenido de Pantalla.
+  grupo: {
+    gap: espaciado[4],
+  },
   // La tarjeta de las imágenes 28 y 67.
   tarjeta: {
     gap: espaciado[3],
@@ -239,32 +284,12 @@ const estilos = StyleSheet.create({
     borderRadius: radio.grande,
     backgroundColor: color.semantico.superficie,
   },
-  cabecera: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: espaciado[3],
-  },
-  tituloDeLaTarjeta: {
-    flexShrink: 1,
-    color: color.semantico.texto,
-    fontSize: tipografia.escala.titulo_menor,
-    lineHeight: tipografia.escala.titulo_menor * tipografia.interlineado.apretado,
-  },
-  valorDelGlobal: {
-    color: color.semantico.texto,
-    fontSize: tipografia.escala.cuerpo,
-  },
   dato: {
     gap: espaciado[1],
   },
   etiqueta: {
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
-  },
-  valor: {
-    color: color.semantico.texto,
-    fontSize: tipografia.escala.cuerpo,
   },
   nombre: {
     color: color.semantico.texto,
