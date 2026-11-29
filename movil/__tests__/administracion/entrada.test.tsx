@@ -1,5 +1,5 @@
 // Spec: openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md, requisitos "La administración
-// inicia sesión en la app" (administracion-app-E02, E03 y E08) y "El panel web queda como respaldo y nada lo muestra"
+// inicia sesión en la app" (administracion-app-E02, E03, E04 y E08) y "El panel web queda como respaldo y nada lo muestra"
 // (administracion-app-E09), con registro-E11 de specs/registro/spec.md. Reemplaza a abrir-el-panel.test.tsx
 // (specs/administracion/spec.md, REMOVED "La administración en la app").
 //
@@ -9,9 +9,11 @@
 // decisión 69 de acta-2026-11-20-modelo-y-pasarela.md). Cómo se construye es de ADR-0022 (decisiones 1, 5, 11, 17 y 19).
 //
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
-// administración (__tests__/apoyo/administracion.ts), y para los conteos del inicio, sus repartidores
-// (__tests__/apoyo/administracion/repartidores.ts) y su monitoreo (__tests__/apoyo/administracion/monitoreo.ts). Que
-// cada entrada del inicio abra su pantalla lo prueba cada función en la suya.
+// administración (__tests__/apoyo/administracion.ts), y para el tablero del inicio y sus dos renglones de estado, sus
+// seis rutas (__tests__/apoyo/administracion/tablero.ts), con los datos de la Propuesta 7. Lo demás del tablero lo prueba
+// tablero.test.tsx (administracion-app-E64 a E73), y que cada sección del inicio abra su pantalla, cada función en la
+// suya. Cerrar la sesión lo prueba sesion.test.tsx; aquí, que "Cerrar sesión" va al final del desplazamiento, con su
+// confirmación (administracion-app-E04).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -20,8 +22,11 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 import * as WebBrowser from 'expo-web-browser';
 import { NitroModules } from 'react-native-nitro-modules';
 
+import { Alert, type AlertButton } from 'react-native';
+
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { leerRol, leerToken } from '../../src/sesion/almacen';
+import { color } from '../../src/tema/theme';
 import {
   abrirLaAppConLaAdministracion,
   abrirLaAppSinSesion,
@@ -31,28 +36,13 @@ import {
   PLATAFORMAS,
   respuesta,
   RUTA_DEL_INICIO,
-  RUTAS_DE_LOS_CONTEOS,
   TOKEN_DE_LA_ADMINISTRACION,
   usarElServidorDeLaAdministracion,
   type Plataforma,
 } from '../apoyo/administracion';
-import {
-  CONFIRMADO,
-  consultasDelMonitoreo,
-  EN_PROCESO,
-  ENTREGADO,
-  PedidosDelMonitoreo,
-  RECOLECTADO,
-} from '../apoyo/administracion/monitoreo';
-import {
-  ACTIVO,
-  consultas,
-  DE_BAJA,
-  OTRO_PENDIENTE,
-  PENDIENTE,
-  RepartidoresDelServidor,
-  SUSPENDIDO,
-} from '../apoyo/administracion/repartidores';
+import { RECOLECCIONES_DE_P7_10 } from '../apoyo/administracion/monitoreo';
+import { OTRO_PENDIENTE, SIETE_REPARTIDORES } from '../apoyo/administracion/repartidores';
+import { PETICIONES_DEL_TABLERO, TableroDelServidor } from '../apoyo/administracion/tablero';
 import { LAVANDERIA_DEL_SOCIO } from '../apoyo/lavanderia';
 import {
   CUENTA_DEL_REPARTIDOR,
@@ -80,8 +70,8 @@ const google = NitroModules.createHybridObject('NitroGoogleSignin') as unknown a
 const CLIENTE_WEB = 'cliente-web-de-prueba.apps.googleusercontent.com';
 const clienteOriginal = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
-/** Las entradas del inicio del módulo, en su orden: el Módulo D, del #1 al #7, y después el A.5. */
-const ENTRADAS = [
+/** Las secciones de "Gestión", en su orden: el Módulo D, del #1 al #7, con el #6 en Ingresos y Conciliación. */
+const GESTION = [
   'Lavanderías',
   'Repartidores',
   'Usuarios',
@@ -90,9 +80,10 @@ const ENTRADAS = [
   'Ingresos',
   'Conciliación',
   'Avisos masivos',
-  'Indicadores',
-  'Descargas',
 ];
+
+/** Las de "Estado del negocio": los indicadores y las descargas del A.5. */
+const ESTADO_DEL_NEGOCIO = ['Indicadores', 'Descargas'];
 
 beforeEach(() => {
   navegador.__reiniciar();
@@ -145,15 +136,8 @@ function sinNadaDelPanel() {
   expect(navegador.openBrowserAsync).not.toHaveBeenCalled();
 }
 
-/** Más que el intervalo de las pantallas que se ponen al día solas (ADR-0007): el inicio no es una de ellas. */
-const TRES_VECES_TREINTA_SEGUNDOS = 3 * 30_000;
-
-/** Lo que pide la app al abrir el inicio del módulo con la sesión guardada: la cuenta y los dos conteos. */
-const AL_ABRIR_EL_INICIO = [
-  'GET /cuenta',
-  `GET ${RUTAS_DE_LOS_CONTEOS.repartidores}`,
-  `GET ${RUTAS_DE_LOS_CONTEOS.monitoreo}`,
-];
+/** Lo que pide la app al abrir el inicio del módulo con la sesión guardada: la cuenta y las seis rutas del tablero. */
+const AL_ABRIR_EL_INICIO = ['GET /cuenta', ...PETICIONES_DEL_TABLERO];
 
 /** Las peticiones que la app hizo, como "GET /cuenta". */
 function peticionesHechas(): string[] {
@@ -272,7 +256,7 @@ describe('administracion-app-E02: la app abre el módulo de la administración',
         await abrirLaAppConLaAdministracion(plataforma, otra);
 
         await esperarElInicioDelModulo();
-        // Ninguna pantalla de otro módulo llegó a pedir lo suyo: solo el inicio, sus dos conteos.
+        // Ninguna pantalla de otro módulo llegó a pedir lo suyo: solo el inicio, sus seis rutas.
         await waitFor(() => expect(peticionesHechas()).toEqual(AL_ABRIR_EL_INICIO));
         await screen.unmount();
       }
@@ -280,206 +264,175 @@ describe('administracion-app-E02: la app abre el módulo de la administración',
   );
 });
 
-describe('administracion-app-E03: el inicio del módulo', () => {
+describe('administracion-app-E03: el inicio del módulo es un tablero', () => {
+  let tablero: TableroDelServidor;
+
+  beforeEach(() => {
+    tablero = new TableroDelServidor(servidor());
+    servidor().agregar(tablero.manejador);
+  });
+
+  /** Las tarjetas del mosaico de un grupo, en su orden, como las lee el lector de pantalla. */
+  function seccionesDe(grupo: string): string[] {
+    return within(screen.getByTestId(`grupo-${grupo}`))
+      .getAllByRole('link')
+      .map((tarjeta) => tarjeta.props.accessibilityLabel as string);
+  }
+
+  /** Espera a que lleguen las seis respuestas del tablero. */
+  async function esperarElTableroCompleto() {
+    await esperarElInicioDelModulo();
+    await waitFor(() => expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent(/al día a las/));
+  }
+
   test.each(PLATAFORMAS)(
-    'administracion-app-E03 — (%s) lista las diez entradas en el orden del Módulo D y del A.5, y abajo "Cerrar sesión"',
+    'administracion-app-E03 — (%s) el título y, de arriba abajo, las cuatro tarjetas, "Para atender", las diez secciones en dos grupos y en su orden, "Ahora" y, al final del desplazamiento, "Cerrar sesión"',
     async (plataforma) => {
       await abrirLaAppConLaAdministracion(plataforma);
 
-      await esperarElInicioDelModulo();
-      const entradas = screen
-        .getAllByRole('link')
-        .map((enlace) => within(enlace).getByText(/.+/).props.children as string);
-      expect(entradas).toEqual(ENTRADAS);
-      // El Módulo D bajo "Gestión", y los indicadores y las descargas bajo "Estado del negocio" (Propuesta 06, imagen 03).
-      const enOrden = screen
-        .getAllByText(/^(Gestión|Estado del negocio|Lavanderías|Avisos masivos|Indicadores|Descargas)$/)
-        .map((texto) => texto.props.children as string);
-      expect(enOrden).toEqual(['Gestión', 'Lavanderías', 'Avisos masivos', 'Estado del negocio', 'Indicadores', 'Descargas']);
+      await esperarElTableroCompleto();
+      // El tablero, de arriba abajo, en el contenido que se desplaza.
+      const contenido = screen.getByTestId('contenido');
+      expect(
+        within(contenido)
+          .getAllByTestId(/^(encabezado-del-tablero|como-va-el-negocio|para-atender|grupo-.+|ahora)$/)
+          .map((parte) => parte.props.testID as string),
+      ).toEqual([
+        'encabezado-del-tablero',
+        'como-va-el-negocio',
+        'para-atender',
+        'grupo-Gestión',
+        'grupo-Estado del negocio',
+        'ahora',
+      ]);
+      // Las secciones en un mosaico, en los dos grupos de antes y en su orden, cada una con "›".
       expect(screen.getByRole('header', { name: 'Gestión' })).toBeOnTheScreen();
       expect(screen.getByRole('header', { name: 'Estado del negocio' })).toBeOnTheScreen();
-      // "Cerrar sesión", fijo abajo, fuera del contenido.
-      expect(within(screen.getByTestId('acciones')).getByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
-      // El inicio pide sus dos conteos, y nada más.
-      await waitFor(() => expect(peticionesHechas()).toEqual(AL_ABRIR_EL_INICIO));
+      expect(seccionesDe('Gestión').map((nombre) => nombre.replace(/:.*$/, ''))).toEqual(GESTION);
+      expect(seccionesDe('Estado del negocio')).toEqual(ESTADO_DEL_NEGOCIO);
+      for (const nombre of [...GESTION, ...ESTADO_DEL_NEGOCIO]) {
+        const tarjeta = screen.getByRole('link', { name: new RegExp(`^${nombre}(: |$)`) });
+        expect(within(tarjeta).getByText('›', { includeHiddenElements: true })).toBeOnTheScreen();
+      }
+      // "Cerrar sesión" va al final del desplazamiento, ya no fijo abajo.
+      expect(screen.queryByTestId('acciones')).not.toBeOnTheScreen();
+      expect(within(contenido).getAllByRole(/^(button|link)$/).at(-1)).toHaveAccessibleName('Cerrar sesión');
     },
   );
 
-  describe('los dos conteos del inicio (imágenes 03 y 56 de la Propuesta 06; design.md, sección 5)', () => {
-    let repartidores: RepartidoresDelServidor;
-    let pedidos: PedidosDelMonitoreo;
+  test.each(PLATAFORMAS)(
+    'administracion-app-E03 — (%s) Repartidores y Monitoreo de pedidos llevan su renglón de estado, con el punto y su texto en su color: los mismos que dan esas pantallas',
+    async (plataforma) => {
+      await abrirLaAppConLaAdministracion(plataforma);
 
-    beforeEach(() => {
-      repartidores = new RepartidoresDelServidor([ACTIVO, PENDIENTE, SUSPENDIDO, OTRO_PENDIENTE, DE_BAJA]);
-      pedidos = new PedidosDelMonitoreo([EN_PROCESO, CONFIRMADO, RECOLECTADO, ENTREGADO]);
-      servidor().agregar(repartidores.manejador);
-      servidor().agregar(pedidos.manejador);
-    });
+      await esperarElTableroCompleto();
+      // Los pendientes de GET repartidores, en el color de atención; los activos de GET monitoreo, en el de información.
+      expect(screen.getByText('2 por dar de alta')).toHaveStyle({ color: color.estado.atencion });
+      expect(screen.getByText('9 activos')).toHaveStyle({ color: color.estado.informacion });
+      // Nunca un número suelto: el lector de pantalla lee la tarjeta con su renglón.
+      expect(seccionesDe('Gestión')).toEqual([
+        'Lavanderías',
+        'Repartidores: 2 pendientes de alta',
+        'Usuarios',
+        'Monitoreo de pedidos: 9 pedidos activos',
+        'Comisiones',
+        'Ingresos',
+        'Conciliación',
+        'Avisos masivos',
+      ]);
+      // Solo esas dos lo llevan.
+      expect(screen.getAllByTestId(/^renglon-de-estado-/).map((renglon) => renglon.props.testID as string)).toEqual([
+        'renglon-de-estado-repartidores',
+        'renglon-de-estado-monitoreo',
+      ]);
+    },
+  );
 
-    /** La insignia junto a esa entrada del inicio, o null si no lleva. */
-    function insigniaDe(seccion: 'repartidores' | 'monitoreo') {
-      return screen.queryByTestId(`conteo-${seccion}`);
-    }
-
-    /** Las entradas del inicio y su insignia, en el orden en que se ven: "Repartidores · 2 pendientes". */
-    function entradasConSuInsignia(): string[] {
-      return screen
-        .getAllByText(/^(Repartidores|Monitoreo de pedidos|\d+ (pendientes?|activos?))$/)
-        .map((texto) => texto.props.children as string)
-        .reduce<string[]>(
-          (entradas, texto) =>
-            /^\d/.test(texto) ? [...entradas.slice(0, -1), `${entradas[entradas.length - 1]} · ${texto}`] : [...entradas, texto],
-          [],
-        );
-    }
-
-    test.each(PLATAFORMAS)(
-      'administracion-app-E03 — (%s) junto a Repartidores, cuántos están pendientes de alta, y junto a Monitoreo de pedidos, cuántos pedidos activos hay, cada uno en su insignia: los mismos que dan esas pantallas',
-      async (plataforma) => {
-        await abrirLaAppConLaAdministracion(plataforma);
-
-        await esperarElInicioDelModulo();
-        expect(await screen.findByTestId('conteo-repartidores')).toHaveTextContent('2 pendientes');
-        expect(await screen.findByTestId('conteo-monitoreo')).toHaveTextContent('3 activos');
-        // Cada insignia, a la derecha de su entrada, y ninguna en las demás.
-        expect(entradasConSuInsignia()).toEqual(['Repartidores · 2 pendientes', 'Monitoreo de pedidos · 3 activos']);
-        expect(screen.getAllByText(/^\d+ (pendientes?|activos?)$/)).toHaveLength(2);
-        // De las mismas rutas que sus pantallas, con el token de la sesión: los pendientes son los de estado pendiente
-        // (administracion-app-E19), y los activos, los que trae el monitoreo, sin el entregado (administracion-app-E28).
-        expect(
-          servidor()
-            .peticiones()
-            .filter(({ ruta }) => ruta.startsWith('/administracion'))
-            .map(({ metodo, ruta, autorizacion }) => `${metodo} ${ruta} ${autorizacion}`),
-        ).toEqual([
-          `GET ${RUTAS_DE_LOS_CONTEOS.repartidores} Bearer ${TOKEN_DE_LA_ADMINISTRACION}`,
-          `GET ${RUTAS_DE_LOS_CONTEOS.monitoreo} Bearer ${TOKEN_DE_LA_ADMINISTRACION}`,
-        ]);
-        // El enlace sigue diciendo solo su sección.
-        expect(screen.getByRole('link', { name: 'Repartidores' })).toBeOnTheScreen();
-        expect(screen.getByRole('link', { name: 'Monitoreo de pedidos' })).toBeOnTheScreen();
-      },
-    );
-
-    test.each(PLATAFORMAS)(
-      'administracion-app-E03 — (%s) sin repartidores pendientes, Repartidores va sin insignia y la de los pedidos activos sigue (imagen 56); con uno, en singular',
-      async (plataforma) => {
-        repartidores.cambiar(PENDIENTE.id_publico, { estado: 'activo' });
-        repartidores.cambiar(OTRO_PENDIENTE.id_publico, { estado: 'baja' });
-        pedidos.poner([EN_PROCESO, ENTREGADO]);
-
-        await abrirLaAppConLaAdministracion(plataforma);
-
-        await esperarElInicioDelModulo();
-        expect(await screen.findByTestId('conteo-monitoreo')).toHaveTextContent('1 activo');
-        await waitFor(() => expect(consultas(servidor(), RUTAS_DE_LOS_CONTEOS.repartidores)).toBe(1));
-        expect(insigniaDe('repartidores')).not.toBeOnTheScreen();
-        expect(entradasConSuInsignia()).toEqual(['Repartidores', 'Monitoreo de pedidos · 1 activo']);
-
-        await screen.unmount();
-        repartidores.cambiar(OTRO_PENDIENTE.id_publico, { estado: 'pendiente' });
-        pedidos.poner([ENTREGADO]);
-        await abrirLaAppConLaAdministracion(plataforma);
-
-        await esperarElInicioDelModulo();
-        expect(await screen.findByTestId('conteo-repartidores')).toHaveTextContent('1 pendiente');
-        // Sin pedidos activos, el monitoreo dice que son cero: solo Repartidores va sin insignia cuando no hay.
-        expect(await screen.findByTestId('conteo-monitoreo')).toHaveTextContent('0 activos');
-      },
-    );
-
-    test.each(PLATAFORMAS)(
-      'administracion-app-E03 — (%s) los consulta cada vez que el inicio queda a la vista: al volver de Repartidores, los pide otra vez y muestra los de ahora',
-      async (plataforma) => {
-        await abrirLaAppConLaAdministracion(plataforma);
-        await esperarElInicioDelModulo();
-        expect(await screen.findByTestId('conteo-repartidores')).toHaveTextContent('2 pendientes');
-        expect(await screen.findByTestId('conteo-monitoreo')).toHaveTextContent('3 activos');
-
-        // Va a Repartidores; mientras, uno de los pendientes recibe su alta y un pedido se entrega.
-        await fireEvent.press(screen.getByRole('link', { name: 'Repartidores' }));
-        await waitFor(() => expect(screen).toHavePathname(RUTAS_DE_LOS_CONTEOS.repartidores));
-        await screen.findByRole('header', { name: 'Repartidores' });
-        repartidores.cambiar(PENDIENTE.id_publico, { estado: 'activo' });
-        pedidos.cambiar(RECOLECTADO.id_publico, 'entregado');
-
-        // De vuelta, el inicio queda a la vista otra vez y los pide de nuevo.
-        await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
-        await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
-        await waitFor(() => expect(screen.getByTestId('conteo-repartidores')).toHaveTextContent('1 pendiente'));
-        await waitFor(() => expect(screen.getByTestId('conteo-monitoreo')).toHaveTextContent('2 activos'));
-        // La lista de Repartidores la pidió su pantalla una vez; el inicio, dos.
-        expect(consultas(servidor(), RUTAS_DE_LOS_CONTEOS.repartidores)).toBe(3);
-        expect(consultasDelMonitoreo(servidor())).toBe(2);
-      },
-    );
-
-    describe('con el reloj de la prueba', () => {
-      // El reloj de verdad vuelve después de desmontar la app, en el afterEach del archivo.
-      beforeEach(() => {
-        jest.useFakeTimers();
-      });
-
-      test.each(PLATAFORMAS)(
-        'administracion-app-E03 — (%s) con el inicio a la vista, el tiempo no trae otra consulta: no se pone al día solo',
-        async (plataforma) => {
-          await abrirLaAppConLaAdministracion(plataforma, RUTA_DEL_INICIO);
-          await esperarElInicioDelModulo();
-          expect(await screen.findByTestId('conteo-repartidores')).toHaveTextContent('2 pendientes');
-          expect(await screen.findByTestId('conteo-monitoreo')).toHaveTextContent('3 activos');
-
-          await act(() => jest.advanceTimersByTimeAsync(TRES_VECES_TREINTA_SEGUNDOS));
-
-          expect(consultas(servidor(), RUTAS_DE_LOS_CONTEOS.repartidores)).toBe(1);
-          expect(consultasDelMonitoreo(servidor())).toBe(1);
-        },
+  test.each(PLATAFORMAS)(
+    'administracion-app-E03 — (%s) sin repartidores pendientes, Repartidores va sin renglón y el de Monitoreo de pedidos sigue, también con 0; con uno, en singular',
+    async (plataforma) => {
+      tablero.poner(
+        'repartidores',
+        SIETE_REPARTIDORES.filter(({ estado }) => estado !== 'pendiente'),
       );
-    });
+      tablero.poner('pedidos', RECOLECCIONES_DE_P7_10.slice(0, 1));
 
-    test.each(PLATAFORMAS)(
-      'administracion-app-E03 — (%s) si la consulta de los repartidores falla, Repartidores va sin insignia y el inicio sigue igual, con la de los pedidos activos',
-      async (plataforma) => {
-        servidor().interceptar = ({ metodo, ruta }) =>
-          metodo === 'GET' && ruta === RUTAS_DE_LOS_CONTEOS.repartidores
-            ? respuesta(500, { message: 'Server Error' })
-            : undefined;
+      await abrirLaAppConLaAdministracion(plataforma);
 
-        await abrirLaAppConLaAdministracion(plataforma);
+      await esperarElTableroCompleto();
+      expect(screen.queryByTestId('renglon-de-estado-repartidores')).not.toBeOnTheScreen();
+      expect(screen.getByRole('link', { name: 'Repartidores' })).toBeOnTheScreen();
+      expect(screen.getByTestId('renglon-de-estado-monitoreo')).toHaveTextContent('1 activo');
+      expect(screen.getByRole('link', { name: 'Monitoreo de pedidos: 1 pedido activo' })).toBeOnTheScreen();
 
-        await esperarElInicioDelModulo();
-        expect(await screen.findByTestId('conteo-monitoreo')).toHaveTextContent('3 activos');
-        await waitFor(() => expect(consultas(servidor(), RUTAS_DE_LOS_CONTEOS.repartidores)).toBe(1));
-        expect(insigniaDe('repartidores')).not.toBeOnTheScreen();
-        // El inicio sigue igual: sus diez entradas, sin ningún mensaje de error, y la sesión sigue.
-        expect(screen.getAllByRole('link')).toHaveLength(ENTRADAS.length);
-        expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
-        expect(screen).toHavePathname(RUTA_DEL_INICIO);
-        await expect(leerToken()).resolves.toBe(TOKEN_DE_LA_ADMINISTRACION);
-      },
-    );
+      await screen.unmount();
+      tablero.poner(
+        'repartidores',
+        SIETE_REPARTIDORES.filter(
+          ({ estado, id_publico: id }) => estado !== 'pendiente' || id === OTRO_PENDIENTE.id_publico,
+        ),
+      );
+      tablero.poner('pedidos', []);
+      await abrirLaAppConLaAdministracion(plataforma);
 
-    test.each(PLATAFORMAS)(
-      'administracion-app-E03 — (%s) si la consulta del monitoreo no llega, Monitoreo de pedidos va sin insignia y el inicio sigue igual, con la de los pendientes',
-      async (plataforma) => {
-        servidor().interceptar = ({ metodo, ruta }) => {
-          if (metodo === 'GET' && ruta === RUTAS_DE_LOS_CONTEOS.monitoreo) {
-            throw new TypeError('Network request failed');
-          }
-          return undefined;
-        };
+      await esperarElTableroCompleto();
+      expect(screen.getByTestId('renglon-de-estado-repartidores')).toHaveTextContent('1 por dar de alta');
+      expect(screen.getByRole('link', { name: 'Repartidores: 1 pendiente de alta' })).toBeOnTheScreen();
+      // Sin pedidos activos, el monitoreo dice que son cero: solo Repartidores va sin renglón cuando no hay.
+      expect(screen.getByTestId('renglon-de-estado-monitoreo')).toHaveTextContent('0 activos');
+    },
+  );
 
-        await abrirLaAppConLaAdministracion(plataforma);
+  test.each(PLATAFORMAS)(
+    'administracion-app-E03 — (%s) una sección cuya consulta no llegó va sin renglón, y el inicio sigue con sus diez secciones',
+    async (plataforma) => {
+      tablero.fallar('repartidores', 500);
+      tablero.fallar('monitoreo', 'sin-conexion');
 
-        await esperarElInicioDelModulo();
-        expect(await screen.findByTestId('conteo-repartidores')).toHaveTextContent('2 pendientes');
-        await waitFor(() => expect(consultasDelMonitoreo(servidor())).toBe(1));
-        expect(insigniaDe('monitoreo')).not.toBeOnTheScreen();
-        expect(screen.getAllByRole('link')).toHaveLength(ENTRADAS.length);
-        expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
-        expect(screen).toHavePathname(RUTA_DEL_INICIO);
-      },
-    );
-  });
+      await abrirLaAppConLaAdministracion(plataforma);
+
+      await esperarElTableroCompleto();
+      expect(screen.queryByTestId('renglon-de-estado-repartidores')).not.toBeOnTheScreen();
+      expect(screen.queryByTestId('renglon-de-estado-monitoreo')).not.toBeOnTheScreen();
+      expect([...seccionesDe('Gestión'), ...seccionesDe('Estado del negocio')]).toEqual([
+        ...GESTION,
+        ...ESTADO_DEL_NEGOCIO,
+      ]);
+      expect(screen).toHavePathname(RUTA_DEL_INICIO);
+      await expect(leerToken()).resolves.toBe(TOKEN_DE_LA_ADMINISTRACION);
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E04 — (%s) "Cerrar sesión", al final del desplazamiento, pide su confirmación; si no la da, sigue dentro, y si la da, revoca el token y vuelve a la entrada',
+    async (plataforma) => {
+      const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      await abrirLaAppConLaAdministracion(plataforma);
+      await esperarElTableroCompleto();
+
+      await fireEvent.press(within(screen.getByTestId('contenido')).getByRole('button', { name: 'Cerrar sesión' }));
+
+      const [titulo, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
+        string,
+        string | undefined,
+        AlertButton[],
+      ];
+      expect(titulo).toBe('¿Cerrar sesión?');
+      // Sin confirmarla, sigue dentro.
+      await act(async () => {
+        botones.find(({ text }) => text === 'Cancelar')?.onPress?.();
+      });
+      expect(screen).toHavePathname(RUTA_DEL_INICIO);
+      await expect(leerToken()).resolves.toBe(TOKEN_DE_LA_ADMINISTRACION);
+
+      await act(async () => {
+        botones.find(({ text }) => text === 'Cerrar sesión')?.onPress?.();
+      });
+      await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
+      await expect(leerToken()).resolves.toBeNull();
+      await waitFor(() => expect(peticionesHechas()).toContain('DELETE /sesion'));
+    },
+  );
 
   test.each(PLATAFORMAS)(
     'administracion-app-E03 — (%s) ningún texto del inicio trae el nombre del producto',

@@ -36,6 +36,7 @@ import {
   usarLosRepartidores,
   type RepartidorGuardado,
 } from '../apoyo/administracion/repartidores';
+import { laSeccion } from '../apoyo/administracion/tablero';
 import { contenidoDelArchivo } from '../apoyo/formulario';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
@@ -107,7 +108,8 @@ describe('administracion-app-E03: la entrada abre su pantalla dentro de la app',
       await abrirLaAppConLaAdministracion(plataforma, RUTA_DEL_INICIO);
       await screen.findByRole('header', { name: 'Administración' });
 
-      await fireEvent.press(screen.getByRole('link', { name: 'Repartidores' }));
+      // La tarjeta de Repartidores en el mosaico del tablero, con su renglón de estado o sin él.
+      await fireEvent.press(screen.getByRole('link', { name: laSeccion('Repartidores') }));
       await fireEvent.press(await screen.findByRole('link', { name: /^Repartidor de prueba 1,/ }));
       await screen.findByRole('header', { name: ACTIVO.nombre as string });
       await fireEvent.press(within(screen.getByTestId('acciones')).getByRole('button', { name: 'Editar' }));

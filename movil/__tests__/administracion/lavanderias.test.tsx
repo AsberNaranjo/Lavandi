@@ -27,7 +27,6 @@ import {
   PLATAFORMAS,
   respuesta,
   RUTA_DEL_INICIO,
-  RUTAS_DE_LOS_CONTEOS,
   usarElServidorDeLaAdministracion,
   type Plataforma,
 } from '../apoyo/administracion';
@@ -59,6 +58,7 @@ import {
   transicionNoPermitida,
   type LavanderiaDelServidor,
 } from '../apoyo/administracion/lavanderias';
+import { PETICIONES_DEL_TABLERO } from '../apoyo/administracion/tablero';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -237,12 +237,11 @@ describe('administracion-app-E03: la entrada a Lavanderías', () => {
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_LAVANDERIAS));
       expect(await screen.findByRole('header', { name: 'Lavanderías' })).toBeOnTheScreen();
       expect(await screen.findByTestId('lista-de-lavanderias')).toBeOnTheScreen();
-      // Antes, el inicio pidió sus dos conteos (administracion-app-E03); la lista pide además la calificación de cada
-      // una (administracion-app-E76).
+      // Antes, el inicio pidió las seis rutas de su tablero (administracion-app-E03 y E70); la lista pide además la
+      // calificación de cada una (administracion-app-E76).
       expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
         'GET /cuenta',
-        `GET ${RUTAS_DE_LOS_CONTEOS.repartidores}`,
-        `GET ${RUTAS_DE_LOS_CONTEOS.monitoreo}`,
+        ...PETICIONES_DEL_TABLERO,
         `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
         `GET ${RUTA_DE_LOS_SOCIOS}`,
       ]);
@@ -351,7 +350,12 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
       expect(screen.getByLabelText('2 fotos')).toBeOnTheScreen();
       // "Editar" y solo las transiciones de una activa: suspender y dar de baja.
       expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
-      expect(lavanderias.pedidas()).toEqual([`GET ${RUTA_DE_LAS_LAVANDERIAS}`, `GET ${rutaDe(ACTIVA)}`]);
+      // La del tablero del inicio (administracion-app-E70), la de la lista y la de la ficha.
+      expect(lavanderias.pedidas()).toEqual([
+        `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
+        `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
+        `GET ${rutaDe(ACTIVA)}`,
+      ]);
 
       await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_LAVANDERIAS));
@@ -529,7 +533,8 @@ describe('administracion-app-E15: suspender una lavandería y levantar la suspen
       });
     };
     await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
-    await waitFor(() => expect(lavanderias.pedidas()).toHaveLength(4));
+    // Con la del tablero del inicio (administracion-app-E70).
+    await waitFor(() => expect(lavanderias.pedidas()).toHaveLength(5));
 
     await tocar('Suspender');
     await responder('Suspender');
@@ -596,7 +601,9 @@ describe('administracion-app-E12: un registro que no existe y una acción que ya
       expect(mensaje).toBe('Una lavandería en estado baja no se puede suspender.');
       expect(await screen.findByText(mensaje)).toBeOnTheScreen();
       await esperarElEstado('Dada de baja');
+      // La primera, la del tablero del inicio (administracion-app-E70).
       expect(lavanderias.pedidas()).toEqual([
+        `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
         `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
         `GET ${rutaDe(ACTIVA)}`,
         `POST ${rutaDe(ACTIVA)}/suspension`,
@@ -735,7 +742,8 @@ describe('administracion-app-E05: la sesión vence en las pantallas de lavander�
       await fireEvent.press(screen.getByRole('link', { name: 'Lavanderías' }));
 
       await esperarElInicioDeSesion();
-      expect(lavanderias.pedidas()).toEqual([`GET ${RUTA_DE_LAS_LAVANDERIAS}`]);
+      // La del tablero del inicio, antes de vencer (administracion-app-E70), y la de la lista.
+      expect(lavanderias.pedidas()).toEqual([`GET ${RUTA_DE_LAS_LAVANDERIAS}`, `GET ${RUTA_DE_LAS_LAVANDERIAS}`]);
     },
   );
 
@@ -861,8 +869,12 @@ describe('administracion-app-E76: Lavanderías, la calificación de cada una (P7
       // Sin el semáforo ni su marca: solo salen en la ficha y en los indicadores.
       expect(screen.queryByText(/^(Verde|Amarillo|Rojo)$/)).not.toBeOnTheScreen();
       expect(screen.queryByText(/DD-114/)).not.toBeOnTheScreen();
-      // Una sola consulta, sin filtros: el ranking no depende del rango.
-      expect(consultasDeLosIndicadores(servidor())).toEqual([{ categoria: 'socios', filtros: {} }]);
+      // Una sola consulta, sin filtros: el ranking no depende del rango. La de antes es la del tablero del inicio
+      // (administracion-app-E64).
+      expect(consultasDeLosIndicadores(servidor())).toEqual([
+        { categoria: 'operaciones', filtros: { granularidad: 'mes' } },
+        { categoria: 'socios', filtros: {} },
+      ]);
 
       // La búsqueda no la vuelve a pedir: el ranking no depende de ella.
       await fireEvent.changeText(screen.getByLabelText('Buscar por nombre'), 'Centro');
@@ -981,7 +993,8 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
 
       // Las peticiones: la ficha y una de cada consulta cruzada, la calificación sin filtros.
       expect(consultasDeLosIndicadores(servidor()).slice(-1)).toEqual([{ categoria: 'socios', filtros: {} }]);
-      expect(consultasDeLasComisiones(servidor())).toBe(1);
+      // La comisión: la de la ficha, después de la del tablero del inicio (administracion-app-E70).
+      expect(consultasDeLasComisiones(servidor())).toBe(2);
     },
   );
 
@@ -1221,8 +1234,9 @@ describe('Lo que la Propuesta 07 no dibuja en la ficha (sin escenario propio)', 
 
     await abrirLaFicha('ios', ACTIVA);
 
-    // La calificación de la lista, y la calificación y la comisión de la ficha.
-    await waitFor(() => expect(soltar).toHaveLength(3));
+    // Las comisiones del tablero del inicio (administracion-app-E70), la calificación de la lista, y la calificación y
+    // la comisión de la ficha.
+    await waitFor(() => expect(soltar).toHaveLength(4));
     expect(screen.getByTestId('tarjeta-calificacion-esqueleto').props.accessibilityLabel).toBe(
       'Cargando la calificación…',
     );

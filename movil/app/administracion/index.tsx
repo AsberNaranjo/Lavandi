@@ -1,111 +1,94 @@
-// El inicio del Módulo D, la primera pantalla de la administración (administracion-app-E03): a donde entra su cuenta al
-// iniciar sesión (administracion-app-E02). Lista las secciones como enlaces bajo el título, como los módulos de la
-// lavandería y del repartidor mientras no exista una barra inferior (ADR-0022, decisión 11 y alternativa 4): el Módulo D
-// en el orden del contrato, del #1 al #7, con el #6 en Ingresos y Conciliación (NSV-2026-001-v8.pdf:19:ANEXO A,
-// Sección A.3), y después los indicadores y las descargas del A.5 (NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5). Cada
-// entrada abre su pantalla dentro de la app; cada una la pone su función.
+// El inicio del Módulo D, la primera pantalla de la administración (administracion-app-E03), a donde entra su cuenta al
+// iniciar sesión (administracion-app-E02): el tablero de P7-01 a P7-05 de la Propuesta 7 de la administración (C-249;
+// design.md del cambio administracion-en-la-app, sección 5, "El tablero del inicio"; ADR-0022, adenda del 2026-11-26,
+// "El inicio es un tablero"), que reemplaza el inicio de enlaces de las imágenes 03 y 56 de la Propuesta 6. Se lee de
+// arriba abajo, en una sola pantalla que se desplaza:
 //
-// "Cerrar sesión" va abajo, con la confirmación de la app (registro-E13; administracion-app-E04). La composición es la
-// de las imágenes 03-inicio-del-modulo y 56-inicio-sin-pendientes de la Propuesta 06 de los mocks: el título a la
-// izquierda, las entradas en dos grupos, "Gestión" y "Estado del negocio", y dos conteos en su insignia, a la derecha de
-// su entrada: junto a Repartidores, los pendientes de alta, en el color de atención de su estado; junto a Monitoreo de
-// pedidos, los pedidos activos, en el de información. Sin pendientes, Repartidores va sin insignia (56). Los conteos los
-// pide el inicio cada vez que queda a la vista, y si una consulta falla su entrada va sin insignia
-// (src/administracion/useConteosDelInicio.ts; design.md del cambio, sección 5).
-import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+// 1. el encabezado: "Administración", "Todas las plazas · al día a las HH:MM" y "Actualizar" (EncabezadoDelTablero);
+// 2. mirar, cómo va el negocio: cuatro tarjetas de cifra (TarjetasDelNegocio; administracion-app-E64);
+// 3. atender: "Para atender" y "Esperan una decisión" (ListaParaAtender; administracion-app-E65 a E67);
+// 4. ir: las diez secciones en un mosaico de dos columnas, en los dos grupos de antes: "Gestión", el Módulo D en el
+//    orden del contrato, del #1 al #7, con el #6 en Ingresos y Conciliación (NSV-2026-001-v8.pdf:19:ANEXO A, Sección
+//    A.3), y "Estado del negocio", los indicadores y las descargas del A.5 (NSV-2026-001-v8.pdf:22:ANEXO A, Sección
+//    A.5), en el orden de RUTAS_DE_LAS_SECCIONES, con los dos conteos de antes como renglón de estado (C-248;
+//    MosaicoDeSecciones);
+// 5. explorar: "Ahora", los pedidos activos por estado y por plaza (AhoraEnElTablero; administracion-app-E68);
+// 6. "Cerrar sesión", al final del desplazamiento, ya no fijo abajo, con la confirmación de la app (registro-E13;
+//    administracion-app-E04).
+//
+// Lo pide todo useTablero(): las seis rutas que ya existen, a la vez, al abrir, al volver y con "Actualizar", y
+// GET monitoreo cada 30 s; cada parte se pinta cuando llega la suya y falla por su cuenta (administracion-app-E70 a
+// E73). Con un 401, el cliente del módulo ya cerró la sesión (administracion-app-E05). Ninguna cifra la calcula la app,
+// y ningún texto trae el nombre del producto ni el dominio: no hay logotipo en el encabezado.
+import { useRouter, type Href } from 'expo-router';
 
+import type { Categoria } from '../../src/administracion/indicadores/api';
+import { rutaDeLaFicha } from '../../src/administracion/lavanderias/rutas';
 import { RUTAS_DE_LAS_SECCIONES, type Seccion } from '../../src/administracion/rutas';
+import { AhoraEnElTablero } from '../../src/administracion/tablero/AhoraEnElTablero';
+import { EncabezadoDelTablero } from '../../src/administracion/tablero/EncabezadoDelTablero';
+import { ListaParaAtender } from '../../src/administracion/tablero/ListaParaAtender';
+import { MosaicoDeSecciones, type GrupoDeSecciones } from '../../src/administracion/tablero/MosaicoDeSecciones';
+import { renglonesDeEstado, renglonesParaAtender } from '../../src/administracion/tablero/renglones';
+import { TarjetasDelNegocio } from '../../src/administracion/tablero/TarjetasDelNegocio';
+import { useTablero } from '../../src/administracion/tablero/useTablero';
 import { TEXTOS_DE_LA_ADMINISTRACION as TEXTOS } from '../../src/administracion/textos';
-import { useConteosDelInicio } from '../../src/administracion/useConteosDelInicio';
-import { Enlace } from '../../src/piezas/Enlace';
-import { InsigniaDeEstado } from '../../src/piezas/InsigniaDeEstado';
 import { Pantalla } from '../../src/piezas/Pantalla';
-import { Titulo } from '../../src/piezas/Titulo';
-import { TituloDeSeccion } from '../../src/piezas/TituloDeSeccion';
 import { CerrarSesion } from '../../src/sesion/CerrarSesion';
-import { color, espaciado } from '../../src/tema/theme';
 
-/** Las siete funciones del Módulo D, en su orden, con el #6 en Ingresos y Conciliación. */
-const GESTION: readonly Seccion[] = [
-  'lavanderias',
-  'repartidores',
-  'usuarios',
-  'monitoreo',
-  'comisiones',
-  'ingresos',
-  'conciliacion',
-  'avisos',
-];
-
-/** Los indicadores del A.5 y su descarga. */
+/** Los indicadores y las descargas del A.5, en "Estado del negocio". */
 const ESTADO_DEL_NEGOCIO: readonly Seccion[] = ['indicadores', 'descargas'];
 
+/** Las diez, en el orden de RUTAS_DE_LAS_SECCIONES: el Módulo D en "Gestión" y el A.5 en "Estado del negocio". */
+const GRUPOS: readonly GrupoDeSecciones[] = [
+  {
+    titulo: TEXTOS.gestion,
+    secciones: (Object.keys(RUTAS_DE_LAS_SECCIONES) as Seccion[]).filter(
+      (seccion) => !ESTADO_DEL_NEGOCIO.includes(seccion),
+    ),
+  },
+  { titulo: TEXTOS.estadoDelNegocio, secciones: ESTADO_DEL_NEGOCIO },
+];
+
+/** Los indicadores en Operaciones, donde están los pedidos totales de la tarjeta "Pedidos" (administracion-app-E64). */
+const LOS_INDICADORES_EN_OPERACIONES: Href = {
+  pathname: RUTAS_DE_LAS_SECCIONES.indicadores,
+  params: { categoria: 'operaciones' satisfies Categoria },
+};
+
 export default function InicioDeLaAdministracion() {
-  const { pendientes, activos } = useConteosDelInicio();
-  const insignias: Partial<Record<Seccion, ReactNode>> = {
-    repartidores: pendientes ? (
-      <Conteo seccion="repartidores" texto={TEXTOS.pendientes(pendientes)} tono={color.estado.atencion} />
-    ) : null,
-    monitoreo:
-      activos === null ? null : (
-        <Conteo seccion="monitoreo" texto={TEXTOS.activos(activos)} tono={color.estado.informacion} />
-      ),
-  };
+  const router = useRouter();
+  const tablero = useTablero();
+  const abrir = (seccion: Seccion) => router.push(RUTAS_DE_LAS_SECCIONES[seccion]);
+  const { seResuelve, esperan } = renglonesParaAtender(tablero, {
+    repartidores: () => abrir('repartidores'),
+    comisiones: () => abrir('comisiones'),
+    lavanderias: () => abrir('lavanderias'),
+    ficha: (idPublico) => router.push(rutaDeLaFicha(idPublico)),
+    monitoreo: () => abrir('monitoreo'),
+  });
 
   return (
-    <Pantalla desplazable acciones={<CerrarSesion />}>
-      <Titulo alineacion="inicio">{TEXTOS.titulo}</Titulo>
-      <Grupo titulo={TEXTOS.gestion} secciones={GESTION} insignias={insignias} />
-      <Grupo titulo={TEXTOS.estadoDelNegocio} secciones={ESTADO_DEL_NEGOCIO} insignias={insignias} />
+    <Pantalla desplazable>
+      <EncabezadoDelTablero
+        consultando={tablero.consultando}
+        alDiaA={tablero.alDiaA}
+        alActualizar={tablero.actualizar}
+      />
+      <TarjetasDelNegocio
+        monitoreo={tablero.monitoreo}
+        operaciones={tablero.operaciones}
+        ingresos={tablero.ingresos}
+        abrir={{
+          monitoreo: () => abrir('monitoreo'),
+          indicadores: () => router.push(LOS_INDICADORES_EN_OPERACIONES),
+          ingresos: () => abrir('ingresos'),
+        }}
+      />
+      <ListaParaAtender seResuelve={seResuelve} esperan={esperan} />
+      <MosaicoDeSecciones grupos={GRUPOS} renglones={renglonesDeEstado(tablero)} alAbrir={abrir} />
+      <AhoraEnElTablero monitoreo={tablero.monitoreo} alVerElMapa={() => abrir('monitoreo')} />
+      <CerrarSesion />
     </Pantalla>
   );
 }
-
-function Grupo({
-  titulo,
-  secciones,
-  insignias,
-}: {
-  titulo: string;
-  secciones: readonly Seccion[];
-  insignias: Partial<Record<Seccion, ReactNode>>;
-}) {
-  const router = useRouter();
-  return (
-    <View style={estilos.grupo}>
-      <TituloDeSeccion>{titulo}</TituloDeSeccion>
-      <View>
-        {secciones.map((seccion) => (
-          <View key={seccion} style={estilos.entrada}>
-            <View style={estilos.enlace}>
-              <Enlace texto={TEXTOS.secciones[seccion]} alTocar={() => router.push(RUTAS_DE_LAS_SECCIONES[seccion])} />
-            </View>
-            {insignias[seccion]}
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/** El conteo de una entrada, en la insignia de la app con su texto: el color nunca va solo. */
-function Conteo({ seccion, texto, tono }: { seccion: Seccion; texto: string; tono: string }) {
-  return <InsigniaDeEstado codigo={seccion} nombre={texto} tono={tono} testID={`conteo-${seccion}`} />;
-}
-
-const estilos = StyleSheet.create({
-  grupo: {
-    gap: espaciado[1],
-  },
-  entrada: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: espaciado[3],
-  },
-  enlace: {
-    flexShrink: 1,
-  },
-});

@@ -45,6 +45,7 @@ import {
   usarElMonitoreo,
   type PedidoGuardado,
 } from '../apoyo/administracion/monitoreo';
+import { laSeccion } from '../apoyo/administracion/tablero';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -186,10 +187,11 @@ describe('administracion-app-E03: cada entrada abre su pantalla dentro de la app
     async (plataforma) => {
       await abrirLaAppConLaAdministracion(plataforma, RUTA_DEL_INICIO);
       await screen.findByRole('header', { name: 'Administración' });
-      // El inicio pide el monitoreo para su conteo de pedidos activos (administracion-app-E03).
+      // El inicio pide el monitoreo para su tablero (administracion-app-E03 y E70).
       await waitFor(() => expect(consultas()).toBe(1));
 
-      await fireEvent.press(screen.getByRole('link', { name: 'Monitoreo de pedidos' }));
+      // La tarjeta de Monitoreo de pedidos en el mosaico del tablero, con su renglón de estado o sin él.
+      await fireEvent.press(screen.getByRole('link', { name: laSeccion('Monitoreo de pedidos') }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_MONITOREO));
       expect(await screen.findByRole('header', { name: 'Monitoreo de pedidos' })).toBeOnTheScreen();
@@ -219,10 +221,10 @@ describe('administracion-app-E05: la sesión vence o se revoca', () => {
       await abrirLaAppConLaAdministracion(plataforma, RUTA_DEL_INICIO);
       await screen.findByRole('header', { name: 'Administración' });
       // El conteo del inicio ya llegó, con la sesión todavía viva (administracion-app-E03).
-      expect(await screen.findByTestId('conteo-monitoreo')).toBeOnTheScreen();
+      expect(await screen.findByTestId('renglon-de-estado-monitoreo')).toBeOnTheScreen();
       servidor().vencerLaSesion();
 
-      await fireEvent.press(screen.getByRole('link', { name: 'Monitoreo de pedidos' }));
+      await fireEvent.press(screen.getByRole('link', { name: laSeccion('Monitoreo de pedidos') }));
 
       await esperarElInicioDeSesion();
       expect(consultas()).toBe(2);
@@ -435,22 +437,23 @@ describe('administracion-app-E29: el monitoreo se pone al día solo', () => {
     async (plataforma) => {
       await abrirLaAppConLaAdministracion(plataforma, RUTA_DEL_INICIO);
       await screen.findByRole('header', { name: 'Administración' });
-      // El inicio pide el monitoreo una vez para su conteo, sin consulta periódica (administracion-app-E03).
+      // El inicio pide el monitoreo para su tablero (administracion-app-E03 y E70).
       await waitFor(() => expect(consultas()).toBe(1));
-      await fireEvent.press(screen.getByRole('link', { name: 'Monitoreo de pedidos' }));
+      await fireEvent.press(screen.getByRole('link', { name: laSeccion('Monitoreo de pedidos') }));
       await screen.findByTestId(`pedido-${RECOLECTADO.id_publico}`);
       expect(consultas()).toBe(2);
 
       await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
-      // De vuelta a la vista, el inicio pide su conteo una vez, y nada más.
+      // De vuelta a la vista, el tablero del inicio lo pide de inmediato y cada 30 s (administracion-app-E72 y E73): tres
+      // más en 90 s. El monitoreo cerrado, ninguna.
       await waitFor(() => expect(consultas()).toBe(3));
       await pasan(3 * TREINTA_SEGUNDOS);
-      expect(consultas()).toBe(3);
+      expect(consultas()).toBe(6);
 
       await act(() => router.push(RUTA_DEL_MONITOREO));
 
-      await waitFor(() => expect(consultas()).toBe(4));
+      await waitFor(() => expect(consultas()).toBe(7));
       expect(await screen.findByTestId(`pedido-${RECOLECTADO.id_publico}`)).toBeOnTheScreen();
     },
   );

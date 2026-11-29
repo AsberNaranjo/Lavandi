@@ -107,7 +107,9 @@ describe('administracion-app-E03: la edición se abre dentro de la app', () => {
       await abrirLaEdicion(plataforma);
 
       expect(screen.getByRole('header', { name: 'Editar lavandería' })).toBeOnTheScreen();
+      // La primera, la del tablero del inicio (administracion-app-E70).
       expect(lavanderias.pedidas()).toEqual([
+        `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
         `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
         `GET ${rutaDe(ACTIVA)}`,
         `GET ${rutaDe(ACTIVA)}`,
@@ -186,7 +188,9 @@ describe('administracion-app-E14: editar una lavandería', () => {
       // "Guardar cambios" lleva a la ficha (imágenes 12, 60 y 61 de la Propuesta 06), que vuelve a pedir la lavandería.
       await waitFor(() => expect(screen).toHavePathname(rutaDe(ACTIVA)));
       expect(await screen.findByRole('header', { name: 'Lavandería de prueba renovada' })).toBeOnTheScreen();
+      // La primera, la del tablero del inicio (administracion-app-E70).
       expect(lavanderias.pedidas()).toEqual([
+        `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
         `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
         `GET ${rutaDe(ACTIVA)}`,
         `GET ${rutaDe(ACTIVA)}`,
