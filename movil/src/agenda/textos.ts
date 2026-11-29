@@ -23,7 +23,8 @@ export const TEXTOS_DE_LA_AGENDA = {
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;
 const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const;
 
-function conMayuscula(texto: string): string {
+/** El texto con la primera letra en mayúscula: "Sábado 5 de diciembre". También la usa administracion/fechas.ts. */
+export function conMayuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
