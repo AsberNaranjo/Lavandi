@@ -4,7 +4,7 @@
 // Va en la letra de titulares, fuerte (adenda del 2026-11-21 de ADR-0013).
 import { StyleSheet, Text } from 'react-native';
 
-import { letra } from '../tema/letra';
+import { escalaDeTitular, letra } from '../tema/letra';
 import { color, tipografia } from '../tema/theme';
 
 export type Alineacion = 'centro' | 'inicio';
@@ -32,21 +32,13 @@ export function Titulo({ children, tamano = 'pantalla', alineacion = 'centro' }:
   );
 }
 
-// El tamaño, el interlineado y el espaciado de letra de los titulares (tokens.json, en em: aquí, tamaño × factor).
-function escala(tamano: number) {
-  return {
-    fontSize: tamano,
-    lineHeight: tamano * tipografia.interlineado.apretado,
-    letterSpacing: tamano * tipografia.espaciado_letra.titular,
-  };
-}
-
+// El tamaño, el interlineado y el espaciado de letra de los titulares, con la regla de escalaDeTitular.
 const estilos = StyleSheet.create({
   titulo: {
     color: color.semantico.texto,
   },
-  mayor: escala(tipografia.escala.titulo_mayor),
-  pantalla: escala(tipografia.escala.titulo),
+  mayor: escalaDeTitular(tipografia.escala.titulo_mayor),
+  pantalla: escalaDeTitular(tipografia.escala.titulo),
   centro: {
     textAlign: 'center',
   },

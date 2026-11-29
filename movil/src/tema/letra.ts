@@ -59,6 +59,19 @@ export function useLetraLista(): boolean {
   return cargada || error !== null;
 }
 
+/**
+ * El tamaño, el interlineado y el espaciado de letra de un titular de tokens.json: el interlineado apretado y el
+ * espaciado de titular son factores del tamaño (el espaciado, en em); aquí, en puntos, tamaño × factor. Una sola regla
+ * para Titulo y para la cifra de TarjetaDeCifra.
+ */
+export function escalaDeTitular(tamano: number): TextStyle {
+  return {
+    fontSize: tamano,
+    lineHeight: tamano * tipografia.interlineado.apretado,
+    letterSpacing: tamano * tipografia.espaciado_letra.titular,
+  };
+}
+
 /** El estilo de la letra de un uso y un peso de tokens.json, según lo que haya cargado al dibujarse. */
 export function letra(uso: Uso, peso: Peso): TextStyle {
   const valor = tipografia.peso[peso];
