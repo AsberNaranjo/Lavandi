@@ -3,8 +3,10 @@
 namespace Tests\Feature\AdministracionEnLaApp;
 
 use App\Models\EstadoPedido;
+use App\Models\Pedido;
 use App\Pedidos\NombresDelEstado;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use LogicException;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 
@@ -17,8 +19,11 @@ use Tests\TestCase;
  * Que el panel no cambió lo prueban, sin tocarlas, MonitoreoDePedidosTest, MapaDelMonitoreoTest y GestionDeUsuariosTest
  * (tests/Feature/Administracion/).
  *
- * Escenario: administracion-app-E11 · Spec: openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/
- * spec.md · Tarea 1.7
+ * deLosCodigos() nombra una lista de estados con la misma regla, en su orden: con ella el monitoreo de la app dice cuáles
+ * son sus estados activos (administracion-app-E69). Que la ruta la usa lo prueba MonitoreoTest.
+ *
+ * Escenarios: administracion-app-E11 y administracion-app-E69 · Spec:
+ * openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md · Tareas 1.7 y 23.1
  */
 class NombresDelEstadoTest extends TestCase
 {
@@ -58,5 +63,49 @@ class NombresDelEstadoTest extends TestCase
         $estado = new EstadoPedido(['codigo' => 'sin_nombre_propio', 'nombre_usuario' => 'Como lo ve el usuario']);
 
         $this->assertSame('Como lo ve el usuario', NombresDelEstado::nombre($estado));
+    }
+
+    #[TestDox('administracion-app-E69: deLosCodigos() da cada estado de la lista con su código y el nombre que nombre() le da a un pedido en ese estado, en el orden de la lista y no en el del catálogo')]
+    public function test_administracion_app_e69_los_estados_de_una_lista_se_nombran_en_su_orden(): void
+    {
+        $this->assertSame([
+            ['codigo' => 'confirmado', 'nombre' => 'Confirmado'],
+            ['codigo' => 'aceptado', 'nombre' => 'Aceptado'],
+            ['codigo' => 'rechazado', 'nombre' => 'Rechazado'],
+            ['codigo' => 'recolectado', 'nombre' => 'Recolectado'],
+            ['codigo' => 'en_proceso', 'nombre' => 'En proceso'],
+            ['codigo' => 'listo', 'nombre' => 'Listo'],
+            ['codigo' => 'en_entrega', 'nombre' => 'En proceso de entrega'],
+        ], NombresDelEstado::deLosCodigos(Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO));
+
+        // El orden es el de la lista que recibe.
+        $this->assertSame(
+            [['codigo' => 'entregado', 'nombre' => 'Entregado'], ['codigo' => 'por_pagar', 'nombre' => 'Por pagar']],
+            NombresDelEstado::deLosCodigos([EstadoPedido::ENTREGADO, EstadoPedido::POR_PAGAR]),
+        );
+        $this->assertSame([], NombresDelEstado::deLosCodigos([]));
+    }
+
+    #[TestDox('administracion-app-E69: un estado del catálogo sin nombre operativo propio se nombra en deLosCodigos() como lo ve el usuario, igual que con nombre(); un código que no está en el catálogo es una falla del código')]
+    public function test_administracion_app_e69_un_estado_de_la_lista_sin_nombre_propio_se_nombra_como_lo_ve_el_usuario(): void
+    {
+        $estado = EstadoPedido::query()->create([
+            'codigo' => 'sin_nombre_propio',
+            'nombre_usuario' => 'Como lo ve el usuario',
+            'orden' => 98,
+            'visible_usuario' => false,
+        ]);
+
+        $this->assertSame(
+            [
+                ['codigo' => 'confirmado', 'nombre' => 'Confirmado'],
+                ['codigo' => 'sin_nombre_propio', 'nombre' => 'Como lo ve el usuario'],
+            ],
+            NombresDelEstado::deLosCodigos([EstadoPedido::CONFIRMADO, 'sin_nombre_propio']),
+        );
+        $this->assertSame('Como lo ve el usuario', NombresDelEstado::nombre($estado));
+
+        $this->expectException(LogicException::class);
+        NombresDelEstado::deLosCodigos([EstadoPedido::CONFIRMADO, 'fuera_del_catalogo']);
     }
 }

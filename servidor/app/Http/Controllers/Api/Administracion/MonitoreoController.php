@@ -135,10 +135,7 @@ class MonitoreoController extends Controller
                 $this->autorizacion->pedidosActivosDelPanel($cuenta)->whereKey($pedidos->modelKeys()),
             ),
             // La misma lista que decide qué pedidos están activos, en su orden, también sin pedidos.
-            'estados' => array_map(fn (string $codigo): array => [
-                'codigo' => $codigo,
-                'nombre' => NombresDelEstado::NOMBRES[$codigo],
-            ], Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO),
+            'estados' => NombresDelEstado::deLosCodigos(Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO),
         ]);
     }
 
