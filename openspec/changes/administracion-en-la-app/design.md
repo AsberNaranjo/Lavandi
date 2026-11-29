@@ -843,6 +843,19 @@ Claude, por delegación de Arthur, C-245):
 15. En `BarrasHorizontales`, el largo de cada barra se mide frente a la mayor cifra de toda la lista, también la de los
     renglones de aparte (el rechazado): si el rechazado fuera la mayor y no contara, su barra pasaría del largo de su
     pista.
+16. En Ingresos, la explicación de "Cada día" lleva "La barra de hoy va sin relleno: el día sigue en curso." solo si
+    esa barra se ve: por día, con el día del teléfono en el rango y con pagos ese día. Por semana o por mes, con un
+    rango que no contiene hoy o con hoy todavía en $0.00 (antes del primer pago, cuando `BarrasHorizontales` dibuja la
+    raya del cero y no una barra), queda en "Del más reciente al más antiguo.". El "hoy, en curso" del renglón sí va
+    con hoy en $0.00. Vale para la tarea 24.9.
+17. El anuncio de las barras de Ingresos empieza con lo que cuentan en la granularidad del rango: "Ingresos por día"
+    (el de P7-09), "Ingresos por semana" o "Ingresos por mes".
+18. El total en grande de Ingresos va en un renglón que se encoge si no cabe, como la cifra de la `TarjetaDeCifra`
+    ancha de Ingresos del tablero: un total de millones con la letra agrandada no parte el monto en dos.
+19. En Ingresos, con la regla del punto 14: entre los dos renglones de "Lo que todavía no entra en estas cifras", los
+    10 de la maqueta empatan entre 8 y 12, y van a 12, como entre las partes de las demás tarjetas (`.tarj`); entre el
+    título de "Cada día" y su explicación, los 2 de la maqueta empatan entre 0 y 4, y van juntos, porque la maqueta
+    acerca la explicación al título con su margen negativo.
 
 Si Arthur ve alguna distinta en el emulador, se cambia aquí y en su escenario.
 
