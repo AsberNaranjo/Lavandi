@@ -508,7 +508,7 @@ solo pone la administración dentro de la app (Cláusula I) y dice qué hace (M�
   sin consulta periódica (`movil/app/administracion/index.tsx`; `movil/src/administracion/useConteosDelInicio.ts`;
   tarea 10.3). Las seis rutas que pide el tablero ya existen y tienen su contrato
   (`servidor/routes/administracion/`; `servidor/tests/Contratos/administracion/`). `GET monitoreo` no dice cuáles son
-  los estados activos: los decide `Pedido::scopeActivosDelMonitoreo()` (`servidor/app/Models/Pedido.php:119-130`) y los
+  los estados activos: los decide `Pedido::scopeActivosDelMonitoreo()` (`servidor/app/Models/Pedido.php:138-141`, con la lista en `:35-43`) y los
   nombra `App\Pedidos\NombresDelEstado`, así que la app solo conoce los estados que traen pedidos.
 
 **Decisión.** Lo que es el inicio lo decidió Arthur (C-249). Cómo se construye lo decide Claude, por delegación de

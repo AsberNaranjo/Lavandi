@@ -300,7 +300,7 @@ Resumen. El detalle de cada fila va después.
   - **`estados`, desde el tablero** (administracion-app-E69; tarea 23.1): cada estado que el monitoreo cuenta como
     activo, `{ "codigo": "confirmado", "nombre": "Confirmado" }`, en el orden del modelo del pedido (Confirmado,
     Aceptado, Rechazado, Recolectado, En proceso, Listo y En proceso de entrega), también sin pedidos. Los códigos
-    salen de la misma lista que usa `Pedido::scopeActivosDelMonitoreo()` (`servidor/app/Models/Pedido.php:119-130`),
+    salen de la misma lista que usa `Pedido::scopeActivosDelMonitoreo()` (`servidor/app/Models/Pedido.php:138-141`; la constante, `:35-43`),
     que pasa a una constante del modelo para que la consulta y la respuesta no puedan discrepar, y los nombres, de
     `App\Pedidos\NombresDelEstado`. Con ella, "Ahora" del tablero y "Por estado" del monitoreo ponen un estado sin
     pedidos con su raya y su 0, en su orden, sin que la app copie los nombres ni el orden de los estados.
@@ -677,7 +677,7 @@ respuesta, elige un campo o da formato a una fecha. La columna "Escenario" dice 
 | Tablero | "Repartidores por dar de alta" **2** y sus nombres; "2 por dar de alta" en Repartidores | `GET repartidores` | `repartidores[]` con `estado = "pendiente"`: cuántos y su `nombre`, en el orden de la respuesta | E65, E03 |
 | Tablero | "Lavandería sin comisión que le aplique" **1** y su nombre | `GET comisiones` y `GET lavanderias` | El cruce de abajo | E65 |
 | Tablero | "Lavandería pendiente de alta" **1** y su nombre, "Por confirmar · DD-053" | `GET lavanderias` | `lavanderias[]` con `estado = "pendiente"`: cuántas y su `nombre` | E66 |
-| Tablero | "Pedido rechazado que sigue activo" **1**: B3V7N1QS · Plaza de prueba Durango, "Por confirmar · DD-103, DD-016" | `GET monitoreo` | `pedidos[]` con `estado.codigo = "rechazado"`: `folio` y `plaza` (`MonitoreoController.php:81`) | E66 |
+| Tablero | "Pedido rechazado que sigue activo" **1**: B3V7N1QS · Plaza de prueba Durango, "Por confirmar · DD-103, DD-016" | `GET monitoreo` | `pedidos[]` con `estado.codigo = "rechazado"`: `folio` y `plaza` (`MonitoreoController.php:92`) | E66 |
 | Tablero y Monitoreo | Por estado: Confirmado 2, Aceptado 1, Recolectado 1, En proceso 2, Listo 1, En proceso de entrega 1; aparte, Rechazado 1 | `GET monitoreo` | `estados[]` en su orden, y por cada uno cuántos `pedidos[]` lo llevan en `estado.codigo`; un estado sin pedidos, su raya y su 0 | E68, E69, E80 |
 | Tablero y Monitoreo | Por plaza: Plaza de prueba Durango 5, Plaza de prueba Torreón 4 | `GET monitoreo` | `pedidos[].plaza`, contados, en el orden en que aparece cada plaza en la lista. Divide la lista; no es un filtro ni un indicador | E68, E80 |
 | Tablero | "al día a las 10:42" | — | la hora del teléfono en que llegó la última respuesta que se pintó | E72 |
