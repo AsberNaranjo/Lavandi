@@ -23,6 +23,25 @@ class Pedido extends Modelo
 {
     use TieneIdPublico;
 
+    /**
+     * Los estados que el monitoreo cuenta como activos, en el orden del modelo del pedido: los confirmados que no se
+     * entregan ni se cancelan, también el rechazado (administracion-E06). Es la única lista: la usan la consulta,
+     * activosDelMonitoreo(), y la respuesta del monitoreo de la app, que dice cuáles son (administracion-app-E69;
+     * adenda del 2026-11-26 de ADR-0022, decisión 5), así que no pueden discrepar. Un estado que se agregue después, como
+     * cancelado, no es activo mientras no se nombre aquí (administracion-E08).
+     *
+     * @var list<string>
+     */
+    public const ESTADOS_ACTIVOS_DEL_MONITOREO = [
+        EstadoPedido::CONFIRMADO,
+        EstadoPedido::ACEPTADO,
+        EstadoPedido::RECHAZADO,
+        EstadoPedido::RECOLECTADO,
+        EstadoPedido::EN_PROCESO,
+        EstadoPedido::LISTO,
+        EstadoPedido::EN_ENTREGA,
+    ];
+
     protected $table = 'pedidos';
 
     protected $primaryKey = 'id_pedidos';
@@ -112,21 +131,13 @@ class Pedido extends Modelo
      * (openspec/changes/administracion/design.md, lectura 1; administracion-E06). Además de los activos de la
      * lavandería, entra el rechazado: está pagado y no se entregó ni se canceló, y lo que pasa con él esperan DD-103 y
      * DD-016. Nunca uno entregado ni uno que espera su pago; tampoco uno de un estado que se agregue después, como
-     * cancelado, mientras no se nombre aquí (administracion-E08).
+     * cancelado, mientras no se nombre en ESTADOS_ACTIVOS_DEL_MONITOREO (administracion-E08).
      *
      * @param  Builder<Pedido>  $consulta
      */
     public function scopeActivosDelMonitoreo(Builder $consulta): void
     {
-        $consulta->whereHas('estado', fn (Builder $estado) => $estado->whereIn('codigo', [
-            EstadoPedido::CONFIRMADO,
-            EstadoPedido::ACEPTADO,
-            EstadoPedido::RECHAZADO,
-            EstadoPedido::RECOLECTADO,
-            EstadoPedido::EN_PROCESO,
-            EstadoPedido::LISTO,
-            EstadoPedido::EN_ENTREGA,
-        ]));
+        $consulta->whereHas('estado', fn (Builder $estado) => $estado->whereIn('codigo', self::ESTADOS_ACTIVOS_DEL_MONITOREO));
     }
 
     /**

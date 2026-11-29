@@ -67,6 +67,36 @@
                 "latitud": 10.8,
                 "longitud": -117.2
             }
+        ],
+        "estados": [
+            {
+                "codigo": "confirmado",
+                "nombre": "Confirmado"
+            },
+            {
+                "codigo": "aceptado",
+                "nombre": "Aceptado"
+            },
+            {
+                "codigo": "rechazado",
+                "nombre": "Rechazado"
+            },
+            {
+                "codigo": "recolectado",
+                "nombre": "Recolectado"
+            },
+            {
+                "codigo": "en_proceso",
+                "nombre": "En proceso"
+            },
+            {
+                "codigo": "listo",
+                "nombre": "Listo"
+            },
+            {
+                "codigo": "en_entrega",
+                "nombre": "En proceso de entrega"
+            }
         ]
     }
 }
