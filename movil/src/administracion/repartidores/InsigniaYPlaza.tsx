@@ -12,7 +12,11 @@ import { color, espaciado, tipografia } from '../../tema/theme';
 import type { EstadoDelRepartidor, RepartidorEnLaLista } from './api';
 import { TEXTOS_DE_LOS_REPARTIDORES as TEXTOS } from './textos';
 
-const TONO: Record<EstadoDelRepartidor, string> = {
+/**
+ * El tono de cada estado, el de su insignia. Lo usan también el resumen y las tarjetas de la lista
+ * (administracion-app-E78), para que un estado tenga un solo color en toda la pantalla.
+ */
+export const TONO_DEL_ESTADO: Record<EstadoDelRepartidor, string> = {
   pendiente: color.estado.atencion,
   activo: color.estado.exito,
   suspendido: color.estado.error,
@@ -27,7 +31,7 @@ export function estadoYPlazaEnTexto({ estado, plaza }: Pick<RepartidorEnLaLista,
 export function InsigniaYPlaza({ estado, plaza }: Pick<RepartidorEnLaLista, 'estado' | 'plaza'>) {
   return (
     <View style={estilos.renglon}>
-      <InsigniaDeEstado codigo={estado} nombre={TEXTOS.estados[estado]} forma="cuadrada" tono={TONO[estado]} />
+      <InsigniaDeEstado codigo={estado} nombre={TEXTOS.estados[estado]} forma="cuadrada" tono={TONO_DEL_ESTADO[estado]} />
       <Text style={[estilos.plaza, letra('cuerpo', 'regular')]}>{plaza?.nombre ?? TEXTOS.sinPlaza}</Text>
     </View>
   );
