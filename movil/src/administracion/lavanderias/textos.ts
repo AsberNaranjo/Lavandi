@@ -29,6 +29,7 @@ import { cuantasVentanas, TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO } from '../../alta-l
 import { mensajeDeLaFalla } from '../../cercanas/textos';
 import { TEXTOS_DEL_RESUMEN } from '../../pedido/textos';
 import { TEXTOS_DEL_PERFIL } from '../../perfil/textos';
+import { SIN_CALIFICACIONES } from '../../piezas/RankingConSemaforo';
 import type { FallaDeLaAdministracion } from '../api';
 import type { ComisionDeLaLavanderia } from '../comisiones/api';
 import { porcentajeEnTexto, TEXTOS_DE_LAS_COMISIONES } from '../comisiones/textos';
@@ -53,8 +54,8 @@ export const TEXTOS_DE_LAS_LAVANDERIAS = {
   // El resumen por estado de la lista: lo que cuentan sus insignias, para el lector de pantalla (P7-06).
   cuantasHayEnCadaEstado: 'Cuántas hay en cada estado',
   // La calificación de cada fila, sin el semáforo (administracion-app-E76; P7-06), y la de la ficha sin ninguna
-  // (administracion-app-E77): la del ranking de los indicadores (src/piezas/RankingConSemaforo.tsx).
-  sinCalificaciones: 'Sin calificaciones',
+  // (administracion-app-E77): la del ranking de los indicadores, de su pieza (src/piezas/RankingConSemaforo.tsx).
+  sinCalificaciones: SIN_CALIFICACIONES,
   // La ficha (administracion-app-E13; imágenes 07, 09, 10 y 11 de la Propuesta 06; P7-07 de la 07).
   lavanderia: TEXTOS_DEL_PERFIL.encabezado,
   cargandoLaFicha: TEXTOS_DEL_PERFIL.cargando,

@@ -36,7 +36,11 @@ interface Propiedades {
   testID?: string;
 }
 
-const SIN_CALIFICACIONES = 'Sin calificaciones';
+/**
+ * Lo que dice la lavandería que no tiene calificaciones. Lo dicen también la lista y la ficha de las lavanderías
+ * (administracion-app-E76 y E77), para que las tres digan lo mismo.
+ */
+export const SIN_CALIFICACIONES = 'Sin calificaciones';
 
 /**
  * El color de cada estado del semáforo: los de estado del tema, como success, warning y danger del panel. Lo usa también

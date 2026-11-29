@@ -10,10 +10,11 @@
 //   tarjeta, su nombre, su insignia y su plaza. La Propuesta 07 no dibuja una lavandería sin foto, que la ruta permite
 //   (`foto` null): va la misma tarjeta sin el lugar de la foto;
 // - dos tarjetas de cifra (TarjetaDeCifra). "Calificación": su fila del ranking de GET indicadores/socios (F-I07), por
-//   id_publico, con el promedio, el semáforo con su texto y su lugar, que abre los indicadores; sin calificaciones, "Sin
-//   calificaciones", sin semáforo ni lugar. "Comisión": su fila de GET comisiones, por id_publico, "Propio", "Global" o
-//   "Ninguno" con el porcentaje que le aplica y la frase de Comisiones, que abre Comisiones. Son consultas cruzadas
-//   (useCalificaciones.ts y useComisionDeLaLavanderia.ts): mientras llegan, su esqueleto; si fallan o no traen su fila,
+//   id_publico, con el promedio, el semáforo con su texto y su lugar, que abre los indicadores en Socios; sin
+//   calificaciones (sin promedio), "Sin calificaciones", sin semáforo ni lugar. "Comisión": su fila de GET comisiones,
+//   por id_publico, "Propio", "Global" o "Ninguno" con el porcentaje que le aplica y la frase de Comisiones, que abre
+//   Comisiones. Son consultas cruzadas, con la lectura de la administración (useCalificaciones.ts y
+//   useComisionDeLaLavanderia.ts): mientras llegan, su esqueleto; si fallan o no traen su fila,
 //   su tarjeta dice "No se pudo cargar esta cifra." con "Intentar de nuevo", que pide solo su ruta, y lo demás sigue;
 // - con calificaciones, bajo las dos tarjetas, "Cortes del semáforo" con "Por confirmar · DD-114": donde sale el
 //   semáforo, sale su marca (design.md, sección 5, «Lo que se decide aquí», punto 9);
@@ -83,8 +84,8 @@ import { letra } from '../../../src/tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../../../src/tema/theme';
 
 /**
- * Los indicadores, en Socios, donde está el ranking de la calificación (administracion-app-E77). La pantalla de los
- * indicadores todavía no lee la categoría de su ruta: abre en Operaciones hasta que la lea.
+ * Los indicadores, en Socios, donde está el ranking de la calificación (administracion-app-E77): la pantalla de los
+ * indicadores abre en la pestaña que dice su ruta (app/administracion/indicadores.tsx).
  */
 const LOS_INDICADORES_EN_SOCIOS: Href = {
   pathname: RUTAS_DE_LAS_SECCIONES.indicadores,
@@ -220,7 +221,8 @@ function TarjetaDeLaCalificacion({ idPublico, estado, reconsultar }: LaCalificac
   }
   const abre = { destino: TEXTOS.abreLosIndicadores, alTocar: () => router.push(LOS_INDICADORES_EN_SOCIOS) };
   const anuncio = anuncioDeLaCalificacion(fila);
-  if (fila.promedio === null || fila.lugar === null) {
+  // Tiene calificaciones si su fila trae promedio, como el anuncio y la marca de DD-114: una sola condición.
+  if (fila.promedio === null) {
     return (
       <TarjetaDeCifra
         etiqueta={etiqueta}
@@ -251,7 +253,9 @@ function TarjetaDeLaCalificacion({ idPublico, estado, reconsultar }: LaCalificac
               testID="semaforo-de-la-lavanderia"
             />
           ) : null}
-          <Text style={[estilos.lugar, letra('cuerpo', 'regular')]}>{lugarEnTexto(fila.lugar)}</Text>
+          {fila.lugar !== null ? (
+            <Text style={[estilos.lugar, letra('cuerpo', 'regular')]}>{lugarEnTexto(fila.lugar)}</Text>
+          ) : null}
         </>
       }
     />

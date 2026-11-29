@@ -6,75 +6,39 @@
 // indicadores (consultarIndicadores()), sin leer la respuesta de otra forma.
 //
 // Es una consulta cruzada: un dato más de la pantalla (design.md, F-D01). Si falla, la lista va sin la línea de la
-// calificación y la ficha pone su tarjeta en su estado de error; lo demás sigue. useConsultaCruzada() es la forma de
-// las dos consultas cruzadas de las lavanderías, esta y la de la comisión (useComisionDeLaLavanderia.ts):
+// calificación y la ficha pone su tarjeta en su estado de error; lo demás sigue. Las dos consultas cruzadas de las
+// lavanderías, esta y la de la comisión (useComisionDeLaLavanderia.ts), van con la lectura de la administración, la
+// misma de los repartidores (useLectura() de src/administracion/repartidores/useLectura.ts):
 //
-// - se pide al abrir la pantalla y cada vez que vuelve a verse, como la lista y la ficha (useFocusEffect de expo-router),
-//   sin consulta periódica: el contrato pide "en tiempo real" solo el monitoreo (ADR-0007). Mientras llega la nueva, se
-//   queda la que había;
+// - se pide al abrir la pantalla y cada vez que vuelve a verse, como la lista y la ficha, sin consulta periódica: el
+//   contrato pide "en tiempo real" solo el monitoreo (ADR-0007). Mientras llega la nueva, se queda la que había;
 // - "Intentar de nuevo" la vuelve a pedir sola, sin tocar las demás (reconsultar());
-// - cada consulta lleva su número, y solo la respuesta de la última se pinta;
-// - un 401 lo atiende el cliente del módulo, que ya llevó al inicio de sesión: no hay nada que mostrar.
+// - la respuesta de una consulta que ya no es la última, o que llega cuando la pantalla dejó de verse, no se pinta;
+// - un 401 lo atiende el cliente del módulo, que ya llevó al inicio de sesión.
+//
+// estadoDeLaLectura() da, de lo que guarda la lectura, el estado de la pantalla: sin nada que haya llegado ni falla, se
+// está pidiendo; con la falla de la última, su error; si no, lo que llegó.
 //
 // La app no calcula ninguna cifra: el promedio, el lugar y el semáforo con su texto los da el servidor.
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import {
-  useApiDeLaAdministracion,
-  type FallaDeLaAdministracion,
-  type PedirALaAdministracion,
-  type ResultadoDeLaAdministracion,
-} from '../api';
+import type { FallaDeLaAdministracion, PedirALaAdministracion, ResultadoDeLaAdministracion } from '../api';
 import { AGRUPACIONES, consultarIndicadores, type LavanderiaDelRanking } from '../indicadores/api';
+import { useLectura, type Lectura } from '../repartidores/useLectura';
 
-/** cargando: se pide al servidor; lista: llegó; error: no llegó. */
+/** cargando: se pide al servidor; lista: llegó; error: la última no llegó. */
 export type EstadoDeLaConsultaCruzada<T> =
   | { fase: 'cargando' }
   | { fase: 'lista'; datos: T }
   | { fase: 'error'; falla: FallaDeLaAdministracion };
 
-/**
- * Una consulta cruzada de las pantallas de las lavanderías, con su estado: se pide al abrir y al volver a verse, y
- * reconsultar() la vuelve a pedir sola, desde "cargando". La consulta recibe el cliente del módulo.
- */
-export function useConsultaCruzada<T>(
-  consulta: (pedir: PedirALaAdministracion) => Promise<ResultadoDeLaAdministracion<T>>,
-) {
-  const pedir = useApiDeLaAdministracion();
-  const [estado, setEstado] = useState<EstadoDeLaConsultaCruzada<T>>({ fase: 'cargando' });
-  // El número de la última consulta: la respuesta de una anterior ya no se pinta.
-  const ultima = useRef(0);
-  // Después de un 401 la pantalla ya no está: lo que llega tarde no se pinta.
-  const montada = useRef(true);
-  useEffect(() => {
-    montada.current = true;
-    return () => {
-      montada.current = false;
-    };
-  }, []);
-
-  const consultar = useCallback(async () => {
-    const numero = ++ultima.current;
-    const resultado = await consulta(pedir);
-    if (!montada.current || numero !== ultima.current || (!resultado.ok && resultado.motivo === 'sin-sesion')) {
-      return;
-    }
-    setEstado(resultado.ok ? { fase: 'lista', datos: resultado.datos } : { fase: 'error', falla: resultado });
-  }, [consulta, pedir]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void consultar();
-    }, [consultar]),
-  );
-
-  const reconsultar = useCallback(() => {
-    setEstado({ fase: 'cargando' });
-    void consultar();
-  }, [consultar]);
-
-  return { estado, reconsultar };
+/** El estado de una consulta cruzada, de lo que guarda su lectura. */
+export function estadoDeLaLectura<T>({
+  datos,
+  falla,
+}: Pick<Lectura<T>, 'datos' | 'falla'>): EstadoDeLaConsultaCruzada<T> {
+  if (falla !== null) {
+    return { fase: 'error', falla };
+  }
+  return datos === null ? { fase: 'cargando' } : { fase: 'lista', datos };
 }
 
 /** El ranking de las lavanderías de GET indicadores/socios, sin filtros: no depende del rango. */
@@ -94,7 +58,8 @@ async function consultarElRanking(
 
 /** El ranking de las lavanderías, con su estado (administracion-app-E76 y E77). */
 export function useCalificaciones() {
-  return useConsultaCruzada(consultarElRanking);
+  const lectura = useLectura(consultarElRanking);
+  return { estado: estadoDeLaLectura(lectura), reconsultar: lectura.consultarDeNuevo };
 }
 
 /** La fila del ranking de esa lavandería, por su id_publico; null si no viene en él. */

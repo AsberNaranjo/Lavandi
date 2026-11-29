@@ -133,6 +133,39 @@ describe('administracion-app-E03: la entrada Indicadores abre su pantalla dentro
   );
 });
 
+// La tarjeta de la calificación de la ficha de una lavandería abre los indicadores en Socios con ?categoria=socios
+// (administracion-app-E77; lavanderias.test.tsx); aquí, que la pantalla abre en la pestaña de su ruta y que, con otro
+// valor, abre en Operaciones, como sin él.
+describe('administracion-app-E77: los indicadores abren en la pestaña que dice su ruta', () => {
+  test.each(PLATAFORMAS)(
+    'administracion-app-E77 — (%s) con ?categoria=socios abren en Socios y solo consultan Socios; después se elige otra como siempre',
+    async (plataforma) => {
+      await abrirLaAppConLaAdministracion(plataforma, `${RUTA_DE_LA_PANTALLA}?categoria=socios`);
+
+      expect(await screen.findByTestId('indicador-calificacion-por-lavanderia')).toBeOnTheScreen();
+      expect(pestanasDeLasCategorias().getByRole('tab', { name: 'Socios', selected: true })).toBeOnTheScreen();
+      expect(pestanasDeLasCategorias().getByRole('tab', { name: 'Operaciones' })).not.toBeSelected();
+      expect(consultasDeLosIndicadores(servidor())).toEqual([{ categoria: 'socios', filtros: {} }]);
+
+      await elegirLaPestana('Operaciones');
+
+      expect(await screen.findByTestId('indicador-pedidos-totales')).toBeOnTheScreen();
+      expect(categoriasConsultadas(servidor())).toEqual(['socios', 'operaciones']);
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E77 — (%s) con una categoría que no es del A.5 abren en Operaciones, como sin ella',
+    async (plataforma) => {
+      await abrirLaAppConLaAdministracion(plataforma, `${RUTA_DE_LA_PANTALLA}?categoria=otra`);
+
+      expect(await screen.findByTestId('indicador-pedidos-totales')).toBeOnTheScreen();
+      expect(pestanasDeLasCategorias().getByRole('tab', { name: 'Operaciones' })).toBeSelected();
+      expect(categoriasConsultadas(servidor())).toEqual(['operaciones']);
+    },
+  );
+});
+
 describe('administracion-app-E45: una pestaña por categoría, con su rango', () => {
   test.each(PLATAFORMAS)(
     'administracion-app-E45 — (%s) sin elegir rango ve las cinco pestañas del A.5 y arriba el rango que da el servidor, el mes en curso hasta hoy, por día',
