@@ -12,8 +12,9 @@
 //   las que da el cruce de GET comisiones con GET lavanderias (src/administracion/comisiones/sinComision.ts), las mismas
 //   que cuenta el tablero; debajo, "Por lavandería", las demás, por nombre, también la de baja. Si GET lavanderias falla,
 //   sin el grupo de arriba, con todas en "Por lavandería", como antes. Un grupo sin ninguna no sale, con la regla de
-//   los grupos por estado de Lavanderías y Repartidores (design.md, sección 5, «Lo que se decide aquí», 8), que para
-//   Comisiones no está escrita; sin ninguna lavandería, "Por lavandería" dice que no hay, como antes.
+//   los grupos por estado de Lavanderías y Repartidores (design.md, sección 5, «Lo que se decide aquí», 8, y para
+//   Comisiones, 16 y 17); sin ninguna lavandería, "Por lavandería" dice que no hay, como antes. La pantalla se pinta
+//   cuando llegan las dos consultas, e "Intentar de nuevo" pide las dos (la misma sección, 18).
 // - El porcentaje se escribe dentro de su tarjeta, vacío: la app no propone ninguno, porque los captura EL CLIENTE. Al
 //   guardar, la pantalla pone las comisiones que responde el servidor (administracion-app-E33); con un 422, su mensaje
 //   va junto al campo y el porcentaje vigente sigue a la vista, sin cambio (administracion-app-E34).
