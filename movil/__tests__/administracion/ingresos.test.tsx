@@ -16,8 +16,10 @@
 // administración (__tests__/apoyo/administracion.ts), los reportes del contrato de IngresosController
 // (__tests__/apoyo/administracion/reportes-financieros.ts) y los temporizadores falsos de Jest en todo el archivo, como
 // las pruebas de la consulta periódica (__tests__/pedidos-lavanderia/consulta-periodica.test.tsx): así el reloj se
-// adelanta para ver que la pantalla no vuelve a pedir nada, el reloj del teléfono se fija en el día de la prueba, y los
-// dos vuelven a ser los reales después de que cada prueba cierra la app.
+// adelanta para ver que la pantalla no vuelve a pedir nada; el reloj del teléfono queda en el hoy de la Propuesta 7, el
+// jueves 26 de noviembre de 2026 a las 10:42, fuera del marzo de 2027 del servidor simulado, salvo en las pruebas que
+// ponen otro día, así ninguna depende del día en que corre; y los dos vuelven a ser los reales después de que cada
+// prueba cierra la app.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 
@@ -33,10 +35,12 @@ import {
   type Plataforma,
 } from '../apoyo/administracion';
 import {
+  ANTES_DEL_PRIMER_PAGO,
   consultasDeLosIngresos,
   HOY_EN_NOVIEMBRE,
   INGRESOS_DE_MARZO_POR_SEMANA,
   INGRESOS_DE_NOVIEMBRE,
+  INGRESOS_DE_NOVIEMBRE_ANTES_DEL_PRIMER_PAGO,
   INGRESOS_DE_NOVIEMBRE_POR_SEMANA,
   INGRESOS_DE_OCTUBRE_Y_NOVIEMBRE,
   INGRESOS_DEL_MES_EN_CURSO,
@@ -56,8 +60,10 @@ const reportes = usarLosReportesFinancieros(servidor);
 // Más que el intervalo de cualquier consulta periódica de la app (30 s, ADR-0007; 5 s, adenda de ADR-0010).
 const CINCO_MINUTOS = 5 * 60_000;
 
+// El reloj del teléfono, fijo: con el de la máquina, el día que corre la prueba podría caer en el rango de la respuesta y
+// llevar "hoy, en curso" donde la prueba no lo espera.
 beforeEach(() => {
-  jest.useFakeTimers();
+  jest.useFakeTimers({ now: HOY_EN_NOVIEMBRE });
 });
 
 afterEach(() => {
@@ -406,10 +412,13 @@ describe('administracion-app-E79: Ingresos, el total en grande y cada día', () 
       ]);
       expect(noEntra.queryByText(/\$/)).not.toBeOnTheScreen();
 
-      // "Cada día", con su explicación y las columnas.
+      // "Cada día", con su explicación en la letra menor y suave (.menor .suave) y las columnas.
       const bloque = within(screen.getByTestId('cada-periodo'));
       expect(bloque.getByRole('header', { name: 'Cada día' })).toBeOnTheScreen();
-      expect(bloque.getByText(`${DEL_MAS_RECIENTE} ${DE_LA_BARRA_DE_HOY}`)).toBeOnTheScreen();
+      expect(bloque.getByText(`${DEL_MAS_RECIENTE} ${DE_LA_BARRA_DE_HOY}`)).toHaveStyle({
+        color: color.semantico.texto_suave,
+        fontSize: tipografia.escala.menor,
+      });
       for (const columna of ['Periodo', 'Pagos', 'Ingresos']) {
         expect(bloque.getByText(columna, { includeHiddenElements: true })).toBeOnTheScreen();
       }
@@ -491,6 +500,48 @@ describe('administracion-app-E79: Ingresos, el total en grande y cada día', () 
       expect(screen.getByText(AL_DIA_A_LAS('09:05'))).toBeOnTheScreen();
       expect(textosDelPeriodo('2027-03-05')).toEqual(['vie. 05/03/2027', 'hoy, en curso', '1', '$150.00']);
       expect(enCurso()).toEqual(['hoy, en curso']);
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E79 — (%s) hoy antes del primer pago, el día de hoy dice "hoy, en curso" con su raya, su 0 y "$0.00", y la explicación no habla de una barra que no se ve',
+    async (plataforma) => {
+      jest.setSystemTime(ANTES_DEL_PRIMER_PAGO);
+      servidor().interceptar = ({ metodo, ruta }) =>
+        metodo === 'GET' && ruta === RUTA_DE_LOS_INGRESOS
+          ? respuesta(200, INGRESOS_DE_NOVIEMBRE_ANTES_DEL_PRIMER_PAGO)
+          : undefined;
+      await abrirLosIngresos(plataforma, INGRESOS_DE_NOVIEMBRE_ANTES_DEL_PRIMER_PAGO.rango.descripcion);
+
+      expect(screen.getByText(AL_DIA_A_LAS('08:15'))).toBeOnTheScreen();
+      // Hoy, el viernes 27, en curso y todavía en 0: su raya, no una barra sin relleno.
+      expect(textosDelPeriodo('2026-11-27')).toEqual(['vie. 27/11/2026', 'hoy, en curso', '0', '$0.00']);
+      expect(enCurso()).toEqual(['hoy, en curso']);
+      expect(barraDe('2026-11-27')).not.toBeOnTheScreen();
+      expect(screen.getByTestId('barras-de-cada-periodo-raya-2026-11-27')).toBeOnTheScreen();
+      // La explicación dice solo lo que se ve (design.md, sección 5, «Lo que se decide aquí», 16).
+      const bloque = within(screen.getByTestId('cada-periodo'));
+      expect(bloque.getByText(DEL_MAS_RECIENTE)).toBeOnTheScreen();
+      expect(bloque.queryByText(new RegExp(DE_LA_BARRA_DE_HOY))).not.toBeOnTheScreen();
+      // Los días de antes, con su barra llena, del largo de sus ingresos frente al mayor del rango.
+      expect(barraDe('2026-11-26')).toHaveStyle({ backgroundColor: color.semantico.accion, width: '50%' });
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E79 — (%s) por día, un rango que ya pasó no lleva ningún día en curso, y la explicación queda en "Del más reciente al más antiguo."',
+    async (plataforma) => {
+      // El miércoles 10 de marzo de 2027, después del rango del servidor simulado, del 1 al 5 de marzo.
+      jest.setSystemTime(new Date(2027, 2, 10, 9, 5));
+      await abrirLosIngresos(plataforma);
+
+      const bloque = within(screen.getByTestId('cada-periodo'));
+      expect(bloque.getByRole('header', { name: 'Cada día' })).toBeOnTheScreen();
+      expect(enCurso()).toEqual([]);
+      expect(bloque.getByText(DEL_MAS_RECIENTE)).toBeOnTheScreen();
+      expect(bloque.queryByText(new RegExp(DE_LA_BARRA_DE_HOY))).not.toBeOnTheScreen();
+      expect(textosDelPeriodo('2027-03-05')).toEqual(['vie. 05/03/2027', '1', '$150.00']);
+      expect(barraDe('2027-03-05')).toHaveStyle({ backgroundColor: color.semantico.accion, width: '100%' });
     },
   );
 
@@ -613,6 +664,29 @@ describe('los ingresos sin conexión, como el resto de la app', () => {
 
       expect(await screen.findByText(INGRESOS_DEL_MES_EN_CURSO.rango.descripcion)).toBeOnTheScreen();
       expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
+    },
+  );
+
+  test(
+    'comportamiento general de la app, sin escenario propio — mientras llegan, "Cargando los ingresos…" va en la letra del cuerpo, como en las demás pantallas de la administración',
+    async () => {
+      let soltar = () => {};
+      servidor().interceptar = ({ metodo, ruta }) =>
+        metodo === 'GET' && ruta === RUTA_DE_LOS_INGRESOS
+          ? new Promise((resolver) => {
+              soltar = () => resolver(respuesta(200, INGRESOS_DEL_MES_EN_CURSO));
+            })
+          : undefined;
+      await abrirLaAppConLaAdministracion('android', RUTA_DE_LA_PANTALLA);
+
+      expect(await screen.findByText('Cargando los ingresos…')).toHaveStyle({
+        color: color.semantico.texto_suave,
+        fontSize: tipografia.escala.cuerpo,
+      });
+      await act(async () => soltar());
+
+      expect(await screen.findByText(INGRESOS_DEL_MES_EN_CURSO.rango.descripcion)).toBeOnTheScreen();
+      expect(screen.queryByText('Cargando los ingresos…')).not.toBeOnTheScreen();
     },
   );
 });

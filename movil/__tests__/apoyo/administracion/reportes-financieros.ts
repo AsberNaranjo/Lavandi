@@ -133,6 +133,24 @@ export const INGRESOS_DE_NOVIEMBRE: IngresosDeLaRespuesta = {
   }),
 };
 
+/** Hoy en el teléfono de la prueba, antes del primer pago del día: el viernes 27 de noviembre de 2026 a las 8:15. */
+export const ANTES_DEL_PRIMER_PAGO = new Date(2026, 10, 27, 8, 15);
+
+/**
+ * Sin filtros, con hoy en el viernes 27 de noviembre de 2026 antes del primer pago: del 1 al 27, por día, con los mismos
+ * 31 pagos de noviembre y el 27 todavía sin ninguno (administracion-app-E79).
+ */
+export const INGRESOS_DE_NOVIEMBRE_ANTES_DEL_PRIMER_PAGO: IngresosDeLaRespuesta = {
+  rango: {
+    desde: '2026-11-01',
+    hasta: '2026-11-27',
+    granularidad: 'dia',
+    descripcion: 'Del 01/11/2026 al 27/11/2026, por día',
+  },
+  total: INGRESOS_DE_NOVIEMBRE.total,
+  periodos: [...INGRESOS_DE_NOVIEMBRE.periodos, periodo('2026-11-27', 'vie. 27/11/2026', 0, '0.00', '$0.00')],
+};
+
 /** Los filtros del mes en curso por semana, con los días que da la hoja sin cambiarlos (administracion-app-E79). */
 export const NOVIEMBRE_POR_SEMANA = { desde: '2026-11-01', hasta: '2026-11-26', granularidad: 'semana' } as const;
 
