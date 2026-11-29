@@ -40,6 +40,11 @@
 //                "latitud": 10.5,                              el punto que se guardó con la dirección, en grados
 //                "longitud": -119.5
 //              }
+//            ],
+//            "estados": [
+//              { "codigo": "confirmado", "nombre": "Confirmado" }
+//                                                              un estado que el monitoreo cuenta como activo y su
+//                                                              nombre, el mismo que lleva un pedido en ese estado
 //            ]
 //          }
 //
@@ -49,6 +54,11 @@
 //          "marcadores": solo de los pedidos de "pedidos" y en su orden, uno en la recolección de cada pedido y,
 //          después, otro en la entrega cuando es en otra dirección; si se entrega en la misma, un solo marcador, el de la
 //          recolección, con la etiqueta "Recolección y entrega". Ningún marcador es de un repartidor.
+//          "estados": cada estado que el monitoreo cuenta como activo, en el orden del modelo del pedido (Confirmado,
+//          Aceptado, Rechazado, Recolectado, En proceso, Listo y En proceso de entrega), también sin pedidos activos
+//          (administracion-app-E69). Sale de la misma lista que decide qué pedidos están activos, así que la app no
+//          copia ni los nombres ni el orden: con ella, el tablero y el monitoreo ponen un estado sin pedidos con su 0
+//          (src/administracion/monitoreo/conteos.ts; adenda del 2026-11-26 de ADR-0022, decisión 5).
 //
 //     401  sin sesión, o con el token vencido o revocado (administracion-app-E05): lo atiende el cliente de la
 //          administración, que borra la sesión y abre el inicio de sesión.
@@ -77,11 +87,17 @@ export interface VentanaDelMonitoreo {
   hora_fin: string;
 }
 
+/** Un estado operativo con su nombre, como lo nombra el servidor: el de un pedido y cada uno de "estados". */
+export interface EstadoDelMonitoreo {
+  codigo: string;
+  nombre: string;
+}
+
 /** Un pedido activo, como sale en "pedidos". */
 export interface PedidoDelMonitoreo {
   id_publico: string;
   folio: string;
-  estado: { codigo: string; nombre: string };
+  estado: EstadoDelMonitoreo;
   plaza: string;
   ventana: VentanaDelMonitoreo;
 }
@@ -104,6 +120,8 @@ export interface MarcadorDelMonitoreo {
 export interface Monitoreo {
   pedidos: PedidoDelMonitoreo[];
   marcadores: MarcadorDelMonitoreo[];
+  /** Los estados activos, en el orden del servidor, también sin pedidos (administracion-app-E69). */
+  estados: EstadoDelMonitoreo[];
 }
 
 const FUERA_DEL_CONTRATO = { ok: false, motivo: 'servidor' } as const;
@@ -122,19 +140,37 @@ export async function consultarElMonitoreo(
 
 /** La respuesta leída campo por campo; null si algo no es del contrato. */
 function leerElMonitoreo(datos: unknown): Monitoreo | null {
-  if (!esObjeto(datos) || !Array.isArray(datos.pedidos) || !Array.isArray(datos.marcadores)) {
+  if (
+    !esObjeto(datos) ||
+    !Array.isArray(datos.pedidos) ||
+    !Array.isArray(datos.marcadores) ||
+    !Array.isArray(datos.estados)
+  ) {
     return null;
   }
   const pedidos = datos.pedidos.map(leerPedido);
   const marcadores = datos.marcadores.map(leerMarcador);
-  if (!pedidos.every((pedido) => pedido !== null) || !marcadores.every((marcador) => marcador !== null)) {
+  const estados = datos.estados.map(leerEstado);
+  if (
+    !pedidos.every((pedido) => pedido !== null) ||
+    !marcadores.every((marcador) => marcador !== null) ||
+    !estados.every((estado) => estado !== null)
+  ) {
     return null;
   }
-  return { pedidos, marcadores };
+  return { pedidos, marcadores, estados };
 }
 
 function esTexto(valor: unknown): valor is string {
   return typeof valor === 'string';
+}
+
+/** Un estado con su código y su nombre, de texto; null si no es del contrato. */
+function leerEstado(valor: unknown): EstadoDelMonitoreo | null {
+  if (!esObjeto(valor) || !esTexto(valor.codigo) || !esTexto(valor.nombre)) {
+    return null;
+  }
+  return { codigo: valor.codigo, nombre: valor.nombre };
 }
 
 function leerPedido(valor: unknown): PedidoDelMonitoreo | null {
