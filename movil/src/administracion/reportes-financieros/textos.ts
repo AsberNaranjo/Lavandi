@@ -37,7 +37,8 @@ export const TEXTOS_DE_LOS_INGRESOS = {
     mes: 'Cada mes',
   } satisfies Record<Granularidad, string>,
   delMasReciente: 'Del más reciente al más antiguo.',
-  // Solo si el día de hoy es uno de los periodos: por semana o por mes, ninguna barra es la de hoy.
+  // Solo si la barra de hoy se ve: por día, con hoy en el rango y con pagos; por semana o por mes, ninguna barra es la
+  // de hoy, y hoy en 0 va con su raya (design.md, sección 5, «Lo que se decide aquí», 16).
   laBarraDeHoy: 'La barra de hoy va sin relleno: el día sigue en curso.',
   // Bajo el periodo que contiene el día del teléfono: "hoy, en curso" es el del día (design.md, sección 5, «Lo que se
   // decide aquí», 10).
@@ -46,7 +47,8 @@ export const TEXTOS_DE_LOS_INGRESOS = {
     semana: 'en curso',
     mes: 'en curso',
   } satisfies Record<Granularidad, string>,
-  // Lo que cuentan las barras, al principio de su anuncio: "Ingresos por día. jue. 26/11/2026: $250.00, 1 pago; …".
+  // Lo que cuentan las barras, al principio de su anuncio: "Ingresos por día. jue. 26/11/2026: $250.00, 1 pago; …"
+  // (design.md, sección 5, «Lo que se decide aquí», 17).
   ingresosPor: {
     dia: 'Ingresos por día',
     semana: 'Ingresos por semana',

@@ -141,7 +141,8 @@ function TotalDelPeriodo({ total }: { total: CifrasDeLosIngresos }) {
       <Text style={[estilos.etiquetaDelTotal, letra('cuerpo', 'semifuerte')]}>{TEXTOS.ingresosDelPeriodo}</Text>
       {/*
         La cifra en un renglón que se encoge si no cabe, como la de la tarjeta de Ingresos del tablero (design.md,
-        sección 5, TarjetaDeCifra): un total de millones con la letra agrandada no parte el monto en dos.
+        sección 5, TarjetaDeCifra y «Lo que se decide aquí», 18): un total de millones con la letra agrandada no parte
+        el monto en dos.
       */}
       <Text numberOfLines={1} adjustsFontSizeToFit style={[estilos.cifraGrande, letra('titulares', 'fuerte')]}>
         {total.ingresos_texto}
@@ -203,21 +204,25 @@ function periodoEnCurso({ rango, periodos }: IngresosDelPeriodo, hoy: string): P
   return empezados.length > 0 ? empezados[empezados.length - 1] : null;
 }
 
+/** El largo de la barra de un periodo: lo que suman sus pagos en pesos, como lo da el servidor ("250.00"). */
+function largoDeLaBarra(periodo: PeriodoDeLosIngresos): number {
+  return numero(periodo.ingresos) ?? 0;
+}
+
 // "Cada día" ("Cada semana", "Cada mes"): cada periodo de la respuesta en las barras horizontales de cuatro columnas
 // (periodo, barra, pagos e ingresos), del más reciente al más antiguo, también los que no tienen pagos.
 function CadaPeriodo({ ingresos, hoy }: { ingresos: IngresosDelPeriodo; hoy: string }) {
   const { rango } = ingresos;
   const enCurso = periodoEnCurso(ingresos, hoy);
-  // "La barra de hoy" solo si la de hoy es una de ellas: por día, con hoy en el rango.
-  const explicacion =
-    rango.granularidad === 'dia' && enCurso !== null
-      ? `${TEXTOS.delMasReciente} ${TEXTOS.laBarraDeHoy}`
-      : TEXTOS.delMasReciente;
+  // "La barra de hoy" solo si se ve (design.md, sección 5, «Lo que se decide aquí», 16): por día, con hoy en el rango y
+  // con pagos, porque un día en 0, como hoy antes del primer pago, va con su raya y no con una barra
+  // (src/piezas/BarrasHorizontales.tsx).
+  const conLaBarraDeHoy = rango.granularidad === 'dia' && enCurso !== null && largoDeLaBarra(enCurso) > 0;
+  const explicacion = conLaBarraDeHoy ? `${TEXTOS.delMasReciente} ${TEXTOS.laBarraDeHoy}` : TEXTOS.delMasReciente;
   const renglones: RenglonConCuenta[] = [...ingresos.periodos].reverse().map((periodo) => ({
     clave: periodo.inicio,
     etiqueta: periodo.periodo,
-    // El largo de la barra: lo que suman sus pagos en pesos, como lo da el servidor ("250.00").
-    valor: numero(periodo.ingresos) ?? 0,
+    valor: largoDeLaBarra(periodo),
     texto: periodo.ingresos_texto,
     cuenta: periodo.pagos,
     cuentaParaLeer: TEXTOS.pagosParaLeer(periodo.pagos),
@@ -230,7 +235,7 @@ function CadaPeriodo({ ingresos, hoy }: { ingresos: IngresosDelPeriodo; hoy: str
         <Text accessibilityRole="header" style={[estilos.tituloDeLaTarjeta, letra('titulares', 'fuerte')]}>
           {TEXTOS.cadaPeriodo[rango.granularidad]}
         </Text>
-        <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{explicacion}</Text>
+        <Text style={[estilos.explicacion, letra('cuerpo', 'regular')]}>{explicacion}</Text>
       </View>
       <BarrasHorizontales
         // Otro rango u otra granularidad: las columnas de cifras vuelven a medir (src/piezas/BarrasHorizontales.tsx).
@@ -245,15 +250,22 @@ function CadaPeriodo({ ingresos, hoy }: { ingresos: IngresosDelPeriodo; hoy: str
 }
 
 // Las medidas de P7-09 que tokens.json no tiene se arman con los tokens de espaciado (design.md, sección 5, «Lo que se
-// decide aquí», 14): entre los renglones de "Lo que todavía no entra", 10 en la maqueta, a 12, como entre las partes de
-// las demás tarjetas (.tarj); entre el título de "Cada día" y su explicación, 2, juntos.
+// decide aquí», 14 y 19): entre los renglones de "Lo que todavía no entra", 10 en la maqueta, empatado entre 8 y 12, a
+// 12, como entre las partes de las demás tarjetas (.tarj); entre el título de "Cada día" y su explicación, 2 en la
+// maqueta, empatado entre 0 y 4, juntos, porque la maqueta acerca la explicación al título.
 const estilos = StyleSheet.create({
   cargando: {
     alignItems: 'center',
     gap: espaciado[3],
     paddingVertical: espaciado[5],
   },
+  // "Cargando los ingresos…", como el de las demás pantallas de la administración.
   suave: {
+    color: color.semantico.texto_suave,
+    fontSize: tipografia.escala.cuerpo,
+  },
+  // La explicación de "Cada día" (.menor .suave de P7-09).
+  explicacion: {
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
   },
