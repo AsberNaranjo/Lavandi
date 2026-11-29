@@ -7,15 +7,23 @@
 // EstadoDeLaLavanderia; las prueba el servidor (servidor/tests/Feature/AdministracionEnLaApp/LavanderiasTest.php). Aquí,
 // que la app muestra lo que da el servidor, ofrece solo las transiciones que trae la respuesta y no decide nada.
 //
+// Con la Propuesta 07 (C-249), del requisito "Las pantallas del Módulo D con el lenguaje del tablero": E75 (el resumen
+// y los grupos por estado de la lista), E76 (la calificación de cada fila) y E77 (la ficha, con la foto principal, sus
+// tarjetas de cifra y cada dato en su tarjeta); tareas 24.6 y 24.7. Las acciones, sus confirmaciones, el 409 y DD-104 no
+// cambian: sus pruebas (E13, E15, E16, E12 y E18) siguen probando lo mismo.
+//
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
 // administración (__tests__/apoyo/administracion.ts) y sus lavanderías (__tests__/apoyo/administracion/lavanderias.ts).
-// La edición (E14) está en edicion-de-lavanderia.test.tsx.
+// Las consultas cruzadas de E76 y E77 las contestan los apoyos de los indicadores y de las comisiones; sin ellos, el
+// servidor simulado las responde como un servidor sin datos (design.md, sección 6). La edición (E14) está en
+// edicion-de-lavanderia.test.tsx.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert, type AlertButton } from 'react-native';
 
 import { leerRol, leerToken } from '../../src/sesion/almacen';
 import {
   abrirLaAppConLaAdministracion,
+  copia,
   PLATAFORMAS,
   respuesta,
   RUTA_DEL_INICIO,
@@ -23,17 +31,30 @@ import {
   usarElServidorDeLaAdministracion,
   type Plataforma,
 } from '../apoyo/administracion';
+import { ComisionesDelServidor, consultas as consultasDeLasComisiones, GLOBAL } from '../apoyo/administracion/comisiones';
+import {
+  consultasDeLosIndicadores,
+  IndicadoresDelServidor,
+  RUTA_DE_LOS_INDICADORES,
+} from '../apoyo/administracion/indicadores';
 import {
   ACTIVA,
+  comisionGuardadaDe,
   DE_BAJA,
   fichaDe,
+  filaDelRanking,
+  fotosDePrueba,
+  LAS_CINCO,
   LavanderiasDelServidor,
   NO_EXISTE_LA_LAVANDERIA,
+  OTRA_ACTIVA,
   PENDIENTE,
   PLAZA_DURANGO,
   PLAZA_TORREON,
+  RANKING_DE_LAS_CINCO,
   RUTA_DE_LAS_LAVANDERIAS,
   rutaDe,
+  sociosConElRanking,
   SUSPENDIDA,
   transicionNoPermitida,
   type LavanderiaDelServidor,
@@ -115,6 +136,95 @@ async function esperarElEstado(nombre: string) {
   await waitFor(() => expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent(nombre));
 }
 
+// --- Las consultas cruzadas de la Propuesta 07 (administracion-app-E76 y E77) ----------------------------------------
+
+/** La ruta de la calificación de cada lavandería: los indicadores de los socios (F-I07). */
+const RUTA_DE_LOS_SOCIOS = `${RUTA_DE_LOS_INDICADORES}/socios`;
+
+let indicadores: IndicadoresDelServidor;
+let comisiones: ComisionesDelServidor;
+
+/**
+ * Las cinco de P7-06 en el servidor, con el ranking de P7-06 en GET indicadores/socios y sus comisiones en GET
+ * comisiones, sin global: con su propio, Durango Centro (7.25), Durango Norte (8.00) y la suspendida (6.50); sin él,
+ * Lavandería de prueba 1 y la de baja (NOTAS.md de la Propuesta 07, «Datos de prueba»; porcentajes de prueba).
+ */
+function conLasCinco() {
+  lavanderias.lavanderias = LAS_CINCO.map(copia);
+  indicadores = new IndicadoresDelServidor();
+  indicadores.cambiarSinFiltros('socios', sociosConElRanking(RANKING_DE_LAS_CINCO));
+  servidor().agregar(indicadores.manejador);
+  comisiones = new ComisionesDelServidor({
+    global: null,
+    lavanderias: [
+      comisionGuardadaDe(ACTIVA, '7.25'),
+      comisionGuardadaDe(OTRA_ACTIVA, null),
+      comisionGuardadaDe(PENDIENTE, '8.00'),
+      comisionGuardadaDe(SUSPENDIDA, '6.50'),
+      comisionGuardadaDe(DE_BAJA, null),
+    ],
+  });
+  servidor().agregar(comisiones.manejador);
+}
+
+/** Cuántas veces la app pidió la calificación (GET indicadores/socios). */
+function consultasDeLosSocios(): number {
+  return consultasDeLosIndicadores(servidor()).filter(({ categoria }) => categoria === 'socios').length;
+}
+
+/** Una respuesta del servidor que no salió: la app la lee como la falla del servidor. */
+const FALLA_DEL_SERVIDOR = () => respuesta(500, { message: 'Server Error' });
+
+/** Lo que dice cada insignia del resumen de la lista, en su orden. */
+function insigniasDelResumen(): string[] {
+  return within(screen.getByTestId('resumen-por-estado'))
+    .getAllByTestId(/^resumen-por-estado-estado-/)
+    .map((insignia) => within(insignia).getByText(/.+/).props.children as string);
+}
+
+/** Los grupos de la lista, en su orden: su título con su cuenta, como lo anuncia, y el nombre de cada fila. */
+function gruposDeLaLista(): { titulo: string; filas: string[] }[] {
+  return within(screen.getByTestId('lista-de-lavanderias'))
+    .getAllByTestId(/^grupo-/)
+    .map((grupo) => ({
+      titulo: within(grupo).getByTestId(/^titulo-del-grupo-[a-z]+$/).props.accessibilityLabel as string,
+      filas: within(grupo)
+        .getAllByRole('button')
+        .map((boton) => (boton.props.accessibilityLabel as string).split(', ')[0]),
+    }));
+}
+
+/** La línea de la calificación de la fila de esa lavandería, o null si la fila va sin ella. */
+function lineaDeLaCalificacion(lavanderia: LavanderiaDelServidor): string | null {
+  return (within(fila(lavanderia)).queryByTestId('calificacion-de-la-lavanderia')?.props.children as string) ?? null;
+}
+
+/** La ficha tiene la composición de P7-07: la foto, las dos tarjetas de cifra y cada dato en su tarjeta. */
+function conLaComposicionDeLaFicha() {
+  for (const parte of [
+    'foto-principal',
+    'tarjeta-calificacion',
+    'tarjeta-comision',
+    'dato-direccion',
+    'dato-servicios',
+    'dato-ventanas',
+    'dato-descripcion-y-fotos',
+  ]) {
+    expect(screen.getByTestId(parte)).toBeOnTheScreen();
+  }
+}
+
+/**
+ * El semáforo y el lugar van en el renglón del detalle de la tarjeta de la calificación, que el lector de pantalla no
+ * lee aparte: los dice el anuncio de la tarjeta (src/piezas/TarjetaDeCifra.tsx). Se buscan también entre los ocultos.
+ */
+const TAMBIEN_OCULTOS = { includeHiddenElements: true } as const;
+
+/** Espera la cifra de la tarjeta de la calificación o de la comisión, ya llegada. */
+async function esperarLaCifra(tarjeta: 'tarjeta-calificacion' | 'tarjeta-comision', texto: string) {
+  await waitFor(() => expect(screen.getByTestId(`${tarjeta}-cifra`)).toHaveTextContent(texto));
+}
+
 describe('administracion-app-E03: la entrada a Lavanderías', () => {
   test.each(PLATAFORMAS)(
     'administracion-app-E03 — (%s) "Lavanderías" del inicio abre su pantalla dentro de la app, y "Regresar" vuelve al inicio',
@@ -127,12 +237,14 @@ describe('administracion-app-E03: la entrada a Lavanderías', () => {
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_LAVANDERIAS));
       expect(await screen.findByRole('header', { name: 'Lavanderías' })).toBeOnTheScreen();
       expect(await screen.findByTestId('lista-de-lavanderias')).toBeOnTheScreen();
-      // Antes, el inicio pidió sus dos conteos (administracion-app-E03).
+      // Antes, el inicio pidió sus dos conteos (administracion-app-E03); la lista pide además la calificación de cada
+      // una (administracion-app-E76).
       expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
         'GET /cuenta',
         `GET ${RUTAS_DE_LOS_CONTEOS.repartidores}`,
         `GET ${RUTAS_DE_LOS_CONTEOS.monitoreo}`,
         `GET ${RUTA_DE_LAS_LAVANDERIAS}`,
+        `GET ${RUTA_DE_LOS_SOCIOS}`,
       ]);
 
       await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
@@ -147,16 +259,16 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
     async (plataforma) => {
       await abrirLaLista(plataforma);
 
-      // Por nombre, como las da el servidor.
+      // En sus grupos por estado (administracion-app-E75) y, dentro de cada uno, por nombre, como las da el servidor.
       expect(
         within(screen.getByTestId('lista-de-lavanderias'))
           .getAllByRole('button')
           .map((boton) => boton.props.accessibilityLabel),
       ).toEqual([
-        `Lavandería de prueba Durango Centro, Activa, ${PLAZA_DURANGO}`,
         `Lavandería de prueba Durango Norte, Pendiente, ${PLAZA_DURANGO}`,
-        `Lavandería de prueba Durango Sur, Dada de baja, ${PLAZA_DURANGO}`,
         `Lavandería de prueba suspendida, Suspendida, ${PLAZA_TORREON}`,
+        `Lavandería de prueba Durango Centro, Activa, ${PLAZA_DURANGO}`,
+        `Lavandería de prueba Durango Sur, Dada de baja, ${PLAZA_DURANGO}`,
       ]);
       expect(within(fila(SUSPENDIDA)).getByText('Lavandería de prueba suspendida')).toBeOnTheScreen();
       expect(within(fila(SUSPENDIDA)).getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Suspendida');
@@ -228,15 +340,15 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
       expect(screen.getByTestId('dato-direccion')).toHaveTextContent(
         'Dirección' + 'Calle de Prueba 100, Zona Centro, C. P. 34000, Durango, Durango',
       );
+      // Cada dato en su tarjeta (administracion-app-E77): los servicios en una tabla, las ventanas bajo los siete días y
+      // las fotos en miniatura.
       expect(screen.getByTestId('dato-servicios')).toHaveTextContent(
-        'Servicios y precios' + 'Lavado estándar: $18.50 por kilo',
+        'Servicios y precios' + 'Lavado estándar' + '$18.50 por kilo',
       );
-      expect(screen.getByTestId('dato-ventanas')).toHaveTextContent(
-        'Ventanas de disponibilidad' + 'Lunes, de 09:00 a 11:00',
-      );
-      expect(screen.getByTestId('dato-descripcion-y-fotos')).toHaveTextContent(
-        'Descripción y fotos' + 'Texto de prueba. · 2 fotos',
-      );
+      expect(within(screen.getByTestId('dato-ventanas')).getByText('Ventanas de disponibilidad')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('dato-ventanas')).getByText('Lunes, de 09:00 a 11:00')).toBeOnTheScreen();
+      expect(screen.getByTestId('dato-descripcion-y-fotos')).toHaveTextContent('Descripción y fotos' + 'Texto de prueba.');
+      expect(screen.getByLabelText('2 fotos')).toBeOnTheScreen();
       // "Editar" y solo las transiciones de una activa: suspender y dar de baja.
       expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
       expect(lavanderias.pedidas()).toEqual([`GET ${RUTA_DE_LAS_LAVANDERIAS}`, `GET ${rutaDe(ACTIVA)}`]);
@@ -652,4 +764,437 @@ describe('administracion-app-E05: la sesión vence en las pantallas de lavander�
       expect(lavanderias.de(ACTIVA.datos.id_publico).estado).toBe('activa');
     },
   );
+});
+
+describe('administracion-app-E75: Lavanderías, el resumen y los grupos por estado (P7-06)', () => {
+  beforeEach(conLasCinco);
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E75 — (%s) arriba, "5 lavanderías" "en 2 plazas" y la cuenta de cada estado en su insignia, con el alta en espera dentro; debajo, la búsqueda y los grupos en su orden, cada uno con su cuenta',
+    async (plataforma) => {
+      await abrirLaLista(plataforma);
+
+      const resumen = screen.getByTestId('resumen-por-estado');
+      // Cuántas trae la respuesta, cuántos plaza.nombre distintos y cuántas de cada estado, con el nombre de su insignia.
+      expect(within(resumen).getByText('5 lavanderías')).toBeOnTheScreen();
+      expect(within(resumen).getByText('en 2 plazas')).toBeOnTheScreen();
+      expect(insigniasDelResumen()).toEqual(['Pendiente 1', 'Suspendida 1', 'Activa 2', 'Dada de baja 1']);
+      expect(
+        screen.getByLabelText('Cuántas hay en cada estado. Pendiente: 1; Suspendida: 1; Activa: 2; Dada de baja: 1'),
+      ).toBeOnTheScreen();
+      // Dentro del resumen, el alta en espera de DD-053, sin botón (administracion-app-E17).
+      const alta = within(resumen).getByTestId('alta-en-espera');
+      expect(alta).toHaveTextContent(
+        'Dar de alta una lavandería' + 'Por confirmar · DD-053' + 'La lista y las fichas no ofrecen el alta.',
+      );
+      expect(within(resumen).queryByRole('button')).not.toBeOnTheScreen();
+
+      // Debajo, la búsqueda y los grupos: Pendientes, Suspendidas, Activas y Dadas de baja, cada uno con su cuenta y,
+      // dentro, por nombre, en el orden de la ruta.
+      expect(screen.getByLabelText('Buscar por nombre')).toBeOnTheScreen();
+      expect(gruposDeLaLista()).toEqual([
+        { titulo: 'Pendientes: 1', filas: ['Lavandería de prueba Durango Norte'] },
+        { titulo: 'Suspendidas: 1', filas: ['Lavandería de prueba suspendida'] },
+        { titulo: 'Activas: 2', filas: ['Lavandería de prueba 1', 'Lavandería de prueba Durango Centro'] },
+        { titulo: 'Dadas de baja: 1', filas: ['Lavandería de prueba Durango Sur'] },
+      ]);
+      expect(within(screen.getByTestId('titulo-del-grupo-activa')).getByText('Activas')).toBeOnTheScreen();
+      expect(screen.getByTestId('titulo-del-grupo-activa-cuenta')).toHaveTextContent('2');
+
+      // Cada fila sigue abriendo su ficha.
+      await fireEvent.press(fila(OTRA_ACTIVA));
+      await waitFor(() => expect(screen).toHavePathname(rutaDe(OTRA_ACTIVA)));
+      expect(await screen.findByRole('header', { name: OTRA_ACTIVA.datos.nombre })).toBeOnTheScreen();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E75 — (%s) con una búsqueda, el resumen y los grupos cuentan las que trae la respuesta: un estado sin ninguna no lleva insignia ni grupo, y con una, "1 lavandería" y "en 1 plaza"',
+    async (plataforma) => {
+      await abrirLaLista(plataforma);
+
+      await fireEvent.changeText(screen.getByLabelText('Buscar por nombre'), 'Durango');
+
+      await waitFor(() =>
+        expect(within(screen.getByTestId('resumen-por-estado')).getByText('3 lavanderías')).toBeOnTheScreen(),
+      );
+      expect(lavanderias.pedidas()).toContain(`GET ${RUTA_DE_LAS_LAVANDERIAS}?buscar=Durango`);
+      expect(within(screen.getByTestId('resumen-por-estado')).getByText('en 1 plaza')).toBeOnTheScreen();
+      // Sin suspendidas en la respuesta: ni su insignia ni su grupo.
+      expect(insigniasDelResumen()).toEqual(['Pendiente 1', 'Activa 1', 'Dada de baja 1']);
+      expect(screen.queryByTestId('resumen-por-estado-estado-suspendida')).not.toBeOnTheScreen();
+      expect(gruposDeLaLista().map(({ titulo }) => titulo)).toEqual(['Pendientes: 1', 'Activas: 1', 'Dadas de baja: 1']);
+      expect(screen.queryByTestId('grupo-suspendida')).not.toBeOnTheScreen();
+
+      await fireEvent.changeText(screen.getByLabelText('Buscar por nombre'), 'Norte');
+
+      await waitFor(() =>
+        expect(within(screen.getByTestId('resumen-por-estado')).getByText('1 lavandería')).toBeOnTheScreen(),
+      );
+      expect(within(screen.getByTestId('resumen-por-estado')).getByText('en 1 plaza')).toBeOnTheScreen();
+      expect(insigniasDelResumen()).toEqual(['Pendiente 1']);
+      expect(gruposDeLaLista()).toEqual([{ titulo: 'Pendientes: 1', filas: ['Lavandería de prueba Durango Norte'] }]);
+      // El alta en espera sigue dentro del resumen.
+      expect(within(screen.getByTestId('resumen-por-estado')).getByTestId('alta-en-espera')).toBeOnTheScreen();
+    },
+  );
+});
+
+describe('administracion-app-E76: Lavanderías, la calificación de cada una (P7-06)', () => {
+  beforeEach(conLasCinco);
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E76 — (%s) cada fila lleva "Calificación: N de 5" o "Sin calificaciones", de su fila del ranking por id_publico, también la de baja, sin el semáforo',
+    async (plataforma) => {
+      await abrirLaLista(plataforma);
+
+      await waitFor(() => expect(lineaDeLaCalificacion(ACTIVA)).toBe('Calificación: 4.8 de 5'));
+      expect(lineaDeLaCalificacion(OTRA_ACTIVA)).toBe('Calificación: 4.2 de 5');
+      expect(lineaDeLaCalificacion(SUSPENDIDA)).toBe('Calificación: 3.9 de 5');
+      expect(lineaDeLaCalificacion(PENDIENTE)).toBe('Sin calificaciones');
+      // La de baja también, porque el ranking la incluye.
+      expect(lineaDeLaCalificacion(DE_BAJA)).toBe('Sin calificaciones');
+      // El lector de pantalla la dice con la fila.
+      expect(fila(ACTIVA).props.accessibilityLabel).toBe(
+        `Lavandería de prueba Durango Centro, Activa, ${PLAZA_DURANGO}, Calificación: 4.8 de 5`,
+      );
+      // Sin el semáforo ni su marca: solo salen en la ficha y en los indicadores.
+      expect(screen.queryByText(/^(Verde|Amarillo|Rojo)$/)).not.toBeOnTheScreen();
+      expect(screen.queryByText(/DD-114/)).not.toBeOnTheScreen();
+      // Una sola consulta, sin filtros: el ranking no depende del rango.
+      expect(consultasDeLosIndicadores(servidor())).toEqual([{ categoria: 'socios', filtros: {} }]);
+
+      // La búsqueda no la vuelve a pedir: el ranking no depende de ella.
+      await fireEvent.changeText(screen.getByLabelText('Buscar por nombre'), 'Centro');
+      await waitFor(() => expect(within(screen.getByTestId('lista-de-lavanderias')).getAllByRole('button')).toHaveLength(1));
+      expect(lineaDeLaCalificacion(ACTIVA)).toBe('Calificación: 4.8 de 5');
+      expect(consultasDeLosSocios()).toBe(1);
+    },
+  );
+
+  test('administracion-app-E76 — se pide al abrir y al volver, como la lista: al regresar de una ficha, la fila trae la calificación de ahora', async () => {
+    await abrirLaLista('ios');
+    await waitFor(() => expect(lineaDeLaCalificacion(ACTIVA)).toBe('Calificación: 4.8 de 5'));
+    await fireEvent.press(fila(ACTIVA));
+    await screen.findByRole('header', { name: ACTIVA.datos.nombre });
+    indicadores.cambiarSinFiltros(
+      'socios',
+      sociosConElRanking([filaDelRanking(ACTIVA, { lugar: 1, promedio: 4.9, semaforo: 'verde' })]),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+
+    await waitFor(() => expect(lineaDeLaCalificacion(ACTIVA)).toBe('Calificación: 4.9 de 5'));
+    // La que ya no viene en el ranking va sin la línea.
+    expect(lineaDeLaCalificacion(OTRA_ACTIVA)).toBeNull();
+  });
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E76 — (%s) si la consulta de la calificación falla, las filas van sin esa línea y la lista sigue',
+    async (plataforma) => {
+      servidor().interceptar = ({ ruta }) => (ruta === RUTA_DE_LOS_SOCIOS ? FALLA_DEL_SERVIDOR() : undefined);
+
+      await abrirLaLista(plataforma);
+      await waitFor(() => expect(consultasDeLosSocios()).toBe(1));
+      await act(async () => {});
+
+      expect(within(screen.getByTestId('lista-de-lavanderias')).getAllByRole('button')).toHaveLength(5);
+      expect(screen.queryAllByTestId('calificacion-de-la-lavanderia')).toHaveLength(0);
+      expect(within(screen.getByTestId('resumen-por-estado')).getByText('5 lavanderías')).toBeOnTheScreen();
+      expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    },
+  );
+
+  test('administracion-app-E76 — una lavandería que no viene en el ranking va sin esa línea; las demás la llevan', async () => {
+    indicadores.cambiarSinFiltros(
+      'socios',
+      sociosConElRanking(RANKING_DE_LAS_CINCO.filter(({ id_publico }) => id_publico !== OTRA_ACTIVA.datos.id_publico)),
+    );
+
+    await abrirLaLista('android');
+
+    await waitFor(() => expect(lineaDeLaCalificacion(ACTIVA)).toBe('Calificación: 4.8 de 5'));
+    expect(lineaDeLaCalificacion(OTRA_ACTIVA)).toBeNull();
+    expect(fila(OTRA_ACTIVA).props.accessibilityLabel).toBe(`Lavandería de prueba 1, Activa, ${PLAZA_TORREON}`);
+  });
+});
+
+describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
+  beforeEach(() => {
+    conLasCinco();
+    // Durango Centro, con tres fotos.
+    const { datos } = lavanderias.de(ACTIVA.datos.id_publico);
+    datos.fotos = fotosDePrueba(ACTIVA.datos.id_publico, 3);
+    datos.foto = datos.fotos[0];
+  });
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E77 — (%s) la foto principal con "1 de 3 fotos"; su nombre, su insignia y su plaza; la calificación con el semáforo y su lugar, la comisión, los cortes del semáforo con DD-114 y cada dato en su tarjeta; las acciones no cambian',
+    async (plataforma) => {
+      await abrirLaFicha(plataforma, ACTIVA);
+      const { datos } = lavanderias.de(ACTIVA.datos.id_publico);
+
+      // Arriba, la foto principal, `foto`, con cuántas trae `fotos`; debajo, en la misma tarjeta, su nombre, su insignia
+      // y su plaza.
+      const foto = screen.getByTestId('foto-principal');
+      expect(within(foto).getByLabelText('Foto principal de la lavandería').props.source).toEqual({ uri: datos.fotos[0].url });
+      expect(within(foto).getByTestId('foto-principal-letrero')).toHaveTextContent('1 de 3 fotos');
+      expect(within(foto).getByRole('header', { name: ACTIVA.datos.nombre })).toBeOnTheScreen();
+      expect(within(foto).getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Activa');
+      expect(within(foto).getByText(PLAZA_DURANGO)).toBeOnTheScreen();
+
+      // La calificación: el promedio, el semáforo con su texto y el lugar de su fila del ranking.
+      await esperarLaCifra('tarjeta-calificacion', '4.8 de 5');
+      const calificacion = screen.getByTestId('tarjeta-calificacion');
+      expect(within(calificacion).getByText('Calificación')).toBeOnTheScreen();
+      expect(within(calificacion).getByTestId('semaforo-de-la-lavanderia', TAMBIEN_OCULTOS)).toHaveTextContent('Verde');
+      expect(within(calificacion).getByText('lugar 1', TAMBIEN_OCULTOS)).toBeOnTheScreen();
+      expect(calificacion.props.accessibilityLabel).toBe('Calificación: 4.8 de 5, verde, lugar 1 del ranking');
+      // La comisión: su propio, con el porcentaje que le aplica.
+      await esperarLaCifra('tarjeta-comision', 'Propio');
+      expect(within(screen.getByTestId('tarjeta-comision')).getByText('7.25 % · le aplica el propio')).toBeOnTheScreen();
+      // Con calificaciones, bajo las dos tarjetas, los cortes del semáforo con su marca.
+      expect(screen.getByTestId('cortes-del-semaforo')).toHaveTextContent('Cortes del semáforo' + 'Por confirmar · DD-114');
+
+      // Cada dato en su tarjeta.
+      expect(screen.getByTestId('dato-direccion')).toHaveTextContent(
+        'Dirección' + 'Calle de Prueba 100, Zona Centro, C. P. 34000, Durango, Durango',
+      );
+      expect(within(screen.getByTestId('servicio-estandar')).getByText('Lavado estándar')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('servicio-estandar')).getByText('$18.50 por kilo')).toBeOnTheScreen();
+      // Los siete días: con ventanas, el lunes; los demás, con borde y dicho al lector de pantalla.
+      const ventanas = screen.getByTestId('dato-ventanas');
+      expect(within(ventanas).getByTestId('dias-de-la-semana-dia-1').props.accessibilityLabel).toBe('lunes');
+      expect(within(ventanas).getByTestId('dias-de-la-semana-dia-7').props.accessibilityLabel).toBe(
+        'domingo: sin ventanas',
+      );
+      expect(within(ventanas).getByText('Lunes, de 09:00 a 11:00')).toBeOnTheScreen();
+      const descripcion = screen.getByTestId('dato-descripcion-y-fotos');
+      expect(within(descripcion).getByText('Texto de prueba.')).toBeOnTheScreen();
+      expect(within(descripcion).getByLabelText('3 fotos')).toBeOnTheScreen();
+
+      // Las acciones no cambian: "Editar" y solo las de su estado, fijas abajo, con DD-104 sobre ellas.
+      expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
+      expect(within(screen.getByTestId('acciones')).getByTestId('pedidos-en-curso')).toHaveTextContent(
+        'Pedidos en curso al suspender o dar de baja' + 'Por confirmar · DD-104',
+      );
+
+      // Las peticiones: la ficha y una de cada consulta cruzada, la calificación sin filtros.
+      expect(consultasDeLosIndicadores(servidor()).slice(-1)).toEqual([{ categoria: 'socios', filtros: {} }]);
+      expect(consultasDeLasComisiones(servidor())).toBe(1);
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E77 — (%s) la tarjeta de la calificación abre los indicadores, en Socios, y la de la comisión, Comisiones',
+    async (plataforma) => {
+      await abrirLaFicha(plataforma, ACTIVA);
+      await esperarLaCifra('tarjeta-calificacion', '4.8 de 5');
+
+      await fireEvent.press(screen.getByTestId('tarjeta-calificacion'));
+
+      await waitFor(() => expect(screen).toHavePathname('/administracion/indicadores'));
+      expect(screen).toHaveSearchParams({ categoria: 'socios' });
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await waitFor(() => expect(screen).toHavePathname(rutaDe(ACTIVA)));
+      await esperarLaCifra('tarjeta-comision', 'Propio');
+
+      await fireEvent.press(screen.getByTestId('tarjeta-comision'));
+
+      await waitFor(() => expect(screen).toHavePathname('/administracion/comisiones'));
+    },
+  );
+
+  test('administracion-app-E77 — la comisión con el global dice "Global" y "· le aplica el global"; sin ninguno, "Ninguno" y "no le aplica ninguno: falta el global"', async () => {
+    comisiones.guardadas.global = copia(GLOBAL);
+    await abrirLaFicha('android', OTRA_ACTIVA);
+
+    await esperarLaCifra('tarjeta-comision', 'Global');
+    expect(within(screen.getByTestId('tarjeta-comision')).getByText('12.50 % · le aplica el global')).toBeOnTheScreen();
+
+    // Sin el global, a la que no tiene propio no le aplica ninguno: se ve al volver a la ficha, que se pide otra vez.
+    comisiones.guardadas.global = null;
+    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(await screen.findByTestId(`lavanderia-${OTRA_ACTIVA.datos.id_publico}`));
+    await screen.findByRole('header', { name: OTRA_ACTIVA.datos.nombre });
+
+    await esperarLaCifra('tarjeta-comision', 'Ninguno');
+    expect(
+      within(screen.getByTestId('tarjeta-comision')).getByText('no le aplica ninguno: falta el global'),
+    ).toBeOnTheScreen();
+  });
+
+  test('administracion-app-E77 — las fichas pendiente, suspendida y de baja tienen la misma composición, con su estado y sus acciones; sin calificaciones, sin semáforo, sin lugar y sin DD-114', async () => {
+    // La pendiente: sin calificaciones, con su propio.
+    await abrirLaFicha('ios', PENDIENTE);
+    conLaComposicionDeLaFicha();
+    expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Pendiente');
+    await waitFor(() =>
+      expect(within(screen.getByTestId('tarjeta-calificacion')).getByText('Sin calificaciones')).toBeOnTheScreen(),
+    );
+    expect(screen.queryByTestId('tarjeta-calificacion-cifra')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('semaforo-de-la-lavanderia', TAMBIEN_OCULTOS)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^lugar /, TAMBIEN_OCULTOS)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('cortes-del-semaforo')).not.toBeOnTheScreen();
+    await esperarLaCifra('tarjeta-comision', 'Propio');
+    expect(within(screen.getByTestId('tarjeta-comision')).getByText('8.00 % · le aplica el propio')).toBeOnTheScreen();
+    expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
+    expect(screen.queryByTestId('pedidos-en-curso')).not.toBeOnTheScreen();
+
+    // La suspendida: 3.9 en rojo, lugar 3, con los cortes del semáforo.
+    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(await screen.findByTestId(`lavanderia-${SUSPENDIDA.datos.id_publico}`));
+    await screen.findByRole('header', { name: SUSPENDIDA.datos.nombre });
+    conLaComposicionDeLaFicha();
+    expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Suspendida');
+    await esperarLaCifra('tarjeta-calificacion', '3.9 de 5');
+    expect(screen.getByTestId('semaforo-de-la-lavanderia', TAMBIEN_OCULTOS)).toHaveTextContent('Rojo');
+    expect(within(screen.getByTestId('tarjeta-calificacion')).getByText('lugar 3', TAMBIEN_OCULTOS)).toBeOnTheScreen();
+    expect(screen.getByTestId('cortes-del-semaforo')).toBeOnTheScreen();
+    await esperarLaCifra('tarjeta-comision', 'Propio');
+    expect(botonesDeLaFicha()).toEqual(['Levantar la suspensión', 'Editar', 'Dar de baja']);
+    expect(
+      screen.getByText(
+        'Al levantar la suspensión, la lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no.',
+      ),
+    ).toBeOnTheScreen();
+
+    // La de baja: sin calificaciones y sin comisión que le aplique; solo "Editar".
+    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(await screen.findByTestId(`lavanderia-${DE_BAJA.datos.id_publico}`));
+    await screen.findByRole('header', { name: DE_BAJA.datos.nombre });
+    conLaComposicionDeLaFicha();
+    expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Dada de baja');
+    await waitFor(() =>
+      expect(within(screen.getByTestId('tarjeta-calificacion')).getByText('Sin calificaciones')).toBeOnTheScreen(),
+    );
+    expect(screen.queryByTestId('cortes-del-semaforo')).not.toBeOnTheScreen();
+    await esperarLaCifra('tarjeta-comision', 'Ninguno');
+    expect(botonesDeLaFicha()).toEqual(['Editar']);
+    expect(
+      screen.getByText('Ninguna acción de estado sale de la baja. Sus datos y sus pedidos pasados se quedan.'),
+    ).toBeOnTheScreen();
+  });
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E77 — (%s) si la calificación no llega, su tarjeta dice "No se pudo cargar esta cifra." con "Intentar de nuevo", que pide solo su ruta; el resto de la ficha sigue',
+    async (plataforma) => {
+      let caida = true;
+      servidor().interceptar = ({ ruta }) => (caida && ruta === RUTA_DE_LOS_SOCIOS ? FALLA_DEL_SERVIDOR() : undefined);
+      await abrirLaFicha(plataforma, ACTIVA);
+
+      await waitFor(() =>
+        expect(within(screen.getByTestId('tarjeta-calificacion')).getByRole('alert')).toHaveTextContent(
+          'No se pudo cargar esta cifra.',
+        ),
+      );
+      // El resto sigue: la comisión, los datos y las acciones; sin la calificación, sin los cortes del semáforo.
+      await esperarLaCifra('tarjeta-comision', 'Propio');
+      expect(screen.getByTestId('dato-direccion')).toBeOnTheScreen();
+      expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
+      expect(screen.queryByTestId('cortes-del-semaforo')).not.toBeOnTheScreen();
+      const antes = { socios: consultasDeLosSocios(), comisiones: consultasDeLasComisiones(servidor()) };
+      const fichas = lavanderias.pedidas().length;
+
+      caida = false;
+      await fireEvent.press(within(screen.getByTestId('tarjeta-calificacion')).getByText('Intentar de nuevo'));
+
+      await esperarLaCifra('tarjeta-calificacion', '4.8 de 5');
+      expect(screen.getByTestId('cortes-del-semaforo')).toBeOnTheScreen();
+      // Solo su ruta.
+      expect(consultasDeLosSocios()).toBe(antes.socios + 1);
+      expect(consultasDeLasComisiones(servidor())).toBe(antes.comisiones);
+      expect(lavanderias.pedidas()).toHaveLength(fichas);
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E77 — (%s) si la comisión no llega, su tarjeta dice "No se pudo cargar esta cifra." con "Intentar de nuevo", que pide solo su ruta; el resto de la ficha sigue',
+    async (plataforma) => {
+      let caida = true;
+      servidor().interceptar = ({ metodo, ruta }) =>
+        caida && metodo === 'GET' && ruta === '/administracion/comisiones' ? FALLA_DEL_SERVIDOR() : undefined;
+      await abrirLaFicha(plataforma, ACTIVA);
+
+      await waitFor(() =>
+        expect(within(screen.getByTestId('tarjeta-comision')).getByRole('alert')).toHaveTextContent(
+          'No se pudo cargar esta cifra.',
+        ),
+      );
+      await esperarLaCifra('tarjeta-calificacion', '4.8 de 5');
+      expect(screen.getByTestId('dato-servicios')).toBeOnTheScreen();
+      expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
+      const antes = { socios: consultasDeLosSocios(), comisiones: consultasDeLasComisiones(servidor()) };
+
+      caida = false;
+      await fireEvent.press(within(screen.getByTestId('tarjeta-comision')).getByText('Intentar de nuevo'));
+
+      await esperarLaCifra('tarjeta-comision', 'Propio');
+      expect(consultasDeLasComisiones(servidor())).toBe(antes.comisiones + 1);
+      expect(consultasDeLosSocios()).toBe(antes.socios);
+    },
+  );
+
+  test('administracion-app-E77 — si su fila no viene en el ranking ni en las comisiones, las dos tarjetas van en su estado de error y lo demás sigue', async () => {
+    indicadores.cambiarSinFiltros(
+      'socios',
+      sociosConElRanking(RANKING_DE_LAS_CINCO.filter(({ id_publico }) => id_publico !== ACTIVA.datos.id_publico)),
+    );
+    comisiones.guardadas.lavanderias = comisiones.guardadas.lavanderias.filter(
+      ({ id_publico }) => id_publico !== ACTIVA.datos.id_publico,
+    );
+
+    await abrirLaFicha('ios', ACTIVA);
+
+    for (const tarjeta of ['tarjeta-calificacion', 'tarjeta-comision']) {
+      await waitFor(() =>
+        expect(within(screen.getByTestId(tarjeta)).getByRole('alert')).toHaveTextContent('No se pudo cargar esta cifra.'),
+      );
+    }
+    expect(screen.getByTestId('dato-ventanas')).toBeOnTheScreen();
+    expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
+  });
+});
+
+describe('Lo que la Propuesta 07 no dibuja en la ficha (sin escenario propio)', () => {
+  beforeEach(conLasCinco);
+
+  // La ruta permite una lavandería sin foto (`foto` null; LavanderiaDelSocioResource.php:78), y la Propuesta 07 no la
+  // dibuja: la ficha pone la misma tarjeta sin el lugar de la foto.
+  test('sin foto principal, la cabecera es la misma tarjeta sin la foto, con su nombre, su insignia y su plaza', async () => {
+    const { datos } = lavanderias.de(ACTIVA.datos.id_publico);
+    datos.foto = null;
+    datos.fotos = [];
+
+    await abrirLaFicha('android', ACTIVA);
+
+    expect(screen.queryByTestId('foto-principal')).not.toBeOnTheScreen();
+    const cabecera = screen.getByTestId('cabecera-sin-foto');
+    expect(within(cabecera).getByRole('header', { name: ACTIVA.datos.nombre })).toBeOnTheScreen();
+    expect(within(cabecera).getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Activa');
+    expect(within(screen.getByTestId('dato-descripcion-y-fotos')).getByText('Sin fotos')).toBeOnTheScreen();
+  });
+
+  // Mientras llegan, cada tarjeta guarda su lugar con su esqueleto, con un texto provisional para el lector de pantalla
+  // (src/administracion/lavanderias/textos.ts).
+  test('mientras llegan la calificación y la comisión, cada tarjeta lleva su esqueleto con su texto', async () => {
+    const soltar: (() => void)[] = [];
+    servidor().interceptar = ({ metodo, ruta }) =>
+      metodo === 'GET' && (ruta === RUTA_DE_LOS_SOCIOS || ruta === '/administracion/comisiones')
+        ? new Promise((resolver) => soltar.push(() => resolver(FALLA_DEL_SERVIDOR())))
+        : undefined;
+
+    await abrirLaFicha('ios', ACTIVA);
+
+    // La calificación de la lista, y la calificación y la comisión de la ficha.
+    await waitFor(() => expect(soltar).toHaveLength(3));
+    expect(screen.getByTestId('tarjeta-calificacion-esqueleto').props.accessibilityLabel).toBe(
+      'Cargando la calificación…',
+    );
+    expect(screen.getByTestId('tarjeta-comision-esqueleto').props.accessibilityLabel).toBe('Cargando la comisión…');
+    await act(async () => {
+      soltar.forEach((una) => una());
+    });
+  });
 });

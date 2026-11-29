@@ -2,7 +2,8 @@
 // (src/piezas/InsigniaDeEstado.tsx), con su nombre escrito, como el panel (LavanderiasTable::ESTADOS), y su plaza a un
 // lado (administracion-app-E13; imágenes 06, 07, 09, 10 y 11 de la Propuesta 06). El color sigue al del panel: activa,
 // de éxito; pendiente, de atención; suspendida, de error; dada de baja, gris. El color nunca va solo: el nombre va
-// escrito (design system, reglas transversales).
+// escrito (design system, reglas transversales). El mismo tono lleva cada estado en el resumen de la lista (P7-06;
+// administracion-app-E75), para que un estado no salga con dos colores en la misma pantalla.
 import { StyleSheet, Text, View } from 'react-native';
 
 import { InsigniaDeEstado } from '../../piezas/InsigniaDeEstado';
@@ -11,7 +12,7 @@ import { color, espaciado, tipografia } from '../../tema/theme';
 import type { EstadoDeLaLavanderia, PlazaDeLaLavanderia } from './api';
 import { NOMBRES_DE_LOS_ESTADOS } from './textos';
 
-const TONO_DEL_ESTADO: Record<EstadoDeLaLavanderia, string> = {
+export const TONO_DEL_ESTADO: Record<EstadoDeLaLavanderia, string> = {
   activa: color.estado.exito,
   pendiente: color.estado.atencion,
   suspendida: color.estado.error,
