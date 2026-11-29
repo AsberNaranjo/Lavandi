@@ -3,17 +3,23 @@
 // la ficha de la lavandería de P7-07 (administracion-app-E77) y del global de Comisiones (administracion-app-E81). No es
 // TarjetaDeCifras, que es una lista de renglones.
 //
-// - Arriba, la etiqueta y, a su derecha, la marca de lo que espera una DD, si la lleva, y "›" si abre algo; debajo, la
-//   cifra grande y el detalle; después, lo que lleva dentro (ComparacionDePeriodos, el semáforo, un botón); al fondo, el
-//   pie, para que dos tarjetas medias de un renglón lo pongan a la misma altura.
+// - Arriba, la etiqueta y, a su derecha, la marca de lo que espera una DD, si la lleva, y "›" si abre algo, en una
+//   cabecera del mismo alto con "›", con la marca o sin nada, como la .kpi-cab de P7-01: así la cifra, el esqueleto y el
+//   mensaje de error de dos tarjetas de un renglón empiezan a la misma altura, y al llegar la cifra no salta nada.
+//   Debajo, la cifra grande y el detalle, o lo que va en su renglón (el semáforo y el lugar de la Calificación de P7-07);
+//   después, lo que lleva dentro (ComparacionDePeriodos, un botón); al fondo, el pie, para que dos tarjetas medias de un
+//   renglón lo pongan a la misma altura.
 // - Dos anchos: la media llena la mitad de un renglón de dos; la ancha, el renglón, con la cifra en un renglón que se
 //   encoge si no cabe (numberOfLines 1 con adjustsFontSizeToFit).
 // - Cuatro estados: con cifra; cargando, con un Esqueleto en el lugar de la cifra y su texto para el lector de pantalla;
 //   error, con su mensaje en el color de error e "Intentar de nuevo"; y cifra vieja, que deja la cifra y pone en el lugar
 //   del pie desde cuándo no se pone al día, en ámbar. Cargando y con error no lleva "›" ni se toca (P7-02 y P7-03).
 // - Con "›", se toca toda: un enlace de al menos 112 de alto que se anuncia con la cifra y el detalle y dice adónde
-//   lleva; lo que lleva dentro va en su anuncio. Sin "›", no se toca: la cifra, el detalle y la etiqueta se leen en un
-//   solo anuncio, y lo que lleva dentro, como un botón, se toca aparte.
+//   lleva. Lo que lleva dentro y lo que va en el renglón del detalle no se leen aparte, como la .comp aria-hidden de
+//   P7-01: sus cifras van en el anuncio de la tarjeta. Sin "›", no se toca: la cifra, el detalle y la etiqueta se leen en
+//   un solo anuncio, y lo que lleva dentro, como un botón, se lee y se toca aparte.
+// - Con la marca o con algo en el renglón del detalle, el anuncio llega escrito: el tipo lo exige, porque "etiqueta:
+//   cifra. detalle" no dice lo que espera la marca ni lo que dice ese renglón.
 // - La flecha es el carácter "›", como la de FilaDeLavanderia: la app no tiene una librería de íconos.
 //
 // No trae cifras ni textos propios: la cifra, ya escrita, y cada texto, también los de sus estados, llegan por
@@ -26,7 +32,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Enlace } from './Enlace';
 import { Esqueleto, type BloqueDelEsqueleto } from './Esqueleto';
 import { MensajeDeError } from './MensajeDeError';
-import { letra } from '../tema/letra';
+import { escalaDeTitular, letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
 
 /** media: la mitad de un renglón de dos; ancha: todo el renglón. */
@@ -43,7 +49,7 @@ export type EstadoDeLaCifra =
   /** Si la última consulta falló pero hay una anterior: la cifra anterior y desde cuándo no se pone al día. */
   | { tipo: 'vieja'; aviso: string };
 
-interface Propiedades {
+interface LoDeLaTarjeta {
   /** Lo que cuenta la tarjeta, arriba: "Pedidos activos". */
   etiqueta: string;
   ancho?: AnchoDeLaTarjeta;
@@ -57,24 +63,42 @@ interface Propiedades {
   detalle?: string;
   /** La nota del fondo: "Se pone al día cada 30 s". Con la cifra vieja, en su lugar va el aviso. */
   pie?: string;
-  /**
-   * Lo que lee el lector de pantalla, si no basta "etiqueta: cifra. detalle": el que lleva cada cifra de lo que va dentro
-   * ("Pedidos de noviembre 2026, hasta hoy: 31. Octubre 2026: 24.") o lo que espera la marca.
-   */
-  anuncio?: string;
   /** Lo que abre al tocarla: con él lleva "›" y se toca toda; sin él, no se toca. */
   abre?: {
     /** Adónde lleva, para el lector de pantalla: "Abre el monitoreo". */
     destino: string;
     alTocar: () => void;
   };
-  /** La marca de lo que espera una DD, a la derecha de la etiqueta. */
-  marca?: ReactNode;
-  /** Lo que va bajo el detalle: ComparacionDePeriodos, el semáforo, un botón. */
+  /**
+   * Lo que va bajo el detalle: ComparacionDePeriodos, un botón. Con "›" no se lee aparte: sus cifras van en el anuncio.
+   */
   children?: ReactNode;
   estado?: EstadoDeLaCifra;
   testID?: string;
 }
+
+/**
+ * Lo que lee el lector de pantalla, si no basta "etiqueta: cifra. detalle": el que lleva cada cifra de lo que va dentro
+ * ("Pedidos de noviembre 2026, hasta hoy: 31. Octubre 2026: 24.") o lo que espera la marca. Con la marca o con algo en
+ * el renglón del detalle es obligatorio: sin él, el lector de pantalla no diría "Por confirmar · DD-NNN" ni el semáforo.
+ */
+type ElAnuncio =
+  | { marca?: undefined; enLugarDelDetalle?: undefined; anuncio?: string }
+  | {
+      /** La marca de lo que espera una DD, a la derecha de la etiqueta. */
+      marca?: ReactNode;
+      /**
+       * Lo que va en el renglón del detalle, en lugar de él, en fila: el semáforo y "lugar 1" de la Calificación de
+       * P7-07, que van en la .kpi-sub, junto a la cifra. Con él, el detalle no va.
+       */
+      enLugarDelDetalle?: ReactNode;
+      anuncio: string;
+    };
+
+type Propiedades = LoDeLaTarjeta & ElAnuncio;
+
+/** El alto de la cabecera: 30, el de la .kpi-cab de P7-01, el mismo con "›", con la marca o sin nada, en cada estado. */
+export const ALTO_DE_LA_CABECERA = tipografia.escala.titulo_mayor;
 
 /** El alto mínimo de la tarjeta media y de la que se toca: 112, como la .kpi de P7-01. */
 export const ALTO_MINIMO_DE_LA_TARJETA = espaciado[8] + espaciado[7];
@@ -100,6 +124,7 @@ export function TarjetaDeCifra({
   unidad,
   cifraEnPalabra = false,
   detalle,
+  enLugarDelDetalle,
   pie,
   anuncio,
   abre,
@@ -156,7 +181,17 @@ export function TarjetaDeCifra({
           ) : null}
         </Text>
       )}
-      {detalle ? (
+      {enLugarDelDetalle ? (
+        // Lo dice el anuncio, que con él es obligatorio: no se lee aparte.
+        <View
+          style={estilos.enFila}
+          testID={`${testID}-en-lugar-del-detalle`}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {enLugarDelDetalle}
+        </View>
+      ) : detalle ? (
         <Text style={[estilos.detalle, letra('cuerpo', 'regular'), cifra === undefined ? estilos.sinCifra : null]}>
           {detalle}
         </Text>
@@ -198,9 +233,10 @@ export function TarjetaDeCifra({
   ) : pie ? (
     <Text style={[estilos.pie, estilos.suave, letra('cuerpo', 'regular')]}>{pie}</Text>
   ) : null;
-  const dentro = children ? <View style={estilos.dentro}>{children}</View> : null;
 
   if (seToca) {
+    // Lo que va dentro no se lee aparte, como la .comp aria-hidden de P7-01: en Android, una pieza accesible dentro del
+    // enlace (la imagen de ComparacionDePeriodos) sería una segunda parada que repite las cifras del anuncio.
     return (
       <Pressable
         accessibilityRole="link"
@@ -212,7 +248,16 @@ export function TarjetaDeCifra({
       >
         {cabecera}
         {cifraYDetalle}
-        {dentro}
+        {children ? (
+          <View
+            style={estilos.dentro}
+            testID={`${testID}-dentro`}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {children}
+          </View>
+        ) : null}
         {nota}
       </Pressable>
     );
@@ -224,24 +269,19 @@ export function TarjetaDeCifra({
         {cabecera}
         {cifraYDetalle}
       </View>
-      {dentro}
+      {children ? (
+        <View style={estilos.dentro} testID={`${testID}-dentro`}>
+          {children}
+        </View>
+      ) : null}
       {nota}
     </View>
   );
 }
 
-// El tamaño, el interlineado y el espaciado de letra de los titulares (tokens.json, en em: aquí, tamaño × factor), como
-// Titulo.
-function escala(tamano: number) {
-  return {
-    fontSize: tamano,
-    lineHeight: tamano * tipografia.interlineado.apretado,
-    letterSpacing: tamano * tipografia.espaciado_letra.titular,
-  };
-}
-
 // Las medidas de la .kpi de P7-01 en la escala de tokens.json: doce arriba y abajo, dieciséis a la izquierda y ocho a la
-// derecha, donde la flecha ya deja su aire; cuatro sobre la cifra; ocho sobre lo que lleva dentro y sobre el pie.
+// derecha, donde la flecha ya deja su aire; la cabecera de 30, con ocho entre sus partes; cuatro sobre la cifra; ocho
+// sobre lo que lleva dentro y sobre el pie, y entre las partes del renglón del detalle.
 const estilos = StyleSheet.create({
   tarjeta: {
     paddingTop: espaciado[3],
@@ -273,6 +313,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: espaciado[2],
+    minHeight: ALTO_DE_LA_CABECERA,
   },
   etiqueta: {
     flexShrink: 1,
@@ -282,9 +323,11 @@ const estilos = StyleSheet.create({
   marca: {
     flexShrink: 1,
   },
+  // Del alto de su letra, como la .chev (24px/1): no pasa del alto de la cabecera ni depende de la letra del sistema.
   flecha: {
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.titulo,
+    lineHeight: tipografia.escala.titulo,
   },
   // Los números tabulares, para que las cifras no bailen (design system, reglas transversales).
   cifra: {
@@ -292,8 +335,8 @@ const estilos = StyleSheet.create({
     color: color.semantico.texto,
     fontVariant: ['tabular-nums'],
   },
-  numero: escala(tipografia.escala.titulo_mayor),
-  palabra: escala(tipografia.escala.titulo),
+  numero: escalaDeTitular(tipografia.escala.titulo_mayor),
+  palabra: escalaDeTitular(tipografia.escala.titulo),
   // La unidad hereda la letra de la cifra, a la medida del cuerpo y sin apretar, como el "de 5" de P7-07.
   unidad: {
     fontSize: tipografia.escala.cuerpo,
@@ -305,6 +348,13 @@ const estilos = StyleSheet.create({
   },
   sinCifra: {
     marginTop: espaciado[1],
+  },
+  // En fila y, si no cabe, en otro renglón, como la .kpi-sub de la Calificación de P7-07.
+  enFila: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: espaciado[2],
   },
   dentro: {
     marginTop: espaciado[2],

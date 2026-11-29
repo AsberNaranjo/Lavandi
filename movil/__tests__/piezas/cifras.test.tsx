@@ -4,7 +4,8 @@
 // (C-249; P7-01 a P7-05 y la tarjeta de la ficha de P7-07):
 // - TarjetaDeCifra: etiqueta (con "›" si abre algo), cifra grande y detalle; dos anchos, media y ancha; cuatro estados:
 //   con cifra, cargando, error y cifra vieja;
-// - ComparacionDePeriodos: dos barras con su periodo y su cifra; la del periodo en curso, solo con el borde;
+// - ComparacionDePeriodos: dos barras con su periodo y su cifra; la del periodo en curso, solo con el borde; en cero,
+//   su raya;
 // - Esqueleto: bloques del color hundido, sin animación, con su texto para el lector de pantalla.
 //
 // Estos escenarios los cumplen del todo el tablero (tareas 24.12 a 24.15), la ficha de la lavandería (24.7) y Comisiones
@@ -15,14 +16,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
-import { Animated, Platform, StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text } from 'react-native';
 
 import { MarcaPorConfirmar } from '../../src/administracion/MarcaPorConfirmar';
 import { Boton } from '../../src/piezas/Boton';
 import { ComparacionDePeriodos, type PeriodoComparado } from '../../src/piezas/ComparacionDePeriodos';
 import { Esqueleto } from '../../src/piezas/Esqueleto';
 import { InsigniaDeEstado } from '../../src/piezas/InsigniaDeEstado';
-import { ALTO_MINIMO_DE_LA_TARJETA, TarjetaDeCifra } from '../../src/piezas/TarjetaDeCifra';
+import { ALTO_DE_LA_CABECERA, ALTO_MINIMO_DE_LA_TARJETA, TarjetaDeCifra } from '../../src/piezas/TarjetaDeCifra';
 import { letra } from '../../src/tema/letra';
 import { tema } from '../../src/tema/theme';
 
@@ -31,7 +32,8 @@ jest.setTimeout(30_000);
 
 const { accesibilidad, color, espaciado, grosor, radio, tipografia } = tema;
 
-const PLATAFORMAS = ['ios', 'android'] as const;
+// El testID de la comparación cuando la pantalla no le da otro: el de cada parte lleva el suyo delante.
+const COMPARACION = 'comparacion-de-periodos';
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -97,9 +99,14 @@ function porcentaje(elemento: { props: { style?: unknown } }): number {
   return parseFloat(ancho as string);
 }
 
-// Los dos meses de E64: el en curso, sin relleno; el anterior, lleno.
-const NOVIEMBRE: PeriodoComparado = { etiqueta: 'nov.', etiquetaCompleta: 'noviembre 2026, hasta hoy', valor: 31 };
-const OCTUBRE: PeriodoComparado = { etiqueta: 'oct.', etiquetaCompleta: 'octubre 2026', valor: 24 };
+// Los dos meses de E64: el en curso, sin relleno; el anterior, lleno. Cada cifra llega ya escrita.
+const NOVIEMBRE: PeriodoComparado = {
+  etiqueta: 'nov.',
+  etiquetaCompleta: 'noviembre 2026, hasta hoy',
+  valor: 31,
+  texto: '31',
+};
+const OCTUBRE: PeriodoComparado = { etiqueta: 'oct.', etiquetaCompleta: 'octubre 2026', valor: 24, texto: '24' };
 
 const PEDIDOS_ACTIVOS = {
   etiqueta: 'Pedidos activos',
@@ -166,7 +173,7 @@ describe('administracion-app-E64 (tarea 24.2): la tarjeta de cifra, con su cifra
     expect(screen.queryByText('›')).not.toBeOnTheScreen();
   });
 
-  test('administracion-app-E64 — la tarjeta es de superficie, con el borde y la esquina del tema; el pie va al fondo', async () => {
+  test('administracion-app-E64 — la tarjeta es de superficie, con el borde, la esquina y el aire del tema; el pie va al fondo', async () => {
     await render(<TarjetaDeCifra {...PEDIDOS_ACTIVOS} />);
 
     expect(screen.getByTestId('tarjeta-de-cifra')).toHaveStyle({
@@ -174,9 +181,21 @@ describe('administracion-app-E64 (tarea 24.2): la tarjeta de cifra, con su cifra
       borderWidth: grosor.control,
       borderColor: color.semantico.borde,
       borderRadius: radio.grande,
+      // El aire de la .kpi de P7-01 en la escala del tema: doce arriba y abajo, dieciséis a la izquierda y ocho a la
+      // derecha, donde la flecha ya deja el suyo.
+      paddingTop: espaciado[3],
+      paddingBottom: espaciado[3],
+      paddingLeft: espaciado[4],
+      paddingRight: espaciado[2],
     });
+    // Ocho entre la etiqueta, la marca y "›"; cuatro sobre la cifra.
+    expect(screen.getByTestId('tarjeta-de-cifra-cabecera')).toHaveStyle({ gap: espaciado[2] });
+    expect(screen.getByTestId('tarjeta-de-cifra-cifra')).toHaveStyle({ marginTop: espaciado[1] });
     // Al fondo, para que el pie de dos tarjetas medias del mismo renglón quede a la misma altura.
-    expect(screen.getByText('Se pone al día cada 30 s')).toHaveStyle({ marginTop: 'auto' });
+    expect(screen.getByText('Se pone al día cada 30 s')).toHaveStyle({
+      marginTop: 'auto',
+      paddingTop: espaciado[2],
+    });
   });
 
   test('administracion-app-E64 — la media llena la mitad de su renglón y mide al menos 112; su cifra no se encoge', async () => {
@@ -243,12 +262,48 @@ describe('administracion-app-E64 (tarea 24.2): la tarjeta de cifra, con su cifra
 
     const tarjeta = screen.getByRole('link', { name: anuncio });
     // La comparación va dentro de la tarjeta, bajo el detalle.
-    expect(within(tarjeta).getByTestId('comparacion-de-periodos')).toBeOnTheScreen();
-    expect(enOrden(['31', 'Noviembre, hasta hoy', '#comparacion-de-periodos'])).toEqual([
+    expect(within(tarjeta).getByTestId(COMPARACION, { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(enOrden(['31', 'Noviembre, hasta hoy', `#${COMPARACION}`])).toEqual([
       '31',
       'Noviembre, hasta hoy',
-      '#comparacion-de-periodos',
+      `#${COMPARACION}`,
     ]);
+  });
+
+  test('administracion-app-E64 — con "›", lo que lleva dentro no se lee aparte: la comparación no repite en otra parada las cifras del anuncio, como la .comp aria-hidden de P7-01', async () => {
+    const anuncio = 'Pedidos de noviembre 2026, hasta hoy: 31. Octubre 2026: 24.';
+    await render(
+      <TarjetaDeCifra
+        etiqueta="Pedidos"
+        cifra="31"
+        detalle="Noviembre, hasta hoy"
+        anuncio={anuncio}
+        abre={{ destino: 'Abre los indicadores en Operaciones', alTocar: () => {} }}
+      >
+        <ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} />
+      </TarjetaDeCifra>,
+    );
+
+    expect(screen.getByRole('link', { name: anuncio })).toBeOnTheScreen();
+    // En Android, la imagen accesible dentro del enlace sería una segunda parada de TalkBack: va oculta al lector.
+    expect(screen.queryByRole('image')).not.toBeOnTheScreen();
+    expect(screen.getByTestId(COMPARACION, { includeHiddenElements: true })).toBeOnTheScreen();
+    const dentro = screen.getByTestId('tarjeta-de-cifra-dentro', { includeHiddenElements: true });
+    expect(dentro.props.accessibilityElementsHidden).toBe(true);
+    expect(dentro.props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  test('administracion-app-E64 — sin "›", lo que lleva dentro se lee aparte: la comparación sigue con su rol de imagen y su anuncio', async () => {
+    await render(
+      <TarjetaDeCifra etiqueta="Pedidos" cifra="31" detalle="Noviembre, hasta hoy">
+        <ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} />
+      </TarjetaDeCifra>,
+    );
+
+    expect(
+      screen.getByRole('image', { name: 'noviembre 2026, hasta hoy: 31. octubre 2026: 24' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Pedidos: 31. Noviembre, hasta hoy')).toBeOnTheScreen();
   });
 
   test('administracion-app-E64 — sin "›" no se toca: no es enlace ni botón, y su anuncio sigue con la cifra y el detalle', async () => {
@@ -307,6 +362,34 @@ describe('administracion-app-E64 (tarea 24.2): la tarjeta de cifra, con su cifra
       justifyContent: 'space-between',
     });
   });
+
+  test('administracion-app-E64 — con la marca, el anuncio es obligatorio: la tarjeta dice lo que espera y su DD, también si se toca', async () => {
+    // La de Usuarios activos de P7-01, aquí con algo que abrir para probar también la que se toca.
+    const anuncio = 'Usuarios activos: sin cifra. Qué actividad cuenta: por confirmar, DD-111';
+    await render(
+      <TarjetaDeCifra
+        ancho="ancha"
+        etiqueta="Usuarios activos"
+        detalle="Sin cifra hasta que se defina qué actividad cuenta."
+        marca={<MarcaPorConfirmar dds={['DD-111']} />}
+        anuncio={anuncio}
+        abre={{ destino: 'Abre los usuarios', alTocar: () => {} }}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: anuncio })).toBeOnTheScreen();
+    expect(within(screen.getByTestId('tarjeta-de-cifra-marca')).getByText('Por confirmar · DD-111')).toBeOnTheScreen();
+
+    // Sin anuncio, una tarjeta con la marca o con algo en el renglón del detalle no compila (npm run tipos): el lector
+    // de pantalla no diría lo que espera la marca ni lo que dice ese renglón.
+    const sinAnuncio = [
+      // @ts-expect-error: con la marca, sin anuncio.
+      <TarjetaDeCifra key="marca" etiqueta="Usuarios activos" marca={<MarcaPorConfirmar dds={['DD-111']} />} />,
+      // @ts-expect-error: con el renglón del detalle, sin anuncio.
+      <TarjetaDeCifra key="renglon" etiqueta="Calificación" cifra="4.8" enLugarDelDetalle={<Text>lugar 1</Text>} />,
+    ];
+    expect(sinAnuncio).toHaveLength(2);
+  });
 });
 
 describe('administracion-app-E70 (tarea 24.2): mientras carga, la tarjeta guarda su lugar', () => {
@@ -326,7 +409,7 @@ describe('administracion-app-E70 (tarea 24.2): mientras carga, la tarjeta guarda
     const esqueleto = screen.getByLabelText('Cargando los pedidos del mes…');
     expect(esqueleto.props.accessibilityState).toMatchObject({ busy: true });
     expect(screen.queryByTestId('tarjeta-de-cifra-cifra')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('comparacion-de-periodos')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId(COMPARACION, { includeHiddenElements: true })).not.toBeOnTheScreen();
     expect(screen.queryByText('›', { includeHiddenElements: true })).not.toBeOnTheScreen();
     expect(screen.queryByRole('link')).not.toBeOnTheScreen();
   });
@@ -359,6 +442,64 @@ describe('administracion-app-E70 (tarea 24.2): mientras carga, la tarjeta guarda
       tipografia.escala.menor,
     ]);
     expect(altos('ancha')).toEqual([tipografia.escala.titulo_mayor, tipografia.escala.menor]);
+  });
+
+  test('administracion-app-E70 — la cabecera mide lo mismo con cifra y "›", cargando, con error, con cifra vieja, sin "›" y con la marca: al llegar la cifra no salta nada', async () => {
+    const abre = { destino: 'Abre el monitoreo', alTocar: () => {} };
+    await render(
+      <>
+        <TarjetaDeCifra {...PEDIDOS_ACTIVOS} abre={abre} testID="con-cifra" />
+        <TarjetaDeCifra
+          etiqueta="Pedidos"
+          estado={{ tipo: 'cargando', paraLeer: 'Cargando los pedidos del mes…' }}
+          abre={abre}
+          testID="cargando"
+        />
+        <TarjetaDeCifra
+          {...PEDIDOS_ACTIVOS}
+          estado={{
+            tipo: 'error',
+            mensaje: 'No se pudo cargar esta cifra.',
+            intentarDeNuevo: 'Intentar de nuevo',
+            alIntentarDeNuevo: () => {},
+          }}
+          abre={abre}
+          testID="error"
+        />
+        <TarjetaDeCifra
+          {...PEDIDOS_ACTIVOS}
+          estado={{ tipo: 'vieja', aviso: 'Sin poner al día desde las 10:41' }}
+          abre={abre}
+          testID="vieja"
+        />
+        <TarjetaDeCifra {...PEDIDOS_ACTIVOS} testID="sin-flecha" />
+        <TarjetaDeCifra
+          ancho="ancha"
+          etiqueta="Usuarios activos"
+          detalle="Sin cifra hasta que se defina qué actividad cuenta."
+          marca={<MarcaPorConfirmar dds={['DD-111']} />}
+          anuncio="Usuarios activos: sin cifra. Qué actividad cuenta: por confirmar, DD-111"
+          testID="con-marca"
+        />
+      </>,
+    );
+
+    // 30, la .kpi-cab de P7-01 (P7-01 a P7-04 y P7-07): la cifra de una media y el esqueleto o el mensaje de error de
+    // la de al lado empiezan a la misma altura.
+    expect(ALTO_DE_LA_CABECERA).toBe(tipografia.escala.titulo_mayor);
+    for (const caso of ['con-cifra', 'cargando', 'error', 'vieja', 'sin-flecha', 'con-marca']) {
+      expect(screen.getByTestId(`${caso}-cabecera`, { includeHiddenElements: true })).toHaveStyle({
+        minHeight: ALTO_DE_LA_CABECERA,
+        alignItems: 'center',
+      });
+    }
+    // La flecha, del alto de su letra, como la .chev (24px/1): no pasa del alto de la cabecera.
+    const flechas = screen.getAllByText('›', { includeHiddenElements: true });
+    expect(flechas).toHaveLength(2);
+    for (const flecha of flechas) {
+      expect(flecha).toHaveStyle({ fontSize: tipografia.escala.titulo, lineHeight: tipografia.escala.titulo });
+    }
+    expect(tipografia.escala.titulo).toBeLessThanOrEqual(ALTO_DE_LA_CABECERA);
   });
 });
 
@@ -440,7 +581,7 @@ describe('administracion-app-E72 (tarea 24.2): la cifra vieja', () => {
 });
 
 describe('administracion-app-E77 (tarea 24.2): las tarjetas de la ficha de la lavandería', () => {
-  test('administracion-app-E77 — la calificación: la cifra con su unidad en la letra de cuerpo y, como hijo, el semáforo con su lugar', async () => {
+  test('administracion-app-E77 — la calificación: la cifra con su unidad en la letra de cuerpo y, en el renglón del detalle, el semáforo y su lugar en fila', async () => {
     await render(
       <TarjetaDeCifra
         etiqueta="Calificación"
@@ -448,10 +589,13 @@ describe('administracion-app-E77 (tarea 24.2): las tarjetas de la ficha de la la
         unidad="de 5"
         anuncio="Calificación: 4.8 de 5, verde, lugar 1 del ranking"
         abre={{ destino: 'Abre los indicadores en Socios', alTocar: () => {} }}
-      >
-        <InsigniaDeEstado codigo="verde" nombre="Verde" tono={color.estado.exito} testID="semaforo" />
-        <Text>lugar 1</Text>
-      </TarjetaDeCifra>,
+        enLugarDelDetalle={
+          <>
+            <InsigniaDeEstado codigo="verde" nombre="Verde" tono={color.estado.exito} testID="semaforo" />
+            <Text>lugar 1</Text>
+          </>
+        }
+      />,
     );
 
     expect(screen.getByTestId('tarjeta-de-cifra-cifra')).toHaveTextContent('4.8 de 5');
@@ -462,11 +606,18 @@ describe('administracion-app-E77 (tarea 24.2): las tarjetas de la ficha de la la
     expect(
       screen.getByRole('link', { name: 'Calificación: 4.8 de 5, verde, lugar 1 del ranking' }),
     ).toBeOnTheScreen();
-    expect(enOrden(['#tarjeta-de-cifra-cifra', '#semaforo', 'lugar 1'])).toEqual([
-      '#tarjeta-de-cifra-cifra',
-      '#semaforo',
-      'lugar 1',
-    ]);
+    expect(
+      enOrden(['#tarjeta-de-cifra-cifra', '#tarjeta-de-cifra-en-lugar-del-detalle', '#semaforo', 'lugar 1']),
+    ).toEqual(['#tarjeta-de-cifra-cifra', '#tarjeta-de-cifra-en-lugar-del-detalle', '#semaforo', 'lugar 1']);
+    // En el renglón de la .kpi-sub de P7-07: en fila y, si no cabe, en otro renglón, junto a la cifra, sin el aire de lo
+    // que va dentro.
+    const renglon = screen.getByTestId('tarjeta-de-cifra-en-lugar-del-detalle', { includeHiddenElements: true });
+    expect(renglon).toHaveStyle({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: espaciado[2] });
+    expect(estiloPlano(renglon).marginTop).toBeUndefined();
+    expect(screen.queryByTestId('tarjeta-de-cifra-dentro', { includeHiddenElements: true })).not.toBeOnTheScreen();
+    // Lo dice el anuncio de la tarjeta: no se lee aparte.
+    expect(screen.queryByText('lugar 1')).not.toBeOnTheScreen();
+    expect(screen.getByText('lugar 1', { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
   test('administracion-app-E77 — sin anuncio escrito, el de la tarjeta lleva la cifra con su unidad', async () => {
@@ -520,17 +671,14 @@ describe('administracion-app-E81 (tarea 24.2): el global de Comisiones en una ta
 });
 
 describe('administracion-app-E64 (tarea 24.2): la comparación de dos periodos', () => {
+  // Cada parte de la comparación lleva delante el testID de su pieza.
+  const parte = (nombre: string) => `${COMPARACION}-${nombre}`;
+
   test('administracion-app-E64 — dos renglones, el periodo en curso arriba: cada uno con su periodo, su barra y su cifra en texto', async () => {
     await render(<ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} />);
 
-    expect(enOrden(['nov.', '#barra-en-curso', '31', 'oct.', '#barra-anterior', '24'])).toEqual([
-      'nov.',
-      '#barra-en-curso',
-      '31',
-      'oct.',
-      '#barra-anterior',
-      '24',
-    ]);
+    const orden = ['nov.', `#${parte('barra-en-curso')}`, '31', 'oct.', `#${parte('barra-anterior')}`, '24'];
+    expect(enOrden(orden)).toEqual(orden);
     // El periodo en curso, en el color del texto; el anterior, en el suave (P7-01).
     expect(screen.getByText('nov.', { includeHiddenElements: true })).toHaveStyle({
       color: color.semantico.texto,
@@ -552,45 +700,48 @@ describe('administracion-app-E64 (tarea 24.2): la comparación de dos periodos',
     }
   });
 
-  test.each(PLATAFORMAS)(
-    'administracion-app-E64 — en %s, la barra del periodo en curso va sin relleno, solo con el borde sólido del color de acción; la del anterior, llena',
-    async (plataforma) => {
-      jest.replaceProperty(Platform, 'OS', plataforma);
-      await render(<ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} />);
+  // Una sola prueba para iOS y Android: la pieza no pregunta la plataforma, así que el borde sólido es el mismo en las
+  // dos (design.md, sección 5: el punteado falla en Android).
+  test('administracion-app-E64 — la barra del periodo en curso va sin relleno, solo con el borde sólido del color de acción, igual en iOS y en Android; la del anterior, llena', async () => {
+    await render(<ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} />);
 
-      const enCurso = screen.getByTestId('barra-en-curso', { includeHiddenElements: true });
-      expect(enCurso).toHaveStyle({
-        backgroundColor: color.semantico.superficie,
-        borderWidth: 2 * grosor.control,
-        borderColor: color.semantico.accion,
-        borderStyle: 'solid',
+    const enCurso = screen.getByTestId(parte('barra-en-curso'), { includeHiddenElements: true });
+    expect(enCurso).toHaveStyle({
+      backgroundColor: color.semantico.superficie,
+      borderWidth: 2 * grosor.control,
+      borderColor: color.semantico.accion,
+      borderStyle: 'solid',
+    });
+    const anterior = screen.getByTestId(parte('barra-anterior'), { includeHiddenElements: true });
+    expect(anterior).toHaveStyle({ backgroundColor: color.semantico.accion });
+    expect(estiloPlano(anterior).borderWidth).toBeUndefined();
+    // Las dos con la esquina del tema del lado de la cifra, como la .comp-b de P7-01.
+    for (const barra of [enCurso, anterior]) {
+      expect(barra).toHaveStyle({
+        borderTopRightRadius: radio.chico,
+        borderBottomRightRadius: radio.chico,
       });
-      const anterior = screen.getByTestId('barra-anterior', { includeHiddenElements: true });
-      expect(anterior).toHaveStyle({ backgroundColor: color.semantico.accion });
-      expect(estiloPlano(anterior).borderWidth).toBeUndefined();
-      // Las dos con la esquina del tema del lado de la cifra, como la .comp-b de P7-01.
-      for (const barra of [enCurso, anterior]) {
-        expect(barra).toHaveStyle({
-          borderTopRightRadius: radio.chico,
-          borderBottomRightRadius: radio.chico,
-        });
-      }
-    },
-  );
+    }
+    const codigo = readFileSync(path.join(__dirname, '..', '..', 'src', 'piezas', 'ComparacionDePeriodos.tsx'), 'utf8');
+    expect(codigo).not.toMatch(/\bPlatform\b/);
+  });
 
   test('administracion-app-E64 — cada barra mide su cifra frente a la mayor de las dos, en una pista del mismo alto', async () => {
     await render(<ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} />);
 
-    expect(porcentaje(screen.getByTestId('barra-en-curso', { includeHiddenElements: true }))).toBeCloseTo(100);
-    expect(porcentaje(screen.getByTestId('barra-anterior', { includeHiddenElements: true }))).toBeCloseTo(
+    expect(porcentaje(screen.getByTestId(parte('barra-en-curso'), { includeHiddenElements: true }))).toBeCloseTo(100);
+    expect(porcentaje(screen.getByTestId(parte('barra-anterior'), { includeHiddenElements: true }))).toBeCloseTo(
       (24 / 31) * 100,
     );
     // Con el anterior mayor, el anterior llena su pista.
     await render(
-      <ComparacionDePeriodos enCurso={{ ...NOVIEMBRE, valor: 12 }} anterior={{ ...OCTUBRE, valor: 48 }} />,
+      <ComparacionDePeriodos
+        enCurso={{ ...NOVIEMBRE, valor: 12, texto: '12' }}
+        anterior={{ ...OCTUBRE, valor: 48, texto: '48' }}
+      />,
     );
-    expect(porcentaje(screen.getByTestId('barra-en-curso', { includeHiddenElements: true }))).toBeCloseTo(25);
-    expect(porcentaje(screen.getByTestId('barra-anterior', { includeHiddenElements: true }))).toBeCloseTo(100);
+    expect(porcentaje(screen.getByTestId(parte('barra-en-curso'), { includeHiddenElements: true }))).toBeCloseTo(25);
+    expect(porcentaje(screen.getByTestId(parte('barra-anterior'), { includeHiddenElements: true }))).toBeCloseTo(100);
   });
 
   test('administracion-app-E64 — sin diferencia, porcentaje ni color de juicio: solo los dos periodos y sus cifras', async () => {
@@ -613,42 +764,98 @@ describe('administracion-app-E64 (tarea 24.2): la comparación de dos periodos',
     ).toBeOnTheScreen();
   });
 
-  test('administracion-app-E64 — la cifra puede llegar ya escrita; un periodo en cero no dibuja barra, y los dos en cero no rompen el dibujo', async () => {
+  test('administracion-app-E64 — la cifra llega ya escrita, como la cifra grande de la tarjeta: la pieza no la escribe', async () => {
     await render(
       <ComparacionDePeriodos
-        enCurso={{ etiqueta: 'nov.', valor: 0, texto: 'cero' }}
-        anterior={{ etiqueta: 'oct.', valor: 0 }}
+        enCurso={{ etiqueta: 'nov.', valor: 1234, texto: '1,234' }}
+        anterior={{ etiqueta: 'oct.', valor: 980, texto: '980' }}
       />,
     );
 
-    expect(screen.getByText('cero', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('1,234', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByText('1234', { includeHiddenElements: true })).not.toBeOnTheScreen();
+    expect(screen.getByRole('image', { name: 'nov.: 1,234. oct.: 980' })).toBeOnTheScreen();
+  });
+
+  test('administracion-app-E64 — una cifra en cero lleva su raya, como la .bh-cero de P7-09 y P7-10, y su 0; los dos en cero no rompen el dibujo', async () => {
+    const raya = {
+      width: 2 * grosor.control,
+      height: espaciado[2] + 2 * grosor.control,
+      borderRadius: radio.pildora,
+      backgroundColor: color.semantico.borde_fuerte,
+    };
+    // Al empezar el mes: el en curso en cero, junto al anterior lleno.
+    await render(
+      <ComparacionDePeriodos enCurso={{ ...NOVIEMBRE, valor: 0, texto: '0' }} anterior={OCTUBRE} />,
+    );
+
+    expect(screen.getByTestId(parte('raya-en-curso'), { includeHiddenElements: true })).toHaveStyle(raya);
+    expect(screen.queryByTestId(parte('barra-en-curso'), { includeHiddenElements: true })).not.toBeOnTheScreen();
+    expect(porcentaje(screen.getByTestId(parte('barra-anterior'), { includeHiddenElements: true }))).toBeCloseTo(100);
+    expect(screen.queryByTestId(parte('raya-anterior'), { includeHiddenElements: true })).not.toBeOnTheScreen();
     expect(screen.getByText('0', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.queryByTestId('barra-en-curso', { includeHiddenElements: true })).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('barra-anterior', { includeHiddenElements: true })).not.toBeOnTheScreen();
-    expect(screen.getByRole('image', { name: 'nov.: cero. oct.: 0' })).toBeOnTheScreen();
+
+    await render(
+      <ComparacionDePeriodos
+        enCurso={{ etiqueta: 'nov.', valor: 0, texto: '0' }}
+        anterior={{ etiqueta: 'oct.', valor: 0, texto: '0' }}
+      />,
+    );
+
+    for (const renglon of ['en-curso', 'anterior']) {
+      expect(screen.getByTestId(parte(`raya-${renglon}`), { includeHiddenElements: true })).toHaveStyle(raya);
+      expect(screen.queryByTestId(parte(`barra-${renglon}`), { includeHiddenElements: true })).not.toBeOnTheScreen();
+    }
+    expect(screen.getByRole('image', { name: 'nov.: 0. oct.: 0' })).toBeOnTheScreen();
   });
 
   test('administracion-app-E64 — el periodo y la cifra miden lo mismo en los dos renglones, así las dos pistas son del mismo largo', async () => {
     await render(<ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} />);
 
-    const pistas = () => screen.getAllByTestId(/^pista-/, { includeHiddenElements: true });
+    const pistas = () => screen.getAllByTestId(new RegExp(`^${parte('pista-')}`), { includeHiddenElements: true });
+    expect(pistas()).toHaveLength(2);
     for (const pista of pistas()) {
       expect(pista).toHaveStyle({ flexGrow: 1, height: espaciado[2] + 2 * grosor.control });
     }
 
     // Una cifra más ancha que el mínimo ensancha la columna de las dos.
     const ancha = espaciado[7];
-    await fireEvent(screen.getByTestId('cifra-anterior', { includeHiddenElements: true }), 'layout', {
+    await fireEvent(screen.getByTestId(parte('cifra-anterior'), { includeHiddenElements: true }), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: ancha, height: tipografia.escala.menor } },
     });
-    expect(screen.getByTestId('cifra-en-curso', { includeHiddenElements: true })).toHaveStyle({ minWidth: ancha });
-    expect(screen.getByTestId('cifra-anterior', { includeHiddenElements: true })).toHaveStyle({ minWidth: ancha });
+    expect(screen.getByTestId(parte('cifra-en-curso'), { includeHiddenElements: true })).toHaveStyle({
+      minWidth: ancha,
+    });
+    expect(screen.getByTestId(parte('cifra-anterior'), { includeHiddenElements: true })).toHaveStyle({
+      minWidth: ancha,
+    });
 
     // Igual el periodo.
-    await fireEvent(screen.getByTestId('periodo-en-curso', { includeHiddenElements: true }), 'layout', {
+    await fireEvent(screen.getByTestId(parte('periodo-en-curso'), { includeHiddenElements: true }), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: ancha, height: tipografia.escala.menor } },
     });
-    expect(screen.getByTestId('periodo-anterior', { includeHiddenElements: true })).toHaveStyle({ minWidth: ancha });
+    expect(screen.getByTestId(parte('periodo-anterior'), { includeHiddenElements: true })).toHaveStyle({
+      minWidth: ancha,
+    });
+  });
+
+  test('administracion-app-E64 — dos comparaciones en una pantalla no repiten sus testID: cada parte lleva el de su pieza', async () => {
+    await render(
+      <>
+        <ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} testID="pedidos" />
+        <ComparacionDePeriodos enCurso={NOVIEMBRE} anterior={OCTUBRE} testID="otra" />
+      </>,
+    );
+
+    for (const pieza of ['pedidos', 'otra']) {
+      for (const nombre of ['periodo', 'pista', 'barra', 'cifra']) {
+        for (const renglon of ['en-curso', 'anterior']) {
+          expect(
+            screen.getAllByTestId(`${pieza}-${nombre}-${renglon}`, { includeHiddenElements: true }),
+          ).toHaveLength(1);
+        }
+      }
+    }
   });
 });
 
@@ -727,4 +934,13 @@ describe('administracion-app-E64 (tarea 24.2): las piezas no traen nada propio',
       expect(codigo).not.toMatch(/\bAnimated\b/);
     },
   );
+
+  test('administracion-app-E64 — la cifra toma la escala de los titulares de letra.ts, la misma regla que Titulo: ninguna de las dos la copia', () => {
+    for (const pieza of ['TarjetaDeCifra.tsx', 'Titulo.tsx']) {
+      const codigo = sinComentarios(readFileSync(path.join(RAIZ, 'src', 'piezas', pieza), 'utf8'));
+      expect(codigo).toMatch(/import \{[^}]*\bescalaDeTitular\b[^}]*\} from '\.\.\/tema\/letra'/);
+      expect(codigo).not.toMatch(/interlineado\.apretado/);
+      expect(codigo).not.toMatch(/espaciado_letra\.titular/);
+    }
+  });
 });

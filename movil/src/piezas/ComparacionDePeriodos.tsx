@@ -7,7 +7,8 @@
 //   va en el color del texto, y el anterior, en el suave.
 // - Cada barra mide su cifra frente a la mayor de las dos. La del periodo en curso va sin relleno, solo con el borde del
 //   color de acción, porque el periodo sigue en curso; la del anterior, llena. El borde es sólido: el punteado falla en
-//   Android. Una cifra en cero no dibuja barra: su cifra ya lo dice.
+//   Android. Una cifra en cero lleva su raya, como la .bh-cero de P7-09 y P7-10: dos de ancho, del alto de la barra, en
+//   el borde fuerte.
 // - No pone diferencia, porcentaje ni color de juicio: solo los dos periodos y sus cifras.
 // - El periodo y la cifra tienen un solo ancho en los dos renglones (el de la maqueta, o el del más ancho), así las dos
 //   pistas miden lo mismo y las barras se comparan. El ancho no se encoge mientras está en pantalla, como en
@@ -15,9 +16,10 @@
 // - Se anuncia al lector de pantalla como una imagen con cada periodo y su cifra: "noviembre 2026, hasta hoy: 31.
 //   octubre 2026: 24". Dentro de una TarjetaDeCifra que se toca, el anuncio de la tarjeta lo lleva.
 //
-// No trae cifras ni textos propios: los periodos y sus cifras llegan por propiedades, ya escritos. No es uno de los seis
-// componentes del design system: se arma con las vistas de React Native y los tokens, sin librería (ADR-0013; ADR-0022,
-// alternativa 5).
+// No trae cifras ni textos propios: los periodos y sus cifras llegan por propiedades, ya escritos como la cifra grande de
+// la tarjeta, así las dos dicen lo mismo ("1,234"); la pieza no escribe ningún número. No es uno de los seis componentes
+// del design system: se arma con las vistas de React Native y los tokens, sin librería (ADR-0013; ADR-0022, alternativa
+// 5).
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -30,8 +32,8 @@ export interface PeriodoComparado {
   etiqueta: string;
   /** La cifra que da el largo de la barra, frente a la del otro periodo. */
   valor: number;
-  /** La cifra como se escribe a la derecha de la barra, si no es el número tal cual. */
-  texto?: string;
+  /** La cifra como se escribe a la derecha de la barra, ya escrita como la de la tarjeta: "31", "1,234". */
+  texto: string;
   /** El periodo completo, para el lector de pantalla: "noviembre 2026, hasta hoy". */
   etiquetaCompleta?: string;
 }
@@ -53,6 +55,9 @@ const BORDE_DEL_PERIODO_EN_CURSO = 2 * grosor.control;
 /** El alto de la pista y de la barra: 10, como la .comp-b de P7-01. */
 const ALTO_DE_LA_BARRA = espaciado[2] + BORDE_DEL_PERIODO_EN_CURSO;
 
+/** El ancho de la raya de una cifra en cero: 2, como la .bh-cero de P7-09 y P7-10. */
+const ANCHO_DE_LA_RAYA = 2 * grosor.control;
+
 /** El ancho mínimo de cada columna, como las de la .comp-f de P7-01 (30 y 24). */
 const ANCHO_MINIMO: Record<Columna, number> = {
   periodo: espaciado[6],
@@ -63,7 +68,7 @@ export function ComparacionDePeriodos({ enCurso, anterior, testID = 'comparacion
   const [masAnchos, setMasAnchos] = useState<Record<Columna, number>>(ANCHO_MINIMO);
   const mayor = Math.max(0, enCurso.valor, anterior.valor);
   const anuncio = [enCurso, anterior]
-    .map((periodo) => `${periodo.etiquetaCompleta ?? periodo.etiqueta}: ${textoDe(periodo)}`)
+    .map((periodo) => `${periodo.etiquetaCompleta ?? periodo.etiqueta}: ${periodo.texto}`)
     .join('. ');
 
   function anotarAncho(columna: Columna, ancho: number) {
@@ -80,7 +85,7 @@ export function ComparacionDePeriodos({ enCurso, anterior, testID = 'comparacion
       {renglones.map(([renglon, periodo]) => (
         <View key={renglon} style={estilos.renglon}>
           <Text
-            testID={`periodo-${renglon}`}
+            testID={`${testID}-periodo-${renglon}`}
             onLayout={(evento) => anotarAncho('periodo', evento.nativeEvent.layout.width)}
             style={[
               estilos.periodo,
@@ -91,33 +96,31 @@ export function ComparacionDePeriodos({ enCurso, anterior, testID = 'comparacion
           >
             {periodo.etiqueta}
           </Text>
-          <View testID={`pista-${renglon}`} style={estilos.pista}>
+          <View testID={`${testID}-pista-${renglon}`} style={estilos.pista}>
             {mayor > 0 && periodo.valor > 0 ? (
               <View
-                testID={`barra-${renglon}`}
+                testID={`${testID}-barra-${renglon}`}
                 style={[
                   estilos.barra,
                   renglon === 'en-curso' ? estilos.barraEnCurso : estilos.barraLlena,
                   { width: `${(periodo.valor / mayor) * 100}%` },
                 ]}
               />
-            ) : null}
+            ) : (
+              <View testID={`${testID}-raya-${renglon}`} style={estilos.raya} />
+            )}
           </View>
           <Text
-            testID={`cifra-${renglon}`}
+            testID={`${testID}-cifra-${renglon}`}
             onLayout={(evento) => anotarAncho('cifra', evento.nativeEvent.layout.width)}
             style={[estilos.cifra, letra('cuerpo', 'fuerte'), { minWidth: masAnchos.cifra }]}
           >
-            {textoDe(periodo)}
+            {periodo.texto}
           </Text>
         </View>
       ))}
     </View>
   );
-}
-
-function textoDe({ valor, texto }: PeriodoComparado): string {
-  return texto ?? String(valor);
 }
 
 // Las medidas de la .comp de P7-01: ocho entre renglones y entre columnas; la letra menor.
@@ -157,6 +160,13 @@ const estilos = StyleSheet.create({
     borderWidth: BORDE_DEL_PERIODO_EN_CURSO,
     borderColor: color.semantico.accion,
     borderStyle: 'solid',
+  },
+  // La raya de una cifra en cero, con los extremos redondos, como la .bh-cero.
+  raya: {
+    width: ANCHO_DE_LA_RAYA,
+    height: ALTO_DE_LA_BARRA,
+    borderRadius: radio.pildora,
+    backgroundColor: color.semantico.borde_fuerte,
   },
   // Los números tabulares, a la derecha, para que las cifras no bailen (design system, reglas transversales).
   cifra: {
