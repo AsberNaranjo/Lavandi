@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: acta-2026-11-20-modelo-y-pasarela.md C-247 y decisión 69 (C); delegación de C-236 y C-245 (C); adenda del 2026-11-26: delegación de Arthur, C-245 (C), y servidor/routes/api.php (B); C-134 (C); NSV-2026-001-v8.pdf:3:Cláusula I (entregables 3 y 4), :5:Cláusula II, :10:Cláusula X, :15:ANEXO A, Sección A.2, :19-20:ANEXO A, Sección A.3, :21:ANEXO A, Secciones A.4.3 y A.4.4, y :22:ANEXO A, Sección A.5 (A); servidor/routes/api.php, servidor/app/Autorizacion/Autorizacion.php, servidor/app/Http/Middleware/Autorizar.php, servidor/app/Http/Controllers/Api/SesionController.php, servidor/app/Identidad/EntradaConGoogle.php, servidor/config/sanctum.php, servidor/database/migrations/2026_11_24_200000_crear_exports.php, servidor/app/Models/Concerns/TieneIdPublico.php, servidor/app/Exportacion/EscribirArchivoDelReporte.php, servidor/tests/Feature/Autorizacion/, movil/package.json, movil/app/_layout.tsx y movil/src/sesion/modulos.ts (B); ADR-0003, ADR-0005, ADR-0007, ADR-0009, ADR-0013, ADR-0016, ADR-0017, ADR-0018 y ADR-0019 (D); DD-040 y DD-141 (B); código instalado de Laravel v13.43.0, Sanctum v4.5.0, Filament v5.11.4 y expo-file-system 58.0.14 (E, SIN VERIFICAR en el teléfono)
+fuente: acta-2026-11-20-modelo-y-pasarela.md C-247 y decisión 69 (C); delegación de C-236 y C-245 (C); adenda del 2026-11-26: delegación de Arthur, C-245 (C), y servidor/routes/api.php (B); adenda del 2026-11-26 del tablero: C-249 (C), la Propuesta 7 de mocks/Lavandi - Propuesta 07 - Administracion tablero/NOTAS.md (propuesta de diseño, no evidencia), servidor/app/Models/Pedido.php, servidor/app/Http/Controllers/Api/Administracion/ y movil/app/administracion/index.tsx (B); C-134 (C); NSV-2026-001-v8.pdf:3:Cláusula I (entregables 3 y 4), :5:Cláusula II, :10:Cláusula X, :15:ANEXO A, Sección A.2, :19-20:ANEXO A, Sección A.3, :21:ANEXO A, Secciones A.4.3 y A.4.4, y :22:ANEXO A, Sección A.5 (A); servidor/routes/api.php, servidor/app/Autorizacion/Autorizacion.php, servidor/app/Http/Middleware/Autorizar.php, servidor/app/Http/Controllers/Api/SesionController.php, servidor/app/Identidad/EntradaConGoogle.php, servidor/config/sanctum.php, servidor/database/migrations/2026_11_24_200000_crear_exports.php, servidor/app/Models/Concerns/TieneIdPublico.php, servidor/app/Exportacion/EscribirArchivoDelReporte.php, servidor/tests/Feature/Autorizacion/, movil/package.json, movil/app/_layout.tsx y movil/src/sesion/modulos.ts (B); ADR-0003, ADR-0005, ADR-0007, ADR-0009, ADR-0013, ADR-0016, ADR-0017, ADR-0018 y ADR-0019 (D); DD-040 y DD-141 (B); código instalado de Laravel v13.43.0, Sanctum v4.5.0, Filament v5.11.4 y expo-file-system 58.0.14 (E, SIN VERIFICAR en el teléfono)
 fecha: 2026-11-24
 dueño: Arthur Naranjo
 adr: ADR-0022
@@ -296,9 +296,12 @@ solo pone la administración dentro de la app (Cláusula I) y dice qué hace (M�
     como `lavanderia/` y `repartidor/`. Es una pila: su inicio lista las secciones en el orden del contrato (Módulo D #1
     a #7), los indicadores y las descargas, y lleva "Cerrar sesión". Cada sección es una pantalla; las fichas de una
     lavandería, un repartidor y un usuario son otra pantalla de la pila. La tabla de pantallas está en el `design.md`.
+    El inicio lo cambió la adenda del 2026-11-26, "El inicio es un tablero" (C-249): sigue siendo la raíz de la pila,
+    pero es un tablero.
 12. **El monitoreo se consulta cada 30 s** mientras la pantalla está visible y la app al frente, con el gancho de la
     app (`movil/src/estados/useConsultaPeriodica.ts`; ADR-0007). Los pedidos y los marcadores llegan en la misma
-    respuesta, así que la lista y el mapa nunca difieren.
+    respuesta, así que la lista y el mapa nunca difieren. La adenda del 2026-11-26 del tablero suma el tablero del
+    inicio: también consulta `GET monitoreo` cada 30 s, y nada más.
 13. **Los mapas de la administración son `react-native-maps` sin `provider`** (ADR-0009, decisión 1): Apple en iPhone y
     Google en Android. El monitoreo pone los marcadores que da `MarcadoresDelMonitoreo`; el mapa de calor dibuja los
     agregados del servidor (puntos por colonia, zonas pintadas) con los colores de `App\Indicadores\Intensidad`, sin la
@@ -481,3 +484,103 @@ solo pone la administración dentro de la app (Cláusula I) y dice qué hace (M�
 `servidor/tests/Feature/Direcciones/CatalogoTest.php`. Cierra el bloqueo de la tarea 4.3.
 
 **La tomó** la sesión principal del 2026-11-26 por delegación de Arthur Naranjo (C-245).
+
+## Adenda del 2026-11-26: el inicio es un tablero
+
+**Contexto.**
+
+- **Qué decidió Arthur (C).** Viendo en el emulador el inicio de la administración, una lista de enlaces: "Ayúdame con
+  las pantallas de administración: están muy sencillas. Yo creo que de inicio debería ser un dashboard." El acta lo
+  asienta así: el inicio pasa a ser un tablero, con las cifras del A.5 y las secciones del Módulo D, y reemplaza el
+  inicio de enlaces de la Propuesta 6 (imagen 03) y la decisión 11 de este ADR; las demás pantallas ganan jerarquía con
+  el mismo lenguaje; un concilio de diseñadores y jueces elige la versión, que se construye sin esperar otra revisión; y
+  ninguna cifra se inventa: el tablero solo muestra lo que ya calculan las rutas de la administración, y lo que espera
+  una DD sale "Por confirmar" (C-249 de [[acta-2026-11-20-modelo-y-pasarela]]).
+- **La versión elegida.** El concilio eligió la Propuesta 7, "evolución", con 2 de 3 jueces
+  (`mocks/Lavandi - Propuesta 07 - Administracion tablero/NOTAS.md`, "Cómo se eligió"). Es una propuesta de diseño: no
+  es contrato ni evidencia de nada construido.
+- **Qué pide el contrato (A).** Un panel de indicadores "que muestra en pantalla el estado del negocio sin necesidad de
+  exportar ni procesar información manualmente" (`NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`), y un panel de
+  administración que "muestra datos reales de pedidos y usuarios activos" (`NSV-2026-001-v8.pdf:21:ANEXO A, Sección
+  A.4.3`). Excluye las métricas adicionales a las del A.5 (`NSV-2026-001-v8.pdf:25:ANEXO A, Sección A.8`). **El contrato
+  no dice** que el inicio sea un tablero ni cómo se ve: eso es C-249 y la Propuesta 7.
+- **Lo que hay (B).** El inicio lista las diez secciones como enlaces y pide dos conteos cada vez que queda a la vista,
+  sin consulta periódica (`movil/app/administracion/index.tsx`; `movil/src/administracion/useConteosDelInicio.ts`;
+  tarea 10.3). Las seis rutas que pide el tablero ya existen y tienen su contrato
+  (`servidor/routes/administracion/`; `servidor/tests/Contratos/administracion/`). `GET monitoreo` no dice cuáles son
+  los estados activos: los decide `Pedido::scopeActivosDelMonitoreo()` (`servidor/app/Models/Pedido.php:119-130`) y los
+  nombra `App\Pedidos\NombresDelEstado`, así que la app solo conoce los estados que traen pedidos.
+
+**Decisión.** Lo que es el inicio lo decidió Arthur (C-249). Cómo se construye lo decide Claude, por delegación de
+Arthur (C-245); nada de esto viene del contrato.
+
+1. **La decisión 11 queda así:** el módulo sigue siendo una pila (alternativa 4, A), y su raíz es un tablero: el título
+   "Administración"; cuatro tarjetas de cifra; "Para atender", con "Esperan una decisión" debajo; las diez secciones en
+   un mosaico de dos columnas, en los mismos dos grupos y el mismo orden de antes, con sus dos conteos; "Ahora", los
+   pedidos activos por estado y por plaza; y, al final del desplazamiento, "Cerrar sesión". Cada sección sigue siendo
+   una pantalla de la pila, y las fichas, otra.
+2. **Sin ruta nueva.** El tablero hace seis consultas en paralelo a rutas que ya existen (`monitoreo`, `ingresos`,
+   `indicadores/operaciones?granularidad=mes`, `repartidores`, `lavanderias` y `comisiones`), con las funciones de
+   consulta que ya tiene la app. La app no calcula ninguna cifra: cuenta las filas de una respuesta, elige un campo o da
+   formato a una fecha. El renglón "Lavandería sin comisión que le aplique" cruza dos respuestas por `id_publico`: el
+   `aplica` de `GET comisiones`, que decide el servidor, con el `estado` de `GET lavanderias`.
+3. **Cada parte carga y falla por su cuenta**, con su lugar mientras llega y su "Intentar de nuevo", sin detener a las
+   demás.
+4. **La decisión 12 alcanza al tablero:** `GET monitoreo` se consulta cada 30 s mientras el tablero está a la vista y la
+   app al frente, con el mismo gancho. Las otras cinco rutas se piden al abrir el tablero, al volver a él y con
+   "Actualizar", un botón del encabezado. Es la única consulta periódica del inicio.
+5. **`GET monitoreo` agrega `estados`:** los estados que el monitoreo cuenta como activos, cada uno con su código y su
+   nombre, en el orden del modelo del pedido, también sin pedidos. Sale de la misma lista que decide qué pedidos están
+   activos, que pasa a una constante del modelo, y de `NombresDelEstado`: una sola fuente (decisión 9). Con ella, el
+   tablero y el monitoreo ponen un estado sin pedidos con su raya y su 0, como pide la Propuesta 7. Su contrato lo fija
+   el `design.md` del cambio (decisión 10; F-D04), y la app lo lee campo por campo.
+6. **Sin librería nueva** (alternativa 5, A; ADR-0013): las piezas del tablero se arman con vistas y los tokens, sin
+   íconos.
+7. **Lo que el tablero no muestra** y por qué está en el `design.md` del cambio (sección 5). Entre ello, la cifra de
+   usuarios activos: nada escribe todavía `actividad_usuarios` y en producción daría 0, así que la tarjeta va sin cifra y
+   con "Por confirmar · DD-111".
+
+SIN RESPUESTA — bloquea: la cifra de usuarios activos en el tablero, administracion-app-E74 (DD-111).
+
+**Alternativas descartadas.**
+
+| Alternativa | Por qué no |
+|---|---|
+| Quedarse con el inicio de enlaces de la Propuesta 6 | C-249 lo reemplaza |
+| `GET /api/administracion/tablero`, una ruta que junte las cifras | Es una ruta nueva y otra forma de dar lo que ya dan seis; C-249 pide mostrar lo que ya calculan las rutas. Vuelve solo si las seis consultas resultan lentas en un teléfono real, con su línea en el `design.md` y las mismas clases de dominio |
+| Una barra inferior de pestañas | C-249 no la pide, y sigue con el problema de la alternativa 4, B: agrupar nueve destinos que el contrato no ordena |
+| Consultar las seis rutas cada 30 s | El contrato pide "en tiempo real" el monitoreo (`:19:A.3`, Módulo D #4) y los indicadores en su pantalla (adenda del 2026-11-22 de ADR-0007); lo demás no cambia en segundos, y seis consultas cada 30 s gastan batería y datos sin necesidad |
+| Jalar la pantalla hacia abajo para actualizar | Queda el botón, que se ve; el gesto sería una propiedad nueva de `Pantalla`. Si alguien lo pide, entra con `RefreshControl` de React Native, sin librería |
+| Para los estados: copiar en la app sus nombres y su orden | Dos fuentes de la misma regla (decisión 9): un estado nuevo o un nombre cambiado en el servidor dejaría a la app atrás |
+| Para los estados: mostrar solo los que traen pedidos | Deja fuera "Un estado sin pedidos va con su raya y su 0" de la Propuesta 7 |
+
+**Consecuencias.**
+
+- **Positivas:** una pantalla dice cómo va el negocio y qué necesita atención, sin ir a otra; ninguna ruta nueva y
+  ninguna librería nueva; la tarjeta de ingresos y la pantalla de Ingresos dan el mismo total, porque usan el mismo
+  rango; lo que espera una DD se ve como tal.
+- **Negativas:**
+  - el inicio hace seis consultas al abrir, en lugar de dos, y una cada 30 s que antes no hacía;
+  - las pruebas de la app que abren el inicio cuentan más peticiones, y el servidor simulado responde por omisión las
+    rutas nuevas para el inicio;
+  - `GET monitoreo` cambia su contrato con la app (un campo más), con su prueba de contrato;
+  - suma 72 horas sin bloqueo al `tasks.md` del cambio (secciones 23 y 24), sobre un calendario que ya no cabía
+    (`design.md`, riesgo "El calendario").
+- **Condiciona:** administracion-app-E03, reescrito, y E64 a E81, nuevos, en
+  `openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md`; el `design.md` del cambio
+  (secciones 4, 5 y 6); las tareas 23.1 a 24.16 de su `tasks.md`.
+
+**Criterio de reversión.** Si Arthur rechaza el tablero al verlo en el emulador, el inicio vuelve a los enlaces de la
+Propuesta 6 con sus dos conteos: las secciones y sus pantallas no cambian. Si las seis consultas son lentas en un
+teléfono real, se pasa a `GET /api/administracion/tablero` con una adenda de este ADR.
+
+**Costo estimado de revertir.** De 3 a 5 horas: volver a poner la lista de enlaces y su gancho de conteos, que siguen en
+el historial de git. `estados` puede quedarse en la respuesta sin estorbar.
+
+**Trazabilidad.** C-249 de [[acta-2026-11-20-modelo-y-pasarela]]; `mocks/Lavandi - Propuesta 07 - Administracion
+tablero/` (P7-01 a P7-10 y `NOTAS.md`); escenarios administracion-app-E03 y E64 a E81; tareas 23.1 a 24.16 de
+`openspec/changes/administracion-en-la-app/tasks.md`. Pruebas: `servidor/tests/Feature/AdministracionEnLaApp/MonitoreoTest.php`,
+`movil/__tests__/administracion/contratos.test.ts`, `movil/__tests__/administracion/tablero.test.tsx` y las de cada
+pantalla. Pendiente que no cambia: DD-111.
+
+**La tomó** Claude, por delegación de Arthur Naranjo (C-245), para construir lo que Arthur decidió en C-249.

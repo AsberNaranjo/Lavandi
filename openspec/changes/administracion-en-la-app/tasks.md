@@ -13,7 +13,9 @@ lotes es el de `design.md`, riesgo "El calendario".
 **Las pantallas, como sus maquetas.** Cada pantalla de `movil/` se construye como sus imágenes de la Propuesta 6
 (`mocks/Lavandi - Propuesta 06 - Administracion/`; su `NOTAS.md` dice cuáles son de cada función), con sus textos: el
 desarrollo sigue esa versión (C-248). Lo que las imágenes fijaron y los escenarios no decían ya está en la spec y en
-`design.md` (secciones 4 y 5).
+`design.md` (secciones 4 y 5). Desde C-249, el inicio y las pantallas de lavanderías, repartidores, ingresos, monitoreo
+y comisiones siguen la Propuesta 7 (`mocks/Lavandi - Propuesta 07 - Administracion tablero/`), y donde no cambia, la 6
+(secciones 23 y 24).
 
 **Las pruebas, dónde viven.** Las del servidor, en `servidor/tests/Feature/AdministracionEnLaApp/`, salvo las de la
 sesión, en `servidor/tests/Feature/Registro/`, y las de la autorización, en `servidor/tests/Feature/Autorizacion/`. Las
@@ -184,6 +186,42 @@ es tarea de código: se hace en el Android de Arthur y en un iPhone cuando haya 
 - [ ] 22.10 administracion-app-E55 (bloqueada: DD-016 y BR-22, DD-111, DD-012, DD-114, DD-115): la porción de cancelados de la dona y los grupos de las barras de ingresos, si la regla los cambia — test: `movil/__tests__/administracion/indicadores-por-categoria.test.tsx` — tamaño S
 - [ ] 22.11 administracion-app-E63 (bloqueada: DD-083, DD-020, DD-013): "Descargar" en F-I06, F-I10 y las comisiones del periodo — test: `movil/__tests__/administracion/descargas.test.tsx` — tamaño S
 
+## 23. Lote 10, el tablero (`servidor/`)
+
+Lo pidió Arthur en C-249 y la versión es la Propuesta 7 (`mocks/Lavandi - Propuesta 07 - Administracion tablero/`).
+El tablero no pide ninguna ruta nueva: en el servidor solo cambia la respuesta del monitoreo, con un campo más
+(`design.md`, F-D04; adenda del 2026-11-26 de ADR-0022, decisión 5).
+
+- [ ] 23.1 administracion-app-E69: `GET /api/administracion/monitoreo` agrega `estados`, cada estado que el monitoreo cuenta como activo con su `codigo` y su `nombre`, en el orden del modelo (Confirmado, Aceptado, Rechazado, Recolectado, En proceso, Listo y En proceso de entrega), también sin pedidos. La lista de códigos de `Pedido::scopeActivosDelMonitoreo()` (`servidor/app/Models/Pedido.php:119-130`) pasa a una constante del modelo, que usan la consulta y la respuesta, y los nombres salen de `App\Pedidos\NombresDelEstado`; ninguna otra regla cambia, y las pruebas del monitoreo del panel siguen en verde sin cambios. El comentario de contrato de `MonitoreoController` dice el campo; los contratos `servidor/tests/Contratos/administracion/monitoreo.json` y `monitoreo.vacio.json` se reescriben con `CONTRATOS_ESCRIBIR=1`. Cambia lo que la app lee de la ruta: la app lo sigue en la tarea 24.1, en la misma entrega (`design.md`, sección 6) — test: `servidor/tests/Feature/AdministracionEnLaApp/MonitoreoTest.php` (la lista, su orden, sin pedidos, y que un estado activo nunca falta ni sobra uno que no lo es), con `servidor/tests/Feature/Administracion/MonitoreoDePedidosTest.php` sin cambios — tamaño S
+
+## 24. Lote 10, el tablero y la jerarquía de la Propuesta 7 (`movil/`)
+
+Cada pantalla se construye como su imagen de la Propuesta 7 (P7-01 a P7-10) y, donde no cambia, como la de la 6, con
+sus textos (C-248, C-249). Lo que la Propuesta 7 no dibuja y hubo que decidir está en `design.md`, sección 5, "Lo que se
+decide aquí". Ninguna tarea calcula una cifra ni pide una ruta nueva; solo la 24.1 cambia cómo se lee una respuesta. Las
+piezas compartidas (24.1 a 24.5) van antes que las pantallas (24.6 a 24.11), y el tablero (24.12 a 24.15), al final,
+porque usa todo y cambia lo que piden las pruebas que abren el inicio.
+
+- [ ] 24.1 administracion-app-E69 y administracion-app-E68: el cliente del monitoreo lee `estados` campo por campo (`movil/src/administracion/monitoreo/api.ts`; un `estados` fuera del contrato es la falla del servidor); una función que cuenta los pedidos de una respuesta por estado, en el orden de `estados`, con el rechazado aparte, y por plaza, en `movil/src/administracion/monitoreo/conteos.ts`, que usan "Ahora" del tablero y el monitoreo; el manejador del servidor simulado (`movil/__tests__/apoyo/administracion/monitoreo.ts`) responde `estados` como el servidor; y el servidor simulado base (`movil/__tests__/apoyo/administracion.ts`) responde por omisión, como un servidor sin datos y con la forma de su contrato, `GET monitoreo` con `estados` y las rutas que piden el tablero y las consultas cruzadas: `indicadores/socios`, `indicadores/operaciones`, `ingresos`, `lavanderias` y `comisiones` (`design.md`, sección 6). Va después de la 23.1 — test: `movil/__tests__/administracion/contratos.test.ts` y `movil/__tests__/administracion/conteos-del-monitoreo.test.ts`, con las demás pruebas de la app en verde — tamaño M
+- [ ] 24.2 administracion-app-E64, administracion-app-E70, administracion-app-E71 y administracion-app-E72: las piezas de cifra en `movil/src/piezas/`: `TarjetaDeCifra` (media y ancha; con cifra, cargando, error con "Intentar de nuevo" y cifra vieja con "Sin poner al día desde las HH:MM"; la ancha con la cifra en un renglón que se encoge; sin "›", no se toca; la marca, como hijo), `ComparacionDePeriodos` (dos barras con su periodo y su cifra; la del periodo en curso, solo con el borde) y `Esqueleto` (sin animación, con su texto para el lector de pantalla), con vistas y los tokens (ADR-0013; ADR-0022, alternativa 5) — test: `movil/__tests__/piezas/cifras.test.tsx` — tamaño M
+- [ ] 24.3 administracion-app-E68, administracion-app-E75, administracion-app-E78, administracion-app-E79 y administracion-app-E80: `BarrasHorizontales` (un renglón por cosa, con su nombre, su barra de un solo color y su cifra, y una raya en 0; la fila aparte bajo una línea, en neutro; la barra sin relleno del periodo en curso; y la variante de cuatro columnas de Ingresos), `ResumenPorEstado` (el total y la insignia de cada estado con su cuenta) y `TituloDeGrupo` (el título con su cuenta en una píldora), en `movil/src/piezas/` — test: `movil/__tests__/piezas/jerarquia.test.tsx` — tamaño M
+- [ ] 24.4 administracion-app-E77 y administracion-app-E78: `TarjetaDePendiente` (borde ámbar, nombre, insignia, detalle y botón secundario), `FotoPrincipal` (la foto con "1 de N fotos" en su letrero) y `DiasDeLaSemana` (los siete días, llenos o con borde), en `movil/src/piezas/` — test: `movil/__tests__/piezas/jerarquia.test.tsx` — tamaño S
+- [ ] 24.5 administracion-app-E65, administracion-app-E81 y administracion-app-E64: las reglas que comparten el tablero y las pantallas, sin cifra propia: el cruce de `GET comisiones` con `GET lavanderias` (las de `aplica = null` cuyo `estado` no es `baja`, por `id_publico`; una que no viene en las lavanderías no cuenta) en `movil/src/administracion/comisiones/sinComision.ts`; y el mes de una fecha o de un periodo de la respuesta ("Noviembre", "noviembre", "nov.") y la hora del teléfono ("10:42") en `movil/src/administracion/fechas.ts` (`design.md`, sección 5) — test: `movil/__tests__/administracion/reglas-del-tablero.test.ts` — tamaño S
+- [ ] 24.6 administracion-app-E75 y administracion-app-E76: `app/administracion/lavanderias/index.tsx` con P7-06: el resumen por estado con el alta en espera dentro (E17), la búsqueda, los grupos por estado con su cuenta en el orden Pendientes, Suspendidas, Activas y Dadas de baja, y en cada fila la calificación de `GET indicadores/socios`, por `id_publico`, o sin esa línea si la consulta falla (`FilaDeLavanderia` con una línea más) — test: `movil/__tests__/administracion/lavanderias.test.tsx` — tamaño M
+- [ ] 24.7 administracion-app-E77: `app/administracion/lavanderias/[id].tsx` con P7-07: la foto principal, las tarjetas de la calificación (con su semáforo y su marca DD-114) y de la comisión (`GET comisiones`), cada dato en su tarjeta y los días de la semana; las acciones, sus confirmaciones, el 409 y DD-104 como hoy; las fichas pendiente, suspendida y de baja con la misma composición; una tarjeta cuya consulta falla, en su estado de error — test: `movil/__tests__/administracion/lavanderias.test.tsx` y `movil/__tests__/administracion/edicion-de-lavanderia.test.tsx` en verde — tamaño M
+- [ ] 24.8 administracion-app-E78: `app/administracion/repartidores/index.tsx` con P7-08: el resumen por estado; "Por dar de alta" primero, con su nota y una `TarjetaDePendiente` por pendiente con "Revisar y dar de alta", que abre su ficha; los demás en grupos con su cuenta, en el orden de la ruta; y en cada fila sus entregas del mes, de `GET indicadores/socios`, por `id_publico`, o sin esa línea; sin pendientes, sin ese grupo (imagen 62 de la Propuesta 6). Las fichas y la edición no cambian — test: `movil/__tests__/administracion/repartidores.test.tsx` — tamaño M
+- [ ] 24.9 administracion-app-E79: `app/administracion/ingresos.tsx` con P7-09: el rango con "Cambiar" y "Al día a las HH:MM. Esta pantalla no se pone al día sola."; el total en grande; "Lo que todavía no entra en estas cifras" con E39 y E40; "Cada día" (o "Cada semana", "Cada mes") con `BarrasHorizontales` de cuatro columnas, del más reciente al más antiguo, con el periodo en curso sin relleno y su texto; y "Descargar" como hoy — test: `movil/__tests__/administracion/ingresos.test.tsx` — tamaño M
+- [ ] 24.10 administracion-app-E80: `app/administracion/monitoreo.tsx` con P7-10: el total en grande con "Por estado" y "Por plaza" (con la función de la 24.1), el mapa con su leyenda, y "Recolecciones" como horario con un encabezado por fecha, `FilaDelHorario` y `LineaDeAhora` (en `movil/src/administracion/monitoreo/`), y la marca del rechazado; sin la llave del mapa y sin pedidos, como las imágenes 26 y 27 de la Propuesta 6 con esta composición; la consulta de cada 30 s, el mapa que no se vuelve a crear y su encuadre, como hoy (E29) — test: `movil/__tests__/administracion/monitoreo.test.tsx` y `movil/__tests__/administracion/mapa-del-monitoreo.test.tsx` — tamaño M
+- [ ] 24.11 administracion-app-E81: `app/administracion/comisiones.tsx`: el global en una `TarjetaDeCifra` ancha, sin "›", que se fija dentro de ella; arriba de "Por lavandería", el grupo "Sin comisión que les aplique" con la regla de la 24.5 y `GET lavanderias`, o sin el grupo si esa consulta falla; las acciones y sus confirmaciones como hoy — test: `movil/__tests__/administracion/comisiones.test.tsx` — tamaño S
+- [ ] 24.12 administracion-app-E03, administracion-app-E64 y administracion-app-E73: `app/administracion/index.tsx`, el tablero de P7-01: `EncabezadoDelTablero` con "Actualizar", las cuatro tarjetas, `MosaicoDeSecciones` con los dos renglones de estado y "Cerrar sesión" al final del desplazamiento, en `movil/src/administracion/tablero/`; el gancho del tablero, con las seis consultas en paralelo al abrir, al volver y con "Actualizar", y cada parte con su estado; los textos del inicio en `movil/src/administracion/textos.ts` ("2 por dar de alta", "9 activos"); se quita `useConteosDelInicio.ts`. Ajusta, sin cambiar lo que prueba cada una, las pruebas que abren el inicio y cuentan sus peticiones o buscan una sección por su nombre accesible (`design.md`, sección 6). Va después de la 24.1 a la 24.11 — test: `movil/__tests__/administracion/tablero.test.tsx` y `movil/__tests__/administracion/entrada.test.tsx` — tamaño L
+- [ ] 24.13 administracion-app-E65, administracion-app-E66 y administracion-app-E67: "Para atender", "Esperan una decisión" y "Nada que atender por ahora", con `ListaParaAtender` y `FilaParaAtender` en `movil/src/administracion/tablero/`: los repartidores pendientes, las lavanderías sin comisión que les aplique (con la regla de la 24.5), la lavandería pendiente con DD-053 y el pedido rechazado con DD-103 y DD-016; hasta dos nombres o folios, y "A, B y N más"; los títulos que concuerdan con la cuenta; y adónde lleva cada renglón — test: `movil/__tests__/administracion/tablero.test.tsx` — tamaño M
+- [ ] 24.14 administracion-app-E68: "Ahora", con los pedidos activos por estado (la función de la 24.1 y `BarrasHorizontales`, con el rechazado aparte en neutro) y por plaza, "Ver el mapa" y su pie; sin pedidos, "No hay pedidos activos." — test: `movil/__tests__/administracion/tablero.test.tsx` — tamaño S
+- [ ] 24.15 administracion-app-E70, administracion-app-E71, administracion-app-E72 y administracion-app-E73: cada parte por su cuenta: mientras llega, su esqueleto o su renglón "Revisando…" en su bloque; si falla, su error en su lugar con "Intentar de nuevo", que pide solo su ruta; la consulta de `GET monitoreo` cada 30 s con `useConsultaPeriodica`, y nada más, con "Sin poner al día desde las HH:MM" si falla; "al día a las HH:MM" en el encabezado; "Actualizar", deshabilitado mientras consulta. Con el reloj de la prueba, como la 10.1 — test: `movil/__tests__/administracion/tablero.test.tsx` — tamaño M
+- [ ] 24.16 administracion-app-E74 (bloqueada: DD-111, BR-33): la cifra de usuarios activos en su tarjeta del tablero, con la regla que fije DD-111 — test: `movil/__tests__/administracion/tablero.test.tsx` — tamaño S
+
+La prueba en un teléfono de verdad (que las seis consultas no tarden, la cifra que se encoge, el mosaico y el horario
+del monitoreo) no es tarea de código: se hace en el Android de Arthur, como las de la sección 20.
+
 ## Lo que no es código
 
 No son tareas de este archivo, porque no viven en `servidor/` ni en `movil/`, pero quedan desactualizadas cuando se
@@ -199,7 +237,8 @@ Siguen pendientes:
 
 - las filas A43-6, A44-1 y A44-2 de `vault/formas-de-trabajo/trazabilidad-criterio-test.md`; en A43-6,
   administracion-app-E03 ya tiene sus dos conteos (tarea 10.3), y las diez entradas del inicio abren su pantalla
-  (`movil/src/administracion/rutas.ts:10-21`);
+  (`movil/src/administracion/rutas.ts:10-21`). Con el tablero (sección 24), A43-6 y A43-7 suman administracion-app-E03
+  reescrito y E64 a E81, y A43-7 sigue a medias por la cifra de usuarios activos (E74, DD-111);
 - la fila de DD-040 en `vault/meta/deuda-de-decision.md`, que dice que C-140 la cerró con "panel web completo, más una
   vista reducida de administración en la app": C-247 (decisión 69) reemplaza esa respuesta en su parte web. Esa tabla
   no se edita en esta rama.
@@ -210,7 +249,7 @@ El requisito "Cada rol entra solo a su módulo" de `autorizacion` tiene su delta
 
 ## Horas
 
-- **Sin bloqueo:** 209 h. `servidor/`, 89 h; `movil/`, 120 h.
+- **Sin bloqueo:** 281 h. `servidor/`, 91 h; `movil/`, 190 h. Hasta el lote 9, 209 h (89 y 120); el lote 10, 72 h.
   - Lote 0, la base: 32 h (23 en el servidor y 9 en la app), con las pruebas de la autorización (1.6) y los nombres
     operativos del estado (1.7).
   - Lote 1, lavanderías: 30 h (11 y 19). La edición en la app es la única L.
@@ -222,8 +261,12 @@ El requisito "Cada rol entra solo a su módulo" de `autorizacion` tiene su delta
   - Lote 7, avisos masivos: 9 h (4 y 5).
   - Lote 8, indicadores: 36 h (9 y 27), con las seis piezas de gráficas y el desplazamiento de `Pestanas`.
   - Lote 9, descargas: 26 h (14 y 12), con la migración de `exports.id_publico`.
-- **Bloqueadas:** 42 h. `servidor/`, 20 h (10 S); `movil/`, 22 h (11 S).
-- **Total:** 251 h.
+  - Lote 10, el tablero y la jerarquía de la Propuesta 7 (C-249): 72 h (2 y 70). Las piezas y las reglas compartidas,
+    19 h (24.1 a 24.5); las seis pantallas, 27 h (24.6 a 24.11); el tablero, 24 h (24.12 a 24.15), con la única L, por
+    el gancho de las seis consultas y las pruebas que abren el inicio.
+- **Bloqueadas:** 44 h. `servidor/`, 20 h (10 S); `movil/`, 24 h (12 S), con la cifra de usuarios activos del tablero
+  (24.16, DD-111).
+- **Total:** 325 h.
 - **De dónde sale el tamaño.** Las reglas y las cifras ya están probadas en el panel: lo nuevo son 32 rutas delgadas,
   17 pantallas, las piezas de las gráficas, el guardado del archivo, una migración, el ajuste de las pruebas de la
   autorización y las reglas que salen de Filament. Las horas no incluyen las tareas abiertas de los cambios de los que

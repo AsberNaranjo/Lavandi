@@ -7,7 +7,9 @@ Hoy todo eso vive en el panel web de Filament, y la app, a una cuenta de adminis
 ## What Changes
 
 - **La administración inicia sesión en la app** con su correo y su contraseña. Recibe un token de Sanctum con la habilidad `administracion`, que vence a los 30 días; se revoca al cerrar la sesión y al recuperar la contraseña. Con Google, tenga o no Google ligado, la respuesta le dice que entra con su correo y su contraseña, sin tocar su cuenta (ADR-0022, decisiones 1 a 6).
-- **Un módulo de administración en la app,** `movil/app/administracion/`, con su inicio y una pantalla por función:
+- **Un módulo de administración en la app,** `movil/app/administracion/`, con su inicio y una pantalla por función. El
+  inicio es un tablero: cómo va el negocio en cuatro cifras, lo que hay que atender, las secciones y los pedidos activos
+  de ahora, todo de las rutas que ya existen, sin ninguna cifra inventada (C-249; adenda del 2026-11-26 de ADR-0022):
   - **Gestión de lavanderías (F-D01):** lista con estado y plaza, ficha, edición, suspensión, levantamiento y baja.
   - **Gestión de repartidores (F-D02):** lista, ficha, alta en una plaza, suspensión, levantamiento, baja y edición.
   - **Gestión de usuarios (F-D03):** lista, ficha con su historial, bloqueo y levantamiento.
@@ -62,6 +64,8 @@ Hoy todo eso vive en el panel web de Filament, y la app, a una cuenta de adminis
   - el grupo de `GET /api/cuenta` y `DELETE /api/sesion` se separa del catálogo del territorio;
   - se mueven a clases de dominio, sin cambiar lo que hacen, `App\Filament\EstadosDelPedido`, `HistorialDelUsuario`, la validación de `EditLavanderia` y de `EditRepartidor`, la regla del rango, la creación del aviso masivo y la de la descarga (los nombres del estado ya están en `App\Pedidos\NombresDelEstado`, tarea 1.7, y la regla del rango en `App\Validacion\RangoDeFechas`);
   - `App\Exportacion\Exportacion` asigna el `id_publico` de cada descarga;
+  - `GET /api/administracion/monitoreo` dice también cuáles son sus estados activos, `estados`, para el tablero y el
+    monitoreo (C-249; `design.md`, F-D04);
   - pruebas en `servidor/tests/Feature/AdministracionEnLaApp/` y, las de la sesión, en `servidor/tests/Feature/Registro/`; cambian las de la autorización que fijaban la regla vieja: `RolPorModuloTest`, `BarridoContraFugasTest` y su apoyo `LlamadasSinEfecto` (autorizacion-E02 y E14).
 - **`movil/`:**
   - el módulo `app/administracion/` y su código en `src/administracion/`;

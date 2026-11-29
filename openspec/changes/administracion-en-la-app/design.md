@@ -26,6 +26,13 @@
   spec y aquí (secciones 4 y 5), con su imagen. Las maquetas web de la Propuesta 04
   (`mocks/Lavandi - Propuesta 04/Administración/web/`, d01 a d07) solo orientaron el contenido. Que una pantalla se vea
   así es diseño, no contrato.
+- **El tablero (C-249).** Arthur vio en el emulador el inicio de enlaces y pidió que el inicio fuera un tablero y que
+  las demás pantallas ganaran jerarquía con el mismo lenguaje, sin inventar ninguna cifra (C-249, en
+  `acta-2026-11-20-modelo-y-pasarela.md`). Un concilio como el de C-248 eligió la Propuesta 7
+  (`mocks/Lavandi - Propuesta 07 - Administracion tablero/`: diez pantallas, P7-01 a P7-10, con su `NOTAS.md`). Las
+  pantallas siguen la Propuesta 7 y, donde no cambia, la 6. Lo que la Propuesta 7 fija y los escenarios no decían está
+  en administracion-app-E03 y E64 a E81, en la sección 5 ("El tablero del inicio") y en las pantallas de la sección 4.
+  Cómo se construye lo dice la adenda del 2026-11-26 de ADR-0022, "El inicio es un tablero".
 
 ## Goals / Non-Goals
 
@@ -158,7 +165,7 @@ Resumen. El detalle de cada fila va después.
 | F-D07 Avisos masivos | `:19:A.3`, Módulo D #7 | `avisos-masivos` | `avisos/index`, `avisos/nuevo` | administracion-E23 | E24 (BR-32, DD-113) |
 | F-I01 a F-I11 Indicadores | `:22:A.5`; `:21:A.4.4` | `indicadores/{categoria}` | `indicadores` | indicadores-E01 a E04, E06, E08, E09, E12, E13, E15, E16 y E19 a E24 | E05, E07, E10, E11, E14, E17 y E18 |
 | F-T14 Descargas | `:22:A.5`; `:21:A.4.4` | `descargas`, `descargas/{descarga}`, `descargas/{descarga}/{formato}` | `descargas`, y "Descargar" en `indicadores`, `ingresos` y `conciliacion` | exportacion-E01 a E09, E11 y E12 | Los de su indicador o reporte |
-| Inicio del módulo | `:3:Cláusula I`; `:21:A.4.3` | — | `index` | registro-E13 (cerrar sesión) | — |
+| Inicio del módulo: el tablero | `:3:Cláusula I`; `:21:A.4.3`; `:22:A.5` | Ninguna propia: `monitoreo`, `ingresos`, `indicadores/operaciones`, `repartidores`, `lavanderias` y `comisiones` (sección 5) | `index` | registro-E13 (cerrar sesión); las de cada cifra, por su pantalla | La cifra de usuarios activos, administracion-app-E74 (DD-111) |
 
 #### F-D01 — Gestión de lavanderías
 
@@ -209,6 +216,20 @@ Resumen. El detalle de cada fila va después.
     cambios" fijo abajo. El lavado en seco va en ámbar con "Por confirmar · DD-010", sin interruptor, como en el
     registro (`movil/src/alta-lavanderias/formulario.ts:5-7`; alta-lavanderias-E07). Las instrucciones de las fotos y
     de las ventanas hablan de la lavandería, no de tú (administracion-app-E14).
+- **Con la Propuesta 7 (C-249; P7-06 y P7-07):**
+  - **la lista** (administracion-app-E75 y E76) lleva arriba el resumen por estado, con el alta en espera dentro, y
+    debajo la búsqueda y los grupos por estado, cada uno con su cuenta: Pendientes, Suspendidas, Activas y Dadas de baja.
+    La ruta las da por nombre (`LavanderiasController.php:102`); la pantalla las agrupa por su `estado`, y dentro de cada
+    grupo quedan por nombre. Cada fila lleva además su calificación, de `GET indicadores/socios` (F-I07), por
+    `id_publico`, sin el semáforo;
+  - **la ficha** (administracion-app-E77) lleva la foto principal con "1 de N fotos", dos tarjetas de cifra
+    (calificación, de `GET indicadores/socios`, y comisión, de `GET comisiones`), los cortes del semáforo con su marca
+    DD-114, cada dato en su tarjeta y los días de la semana dibujados. Las acciones, sus confirmaciones y DD-104 no
+    cambian. Las fichas pendiente, suspendida y de baja (imágenes 09 a 11 de la Propuesta 6) toman esta composición;
+  - **las consultas cruzadas son un dato más:** si `indicadores/socios` o `comisiones` fallan, la lista va sin la línea
+    de la calificación y la ficha pone esa tarjeta en su estado de error; lo demás sigue. Se piden con las funciones de
+    consulta que ya tiene la app (`consultarIndicadores()` y `consultarComisiones()`), sin cambiar cómo se lee ninguna
+    respuesta.
 - **Reglas:** alta-lavanderias-E13, E14, E15, E17 y E31; al editar, también E05 a E10, E25 y E26 a E30.
 - **Bloqueados:** el alta, E11 y E12 (DD-053); los pedidos en curso al suspender o dar de baja, E16 (DD-104). No hay
   ruta de alta mientras DD-053 no responda, como en el panel.
@@ -244,6 +265,13 @@ Resumen. El detalle de cada fila va después.
 - **Pantallas:** la lista, la ficha y la edición. La lista los ordena por estado, con lo que ya trae `estado`: primero
   los pendientes sin plaza, luego los activos, los suspendidos y los de baja (imágenes 14 y 62 de la Propuesta 6); el
   servidor da el orden del panel.
+- **Con la Propuesta 7 (C-249; P7-08; administracion-app-E78):** arriba, el resumen por estado. Los pendientes van
+  primero, en "Por dar de alta", cada uno en una tarjeta con borde ámbar y "Revisar y dar de alta", que abre su ficha
+  (imagen 15 de la Propuesta 6), donde se elige la plaza: la lista no da de alta. Los demás van en grupos con su cuenta,
+  en el orden de la ruta dentro de cada grupo, y cada fila lleva sus entregas del mes, de `GET indicadores/socios`
+  (F-I08) por `id_publico`, con el rango que la ruta da sin parámetros. Un repartidor que no viene en esa respuesta
+  (`EntregasPorRepartidor` deja fuera al pendiente y al de baja sin entregas, `EntregasPorRepartidor.php:19-21`), o una
+  consulta que falla, deja la fila sin esa línea. Las fichas (15, 18 y 19 de la Propuesta 6) no cambian.
 - **Reglas:** repartidor-E05 a E09 y E31.
 
 #### F-D03 — Gestión de usuarios
@@ -268,7 +296,21 @@ Resumen. El detalle de cada fila va después.
     `fin`, `fecha`, `hora_inicio`, `hora_fin`), y nada más. Sin `zona_horaria`: la recolección ya llega en la hora de
     la plaza y ninguna pantalla la muestra (imágenes 25 a 27 de la Propuesta 6);
   - cada marcador: `pedido` (el `id_publico` de su pedido), `folio`, `estado`, `plaza`, `tipo` (`recoleccion` o
-    `entrega`), `etiqueta`, `latitud` y `longitud`, solo de los pedidos de la lista.
+    `entrega`), `etiqueta`, `latitud` y `longitud`, solo de los pedidos de la lista;
+  - **`estados`, desde el tablero** (administracion-app-E69; tarea 23.1): cada estado que el monitoreo cuenta como
+    activo, `{ "codigo": "confirmado", "nombre": "Confirmado" }`, en el orden del modelo del pedido (Confirmado,
+    Aceptado, Rechazado, Recolectado, En proceso, Listo y En proceso de entrega), también sin pedidos. Los códigos
+    salen de la misma lista que usa `Pedido::scopeActivosDelMonitoreo()` (`servidor/app/Models/Pedido.php:119-130`),
+    que pasa a una constante del modelo para que la consulta y la respuesta no puedan discrepar, y los nombres, de
+    `App\Pedidos\NombresDelEstado`. Con ella, "Ahora" del tablero y "Por estado" del monitoreo ponen un estado sin
+    pedidos con su raya y su 0, en su orden, sin que la app copie los nombres ni el orden de los estados.
+    - **Alternativas descartadas:** copiar en la app los nombres y el orden (dos fuentes de la misma regla, contra
+      ADR-0022, decisión 9), y mostrar solo los estados que traen pedidos (deja fuera "Un estado sin pedidos va con su
+      raya y su 0" de la Propuesta 7). La decidió Claude por delegación de Arthur (C-245); va en la adenda del
+      2026-11-26 de ADR-0022.
+    - **Cambia lo que la app lee de la ruta:** su contrato (`servidor/tests/Contratos/administracion/monitoreo.json` y
+      `monitoreo.vacio.json`) se reescribe con `CONTRATOS_ESCRIBIR=1`, y en la misma entrega la app lo lee campo por
+      campo, con su servidor simulado y `movil/__tests__/administracion/contratos.test.ts` al día (sección 6).
 - **Clases de dominio:** `Autorizacion::pedidosActivosDelPanel()`, que usa `Pedido::activosDelMonitoreo()`;
   `App\Pedidos\MarcadoresDelMonitoreo::deLosPedidos()`; los nombres operativos (sección 3).
 - **Pantalla:** el mapa arriba y la lista debajo.
@@ -279,6 +321,14 @@ Resumen. El detalle de cada fila va después.
     como el panel. Ningún repartidor.
   - El mapa se crea una vez. Cada consulta cambia sus marcadores; se encuadra solo la primera vez que hay pedidos.
   - Sin la llave de Android, el mapa no se monta y la pantalla lo dice (`movil/src/cercanas/mapa.ts`); la lista sigue.
+  - **Con la Propuesta 7 (C-249; P7-10; administracion-app-E80):** arriba, cuántos pedidos activos hay, en grande, con
+    "Por estado" y "Por plaza", que cuentan las filas de la misma respuesta como "Ahora" del tablero (sección 5); el
+    mapa; y "Recolecciones" como un horario, con un encabezado por `ventana.fecha`, la hora a la izquierda y el folio,
+    la insignia y la plaza a la derecha, en el orden de la respuesta, y la línea "Ahora · HH:MM" entre el último
+    pedido cuya `ventana.inicio` ya pasó y el primero que no. La hora es la del teléfono, y `ventana.inicio` lleva el
+    desfase de su plaza, así que se comparan instantes. Sin la llave del mapa y sin pedidos, como las imágenes 26 y 27
+    de la Propuesta 6 con esta composición. Cada fila deja de ser una tarjeta por pedido: el horario es una sola
+    tarjeta.
 - **Reglas:** administracion-E06, E07, E09 y E10.
 - **Bloqueado:** el pedido cancelado, E08 (DD-016; BR-22).
 
@@ -293,6 +343,12 @@ Resumen. El detalle de cada fila va después.
   `Autorizacion::puedeFijarLaComisionGlobal()` y `lavanderiasDelPanel()`.
 - **Pantalla:** el global arriba, con "Fijar porcentaje", y la lista de lavanderías, cada una con "Fijar porcentaje
   propio" y, si tiene uno, "Quitar porcentaje propio". Sin valores de fábrica.
+- **Con la Propuesta 7 (C-249; administracion-app-E81).** La Propuesta 7 no la dibuja otra vez: le da piezas nuevas
+  («Las pantallas de la Propuesta 6 que siguen igual», Comisiones). El global va en una `TarjetaDeCifra` ancha, sin
+  "›", con "Fijar porcentaje" debajo, y se fija dentro de esa tarjeta, como la imagen 29. Arriba de "Por lavandería",
+  con `TituloDeGrupo`, van primero las lavanderías sin comisión que les aplique, con el cruce de la sección 5 ("El
+  cruce de `GET comisiones` con `GET lavanderias`"), que son las que cuenta el tablero; las demás siguen por nombre. La
+  pantalla pide además `GET lavanderias`, con `consultarLavanderias()`; si falla, va sin ese grupo, como antes.
 - **Reglas:** administracion-E11, E12 y E13.
 - **Bloqueados:** el repartidor, E14 (DD-019); la comisión de cada pedido y el cambio de porcentaje, E15 y E16 (DD-020,
   DD-013).
@@ -313,6 +369,16 @@ Resumen. El detalle de cada fila va después.
   administracion-app-E37 no nombra; el total, los pagos confirmados, la tabla de cada periodo y "Descargar". La
   conciliación, con "Conciliar un periodo" y, después de conciliar, la tabla y "Descargar" (32 a 35). Ninguna se
   refresca sola, como en el panel.
+- **Los ingresos con la Propuesta 7 (C-249; P7-09; administracion-app-E79).** Se abren con el rango de
+  administracion-app-E37 sin elegir, el mes en curso hasta hoy por día, el mismo de la tarjeta del tablero: los dos dan
+  el mismo total. Arriba, la tarjeta del rango con "Cambiar" y "Al día a las HH:MM. Esta pantalla no se pone al día
+  sola."; el total en grande; "Lo que todavía no entra en estas cifras", con los dos lugares en espera; y "Cada día",
+  que reemplaza la tabla de la imagen 31 por `BarrasHorizontales` en su variante de cuatro columnas (periodo, barra,
+  pagos e ingresos), con los mismos `periodos` y su cifra en texto, del más reciente al más antiguo. El periodo que
+  contiene el día del teléfono va con la barra sin relleno y "hoy, en curso" (por semana o por mes, "en curso"). No se
+  usa `GraficaDeBarras`: con un mes por día se desplaza de lado (`movil/src/piezas/GraficaDeBarras.tsx`) y esconde la
+  mayoría de los días. Con otra granularidad, el bloque se llama "Cada semana" o "Cada mes". La conciliación (32 a 35)
+  se queda como está: hasta conciliar no hay nada que resumir.
 - **Las comisiones del periodo** (la parte "comisiones" del Módulo D #6; administracion-app-E40) van en `ingresos.tsx`,
   debajo de los ingresos y con el mismo rango, cuando DD-020 fije su regla. Mientras tanto la pantalla deja su lugar,
   "Comisiones del periodo", en ámbar con "Por confirmar · DD-020", sin ninguna cifra ni descarga, y su ruta no existe
@@ -475,7 +541,7 @@ Resumen. El detalle de cada fila va después.
 | Archivo en `movil/app/administracion/` | Qué es |
 |---|---|
 | `_layout.tsx` | La pila del módulo, sin encabezado nativo, como `lavanderia/` y `repartidor/` |
-| `index.tsx` | El inicio (imágenes 03 y 56 de la Propuesta 6): el título "Administración" y las entradas como enlaces, en dos grupos con `TituloDeSeccion`: "Gestión", con las secciones en el orden del contrato (lavanderías, repartidores, usuarios, monitoreo, comisiones, ingresos, conciliación y avisos), y "Estado del negocio", con los indicadores y las descargas. Junto a Repartidores, una insignia con cuántos repartidores están pendientes de alta, y junto a Monitoreo de pedidos, otra con cuántos pedidos activos hay (tarea 10.3). Abajo, fijo en el área de acciones de `Pantalla`, "Cerrar sesión" |
+| `index.tsx` | El inicio: el tablero de la Propuesta 7 (P7-01 a P7-05; C-249; administracion-app-E03 y E64 a E74), que reemplaza el inicio de enlaces de las imágenes 03 y 56 de la Propuesta 6. El título "Administración"; cuatro tarjetas de cifra; "Para atender" y "Esperan una decisión"; las diez secciones en un mosaico de dos columnas, en los dos grupos de antes, "Gestión" (el Módulo D en el orden del contrato: lavanderías, repartidores, usuarios, monitoreo, comisiones, ingresos, conciliación y avisos) y "Estado del negocio" (los indicadores y las descargas), con los dos conteos de antes como renglón de estado; "Ahora"; y, al final del desplazamiento, "Cerrar sesión". Lo detalla "El tablero del inicio", abajo |
 | `lavanderias/index.tsx`, `lavanderias/[id].tsx`, `lavanderias/editar/[id].tsx` | F-D01 |
 | `repartidores/index.tsx`, `repartidores/[id].tsx`, `repartidores/editar/[id].tsx` | F-D02 |
 | `usuarios/index.tsx`, `usuarios/[id].tsx` | F-D03 |
@@ -492,15 +558,18 @@ Resumen. El detalle de cada fila va después.
   pantalla, como `src/pedidos-lavanderia/` y `src/repartidor/`.
 - **Las piezas** son las de la app (`Pantalla`, `Encabezado`, `Titulo`, `TituloDeSeccion`, `Parrafo`, `Enlace`,
   `Boton`, `CampoDeTexto`, `Selector`, `Pestanas`, `TarjetaDeCifras`, `MensajeDeError`, `InsigniaDeEstado`) más las de
-  las gráficas. Ningún texto trae la marca ni el dominio (`CLAUDE.md` §5).
+  las gráficas y las del tablero ("El tablero del inicio", abajo). Ningún texto trae la marca ni el dominio
+  (`CLAUDE.md` §5).
 - **Los dos conteos del inicio** (administracion-app-E03) salen de las rutas de sus pantallas, sin ruta nueva: los
   pendientes, de `GET repartidores` (los que están en estado pendiente), y los activos, de `GET monitoreo` (cuántos
-  pedidos trae). Sin repartidores pendientes, Repartidores va sin insignia (imagen 56). La maqueta no dice cuándo se
-  consultan ni qué pasa si la consulta falla; se decide aquí, como aplicación técnica: el inicio los consulta cada vez
-  que queda a la vista, sin consulta periódica, y si una consulta falla su entrada va sin insignia y el inicio sigue
-  igual. Con la tarea 10.3 lo hace `movil/src/administracion/useConteosDelInicio.ts`, con las mismas funciones de las
-  dos pantallas, y cada insignia lleva su texto ("2 pendientes", "3 activos", en singular con uno), en el color de
-  atención y en el de información de los tokens, como las imágenes 03 y 56.
+  pedidos trae). Sin repartidores pendientes, Repartidores va sin renglón (imagen 56 de la Propuesta 6 y P7-05). Con la
+  tarea 10.3 eran dos insignias junto a su enlace ("2 pendientes", "3 activos"), que consultaba
+  `movil/src/administracion/useConteosDelInicio.ts` cada vez que el inicio quedaba a la vista, sin consulta periódica.
+  Con el tablero (tarea 24.12) son el renglón de estado de su tarjeta del mosaico, con el punto y su texto ("2 por dar
+  de alta" en el color de atención; "9 activos", en el de información; en singular con uno), y salen de las mismas
+  respuestas que las demás partes del tablero: el de Monitoreo de pedidos se pone al día con la consulta de cada 30 s,
+  y el de Repartidores, al volver al tablero y con "Actualizar". Lo que ya no pide el tablero, como el gancho de los
+  dos conteos, se quita.
 - **Los textos** son los del panel de respaldo, del servidor y de la app, citados en cada pantalla de la Propuesta 6,
   para que la app y el panel digan lo mismo. La app adapta solo estos:
   - "La baja no se deshace desde la app.", donde el panel dice "desde el panel", en la confirmación de dar de baja una
@@ -519,6 +588,248 @@ Resumen. El detalle de cada fila va después.
   (`FotosDeLaLavanderia::FOTOS_QUE_CAMBIARON`; administracion-app-E14).
 - **Lo que espera una DD** va en ámbar, con la marca "Por confirmar" del resumen del pedido
   (`movil/src/pedido/ResumenDelPedido.tsx:100`) seguida de su número ("Por confirmar · DD-104"), sin cifra ni botón.
+
+#### El tablero del inicio
+
+Arthur pidió que el inicio fuera un tablero (C-249); la versión es la Propuesta 7 del concilio
+(`mocks/Lavandi - Propuesta 07 - Administracion tablero/`, P7-01 a P7-05, y su `NOTAS.md`), y cómo se construye lo
+dice la adenda del 2026-11-26 de ADR-0022. Lo que sigue aplica esa maqueta: lo que la maqueta dibuja va al pie de la
+letra; lo que no dibuja y hubo que decidir para construirla está en "Lo que se decide aquí", al final, por delegación de
+Arthur (C-245).
+
+**Cómo se lee.** De arriba abajo, en cuatro pasos: mirar, atender, ir y explorar. En los 844 pt de la primera pantalla
+caben, sin desplazar, el encabezado, las cuatro tarjetas y los dos renglones de "Para atender" que la administración
+resuelve; si "Para atender" crece, lo que baja es su final, no las cifras.
+
+1. **Encabezado** (`EncabezadoDelTablero`). `Titulo` "Administración", como administracion-app-E03. Debajo, "Todas las
+   plazas · al día a las HH:MM", con la hora del teléfono en que llegó la última respuesta que se pintó, o, mientras
+   consulta, el giro y "Consultando todas las plazas…". A la derecha, "Actualizar", `Boton` secundario, deshabilitado
+   mientras consulta. Sin logotipo ni nombre del producto.
+2. **Mirar: cómo va el negocio** (cuatro `TarjetaDeCifra`, administracion-app-E64): Pedidos activos y Pedidos, de media
+   anchura; Ingresos y Usuarios activos, anchas. La de Pedidos lleva `ComparacionDePeriodos`; la de Usuarios activos,
+   su marca, sin cifra y sin "›".
+3. **Atender** (`ListaParaAtender`, administracion-app-E65 a E67). Arriba, lo que la administración resuelve, con la
+   cuenta en un cuadro lleno del color de acción; debajo, bajo "Esperan una decisión", lo que no puede resolver todavía,
+   con la cuenta en un cuadro con borde ámbar y su marca. El título "Para atender" no lleva cuenta: contaría también lo
+   que no se puede resolver.
+4. **Ir: las secciones** (`MosaicoDeSecciones`, administracion-app-E03). Las diez, en dos columnas, en los dos grupos y
+   el orden de antes, cada una una tarjeta de texto de al menos 76 pt con "›". Solo dos llevan renglón de estado: los
+   dos conteos de antes.
+5. **Explorar: "Ahora"** (administracion-app-E68). Una tarjeta con los pedidos activos por estado (`BarrasHorizontales`,
+   con el rechazado aparte) y por plaza, "Ver el mapa" y "Se pone al día cada 30 s, con la tarjeta de arriba.".
+6. **"Cerrar sesión"**, al final del desplazamiento, ya no fijo en el área de acciones de `Pantalla`, con la
+   confirmación de la imagen 04 de la Propuesta 6 (administracion-app-E04).
+
+**Cuándo consulta.**
+
+- **Al abrir, al volver al tablero y con "Actualizar":** seis consultas en paralelo, todas a rutas que ya existen, con
+  las funciones de consulta que ya tiene la app: `GET monitoreo` (`consultarElMonitoreo()`), `GET ingresos` sin
+  parámetros (`consultarIngresos()`), `GET indicadores/operaciones?granularidad=mes` (`consultarIndicadores()` con solo
+  la granularidad), `GET repartidores` (`consultarRepartidores()`), `GET lavanderias` sin búsqueda
+  (`consultarLavanderias()`) y `GET comisiones` (`consultarComisiones()`). No pide ninguna ruta nueva y ninguna lee una
+  respuesta de otra forma: lo único que cambia de una respuesta es `estados` en el monitoreo (sección 4, F-D04).
+- **Cada 30 s, solo `GET monitoreo`,** con `useConsultaPeriodica` (ADR-0007; ADR-0022, decisión 12, y su adenda),
+  mientras el tablero está a la vista y la app al frente. Alimenta la tarjeta de pedidos activos, el renglón del pedido
+  rechazado, "Ahora" y el renglón de Monitoreo de pedidos. Es la única excepción a "el inicio no se consulta solo".
+  "Actualizar" y la vuelta al tablero reinician sus 30 s.
+- **Cada parte por su cuenta:** se pinta cuando llega su respuesta (P7-02), y si falla lo dice en su lugar con
+  "Intentar de nuevo", que vuelve a pedir solo su ruta, sin tocar a las demás (P7-03). Con un 401, el cliente del módulo
+  ya cerró la sesión (administracion-app-E05): no se pinta nada.
+- **Si falla una consulta de cada 30 s,** se quedan las cifras de la última respuesta que llegó, con "Sin poner al día
+  desde las HH:MM", en ámbar, en la tarjeta de pedidos activos y al pie de "Ahora" (P7-04). El error completo sale solo
+  en la primera consulta, o si no hay ninguna respuesta que mostrar.
+- **Sin el gesto de jalar hacia abajo:** queda el botón, que se descubre solo. El gesto sería una propiedad nueva de
+  `Pantalla` con el `RefreshControl` de React Native, con su línea aquí, si alguien lo pide.
+
+**Cada parte, mientras llega y si falla.** Lo que lleva "P7-02" o "P7-03" es de la maqueta; lo que lleva "aquí" sigue
+el mismo patrón y se decide aquí, porque la maqueta solo dibuja esas fallas.
+
+| Parte | Rutas | Mientras llega | Si falla | "Intentar de nuevo" pide |
+|---|---|---|---|---|
+| Tarjeta "Pedidos activos" | `monitoreo` | `Esqueleto`, "Cargando los pedidos activos…" (aquí) | "No se pudo cargar esta cifra." (P7-03) | `monitoreo`, y reinicia sus 30 s |
+| Tarjeta "Pedidos" | `indicadores/operaciones` | `Esqueleto`, "Cargando los pedidos del mes…" (P7-02) | "No se pudo cargar esta cifra." (aquí, como la anterior) | `indicadores/operaciones` |
+| Tarjeta "Ingresos" | `ingresos` | `Esqueleto`, "Cargando los ingresos…" (P7-02) | "No se pudo cargar esta cifra." (aquí) | `ingresos` |
+| Tarjeta "Usuarios activos" | — | — | — | — |
+| Repartidores por dar de alta | `repartidores` | "Revisando los repartidores…" (aquí) | "No se pudieron revisar los repartidores" y el mensaje de la falla (aquí) | `repartidores` |
+| Lavandería sin comisión que le aplique | `comisiones` y `lavanderias` | "Revisando las comisiones…", arriba (P7-02) | "No se pudieron revisar las comisiones" y el mensaje de la falla (P7-03) | las que fallaron |
+| Lavandería pendiente de alta | `lavanderias` | "Revisando las lavanderías…", bajo "Esperan una decisión" (P7-02) | "No se pudieron revisar las lavanderías" y el mensaje de la falla (aquí) | `lavanderias` |
+| Pedido rechazado que sigue activo | `monitoreo` | "Revisando los pedidos activos…", bajo "Esperan una decisión" (aquí) | "No se pudieron revisar los pedidos activos" con "Sin los pedidos activos: no se revisaron los rechazados." (P7-03) | `monitoreo`, y reinicia sus 30 s |
+| Renglón de Repartidores, en el mosaico | `repartidores` | sin renglón | sin renglón | — |
+| Renglón de Monitoreo de pedidos | `monitoreo` | sin renglón | sin renglón (P7-03) | — |
+| "Ahora" | `monitoreo` | `Esqueleto`, "Cargando los pedidos activos…" (aquí) | "No se pudieron cargar los pedidos activos." (P7-03) | `monitoreo`, y reinicia sus 30 s |
+
+El mensaje de la falla es el de la app para cada una (`movil/src/acceso/mensajes.ts`): "Algo salió mal. Intenta de
+nuevo." en la del servidor, como P7-03. El `Esqueleto` no se anima (respeta el movimiento reducido) y lleva su texto
+para el lector de pantalla; en "Para atender", el giro y su texto van a la vista, cada uno en el bloque donde va a
+quedar su renglón.
+
+**De qué ruta y campo sale cada cifra.** Todas son rutas de `servidor/routes/administracion/`, bajo
+`/api/administracion`, con su contrato en el comentario de su controlador
+(`servidor/app/Http/Controllers/Api/Administracion/`). La app no calcula ninguna cifra: cuenta las filas de una
+respuesta, elige un campo o da formato a una fecha. La columna "Escenario" dice dónde está la regla.
+
+| Pantalla | Lo que se ve | Ruta | Campo | Escenario |
+|---|---|---|---|---|
+| Tablero | Pedidos activos **9**; "9 activos" en Monitoreo de pedidos | `GET monitoreo` | cuántos trae `pedidos` | E64, E03 |
+| Tablero | Pedidos **31**, "Noviembre, hasta hoy"; "nov." 31 y "oct." 24 | `GET indicadores/operaciones?granularidad=mes` (F-I01) | `indicadores.pedidos_totales.periodos[0]`: `pedidos`, `periodo` ("noviembre 2026"), `pedidos_anterior` y `periodo_anterior` ("octubre 2026") (`IndicadoresController.php:81`). Sin fechas, el rango es el mes en curso (`Rango::deLosFiltros()`, `servidor/app/Indicadores/Rango.php:32-48`); cuenta todo pedido que llegó a Confirmado (indicadores-E01) | E64 |
+| Tablero | Ingresos **$7,750.00** · **31** pagos confirmados, "Noviembre, hasta hoy" | `GET ingresos` sin parámetros | `total.ingresos_texto`, `total.pagos`; el mes, de `rango.desde`. Sin fechas, el mes en curso hasta hoy, por día (`IngresosController.php:36`; E37), el mismo rango con que abre Ingresos | E64, E79 |
+| Tablero | Usuarios activos, sin cifra, "Por confirmar · DD-111" | — | sin consulta ("Lo que el tablero no muestra") | E64, E74 |
+| Tablero | "Repartidores por dar de alta" **2** y sus nombres; "2 por dar de alta" en Repartidores | `GET repartidores` | `repartidores[]` con `estado = "pendiente"`: cuántos y su `nombre`, en el orden de la respuesta | E65, E03 |
+| Tablero | "Lavandería sin comisión que le aplique" **1** y su nombre | `GET comisiones` y `GET lavanderias` | El cruce de abajo | E65 |
+| Tablero | "Lavandería pendiente de alta" **1** y su nombre, "Por confirmar · DD-053" | `GET lavanderias` | `lavanderias[]` con `estado = "pendiente"`: cuántas y su `nombre` | E66 |
+| Tablero | "Pedido rechazado que sigue activo" **1**: B3V7N1QS · Plaza de prueba Durango, "Por confirmar · DD-103, DD-016" | `GET monitoreo` | `pedidos[]` con `estado.codigo = "rechazado"`: `folio` y `plaza` (`MonitoreoController.php:81`) | E66 |
+| Tablero y Monitoreo | Por estado: Confirmado 2, Aceptado 1, Recolectado 1, En proceso 2, Listo 1, En proceso de entrega 1; aparte, Rechazado 1 | `GET monitoreo` | `estados[]` en su orden, y por cada uno cuántos `pedidos[]` lo llevan en `estado.codigo`; un estado sin pedidos, su raya y su 0 | E68, E69, E80 |
+| Tablero y Monitoreo | Por plaza: Plaza de prueba Durango 5, Plaza de prueba Torreón 4 | `GET monitoreo` | `pedidos[].plaza`, contados, en el orden en que aparece cada plaza en la lista. Divide la lista; no es un filtro ni un indicador | E68, E80 |
+| Tablero | "al día a las 10:42" | — | la hora del teléfono en que llegó la última respuesta que se pintó | E72 |
+| Lavanderías | "5 lavanderías en 2 plazas"; Pendiente 1, Suspendida 1, Activa 2, Dada de baja 1 | `GET lavanderias` | cuántas trae `lavanderias`, cuántos `plaza.nombre` distintos y cuántas de cada `estado`, con el nombre de su insignia. No son F-I06 ni una proporción (DD-083) | E75 |
+| Lavanderías | Los grupos y su cuenta | `GET lavanderias` | `estado`; dentro de cada grupo, el orden de la ruta, por nombre (`LavanderiasController.php:102`) | E75 |
+| Lavanderías | "Calificación: 4.8 de 5", "Sin calificaciones" | `GET indicadores/socios` (F-I07) | su fila de `calificacion_por_lavanderia.lavanderias[]`, por `id_publico`: `promedio`, o `null`. El ranking trae toda lavandería que no se borró, también la de baja, y no depende del rango (`RankingDeLavanderias.php:11-16`) | E76 |
+| Ficha de la lavandería | La foto principal, "1 de 3 fotos" | `GET lavanderias/{id}` | `foto.url`; cuántas trae `fotos` | E77 |
+| Ficha de la lavandería | Calificación "4.8 de 5", "Verde", "lugar 1" | `GET indicadores/socios` (F-I07) | su fila del ranking, por `id_publico`: `promedio`, `semaforo_texto` y `lugar` | E77 |
+| Ficha de la lavandería | Comisión "Propio", "<porcentaje> % · le aplica el propio" | `GET comisiones` | su fila, por `id_publico`: `aplica.origen` y `aplica.porcentaje`, con los textos de `movil/src/administracion/comisiones/textos.ts` | E77 |
+| Repartidores | "7 repartidores"; Pendiente 2, Activo 3, Suspendido 1, Dado de baja 1 | `GET repartidores` | cuántos trae `repartidores` y cuántos de cada `estado` | E78 |
+| Repartidores | "6 entregas en lo que va de noviembre" | `GET indicadores/socios` (F-I08), sin parámetros | su fila de `entregas_por_repartidor.repartidores[]`, por `id_publico`: `entregas`; el mes, de `rango.desde` | E78 |
+| Ingresos | "Del 01/11/2026 al 26/11/2026, por día" | `GET ingresos` | `rango.descripcion` | E79 |
+| Ingresos | **$7,750.00**, "31 pagos confirmados por la pasarela" | `GET ingresos` | `total.ingresos_texto`, `total.pagos` | E79 |
+| Ingresos | "Cada día": periodo, barra, pagos, ingresos | `GET ingresos` | `periodos[]`: `periodo`, `ingresos` (el largo de la barra, frente al mayor del rango), `pagos` e `ingresos_texto`, del más reciente al más antiguo, también los que no tienen pagos | E79 |
+| Monitoreo | **9** pedidos activos | `GET monitoreo` | cuántos trae `pedidos` | E80 |
+| Monitoreo | El horario: hora, folio, insignia y plaza | `GET monitoreo` | `pedidos[]` en el orden de la respuesta: `ventana.hora_inicio`, `ventana.hora_fin`, `folio`, `estado` y `plaza`; un encabezado por `ventana.fecha` | E80 |
+| Monitoreo | "Ahora · 10:42" | — | la hora del teléfono, frente a `ventana.inicio` de cada pedido | E80 |
+| Comisiones | "Sin comisión que les aplique" y su cuenta | `GET comisiones` y `GET lavanderias` | el cruce de abajo | E81 |
+
+**El cruce de `GET comisiones` con `GET lavanderias`** (administracion-app-E65 y E81).
+
+- `GET comisiones` trae todas las lavanderías, de todas las plazas y en cualquier estado, por nombre, sin su estado
+  (`ComisionesController.php:42`), y en cada una `aplica`: el propio si tiene, si no el global, y `null` "si no tiene
+  propio y no hay global" (`:51`). Cuál le aplica lo decide el servidor, con `PorcentajesDeComision::queAplica()`; la
+  app no lo vuelve a decidir.
+- `GET lavanderias` trae el `estado` de cada una (`LavanderiasController.php`, el contrato de la lista).
+- **El renglón cuenta** las lavanderías con `aplica = null` cuyo `estado`, buscado por `id_publico` en `GET lavanderias`,
+  no es `baja`. Una dada de baja no recibe pedidos (alta-lavanderias-E17), así que su comisión no espera nada. Una que
+  viene en `GET comisiones` y no en `GET lavanderias`, porque se borró entre las dos lecturas, tampoco cuenta.
+- **Que `global` sea `null` no basta:** con un porcentaje propio en cada una, a todas les aplica uno. El contrato da la
+  comisión "por socio o global" (`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`, Módulo D #5), y ni administracion-app-E32
+  ni `ComisionesController` piden un global, así que la falta del global no es un pendiente: con solo porcentajes
+  propios, el tablero tendría para siempre una alerta falsa.
+- **Si falta o falla cualquiera de las dos,** el renglón dice que no se pudieron revisar las comisiones, en el tablero,
+  y Comisiones va sin su grupo, todas por nombre.
+- **Una sola función de la app** hace el cruce, `movil/src/administracion/comisiones/sinComision.ts` (tarea 24.5), y la
+  usan el tablero y Comisiones: los dos cuentan las mismas.
+
+**Lo que el tablero no muestra, y por qué.**
+
+- **El número de usuarios activos (F-I03).** Nada escribe todavía en `actividad_usuarios`: solo la lee
+  `App\Indicadores\UsuariosActivos` (`servidor/app/Indicadores/UsuariosActivos.php:13`), y `servidor/config/app.php:89`
+  dice "cuando DD-111 diga qué la escribe". En producción la ruta daría 0, que se leería como una cifra real. La
+  tarjeta va sin cifra, con su marca, y el tablero no consulta `indicadores/usuarios` (administracion-app-E74, bloqueado).
+  Lo que eso le hace al criterio del A.4.3 queda en las Open Questions.
+- **El monto promedio (F-I05):** está en Indicadores › Usuarios con su marca DD-012; en el tablero alargaba el inicio y
+  repetía esa pantalla.
+- **Los ingresos por día:** están en Ingresos (P7-09); en el inicio, las barras de un mes median unos 8 pt y repetían la
+  tarjeta de Ingresos.
+- **Lavanderías activas frente a registradas (F-I06):** espera DD-083. Ninguna pantalla pone activas frente al total
+  como proporción; los conteos por estado de Lavanderías son de su campo `estado`.
+- **Comisiones por socio y en total (F-I10):** esperan DD-020 y DD-013.
+- **Que falte el porcentaje global:** el Módulo D #5 dice "por socio o global", y EL CLIENTE puede usar solo
+  porcentajes propios. Lo que el tablero avisa es que a una lavandería no le aplique ninguno.
+- **Pedidos por estado del rango (F-I02):** sus "activos" son del rango y no coinciden con los activos de ahora; se
+  quedan en Indicadores.
+- **La última conciliación:** la conciliación solo tiene `POST conciliaciones`, que lee la pasarela, y ninguna ruta dice
+  cuándo se concilió. Pedirla sería una ruta nueva.
+- **Descargas por revisar:** `GET descargas` no tiene un estado de "ya se bajó"; una descarga lista seguiría marcada sus
+  días de vida.
+- **Una lavandería suspendida como pendiente:** suspenderla es una decisión de la propia administración y no pide nada;
+  se queda en su grupo de Lavanderías.
+- **Usuarios bloqueados o el total de cuentas:** `GET usuarios` no filtra por estado y va en páginas, y "usuarios
+  activos" del Módulo D #3 espera DD-111. Por lo mismo, Usuarios se queda como está.
+- **Dónde va cada repartidor:** fuera del contrato (DD-077).
+- **El semáforo en el inicio:** sus cortes son de EL CLIENTE (DD-114). Solo sale en la ficha de la lavandería y en
+  Indicadores, siempre con su marca.
+- **Un filtro por plaza:** fuera del contrato (`proposal.md`, "Fuera del contrato"). "Por plaza" divide la lista de
+  pedidos activos y no filtra nada; si se leyera como una métrica nueva, se quita sin tocar lo demás.
+- **Una métrica que no es del A.5 ni del Módulo D:** el contrato las excluye (`NSV-2026-001-v8.pdf:25:ANEXO A, Sección
+  A.8`).
+
+**Las piezas nuevas.** Todas se arman con vistas de React Native y los tokens, sin librería nueva (ADR-0022,
+alternativa 5; ADR-0013), y ninguna usa íconos: la app no tiene librería de íconos ni `react-native-svg`. Las flechas
+son "‹" y "›", como `Encabezado` y `FilaDeLavanderia`, a la letra `tipografia.escala.titulo`. Ningún color de la
+interfaz sale de fuera de `theme.ts`, tal cual, sin opacidad. Cada cifra va también en texto o en el anuncio del lector
+de pantalla. Lo que espera una DD llega a la pieza como hijo, con `MarcaPorConfirmar`: las piezas de `src/piezas/` no
+importan nada de `src/administracion/`.
+
+| Pieza | Qué es | Dónde vive | Pantallas | Tarea |
+|---|---|---|---|---|
+| `TarjetaDeCifra` | Etiqueta con "›", cifra grande y detalle; dos anchos, media y ancha; cuatro estados: con cifra, cargando (`Esqueleto`), error ("No se pudo cargar esta cifra." e "Intentar de nuevo") y cifra vieja ("Sin poner al día desde las HH:MM", en ámbar). La ancha pone la cifra en un renglón que se encoge (`numberOfLines` 1 con `adjustsFontSizeToFit`). Sin "›", no se toca. No es `TarjetaDeCifras`, que es una lista de renglones | `movil/src/piezas/` | Tablero, ficha de la lavandería, Comisiones | 24.2 |
+| `ComparacionDePeriodos` | Dos barras con su periodo y su cifra; la del periodo en curso, sin relleno, solo el borde del color de acción, sin borde punteado (en Android falla). Sin diferencia ni porcentaje | `movil/src/piezas/` | Tablero | 24.2 |
+| `Esqueleto` | Bloques de `superficie_hundida`, sin animación, con su texto para el lector de pantalla | `movil/src/piezas/` | Tablero | 24.2 |
+| `BarrasHorizontales` | Un renglón por cosa: nombre, barra de un solo color y cifra; una raya si es 0. Tres variantes: una fila aparte bajo una línea, en neutro (Rechazado); la barra sin relleno del periodo en curso; y la de cuatro columnas de Ingresos (periodo, barra, pagos e ingresos) | `movil/src/piezas/` | Tablero, Monitoreo, Ingresos | 24.3 |
+| `ResumenPorEstado` | El total y una `InsigniaDeEstado` con su cuenta por estado; recibe los estados, sus nombres y sus tonos | `movil/src/piezas/` | Lavanderías, Repartidores | 24.3 |
+| `TituloDeGrupo` | El título del grupo con su cuenta en una píldora, sobre `TituloDeSeccion` | `movil/src/piezas/` | Lavanderías, Repartidores, Comisiones | 24.3 |
+| `TarjetaDePendiente` | Borde ámbar a la izquierda, nombre, insignia, un detalle y un botón secundario | `movil/src/piezas/` | Repartidores | 24.4 |
+| `FotoPrincipal` | La foto arriba de la ficha con "1 de N fotos" en un letrero de `superficie`, con `texto` y borde `borde` | `movil/src/piezas/` | Ficha de la lavandería | 24.4 |
+| `DiasDeLaSemana` | Los siete días: con ventanas, llenos del color de acción; sin ellas, con borde | `movil/src/piezas/` | Ficha de la lavandería | 24.4 |
+| `EncabezadoDelTablero` | El título, "Todas las plazas · al día a las HH:MM" o el giro con "Consultando todas las plazas…", y "Actualizar" | `movil/src/administracion/tablero/` | Tablero | 24.12 |
+| `ListaParaAtender` y `FilaParaAtender` | El cuadro con la cuenta (lleno si se resuelve, con borde ámbar si espera una DD, con borde de error si falló), título, detalle, la marca y "›"; el subencabezado "Esperan una decisión"; la fila de error con "Intentar de nuevo"; sin nada, "Nada que atender por ahora" | `movil/src/administracion/tablero/` | Tablero | 24.13 |
+| `MosaicoDeSecciones` | Dos columnas de tarjetas de texto de al menos 76 pt con "›"; renglón de estado solo donde administracion-app-E03 pide un conteo | `movil/src/administracion/tablero/` | Tablero | 24.12 |
+| `FilaDelHorario` y `LineaDeAhora` | La hora a la izquierda y el folio, su insignia y su plaza a la derecha; la línea "Ahora · HH:MM" | `movil/src/administracion/monitoreo/` | Monitoreo | 24.10 |
+
+Se reutilizan `Pantalla`, `Encabezado`, `Titulo`, `TituloDeSeccion`, `Boton`, `Enlace`, `CampoDeTexto`,
+`InsigniaDeEstado`, `MarcaPorConfirmar`, `MensajeDeError`, `TarjetaDelRango`, `HojaDelRango`, `MapaDelMonitoreo`,
+`FilaDeLavanderia` (con una línea más), `CerrarSesion` y `useConsultaPeriodica`.
+
+**Los textos nuevos.** Son los de la Propuesta 7 (`NOTAS.md`, «Textos nuevos de la app»): "Actualizar", "Todas las
+plazas · al día a las HH:MM", "Consultando todas las plazas…", "Pedidos activos", "Ahora, en todas las plazas", "Se pone
+al día cada 30 s", "Sin poner al día desde las HH:MM", "Pedidos", "Noviembre, hasta hoy", "Ingresos", "Usuarios
+activos", "Sin cifra hasta que se defina qué actividad cuenta.", "Para atender", "Repartidores por dar de alta",
+"Lavandería sin comisión que le aplique", "Esperan una decisión", "Lavandería pendiente de alta", "Pedido rechazado que
+sigue activo", "Nada que atender por ahora", "No se pudo cargar esta cifra.", "No se pudieron revisar las comisiones",
+"No se pudieron revisar los pedidos activos", "Sin los pedidos activos: no se revisaron los rechazados.", "No se
+pudieron cargar los pedidos activos.", "Revisando las comisiones…", "Revisando las lavanderías…", "Cargando los pedidos
+del mes…", "Cargando los ingresos…", "N por dar de alta", "N activos", "Ahora", "Ver el mapa", "Pedidos activos por
+estado", "Por plaza", "Se pone al día cada 30 s, con la tarjeta de arriba.", "Calificación: N de 5", "Sin
+calificaciones", "Cortes del semáforo", "Por dar de alta", "La validación de sus datos ocurre fuera de la plataforma. En
+su ficha eliges la plaza del alta.", "Revisar y dar de alta", "N entregas en lo que va de <mes>", "Ingresos del
+periodo", "N pagos confirmados por la pasarela", "Lo que todavía no entra en estas cifras", "Cada día", "hoy, en curso",
+"Al día a las HH:MM. Esta pantalla no se pone al día sola.", "Por estado", "Recolecciones", "R: recolección · E: entrega
+en otra dirección", "Ahora · HH:MM", "Qué pasa con él:" y, en el anuncio de "Cada día", "N pagos". Los que llevan una
+cuenta concuerdan con ella: "1 pago" y "N pagos"; "1 entrega" y "N entregas"; "Repartidor por dar de alta" y
+"Repartidores por dar de alta"; "Lavandería sin comisión que le aplique" y "Lavanderías sin comisión que les aplique";
+"1 activo" y "N activos"; "1 por dar de alta" y "N por dar de alta". Ninguno trae el nombre del producto ni el dominio.
+El mes ("Noviembre", "noviembre", "nov.") sale de la fecha o del periodo de la respuesta, con una sola función de la app
+(`movil/src/administracion/fechas.ts`, tarea 24.5), y la hora, del reloj del teléfono, con la misma.
+
+**Las demás secciones.** Usuarios, Conciliación, Avisos masivos y Descargas se quedan como en la Propuesta 6, por lo que
+dice la Propuesta 7 de cada una (`NOTAS.md`, «Las pantallas de la Propuesta 6 que siguen igual»): `GET usuarios` va en
+páginas y no filtra por estado, y su total se leería como los usuarios activos de DD-111; la conciliación no tiene nada
+que resumir hasta conciliar; los avisos son una acción con su historial y el segmento espera DD-113; y un resumen de
+las descargas no ahorra ningún toque. Las fichas del repartidor y la edición tampoco cambian.
+
+**Lo que se decide aquí** (lo que la Propuesta 7 no dibuja y hubo que fijar para construirla; aplicación técnica de
+Claude, por delegación de Arthur, C-245):
+
+1. `estados` en `GET monitoreo` (sección 4, F-D04), para poner un estado sin pedidos con su raya y su 0 sin copiar los
+   nombres en la app.
+2. Los textos de carga y de falla de las partes que la maqueta no dibuja, con el patrón de las que sí (la tabla "Cada
+   parte, mientras llega y si falla").
+3. "Esperan una decisión" no sale cuando no hay nada que espere una decisión ni nada que lo esté revisando.
+4. La lavandería pendiente abre su ficha, como en P7-01; con más de una, Lavanderías. El pedido rechazado y los
+   repartidores abren su pantalla, como en P7-01.
+5. Los folios del rechazado siguen la regla de los nombres: hasta dos; con más, "A, B y N más".
+6. Los títulos de "Esperan una decisión" concuerdan con su cuenta: "Lavanderías pendientes de alta" y "Pedidos
+   rechazados que siguen activos".
+7. "Ahora", sin pedidos activos, dice "No hay pedidos activos." en lugar de las barras, como el monitoreo sin pedidos
+   (imagen 27 de la Propuesta 6).
+8. En Lavanderías y Repartidores, un estado sin ninguno no lleva insignia en el resumen ni grupo en la lista, como la 62
+   de la Propuesta 6 sin "Por dar de alta". Con una búsqueda, el resumen cuenta las que trae la respuesta.
+9. La tarjeta de la comisión en la ficha dice "Propio", "Global" o "Ninguno", con las frases de Comisiones ("le aplica
+   el propio", "le aplica el global", "no le aplica ninguno: falta el global"). La marca DD-114 va con la calificación,
+   no sin ella.
+10. En Ingresos, por semana o por mes, el periodo en curso dice "en curso"; "hoy, en curso" es el del día.
+11. En Comisiones, el grupo de arriba se llama "Sin comisión que les aplique", como el renglón del tablero.
+12. En el monitoreo, el encabezado del día del teléfono lleva "· hoy", y la línea "Ahora" va al final si ya empezaron
+    todas las recolecciones y al principio si ninguna.
+
+Si Arthur ve alguna distinta en el emulador, se cambia aquí y en su escenario.
 
 ### 6. Las pruebas
 
@@ -580,6 +891,25 @@ Resumen. El detalle de cada fila va después.
     la edición los pone cada prueba a mano: esos no se comparan con el simulado.
 - **La de `abrir-el-panel.test.tsx` se reemplaza** por la de la entrada de la administración a su módulo.
 - **Las del panel no cambian,** y siguen en verde después de mover las reglas de la sección 3.
+- **Las del tablero y de la Propuesta 7** (secciones 23 y 24 de `tasks.md`):
+  - **`estados` del monitoreo cambia lo que la app lee de una ruta,** así que pasa por los contratos en la misma
+    entrega: `MonitoreoTest` comprueba la lista y su orden con la clase del modelo; su contrato se reescribe con
+    `CONTRATOS_ESCRIBIR=1`; y la app lo lee campo por campo, con `contratos.test.ts`, el manejador del monitoreo
+    (`movil/__tests__/apoyo/administracion/monitoreo.ts`) y la respuesta por omisión del servidor simulado al día
+    (tareas 23.1 y 24.1). Ninguna otra tarea del tablero cambia cómo se lee una respuesta: usan las funciones de
+    consulta que ya existen. Si una lo necesitara, pasa igual por `servidor/tests/Contratos/administracion/` y por
+    `contratos.test.ts`.
+  - **El servidor simulado responde por omisión** las rutas que piden el tablero y las consultas cruzadas
+    (`indicadores/socios`, `indicadores/operaciones`, `ingresos`, `lavanderias` y `comisiones`), como un servidor sin
+    datos y con la forma de su contrato, como ya hace con los dos conteos: así, una prueba que abre una pantalla sin
+    registrar esas rutas sigue andando. Los manejadores que registra cada prueba van antes.
+  - **Las pruebas que abren el inicio** y cuentan sus peticiones, o que buscan una sección por su nombre accesible,
+    cuentan las seis consultas del tablero y el nombre de su tarjeta del mosaico ("Repartidores: 2 pendientes de alta",
+    como el anuncio de P7-01). Las ajusta la tarea 24.12, sin cambiar lo que prueba cada una.
+  - **La consulta cada 30 s** se prueba con el reloj de la prueba, como el monitoreo (administracion-app-E29): solo
+    `GET monitoreo` vuelve a salir; la falla deja la cifra con "Sin poner al día desde las HH:MM"; otra pantalla encima
+    o la app al fondo la detienen.
+  - **Cada parte por su cuenta** se prueba con respuestas que llegan a destiempo y con cada ruta que falla sola.
 
 ## Risks / Trade-offs
 
@@ -613,6 +943,12 @@ Resumen. El detalle de cada fila va después.
   abre el panel de respaldo.
 - [Dos caras de la administración que cuidar] → el panel no recibe funciones nuevas (ADR-0022, decisión 20) y las dos
   llaman a las mismas clases.
+- [Seis consultas al abrir el tablero, en un teléfono] → cada parte se pinta cuando llega su respuesta y falla sola, y
+  cada 30 s solo sale una. Si en el Android de Arthur o en un iPhone resultan lentas, la alternativa es
+  `GET /api/administracion/tablero`, una ruta que junte las mismas cifras con las mismas clases de dominio; hoy está
+  descartada porque es una ruta nueva (adenda del 2026-11-26 de ADR-0022), y volver a ella pide su línea aquí.
+- [El tablero se lee como si "Usuarios activos" fuera una cifra] → no lleva cifra mientras DD-111 no diga qué la
+  escribe (administracion-app-E74). La cifra de la ruta sería 0 en producción.
 - [El calendario] → **no está listo: no cabe.**
   - La cuenta. El `tasks.md` suma 209 horas sin bloqueo (más 42 bloqueadas): 207 al escribirlo, y 2 de los conteos del
     inicio de la Propuesta 6 (tarea 10.3). El contrato pone el panel de indicadores
@@ -621,6 +957,9 @@ Resumen. El detalle de cada fila va después.
     O-16, O-21 y O-22). Al 2026-11-24 quedan 13 días. Con las 14 horas por semana que declaró Arthur (C-134), son unas 28
     horas: menos de una sexta parte.
   - Cuánto rinden los agentes en paralelo no está medido: los tamaños son la banda media de S-006, un supuesto.
+  - **El tablero (C-249)** suma 72 horas sin bloqueo (2 en el servidor y 70 en la app, secciones 23 y 24 de
+    `tasks.md`) y 2 bloqueadas: el `tasks.md` queda en 281 horas sin bloqueo y 44 bloqueadas. Las tareas de los lotes 0
+    a 9 ya están marcadas como hechas en `tasks.md`; las del tablero no.
   - El plan de sprints ya decía **no está listo** contra la Cláusula II con todo el alcance (DD-064 y DD-068, de
     Nadir), y contaba el Módulo D en el panel web (`vault/formas-de-trabajo/sprints/plan-de-sprints.md:262`). Las horas de
     la app de este cambio no estaban en esa cuenta.
@@ -647,3 +986,10 @@ cambio:
    DD-013, DD-012, DD-016, DD-019 y DD-104.
 5. **Quién edita el contenido de la portada** (testimonios y logos de prensa) en el panel de respaldo, y por qué vía
    llega a él (DD-141, de Arthur; ADR-0022, decisión 21). No bloquea el código de este cambio.
+6. **Los usuarios activos y el criterio del A.4.3** (Propuesta 7, «Lo que queda abierto», punto 2). El criterio pide
+   un panel que "muestra datos reales de pedidos y usuarios activos" (`NSV-2026-001-v8.pdf:21:ANEXO A, Sección
+   A.4.3`), y la mitad de los usuarios activos espera DD-111: mientras nada escriba `actividad_usuarios`, la cifra sería
+   0. El tablero la deja sin cifra (administracion-app-E74). Quedan por decidir, fuera de este cambio:
+   - qué escribe `actividad_usuarios` (DD-111: Arthur propone y EL CLIENTE confirma, vía Nadir);
+   - si Indicadores › Usuarios también va sin cifra en F-I03, con `en_espera` en la respuesta, como F-I06. Cambiaría
+     `IndicadoresController` y administracion-app-E53, y hoy la pantalla dibuja la línea que da la ruta.
