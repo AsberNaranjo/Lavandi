@@ -11,10 +11,16 @@
 // mensaje de EstadoDeLaLavanderia tal cual (administracion-app-E12), y el 404, el del servidor. Los que la app ya dice
 // en el perfil de la lavandería o en su perfil y horarios se toman de ahí, para que digan lo mismo.
 //
-// Los marcados "Provisional" son textos nuevos de la app: no salen de una imagen de la Propuesta 06 ni de un escenario.
-// La Propuesta 06 no dibuja la lista sin lavanderías, la búsqueda sin coincidencias, la lista mientras carga ni una
-// ficha sin servicios, sin ventanas, sin descripción o sin fotos (sus estados vacíos son los de las imágenes 27, 40 y
-// 55). Esperan que Arthur los apruebe en la spec o en una adenda de los mocks, como "Todavía no hay descargas." de la 55.
+// Con la Propuesta 07 (C-249; P7-06 y P7-07; administracion-app-E75 a E77), la lista y la ficha suman los textos de su
+// NOTAS.md, «Textos nuevos de la app»: el resumen por estado, los grupos, la calificación de cada fila y las tarjetas de
+// la calificación y de la comisión. La comisión dice "Propio", "Global" o "Ninguno" con las frases de Comisiones
+// (src/administracion/comisiones/textos.ts; design.md, sección 5, «Lo que se decide aquí», punto 9).
+//
+// Los marcados "Provisional" son textos nuevos de la app: no salen de una imagen de la Propuesta 06 ni de la 07 ni de
+// un escenario. Las propuestas no dibujan la lista sin lavanderías, la búsqueda sin coincidencias, la lista mientras
+// carga, una ficha sin servicios, sin ventanas, sin descripción o sin fotos (los estados vacíos de la 06 son los de las
+// imágenes 27, 40 y 55), ni las tarjetas de la ficha mientras llegan, ni adónde llevan, para el lector de pantalla.
+// Esperan que Arthur los apruebe en la spec o en una adenda de los mocks, como "Todavía no hay descargas." de la 55.
 import { MENSAJES } from '../../acceso/mensajes';
 import type { LavanderiaDelSocio } from '../../alta-lavanderias/api';
 import { nombreDelDia } from '../../alta-lavanderias/formulario';
@@ -22,8 +28,13 @@ import type { TextosDeQuienEdita } from '../../alta-lavanderias/FormularioDeLaLa
 import { cuantasVentanas, TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO } from '../../alta-lavanderias/textos';
 import { mensajeDeLaFalla } from '../../cercanas/textos';
 import { TEXTOS_DEL_RESUMEN } from '../../pedido/textos';
-import { precioEnTexto, TEXTOS_DEL_PERFIL } from '../../perfil/textos';
+import { TEXTOS_DEL_PERFIL } from '../../perfil/textos';
+import { SIN_CALIFICACIONES } from '../../piezas/RankingConSemaforo';
 import type { FallaDeLaAdministracion } from '../api';
+import type { ComisionDeLaLavanderia } from '../comisiones/api';
+import { porcentajeEnTexto, TEXTOS_DE_LAS_COMISIONES } from '../comisiones/textos';
+import type { LavanderiaDelRanking } from '../indicadores/api';
+import { calificacionEnTexto } from '../indicadores/textos';
 import type { EstadoDeLaLavanderia, Transicion } from './api';
 
 export const TEXTOS_DE_LAS_LAVANDERIAS = {
@@ -36,16 +47,46 @@ export const TEXTOS_DE_LAS_LAVANDERIAS = {
   /** Provisional: texto nuevo de la app. */
   sinCoincidencias: 'Ninguna lavandería tiene ese nombre.',
   intentarDeNuevo: TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.intentarDeNuevo,
-  // El alta espera DD-053 (administracion-app-E17): ni la lista ni la ficha la ofrecen (imagen 06).
+  // El alta espera DD-053 (administracion-app-E17): ni la lista ni la ficha la ofrecen (imagen 06). Con la Propuesta
+  // 07 va dentro del resumen (P7-06; administracion-app-E75).
   darDeAltaUnaLavanderia: 'Dar de alta una lavandería',
   sinAlta: 'La lista y las fichas no ofrecen el alta.',
-  // La ficha (administracion-app-E13; imágenes 07, 09, 10 y 11).
+  // El resumen por estado de la lista: lo que cuentan sus insignias, para el lector de pantalla (P7-06).
+  cuantasHayEnCadaEstado: 'Cuántas hay en cada estado',
+  // La calificación de cada fila, sin el semáforo (administracion-app-E76; P7-06), y la de la ficha sin ninguna
+  // (administracion-app-E77): la del ranking de los indicadores, de su pieza (src/piezas/RankingConSemaforo.tsx).
+  sinCalificaciones: SIN_CALIFICACIONES,
+  // La ficha (administracion-app-E13; imágenes 07, 09, 10 y 11 de la Propuesta 06; P7-07 de la 07).
   lavanderia: TEXTOS_DEL_PERFIL.encabezado,
   cargandoLaFicha: TEXTOS_DEL_PERFIL.cargando,
+  fotoPrincipal: 'Foto principal de la lavandería',
   direccion: TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.direccion,
   serviciosYPrecios: TEXTOS_DEL_PERFIL.servicios,
   ventanas: 'Ventanas de disponibilidad',
+  // Lo que dice el lector de pantalla tras el nombre de un día sin ventanas: "domingo: sin ventanas" (P7-07).
+  sinVentanasEnElDia: 'sin ventanas',
   descripcionYFotos: 'Descripción y fotos',
+  // Las dos tarjetas de cifra de la ficha (administracion-app-E77; P7-07).
+  calificacion: 'Calificación',
+  comision: 'Comisión',
+  /** De dónde sale la comisión que le aplica, en la cifra de su tarjeta; sin ninguna, "Ninguno". */
+  origenes: { propio: 'Propio', global: 'Global' },
+  ninguno: 'Ninguno',
+  /**
+   * La frase de Comisiones para el global, sin su porcentaje detrás (queLeAplica() de src/administracion/comisiones/
+   * textos.ts la escribe "le aplica el global: 12.50 %"): en la tarjeta, el porcentaje va delante.
+   */
+  leAplicaElGlobal: 'le aplica el global',
+  // El error de una tarjeta de cifra, como el del tablero (P7-03).
+  noSePudoCargarEstaCifra: 'No se pudo cargar esta cifra.',
+  /** Provisional: texto nuevo de la app, para el lector de pantalla mientras llega la calificación. */
+  cargandoLaCalificacion: 'Cargando la calificación…',
+  /** Provisional: texto nuevo de la app, para el lector de pantalla mientras llega la comisión. */
+  cargandoLaComision: 'Cargando la comisión…',
+  /** Provisional: adónde lleva la tarjeta de la calificación, para el lector de pantalla. */
+  abreLosIndicadores: 'Abre los indicadores de los socios',
+  /** Provisional: adónde lleva la tarjeta de la comisión, para el lector de pantalla. */
+  abreLasComisiones: 'Abre las comisiones',
   /** Provisional: texto nuevo de la app. */
   sinServicios: 'Sin servicios',
   /** Provisional: el del día sin ventanas del perfil y horarios, para la lavandería que no tiene ninguna. */
@@ -91,6 +132,97 @@ export const NOMBRES_DE_LOS_ESTADOS: Record<EstadoDeLaLavanderia, string> = {
   suspendida: 'Suspendida',
   baja: 'Dada de baja',
 };
+
+/**
+ * Los grupos de la lista, en su orden: las pendientes primero, después las suspendidas, las activas y las dadas de baja
+ * (administracion-app-E75; P7-06). Es también el orden de las insignias del resumen.
+ */
+export const ORDEN_DE_LOS_GRUPOS: readonly EstadoDeLaLavanderia[] = ['pendiente', 'suspendida', 'activa', 'baja'];
+
+/** El título de cada grupo de la lista (P7-06). */
+export const TITULOS_DE_LOS_GRUPOS: Record<EstadoDeLaLavanderia, string> = {
+  pendiente: 'Pendientes',
+  suspendida: 'Suspendidas',
+  activa: 'Activas',
+  baja: 'Dadas de baja',
+};
+
+/** El total del resumen, que concuerda con su cuenta: "1 lavandería", "5 lavanderías" (administracion-app-E75). */
+export function cuantasLavanderias(cuantas: number): string {
+  return `${cuantas} ${cuantas === 1 ? 'lavandería' : 'lavanderías'}`;
+}
+
+/** En cuántas plazas distintas están, junto al total: "en 1 plaza", "en 2 plazas" (administracion-app-E75). */
+export function enCuantasPlazas(cuantas: number): string {
+  return `en ${cuantas} ${cuantas === 1 ? 'plaza' : 'plazas'}`;
+}
+
+/**
+ * La línea de la calificación de una fila de la lista: "Calificación: 4.8 de 5", con el promedio de su fila del
+ * ranking escrito como en los indicadores (imagen 46), o "Sin calificaciones" (administracion-app-E76).
+ */
+export function calificacionDeLaFila(promedio: number | null): string {
+  return promedio === null
+    ? TEXTOS_DE_LAS_LAVANDERIAS.sinCalificaciones
+    : `${TEXTOS_DE_LAS_LAVANDERIAS.calificacion}: ${calificacionEnTexto(promedio)}`;
+}
+
+/**
+ * La calificación de la tarjeta de la ficha, partida como en P7-07: la cifra grande ("4.8") y lo que le sigue a la
+ * medida del cuerpo ("de 5"). Sale entera de calificacionEnTexto() de los indicadores, para que digan lo mismo.
+ */
+export function calificacionPartida(promedio: number): { cifra: string; unidad: string } {
+  const completa = calificacionEnTexto(promedio);
+  const espacio = completa.indexOf(' ');
+  return { cifra: completa.slice(0, espacio), unidad: completa.slice(espacio + 1) };
+}
+
+/** Su lugar en el ranking, junto al semáforo: "lugar 1" (P7-07). */
+export function lugarEnTexto(lugar: number): string {
+  return `lugar ${lugar}`;
+}
+
+/**
+ * Lo que lee el lector de pantalla de la tarjeta de la calificación, como la .kpi de P7-07: "Calificación: 4.8 de 5,
+ * verde, lugar 1 del ranking". Sin los cortes del semáforo, sin su color; sin calificaciones, solo que no tiene.
+ */
+export function anuncioDeLaCalificacion({
+  promedio,
+  semaforo_texto: semaforo,
+  lugar,
+}: Pick<LavanderiaDelRanking, 'promedio' | 'semaforo_texto' | 'lugar'>): string {
+  if (promedio === null) {
+    return `${TEXTOS_DE_LAS_LAVANDERIAS.calificacion}: ${TEXTOS_DE_LAS_LAVANDERIAS.sinCalificaciones}`;
+  }
+  return [
+    `${TEXTOS_DE_LAS_LAVANDERIAS.calificacion}: ${calificacionEnTexto(promedio)}`,
+    semaforo === null ? null : semaforo.toLocaleLowerCase('es'),
+    lugar === null ? null : `${lugarEnTexto(lugar)} del ranking`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
+ * La comisión de la tarjeta de la ficha: de dónde sale, en la cifra ("Propio", "Global" o "Ninguno"), y debajo el
+ * porcentaje que le aplica con la frase de Comisiones: "7.25 % · le aplica el propio", "12.50 % · le aplica el global"
+ * o "no le aplica ninguno: falta el global" (administracion-app-E77; design.md, sección 5, «Lo que se decide aquí»,
+ * punto 9). El porcentaje es el que da el servidor, tal cual.
+ */
+export function comisionDeLaFicha({ aplica }: Pick<ComisionDeLaLavanderia, 'aplica'>): {
+  origen: string;
+  detalle: string;
+} {
+  if (aplica === null) {
+    return { origen: TEXTOS_DE_LAS_LAVANDERIAS.ninguno, detalle: TEXTOS_DE_LAS_COMISIONES.noLeAplicaNinguno };
+  }
+  const frase =
+    aplica.origen === 'propio' ? TEXTOS_DE_LAS_COMISIONES.leAplicaElPropio : TEXTOS_DE_LAS_LAVANDERIAS.leAplicaElGlobal;
+  return {
+    origen: TEXTOS_DE_LAS_LAVANDERIAS.origenes[aplica.origen],
+    detalle: `${porcentajeEnTexto(aplica.porcentaje)} · ${frase}`,
+  };
+}
 
 /**
  * El botón de cada transición y su confirmación con el diálogo del sistema (src/administracion/confirmar.ts): el
@@ -148,14 +280,6 @@ export function direccionEnTexto({ calle, numero, colonia, codigo_postal, munici
     .join(', ');
 }
 
-/** "Lavado estándar: $18.50 por kilo · Lavado con planchado: $22.00 por kilo", con el precio que da el servidor. */
-export function serviciosEnTexto(servicios: LavanderiaDelSocio['servicios']): string {
-  if (servicios.length === 0) {
-    return TEXTOS_DE_LAS_LAVANDERIAS.sinServicios;
-  }
-  return servicios.map((servicio) => `${servicio.nombre}: ${precioEnTexto(servicio)}`).join(' · ');
-}
-
 /**
  * Las ventanas como las dice la ficha de las imágenes 07 y 10: "Lunes a sábado, de 09:00 a 18:00". Las de una hora
  * seguidas van en un tramo; los tramos de un día, juntos con "y": "Domingo, de 10:00 a 12:00 y de 16:00 a 18:00"; y los
@@ -201,9 +325,12 @@ function diasEnTexto(desde: number, hasta: number): string {
   return `${nombreDelDia(desde)} a ${nombreDelDia(hasta).toLocaleLowerCase('es')}`;
 }
 
-/** "Lavamos el mismo día. · 3 fotos": la descripción, o que no tiene, y cuántas fotos tiene su perfil. */
-export function descripcionYFotosEnTexto({ descripcion, fotos }: Pick<LavanderiaDelSocio, 'descripcion' | 'fotos'>) {
-  const cuantas =
-    fotos.length === 0 ? TEXTOS_DE_LAS_LAVANDERIAS.sinFotos : fotos.length === 1 ? '1 foto' : `${fotos.length} fotos`;
-  return `${descripcion?.trim() || TEXTOS_DE_LAS_LAVANDERIAS.sinDescripcion} · ${cuantas}`;
+/** "Lavamos el mismo día.": la descripción de su perfil, o que no tiene. */
+export function descripcionEnTexto(descripcion: LavanderiaDelSocio['descripcion']): string {
+  return descripcion?.trim() || TEXTOS_DE_LAS_LAVANDERIAS.sinDescripcion;
+}
+
+/** "3 fotos": cuántas fotos tiene su perfil, que concuerda con la cuenta, o que no tiene ninguna. */
+export function cuantasFotos(cuantas: number): string {
+  return cuantas === 0 ? TEXTOS_DE_LAS_LAVANDERIAS.sinFotos : cuantas === 1 ? '1 foto' : `${cuantas} fotos`;
 }
