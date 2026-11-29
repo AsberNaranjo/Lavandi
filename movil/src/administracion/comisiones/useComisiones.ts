@@ -20,9 +20,10 @@
 // el cruce de sinComision.ts, el mismo que cuenta el tablero; las demás, en "Por lavandería", en el orden de GET
 // comisiones, por nombre, también la de baja. El estado de cada lavandería es un dato más: si esa consulta falla, la
 // pantalla va sin el grupo, con todas en "Por lavandería", como antes, y sin ningún mensaje. Las dos se piden a la vez y
-// la pantalla se pinta con las dos respuestas, para que ninguna lavandería cambie de lugar al llegar la segunda. Cada
-// acción responde solo las comisiones: los grupos se vuelven a armar con ellas y con el estado que ya llegó, sin otra
-// consulta.
+// la pantalla se pinta con las dos respuestas, para que ninguna lavandería cambie de lugar al llegar la segunda; si GET
+// lavanderias tarda, la espera dura a lo más el plazo de la API, que la da por fallada (design.md, sección 5, «Lo que se
+// decide aquí», 18). Cada acción responde solo las comisiones: los grupos se vuelven a armar con ellas y con el estado
+// que ya llegó, sin otra consulta.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useApiDeLaAdministracion, type FallaDeLaAdministracion, type ResultadoDeLaAdministracion } from '../api';
