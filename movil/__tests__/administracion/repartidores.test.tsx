@@ -50,6 +50,7 @@ import {
   usarLosRepartidores,
   type RepartidorGuardado,
 } from '../apoyo/administracion/repartidores';
+import { laSeccion } from '../apoyo/administracion/tablero';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -163,7 +164,8 @@ describe('administracion-app-E03: cada entrada abre su pantalla dentro de la app
       // El inicio pide la misma lista para su conteo de pendientes (administracion-app-E03).
       await waitFor(() => expect(consultas(servidor(), RUTA_DE_LA_LISTA)).toBe(1));
 
-      await fireEvent.press(screen.getByRole('link', { name: 'Repartidores' }));
+      // La tarjeta de Repartidores en el mosaico del tablero, con su renglón de estado o sin él.
+      await fireEvent.press(screen.getByRole('link', { name: laSeccion('Repartidores') }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_LISTA));
       expect(await screen.findByRole('header', { name: 'Repartidores' })).toBeOnTheScreen();
@@ -825,7 +827,7 @@ describe('administracion-app-E05: la sesión vence o se revoca', () => {
       await screen.findByRole('header', { name: 'Administración' });
       servidor().vencerLaSesion();
 
-      await fireEvent.press(screen.getByRole('link', { name: 'Repartidores' }));
+      await fireEvent.press(screen.getByRole('link', { name: laSeccion('Repartidores') }));
 
       await esperarElInicioDeSesion();
       expect(servidor().peticiones()).toContainEqual(expect.objectContaining({ metodo: 'GET', ruta: RUTA_DE_LA_LISTA }));

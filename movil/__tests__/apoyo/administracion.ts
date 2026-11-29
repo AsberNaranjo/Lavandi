@@ -81,7 +81,10 @@ export type Manejador = (peticion: Peticion) => unknown;
 
 const PREFIJO = '/administracion';
 
-/** Las dos rutas que consulta el inicio del módulo para sus conteos (administracion-app-E03). */
+/**
+ * Las rutas de los dos renglones de estado del mosaico del tablero (administracion-app-E03), entre las seis que pide el
+ * inicio.
+ */
 export const RUTAS_DE_LOS_CONTEOS = {
   repartidores: `${PREFIJO}/repartidores`,
   monitoreo: `${PREFIJO}/monitoreo`,
