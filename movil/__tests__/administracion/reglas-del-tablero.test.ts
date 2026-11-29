@@ -17,7 +17,7 @@
 import type { PedirALaAdministracion, ResultadoDeLaAdministracion } from '../../src/administracion/api';
 import { CONTRATO_DE_LAS_COMISIONES, consultarComisiones } from '../../src/administracion/comisiones/api';
 import { lavanderiasSinComision } from '../../src/administracion/comisiones/sinComision';
-import { horaDelTelefono, mesDeUnaFecha, mesDeUnPeriodo } from '../../src/administracion/fechas';
+import { conMayuscula, horaDelTelefono, mesDeUnaFecha, mesDeUnPeriodo } from '../../src/administracion/fechas';
 import { CONTRATO_DE_LAS_LAVANDERIAS, consultarLavanderias } from '../../src/administracion/lavanderias/api';
 import {
   comoSalen,
@@ -97,9 +97,16 @@ describe('administracion-app-E65 y administracion-app-E81: las lavanderías sin 
   const TODAS = [ACTIVA_CON_PROPIO, ACTIVA_SIN_PROPIO, PENDIENTE, SUSPENDIDA, DE_BAJA];
 
   test('cuenta la activa sin propio y sin global, y deja fuera la de baja, también sin propio', async () => {
+    // GET comisiones trae todas, en cualquier estado (ComisionesController.php:42): las demás, con su porcentaje propio.
     const nombres = await sinComision(
       null,
-      [conPropio(ACTIVA_CON_PROPIO, '7.25'), conPropio(ACTIVA_SIN_PROPIO, null), conPropio(DE_BAJA, null)],
+      [
+        conPropio(ACTIVA_CON_PROPIO, '7.25'),
+        conPropio(ACTIVA_SIN_PROPIO, null),
+        conPropio(PENDIENTE, '8.00'),
+        conPropio(SUSPENDIDA, '9.50'),
+        conPropio(DE_BAJA, null),
+      ],
       TODAS,
     );
 
@@ -186,9 +193,33 @@ describe('administracion-app-E65 y administracion-app-E81: las lavanderías sin 
   });
 });
 
+/**
+ * Un teléfono seis horas al oeste de UTC, sea cual sea la zona del equipo que corre Jest: sus lecturas en hora local
+ * salen de la hora en UTC menos seis horas. Poner process.env.TZ dentro de una prueba no cambia la zona: Jest le da a
+ * cada archivo una copia de las variables de entorno.
+ */
+function conElTelefonoAlOesteDeUtc() {
+  const SEIS_HORAS = 6 * 60 * 60 * 1000;
+  const enLaZona = (instante: Date) => new Date(instante.getTime() - SEIS_HORAS);
+  jest.spyOn(Date.prototype, 'getFullYear').mockImplementation(function (this: Date) {
+    return enLaZona(this).getUTCFullYear();
+  });
+  jest.spyOn(Date.prototype, 'getMonth').mockImplementation(function (this: Date) {
+    return enLaZona(this).getUTCMonth();
+  });
+  jest.spyOn(Date.prototype, 'getDate').mockImplementation(function (this: Date) {
+    return enLaZona(this).getUTCDate();
+  });
+  jest.spyOn(Date.prototype, 'getDay').mockImplementation(function (this: Date) {
+    return enLaZona(this).getUTCDay();
+  });
+  jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(SEIS_HORAS / 60_000);
+}
+
 describe('administracion-app-E64 y administracion-app-E78: el mes sale de la respuesta, en las tres formas', () => {
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   const MESES_DEL_ANIO = [
@@ -246,9 +277,19 @@ describe('administracion-app-E64 y administracion-app-E78: el mes sale de la res
   });
 
   test('el primer día y el último del mes se quedan en su mes: se lee del texto, sin la zona del teléfono', () => {
+    // Al oeste de UTC, la medianoche en UTC del 1 de noviembre todavía es 31 de octubre. Sin fijar la zona, en una CI en
+    // UTC la prueba pasaría aunque el mes se leyera con la del teléfono.
+    conElTelefonoAlOesteDeUtc();
+    expect(new Date('2026-11-01').getMonth()).toBe(9);
+
     expect(mesDeUnaFecha('2026-11-01')?.nombre).toBe('noviembre');
     expect(mesDeUnaFecha('2026-11-30')?.nombre).toBe('noviembre');
     expect(mesDeUnaFecha('2026-12-01')?.nombre).toBe('diciembre');
+  });
+
+  test('el anuncio de la comparación de Pedidos lleva el periodo completo, con su año: «Octubre 2026»', () => {
+    expect(conMayuscula('octubre 2026')).toBe('Octubre 2026');
+    expect(conMayuscula('noviembre 2026')).toBe('Noviembre 2026');
   });
 
   test.each([
