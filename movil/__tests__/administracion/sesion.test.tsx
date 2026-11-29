@@ -28,11 +28,11 @@ import {
   prepararElTelefonoConLaAdministracion,
   respuesta,
   RUTA_DEL_INICIO,
-  RUTAS_DE_LOS_CONTEOS,
   TOKEN_DE_LA_ADMINISTRACION,
   usarElServidorDeLaAdministracion,
   type Plataforma,
 } from '../apoyo/administracion';
+import { PETICIONES_DEL_TABLERO } from '../apoyo/administracion/tablero';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -222,15 +222,14 @@ describe('administracion-app-E05: la sesión vence o se revoca', () => {
       await abrirLaAppConLaAdministracion(plataforma);
 
       await esperarElInicioDelModulo();
-      // La cuenta, y los dos conteos del inicio (administracion-app-E03), con el mismo token: ningún 401.
+      // La cuenta, y las seis rutas del tablero del inicio (administracion-app-E03 y E70), con el mismo token: ningún 401.
       await waitFor(() =>
         expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
           'GET /cuenta',
-          `GET ${RUTAS_DE_LOS_CONTEOS.repartidores}`,
-          `GET ${RUTAS_DE_LOS_CONTEOS.monitoreo}`,
+          ...PETICIONES_DEL_TABLERO,
         ]),
       );
-      expect(await screen.findByTestId('conteo-monitoreo')).toBeOnTheScreen();
+      expect(await screen.findByTestId('renglon-de-estado-monitoreo')).toBeOnTheScreen();
       await expect(leerToken()).resolves.toBe(TOKEN_DE_LA_ADMINISTRACION);
     },
   );

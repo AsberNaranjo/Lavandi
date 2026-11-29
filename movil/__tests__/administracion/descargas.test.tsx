@@ -45,7 +45,6 @@ import {
   prepararElTelefonoConLaAdministracion,
   respuesta,
   RUTA_DEL_INICIO,
-  RUTAS_DE_LOS_CONTEOS,
   TOKEN_DE_LA_ADMINISTRACION,
   usarElServidorDeLaAdministracion,
   type Plataforma,
@@ -73,6 +72,7 @@ import {
   INGRESOS_DEL_MES_EN_CURSO,
   usarLosReportesFinancieros,
 } from '../apoyo/administracion/reportes-financieros';
+import { PETICIONES_DEL_TABLERO } from '../apoyo/administracion/tablero';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -226,11 +226,10 @@ describe('administracion-app-E03: la entrada a Descargas', () => {
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_DESCARGAS));
       expect(await screen.findByRole('header', { name: 'Descargas' })).toBeOnTheScreen();
       expect(await screen.findByText('Tus descargas de los últimos 7 días.')).toBeOnTheScreen();
-      // Antes, el inicio pidió sus dos conteos (administracion-app-E03).
+      // Antes, el inicio pidió las seis rutas de su tablero (administracion-app-E03 y E70).
       expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
         'GET /cuenta',
-        `GET ${RUTAS_DE_LOS_CONTEOS.repartidores}`,
-        `GET ${RUTAS_DE_LOS_CONTEOS.monitoreo}`,
+        ...PETICIONES_DEL_TABLERO,
         `GET ${RUTA_DE_LAS_DESCARGAS}`,
       ]);
 
