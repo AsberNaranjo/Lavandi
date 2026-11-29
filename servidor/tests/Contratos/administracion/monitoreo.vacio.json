@@ -3,6 +3,36 @@
     "estado": 200,
     "cuerpo": {
         "pedidos": [],
-        "marcadores": []
+        "marcadores": [],
+        "estados": [
+            {
+                "codigo": "confirmado",
+                "nombre": "Confirmado"
+            },
+            {
+                "codigo": "aceptado",
+                "nombre": "Aceptado"
+            },
+            {
+                "codigo": "rechazado",
+                "nombre": "Rechazado"
+            },
+            {
+                "codigo": "recolectado",
+                "nombre": "Recolectado"
+            },
+            {
+                "codigo": "en_proceso",
+                "nombre": "En proceso"
+            },
+            {
+                "codigo": "listo",
+                "nombre": "Listo"
+            },
+            {
+                "codigo": "en_entrega",
+                "nombre": "En proceso de entrega"
+            }
+        ]
     }
 }

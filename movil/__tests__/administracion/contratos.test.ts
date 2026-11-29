@@ -68,7 +68,13 @@ import {
 } from '../apoyo/administracion/comisiones';
 import { descarga, DescargasDelServidor } from '../apoyo/administracion/descargas';
 import {
+  HOY,
   IndicadoresDelServidor,
+  OCTUBRE_POR_SEMANA,
+  OPERACIONES_DE_OCTUBRE,
+  operacionesDelMesEnCurso,
+  RANGO_DE_OCTUBRE_POR_SEMANA,
+  RANGO_DEL_MES_EN_CURSO,
   sociosCon,
   USUARIOS_DEL_MES_EN_CURSO,
 } from '../apoyo/administracion/indicadores';
@@ -87,6 +93,7 @@ import { MARZO, MARZO_POR_SEMANA, ReportesFinancierosDelServidor } from '../apoy
 import { agregarLosUsuarios, ANA, BETO } from '../apoyo/administracion/usuarios';
 import {
   diferenciasDeForma,
+  formaDe,
   leerElContrato,
   nombresDeLosContratos,
   patronDeLaPeticion,
@@ -107,6 +114,11 @@ interface Caso {
   escenario: string;
   /** Lo que hace la app: pide la ruta con el cliente que recibe y lee la respuesta con su función leer…. */
   leer: (pedir: PedirALaAdministracion) => Promise<unknown>;
+  /**
+   * Con datos, lo que la app tiene que sacar de la respuesta real, si el caso lo fija: un campo nuevo del contrato que
+   * lee una pantalla, como "estados" del monitoreo (administracion-app-E69). Sin él, basta con leerla sin falla.
+   */
+  datos?: (cuerpo: unknown) => unknown;
   /** En un 422, el campo cuyo error la pantalla muestra junto a él. */
   campo?: string;
   /** La falla con que la app reconoce una respuesta, si no es la de su código, como la pasarela que no responde. */
@@ -160,6 +172,14 @@ function descargas(conUna: boolean) {
   };
 }
 
+
+/** Los estados activos que la app lee del monitoreo: los del cuerpo real, tal cual (administracion-app-E69). */
+function estadosDelMonitoreo(cuerpo: unknown) {
+  const { estados } = cuerpo as { estados?: unknown };
+  // El contrato los trae siempre, también sin pedidos: una lista vacía no probaría nada.
+  expect(Array.isArray(estados) && estados.length > 0).toBe(true);
+  return { estados };
+}
 
 /** La marca de las fotos leídas solo viaja cuando la edición cambia las fotos (api.ts); estas ediciones no las cambian. */
 const SIN_FOTOS = '';
@@ -328,15 +348,18 @@ const CASOS: Record<string, Caso> = {
     simulado: (servidor) => agregarLosUsuarios(servidor),
   },
 
-  // F-D04, el monitoreo.
+  // F-D04, el monitoreo, con los estados activos que cuentan el tablero y el monitoreo: los de la respuesta real, tal
+  // cual y en su orden, también sin pedidos (administracion-app-E69).
   monitoreo: {
-    escenario: 'administracion-app-E28',
+    escenario: 'administracion-app-E28 y administracion-app-E69',
     leer: (pedir) => consultarElMonitoreo(pedir),
+    datos: estadosDelMonitoreo,
     simulado: (servidor) => servidor.agregar(new PedidosDelMonitoreo([EN_PROCESO, CONFIRMADO, ENTREGADO]).manejador),
   },
   'monitoreo.vacio': {
-    escenario: 'administracion-app-E28',
+    escenario: 'administracion-app-E28 y administracion-app-E69',
     leer: (pedir) => consultarElMonitoreo(pedir),
+    datos: estadosDelMonitoreo,
     simulado: (servidor) => servidor.agregar(new PedidosDelMonitoreo([]).manejador),
   },
 
@@ -560,7 +583,7 @@ const pedir: PedirALaAdministracion = (ruta, peticion) => pedirConElToken(TOKEN_
 /** Lo que la app tiene que sacar de la respuesta real, según su código. */
 function loQueLaAppEspera(nombre: string, contrato: Contrato, caso: Caso) {
   if (contrato.estado < 300) {
-    return { ok: true };
+    return caso.datos ? { ok: true, datos: caso.datos(contrato.cuerpo) } : { ok: true };
   }
   if (caso.motivo) {
     return { ok: false, motivo: caso.motivo };
@@ -633,6 +656,168 @@ describe('administracion-app-E11: los contratos de la API de la administración 
 
       expect(contestada.status).toBe(contrato.estado);
       expect(diferenciasDeForma(await contestada.json(), contrato.cuerpo)).toEqual([]);
+    },
+  );
+});
+
+/**
+ * Las rutas que el servidor simulado responde por omisión, sin el manejador de su función, como un servidor sin datos
+ * (design.md, sección 6): el monitoreo con sus estados, los repartidores, y las que piden el tablero y las consultas
+ * cruzadas de las pantallas. Cada una con la función de la app que la lee y el contrato con el que se compara su forma.
+ */
+const POR_OMISION: { consulta: string; leer: Caso['leer']; contrato: string }[] = [
+  { consulta: 'el monitoreo', leer: (pedir) => consultarElMonitoreo(pedir), contrato: 'monitoreo.vacio' },
+  { consulta: 'los repartidores', leer: (pedir) => consultarRepartidores(pedir), contrato: 'repartidores.lista-vacia' },
+  { consulta: 'las lavanderías', leer: (pedir) => consultarLavanderias(pedir), contrato: 'lavanderias.lista-vacia' },
+  {
+    consulta: 'las lavanderías con una búsqueda',
+    leer: (pedir) => consultarLavanderias(pedir, 'Sin coincidencia'),
+    contrato: 'lavanderias.lista-vacia',
+  },
+  { consulta: 'las comisiones', leer: (pedir) => consultarComisiones(pedir), contrato: 'comisiones.sin-global' },
+  { consulta: 'los ingresos sin filtros', leer: (pedir) => consultarIngresos(pedir, null), contrato: 'ingresos' },
+  {
+    consulta: 'los ingresos de marzo por semana',
+    leer: (pedir) => consultarIngresos(pedir, MARZO_POR_SEMANA),
+    contrato: 'ingresos',
+  },
+  {
+    consulta: 'los indicadores de operaciones sin filtros',
+    leer: (pedir) => consultarIndicadores(pedir, 'operaciones', null, 'colonia'),
+    contrato: 'indicadores.operaciones',
+  },
+  {
+    consulta: 'los indicadores de operaciones por mes, sin fechas',
+    leer: (pedir) =>
+      consultarIndicadores(pedir, 'operaciones', { desde: '', hasta: '', granularidad: 'mes' }, 'colonia'),
+    contrato: 'indicadores.operaciones',
+  },
+  {
+    consulta: 'los indicadores de socios',
+    leer: (pedir) => consultarIndicadores(pedir, 'socios', null, 'colonia'),
+    contrato: 'indicadores.socios-sin-cortes',
+  },
+];
+
+/** Las rutas de la forma de un valor que son siempre una lista vacía: "$.lavanderias". */
+function listasVacias(valor: unknown): string[] {
+  const forma = formaDe(valor);
+  return [...forma].filter(([ruta, tipos]) => tipos.has('lista') && !forma.has(`${ruta}[]`)).map(([ruta]) => ruta);
+}
+
+describe('administracion-app-E11: lo que el servidor simulado responde por omisión tiene la forma del real', () => {
+  test.each(POR_OMISION)(
+    'administracion-app-E11 y administracion-app-E69 — $consulta: sin el manejador de su función, el simulado responde como un servidor sin datos, y la app lo lee',
+    async ({ leer, contrato }) => {
+      const leido = await leer(pedir);
+
+      expect(leido).toMatchObject({ ok: true });
+      // La respuesta, tal cual, frente a la real: la misma forma, salvo las listas que un servidor sin datos manda
+      // vacías.
+      const contestada = (await servidor().fetch.mock.results[0].value) as { status: number; json(): Promise<unknown> };
+      expect(contestada.status).toBe(200);
+      const cuerpo = await contestada.json();
+      const vacias = listasVacias(cuerpo);
+      const deLasListasVacias = (diferencia: string) =>
+        diferencia.endsWith('el servidor real la manda y el simulado no') &&
+        vacias.some((ruta) => diferencia.startsWith(`${ruta}[]`));
+      const diferencias = diferenciasDeForma(cuerpo, leerElContrato(contrato).cuerpo);
+      expect(diferencias.filter((una) => !deLasListasVacias(una))).toEqual([]);
+    },
+  );
+
+  test('administracion-app-E69 — sin el manejador del monitoreo, el simulado responde los estados activos, como el real sin pedidos', async () => {
+    await consultarElMonitoreo(pedir);
+
+    const contestada = (await servidor().fetch.mock.results[0].value) as { json(): Promise<unknown> };
+    expect(await contestada.json()).toEqual(leerElContrato('monitoreo.vacio').cuerpo);
+  });
+});
+
+/** El rango de una respuesta y sus periodos sin sus cifras: lo que un servidor sin datos calcula igual que uno con ellos. */
+interface Calendario {
+  rango: unknown;
+  periodos: Record<string, unknown>[];
+}
+
+/** Cada periodo con su inicio, su etiqueta y, en los indicadores, la del periodo anterior; sin sus cifras. */
+function sinCifras(periodos: readonly Record<string, unknown>[]) {
+  return periodos.map(({ inicio, periodo, periodo_anterior }) =>
+    periodo_anterior === undefined ? { inicio, periodo } : { inicio, periodo, periodo_anterior },
+  );
+}
+
+function calendarioDeLosIngresos(cuerpo: unknown): Calendario {
+  const { rango, periodos } = cuerpo as { rango: unknown; periodos: Record<string, unknown>[] };
+  return { rango, periodos: sinCifras(periodos) };
+}
+
+function calendarioDeLasOperaciones(cuerpo: unknown): Calendario {
+  const { rango, indicadores } = cuerpo as {
+    rango: unknown;
+    indicadores: { pedidos_totales: { periodos: Record<string, unknown>[] } };
+  };
+  return { rango, periodos: sinCifras(indicadores.pedidos_totales.periodos) };
+}
+
+/**
+ * Las consultas cuyo rango y periodos calcula el simulado sin su manejador, como App\Indicadores\Rango y Granularidad
+ * (__tests__/apoyo/administracion.ts), con lo que da el servidor real para los mismos filtros: su contrato, si lo
+ * escribió con ellos; si no, la respuesta escrita a mano con que lo siguen las pruebas de las pantallas, que vale para
+ * el reloj de la prueba.
+ */
+const CALENDARIOS: {
+  consulta: string;
+  leer: Caso['leer'];
+  calendario: (cuerpo: unknown) => Calendario;
+  esperado: () => Calendario;
+}[] = [
+  {
+    consulta: 'los ingresos de marzo por semana, frente al contrato del servidor con esos filtros',
+    leer: (pedir) => consultarIngresos(pedir, MARZO_POR_SEMANA),
+    calendario: calendarioDeLosIngresos,
+    esperado: () => calendarioDeLosIngresos(leerElContrato('ingresos').cuerpo),
+  },
+  {
+    consulta: 'las operaciones de una semana por día, frente al contrato del servidor con esos filtros',
+    leer: (pedir) => consultarIndicadores(pedir, 'operaciones', { ...SEMANA, granularidad: 'dia' }, 'colonia'),
+    calendario: calendarioDeLasOperaciones,
+    esperado: () => calendarioDeLasOperaciones(leerElContrato('indicadores.operaciones').cuerpo),
+  },
+  {
+    consulta: 'las operaciones sin filtros: el mes en curso hasta hoy, por día',
+    leer: (pedir) => consultarIndicadores(pedir, 'operaciones', null, 'colonia'),
+    calendario: calendarioDeLasOperaciones,
+    esperado: () =>
+      calendarioDeLasOperaciones({ rango: RANGO_DEL_MES_EN_CURSO, indicadores: operacionesDelMesEnCurso() }),
+  },
+  {
+    consulta: 'las operaciones de octubre por semana: el rango, de lunes a domingo',
+    leer: (pedir) => consultarIndicadores(pedir, 'operaciones', OCTUBRE_POR_SEMANA, 'colonia'),
+    calendario: calendarioDeLasOperaciones,
+    esperado: () =>
+      calendarioDeLasOperaciones({ rango: RANGO_DE_OCTUBRE_POR_SEMANA, indicadores: OPERACIONES_DE_OCTUBRE }),
+  },
+];
+
+describe('administracion-app-E11: el rango y los periodos que el servidor simulado calcula por omisión son los del real', () => {
+  // La forma no basta: el tablero y las pantallas muestran el rango y la etiqueta de cada periodo. Hoy es el del reloj de
+  // la prueba, el mismo de las pruebas de los indicadores.
+  beforeEach(() => {
+    jest.useFakeTimers({ now: HOY });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test.each(CALENDARIOS)(
+    'administracion-app-E11 — $consulta: sin el manejador de su función, el simulado da el mismo rango y los mismos periodos que el real',
+    async ({ leer, calendario, esperado }) => {
+      await expect(leer(pedir)).resolves.toMatchObject({ ok: true });
+
+      const contestada = (await servidor().fetch.mock.results[0].value) as { json(): Promise<unknown> };
+      expect(calendario(await contestada.json())).toEqual(esperado());
     },
   );
 });

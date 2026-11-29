@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\Administracion;
 use App\Autorizacion\Autorizacion;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Administracion\PedidoDelMonitoreoResource;
+use App\Models\Pedido;
 use App\Models\Usuario;
 use App\Pedidos\MarcadoresDelMonitoreo;
+use App\Pedidos\NombresDelEstado;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,8 +23,10 @@ use Illuminate\Http\Request;
  * activo; la siguiente consulta, a los 30 s, lo corrige. No calcula nada: llama a las mismas clases que el monitoreo
  * del panel (administracion-app-E11). Los pedidos son los que el componente de autorización le da a la cuenta
  * (Autorizacion::pedidosActivosDelPanel(), que usa Pedido::activosDelMonitoreo()); su estado se nombra con
- * App\Pedidos\NombresDelEstado; y los marcadores son los de App\Pedidos\MarcadoresDelMonitoreo::deLosPedidos(). No trae
- * nada de ningún repartidor: su posición en el mapa está fuera del contrato (DD-077).
+ * App\Pedidos\NombresDelEstado; y los marcadores son los de App\Pedidos\MarcadoresDelMonitoreo::deLosPedidos(). La
+ * respuesta dice también cuáles son los estados activos, con la lista del modelo del pedido que usa la consulta
+ * (Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO; administracion-app-E69). No trae nada de ningún repartidor: su posición en el
+ * mapa está fuera del contrato (DD-077).
  *
  * Contrato para la app. La ruta lleva sesión y pasa por el componente de autorización:
  *
@@ -35,9 +39,10 @@ use Illuminate\Http\Request;
  *
  * ---------------------------------------------------------------------------------------------------------------------
  *
- *     GET /api/administracion/monitoreo       Los pedidos activos de todas las plazas y su mapa (administracion-app-E28).
- *                                             La app la consulta cada 30 s mientras la pantalla está visible y la app
- *                                             al frente (ADR-0007; administracion-app-E29)
+ *     GET /api/administracion/monitoreo       Los pedidos activos de todas las plazas y su mapa (administracion-app-E28),
+ *                                             y los estados activos (administracion-app-E69). La app la consulta cada
+ *                                             30 s mientras la pantalla está visible y la app al frente (ADR-0007;
+ *                                             administracion-app-E29)
  *
  *     Sin parámetros.
  *
@@ -73,6 +78,12 @@ use Illuminate\Http\Request;
  *                "latitud": 10.5,                              el punto que se guardó con la dirección, en grados
  *                "longitud": -119.5
  *              }
+ *            ],
+ *            "estados": [
+ *              {
+ *                "codigo": "confirmado",                       un estado que el monitoreo cuenta como activo
+ *                "nombre": "Confirmado"                        su nombre operativo, el mismo que lleva un pedido en
+ *              }                                               ese estado en "estado.nombre"
  *            ]
  *          }
  *
@@ -86,6 +97,14 @@ use Illuminate\Http\Request;
  *          en la recolección de cada pedido y, después, otro en la entrega cuando es en otra dirección. Si se entrega
  *          en la misma, el pedido lleva un solo marcador, el de la recolección, con la etiqueta "Recolección y
  *          entrega". Solo recolecciones y entregas: ningún marcador es de un repartidor.
+ *
+ *          "estados": cada estado que el monitoreo cuenta como activo, en el orden del modelo del pedido: "confirmado",
+ *          "aceptado", "rechazado", "recolectado", "en_proceso", "listo" y "en_entrega" (Confirmado, Aceptado,
+ *          Rechazado, Recolectado, En proceso, Listo y En proceso de entrega), también sin pedidos activos; nunca
+ *          Entregado ni Por pagar (administracion-app-E69). Sale de la misma lista que decide qué pedidos están
+ *          activos, Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO, así que un estado activo nunca falta ni sobra uno que no lo
+ *          es; los nombres, de App\Pedidos\NombresDelEstado. Con ella la app pone un estado sin pedidos con su 0 sin
+ *          copiar los nombres ni el orden (adenda del 2026-11-26 de ADR-0022, decisión 5).
  */
 class MonitoreoController extends Controller
 {
@@ -95,8 +114,9 @@ class MonitoreoController extends Controller
     ) {}
 
     /**
-     * Los pedidos activos y sus marcadores. Cuáles ve la cuenta lo dice el componente de autorización; cuáles están
-     * activos y en qué orden, el modelo del pedido; los marcadores, la clase del mapa del panel.
+     * Los pedidos activos, sus marcadores y los estados activos. Cuáles ve la cuenta lo dice el componente de
+     * autorización; cuáles están activos y en qué orden, el modelo del pedido; los marcadores, la clase del mapa del
+     * panel; los nombres de los estados, NombresDelEstado.
      */
     public function __invoke(Request $peticion): JsonResponse
     {
@@ -114,6 +134,8 @@ class MonitoreoController extends Controller
             'marcadores' => $this->marcadores->deLosPedidos(
                 $this->autorizacion->pedidosActivosDelPanel($cuenta)->whereKey($pedidos->modelKeys()),
             ),
+            // La misma lista que decide qué pedidos están activos, en su orden, también sin pedidos.
+            'estados' => NombresDelEstado::deLosCodigos(Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO),
         ]);
     }
 
