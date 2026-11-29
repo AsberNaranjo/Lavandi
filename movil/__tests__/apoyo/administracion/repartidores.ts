@@ -10,11 +10,17 @@
 //   App\Repartidores\EstadoDelRepartidor y el 409 con el mensaje de App\Repartidores\TransicionNoPermitida;
 // - PATCH /administracion/repartidores/{id_publico}, también en multipart por POST con _method=PATCH, que pone lo que
 //   llegó. Las validaciones las prueba el servidor; aquí, cada prueba pone con interceptar el 422 que necesita;
-// - 404 con "No existe el repartidor." al que no existe.
+// - 404 con "No existe el repartidor." al que no existe;
+// - para la lista con la Propuesta 07 (administracion-app-E78), las entregas del mes de cada uno en
+//   GET /administracion/indicadores/socios sin parámetros, con el contrato de IndicadoresController.php: la fila de
+//   entregas_por_repartidor.repartidores de cada uno, por id_publico, y el rango por omisión del servidor. Lo demás de la
+//   respuesta es lo del apoyo de los indicadores (__tests__/apoyo/administracion/indicadores.ts), que no se edita.
 //
-// Los datos son de prueba, con los nombres de los seeders y de las imágenes de la Propuesta 06.
+// Los datos son de prueba, con los nombres de los seeders y de las imágenes de la Propuesta 06; los siete repartidores y
+// sus entregas, los de P7-08 de la Propuesta 07.
 import { copia, respuesta, type Peticion, type ServidorDeLaAdministracion } from '../administracion';
 import type { ArchivoDelFormulario } from '../formulario';
+import { RANGO_DEL_MES_EN_CURSO, sociosCon, type RangoDeLaRespuesta } from './indicadores';
 
 export type EstadoDelRepartidor = 'pendiente' | 'activo' | 'suspendido' | 'baja';
 
@@ -109,6 +115,106 @@ export const QUE_NO_EXISTE = '01jd8x6m3v2c9q4w5e7r8t0rzz';
  */
 export const REPARTIDORES: RepartidorGuardado[] = [ACTIVO, PENDIENTE, SUSPENDIDO, OTRO_PENDIENTE, DE_BAJA];
 
+/** Los dos activos más de P7-08, el 6 y el 7, los más nuevos. */
+export const ACTIVO_6: RepartidorGuardado = {
+  id_publico: '01jd8x6m3v2c9q4w5e7r8t0ra6',
+  nombre: 'Repartidor de prueba 6',
+  telefono: '618 000 0006',
+  correo: 'repartidor6@prueba.test',
+  foto: null,
+  tipo_vehiculo: 'Motocicleta',
+  estado: 'activo',
+  plaza: { nombre: 'Plaza de prueba Torreón' },
+};
+
+export const ACTIVO_7: RepartidorGuardado = {
+  id_publico: '01jd8x6m3v2c9q4w5e7r8t0ra7',
+  nombre: 'Repartidor de prueba 7',
+  telefono: '618 000 0007',
+  correo: 'repartidor7@prueba.test',
+  foto: null,
+  tipo_vehiculo: 'Bicicleta',
+  estado: 'activo',
+  plaza: { nombre: 'Plaza de prueba Durango' },
+};
+
+/**
+ * Los siete de P7-08 (administracion-app-E78), del registro más nuevo al más viejo, como los da GET repartidores: dos
+ * pendientes sin plaza, tres activos, uno suspendido y uno de baja, en dos plazas.
+ */
+export const SIETE_REPARTIDORES: RepartidorGuardado[] = [
+  ACTIVO_7,
+  ACTIVO_6,
+  DE_BAJA,
+  OTRO_PENDIENTE,
+  PENDIENTE,
+  SUSPENDIDO,
+  ACTIVO,
+];
+
+/** Las entregas del mes de un repartidor, como las cuenta el servidor. */
+export type EntregasDe = [RepartidorGuardado, number];
+
+/**
+ * Las entregas del mes en curso de P7-08, de más a menos, como las ordena App\Indicadores\EntregasPorRepartidor. No
+ * salen los pendientes ni el de baja, que no tienen entregas (EntregasPorRepartidor.php:19-21).
+ */
+export const ENTREGAS_DEL_MES: EntregasDe[] = [
+  [ACTIVO, 9],
+  [ACTIVO_7, 6],
+  [ACTIVO_6, 5],
+  [SUSPENDIDO, 2],
+];
+
+const RUTA_DE_LAS_ENTREGAS = '/administracion/indicadores/socios';
+
+/** GET indicadores/socios sin parámetros, con las entregas de cada repartidor y el rango que da el servidor. */
+export class EntregasDelServidor {
+  entregas: EntregasDe[] = ENTREGAS_DEL_MES;
+  rango: RangoDeLaRespuesta = RANGO_DEL_MES_EN_CURSO;
+
+  /** Contesta GET /administracion/indicadores/socios sin parámetros; lo demás, undefined. */
+  readonly manejador = ({ metodo, ruta }: Peticion): unknown => {
+    if (metodo !== 'GET' || ruta !== RUTA_DE_LAS_ENTREGAS) {
+      return undefined;
+    }
+    return respuesta(200, {
+      categoria: 'socios',
+      rango: this.rango,
+      refresco: '30s',
+      indicadores: {
+        ...sociosCon([0, 0]),
+        entregas_por_repartidor: {
+          repartidores: this.entregas.map(([{ id_publico, nombre, correo, plaza }, entregas]) => ({
+            id_publico,
+            repartidor: nombre ?? correo,
+            plaza: plaza?.nombre ?? null,
+            entregas,
+          })),
+        },
+      },
+    });
+  };
+}
+
+/**
+ * Prepara cada prueba con las entregas del mes en el servidor simulado, después de los repartidores. Devuelve las de la
+ * prueba en curso.
+ */
+export function usarLasEntregas(servidor: () => ServidorDeLaAdministracion): () => EntregasDelServidor {
+  let entregas: EntregasDelServidor;
+  beforeEach(() => {
+    entregas = new EntregasDelServidor();
+    servidor().agregar(entregas.manejador);
+  });
+  return () => entregas;
+}
+
+/** Cuántas veces la app pidió las entregas del mes. */
+export function consultasDeLasEntregas(servidor: ServidorDeLaAdministracion): number {
+  return consultas(servidor, RUTA_DE_LAS_ENTREGAS);
+}
+
 export const NO_EXISTE = 'No existe el repartidor.';
 
 /** El 409 de App\Repartidores\TransicionNoPermitida, con el estado como lo guarda la base. */
@@ -166,6 +272,11 @@ export class RepartidoresDelServidor {
   /** Cambia al repartidor en el servidor, como si otra sesión lo hubiera hecho. */
   cambiar(idPublico: string, cambios: Partial<RepartidorGuardado>): void {
     Object.assign(this.de(idPublico), cambios);
+  }
+
+  /** Pone otros repartidores en el servidor, en su orden, en lugar de los que había. */
+  poner(repartidores: RepartidorGuardado[]): void {
+    this.repartidores.splice(0, this.repartidores.length, ...copia(repartidores));
   }
 
   /** Contesta lo de /administracion/repartidores y /administracion/plazas; lo demás, undefined. */
