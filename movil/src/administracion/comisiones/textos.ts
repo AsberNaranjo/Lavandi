@@ -5,6 +5,11 @@
 // "Quitar porcentaje propio" y su confirmación. Los mensajes de cada error (422 y 404) los da el servidor; aquí viven los
 // que pasan en el teléfono. Ninguno trae el nombre del producto ni el dominio (CLAUDE.md §5; administracion-app-E03), y
 // ninguno trae un porcentaje: los captura EL CLIENTE.
+//
+// Con la Propuesta 7 (administracion-app-E81; design.md, sección 4, F-D05): el global va en una TarjetaDeCifra, con
+// desde cuándo rige en su detalle ("Vigente desde 01/12/2026 12:00 UTC"), y arriba de "Por lavandería" va el grupo "Sin
+// comisión que les aplique", como el renglón del tablero (design.md, sección 5, «Lo que se decide aquí», 11). La ficha
+// de la lavandería usa las frases de queLeAplica() (design.md, sección 5, 9): no se quitan ni se renombran.
 import { MENSAJES, mensajeGeneral } from '../../acceso/mensajes';
 import type { FallaDeLaAdministracion } from '../api';
 import { TEXTOS_DE_LA_ADMINISTRACION } from '../textos';
@@ -24,6 +29,8 @@ export const TEXTOS_DE_LAS_COMISIONES = {
 
   // Cada lavandería (imágenes 28, 30, 67 y 68), con los textos de ComisionesPorLavanderia.php.
   porLavanderia: 'Por lavandería',
+  // El grupo de arriba, con su cuenta, el de las que cuenta el tablero (administracion-app-E81).
+  sinComision: 'Sin comisión que les aplique',
   sinLavanderias: 'No hay lavanderías.',
   fijarPorcentajePropio: 'Fijar porcentaje propio',
   quitarPorcentajePropio: 'Quitar porcentaje propio',
@@ -75,6 +82,14 @@ export function vigenteDesdeEnTexto(vigenteDesde: string): string {
     `${dos(fecha.getUTCDate())}/${dos(fecha.getUTCMonth() + 1)}/${fecha.getUTCFullYear()} ` +
     `${dos(fecha.getUTCHours())}:${dos(fecha.getUTCMinutes())} UTC`
   );
+}
+
+/**
+ * El detalle de la tarjeta del global: desde cuándo rige, "Vigente desde 01/12/2026 12:00 UTC"; sin global, nada, porque
+ * no hay desde cuándo (administracion-app-E32 y E81).
+ */
+export function vigenteDesdeDelGlobal(global: PorcentajeGlobal | null): string | undefined {
+  return global ? `${TEXTOS.vigenteDesde} ${vigenteDesdeEnTexto(global.vigente_desde)}` : undefined;
 }
 
 /**
