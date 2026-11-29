@@ -869,6 +869,31 @@ Claude, por delegación de Arthur, C-245):
     (`plazoDeLaApi()`, `movil/src/configuracion/entorno.ts:48`), que la da por fallada. Pintar con `GET comisiones` en
     cuanto llega y armar el grupo al llegar la otra movería las lavanderías ya pintadas; si se prefiere así, se cambia
     aquí, en `useComisiones.ts` y en su prueba de administracion-app-E81 (administracion-app-E81).
+23. "Consultando todas las plazas…", con el giro, y "Actualizar" deshabilitado son de la ronda de las seis consultas:
+    al abrir el tablero, al volver a él y con "Actualizar". La consulta de cada 30 s de `GET monitoreo` no es una ronda:
+    el encabezado sigue con "al día a las HH:MM" y cambia la hora cuando llega su respuesta (administracion-app-E72 y
+    E73). El renglón se anuncia sin mover el foco, como el `role="status"` de P7-02: en Android, con
+    `accessibilityLiveRegion`; en iPhone, donde esa propiedad no existe, el encabezado se lo anuncia a VoiceOver al
+    empezar y al terminar cada ronda, y no al abrir ni cada 30 s (`useTablero.ts` y `EncabezadoDelTablero.tsx`). Vale
+    para las tareas 24.12 y 24.15.
+24. Si ya no consulta y no se pintó ninguna respuesta, porque fallaron todas, el encabezado dice solo "Todas las
+    plazas", sin hora: no hay una que decir (`EncabezadoDelTablero.tsx`; administracion-app-E71).
+25. Una parte que no es el monitoreo y falla después de haber tenido cifra, con "Actualizar" o al volver al tablero,
+    dice su error en su lugar y no la cifra vieja: "Sin poner al día desde las HH:MM" es solo del monitoreo, el único
+    que se consulta solo (P7-04; administracion-app-E71 y E72). Mientras llega la consulta de una parte que ya tenía
+    cifra, se queda la que tenía; si la última falló, vuelve a su lugar de carga (`useTablero.ts`).
+26. Lo que lee el lector de pantalla y la maqueta no escribe. Adónde lleva cada tarjeta y cada renglón, como pista
+    (`accessibilityHint`), que piden `TarjetaDeCifra` en `abre.destino` y `FilaParaAtender` en `destino`: "Abre el
+    monitoreo de pedidos", "Abre los indicadores de operaciones", "Abre los ingresos", "Abre los repartidores", "Abre
+    las comisiones", "Abre la ficha de la lavandería" (con una pendiente) y "Abre las lavanderías" (con más). Y cada
+    renglón de "Para atender" en un solo anuncio, con su título y su cuenta, el detalle y la marca: "Repartidores por
+    dar de alta: 2. Repartidor de prueba 4 y Repartidor de prueba 3". No son de la Propuesta 7, así que no van en "Los
+    textos nuevos": son textos nuevos de la app, marcados "Provisional" en `movil/src/administracion/tablero/textos.ts`,
+    como los de la ficha de la lavandería (`movil/src/administracion/lavanderias/textos.ts`), hasta que Arthur los
+    apruebe aquí o en una adenda de los mocks.
+27. "Esperan una decisión" se lee como encabezado (`accessibilityRole="header"`), aunque en la maqueta es un `div`
+    `.subcab`: el lector de pantalla salta a él como a "Para atender", y lo que espera una decisión se oye aparte de lo
+    que la administración resuelve (`ListaParaAtender.tsx`; administracion-app-E66).
 
 Si Arthur ve alguna distinta en el emulador, se cambia aquí y en su escenario.
 
