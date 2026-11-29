@@ -150,9 +150,13 @@ type ParteDelHorario =
 
 /**
  * El horario de los pedidos, en el orden de la respuesta: un encabezado cada vez que cambia el día de la recolección y
- * la línea de ahora antes del primer pedido cuya recolección no ha empezado, o al final si ya empezaron todas. Si ese
- * pedido abre el día, la línea va bajo su encabezado si es el de hoy y, si no, antes de él: así nunca queda bajo el
- * encabezado de otro día. Solo compara instantes y fechas de la respuesta con el reloj del teléfono: no cuenta nada.
+ * la línea de ahora antes del primer pedido cuya recolección no ha empezado; si no ha empezado ninguna, al principio,
+ * antes del primer encabezado, y si ya empezaron todas, al final (administracion-app-E80; design.md, sección 5, «Lo que
+ * se decide aquí», punto 12). Cuando el primer pedido sin empezar abre su día y hay otros antes, E80 solo dice que la
+ * línea va entre los dos pedidos, y el encabezado queda en medio; esta pantalla elige: si ese día no es el de hoy, la
+ * línea va antes de su encabezado, así no queda bajo el encabezado del día que sigue al último pedido empezado; si es el
+ * de hoy, va bajo él, porque la hora del teléfono es de ese día. Solo compara instantes y fechas de la respuesta con el
+ * reloj del teléfono: no cuenta nada.
  */
 function partesDelHorario(pedidos: readonly PedidoDelMonitoreo[], ahora: Date): ParteDelHorario[] {
   const hoy = fechaDelTelefono(ahora);
@@ -161,7 +165,7 @@ function partesDelHorario(pedidos: readonly PedidoDelMonitoreo[], ahora: Date): 
   pedidos.forEach((pedido, indice) => {
     const { fecha } = pedido.ventana;
     const abreSuDia = indice === 0 || pedidos[indice - 1].ventana.fecha !== fecha;
-    const ahoraAntesDelDia = indice === primeroSinEmpezar && abreSuDia && fecha !== hoy;
+    const ahoraAntesDelDia = indice === primeroSinEmpezar && (indice === 0 || (abreSuDia && fecha !== hoy));
     if (ahoraAntesDelDia) {
       partes.push({ tipo: 'ahora' });
     }

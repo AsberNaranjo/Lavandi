@@ -26,7 +26,6 @@ import * as Mapas from 'react-native-maps';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { leerToken } from '../../src/sesion/almacen';
-import { colorDelEstadoOperativo } from '../../src/piezas/TarjetaDePedidoDeLavanderia';
 import { color, tipografia } from '../../src/tema/theme';
 import {
   abrirLaAppConLaAdministracion,
@@ -576,6 +575,18 @@ const DEL_MIERCOLES = [
 ];
 const W9C4D7PK = '09:00 · a 10:00 · W9C4D7PK · Recolectado · Plaza de prueba Torreón';
 const R6T3N8VB = '11:00 · a 12:00 · R6T3N8VB · Confirmado · Plaza de prueba Durango';
+// El tono de la insignia de cada estado en P7-10, con el token de la variable que usa la maqueta: --p-en-proceso,
+// --p-listo (también el En proceso de entrega), --p-recolectado, --atencion (el Confirmado), --accion (el Rechazado) y
+// --p-confirmado (el Aceptado).
+const TONO_DE_P7_10: Record<string, string> = {
+  en_proceso: color.pedido.en_proceso,
+  en_entrega: color.pedido.listo,
+  listo: color.pedido.listo,
+  recolectado: color.pedido.recolectado,
+  confirmado: color.estado.atencion,
+  rechazado: color.semantico.accion,
+  aceptado: color.pedido.confirmado,
+};
 const DEL_JUEVES_DESDE_LAS_12 = [
   '12:00 · a 13:00 · B3V7N1QS · Rechazado · Plaza de prueba Durango · Qué pasa con él: · Por confirmar · DD-103, DD-016',
   '13:00 · a 14:00 · H5M2X8WC · Aceptado · Plaza de prueba Torreón',
@@ -638,6 +649,9 @@ describe('administracion-app-E80: el monitoreo con el resumen por estado y por p
         .map((parte) => parte.props.testID as string);
       expect(enOrden).toEqual(['resumen-del-monitoreo', 'mapa', 'leyenda-del-mapa', 'horario']);
       expect(screen.getByTestId('leyenda-del-mapa')).toHaveTextContent('R: recolección · E: entrega en otra dirección');
+      // El mapa, del alto de P7-10: 192, el más cercano a sus 190 con los tokens de espaciado (design.md, sección 5,
+      // «Lo que se decide aquí», punto 14).
+      expect(screen.getByTestId('marco-del-mapa')).toHaveStyle({ height: 192 });
     },
   );
 
@@ -686,11 +700,19 @@ describe('administracion-app-E80: el monitoreo con el resumen por estado y por p
       const fila = within(screen.getByTestId(`pedido-${RECOLECCIONES_DE_P7_10[0].id_publico}`));
       expect(textosDe(fila.getByTestId('hora-del-pedido'))).toBe('09:00 · a 10:00');
       expect(textosDe(fila.getByTestId('datos-del-pedido'))).toBe('7K2M9QXA · En proceso · Plaza de prueba Durango');
-      // La insignia cuadrada de su estado operativo, con el tono que ya le da la app, también la del rechazado.
+      // La insignia cuadrada de su estado operativo, con el tono que dibuja P7-10 en cada una, también la del rechazado.
       for (const pedido of RECOLECCIONES_DE_P7_10) {
         const insignia = within(screen.getByTestId(`pedido-${pedido.id_publico}`)).getByTestId('estado-del-pedido');
-        expect(insignia).toHaveStyle({ borderColor: colorDelEstadoOperativo(pedido.estado), borderRadius: 4 });
+        expect(insignia).toHaveStyle({ borderColor: TONO_DE_P7_10[pedido.estado], borderRadius: 4 });
       }
+      // Los dos que no llevan el color de su nombre en color.pedido: el rechazado, en --accion, y el Confirmado de la
+      // lavandería, en --atencion.
+      const insigniaDe = (folio: string) => {
+        const pedido = RECOLECCIONES_DE_P7_10.find((otro) => otro.folio === folio);
+        return within(screen.getByTestId(`pedido-${pedido?.id_publico}`)).getByTestId('estado-del-pedido');
+      };
+      expect(insigniaDe('B3V7N1QS')).toHaveStyle({ borderColor: color.semantico.accion });
+      expect(insigniaDe('R6T3N8VB')).toHaveStyle({ borderColor: color.estado.atencion });
       // Cada fila se lee en un solo anuncio, con la hora de su recolección.
       expect(
         screen.getByLabelText('Recolección de 09:00 a 10:00. Pedido 7K2M9QXA, En proceso, Plaza de prueba Durango'),
@@ -739,6 +761,21 @@ describe('administracion-app-E80: el monitoreo con el resumen por estado y por p
       'mié. 25/11/2026',
       ...DEL_MIERCOLES,
       'jue. 26/11/2026',
+      W9C4D7PK,
+      R6T3N8VB,
+      ...DEL_JUEVES_DESDE_LAS_12,
+    ]);
+  });
+
+  test('administracion-app-E80 — si no ha empezado ninguna y la primera es de hoy, "Ahora" va al principio, antes del encabezado de hoy', async () => {
+    elTelefonoALas('2026-11-26T08:15:00');
+    const deHoy = RECOLECCIONES_DE_P7_10.filter(({ fecha }) => fecha === '2026-11-26');
+    monitoreo().poner([...deHoy]);
+    await abrirElMonitoreoConLaLista('android', deHoy[0]);
+
+    expect(elHorario()).toEqual([
+      'Ahora · 08:15',
+      'jue. 26/11/2026 · hoy',
       W9C4D7PK,
       R6T3N8VB,
       ...DEL_JUEVES_DESDE_LAS_12,

@@ -27,7 +27,10 @@ import { TEXTOS_DEL_MONITOREO as TEXTOS } from './textos';
 
 interface Propiedades {
   contados: PedidosActivosContados;
-  /** Lo que dice arriba de las barras: "Por estado" en el monitoreo. */
+  /**
+   * Lo que dice arriba de las barras: "Por estado" en el monitoreo (TEXTOS_DEL_MONITOREO.porEstado). Para "Ahora" del
+   * tablero (P7-01), "Pedidos activos por estado" (TEXTOS_DEL_MONITOREO.pedidosActivosPorEstado), con este mismo bloque.
+   */
   etiquetaDeLosEstados: string;
 }
 
