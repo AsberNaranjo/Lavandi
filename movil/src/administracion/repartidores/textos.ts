@@ -4,12 +4,18 @@
 // (servidor/app/Filament/Resources/Repartidores/Actions/AccionesDeEstado.php y Tables/RepartidoresTable.php), con "desde
 // la app" en lugar de "desde el panel" (design.md, sección 5). Los de la foto son los del registro del repartidor, que ya
 // están en la app. Los que ninguna imagen dibuja (la carga, la lista vacía y el buscador de la hoja) dicen de dónde
-// salen. Los mensajes de cada error (422, 404 y 409) los da el servidor; aquí viven los que pasan en el teléfono.
+// salen. Los mensajes de cada error (422, 404 y 409) los da el servidor; aquí viven los que pasan en el teléfono. Los de
+// la lista con la Propuesta 07 (P7-08; administracion-app-E78) son los de su NOTAS.md, «Textos nuevos de la app», como
+// los repite design.md, sección 5, «Los textos nuevos»; los que llevan una cuenta concuerdan con ella.
 // Ninguno trae el nombre del producto ni el dominio (CLAUDE.md §5; administracion-app-E03).
 import { errorDeCampo, MENSAJES, mensajeGeneral } from '../../acceso/mensajes';
 import { TEXTOS_DEL_REPARTIDOR } from '../../repartidor/textos';
 import type { FallaDeLaAdministracion } from '../api';
 import type { EstadoDelRepartidor } from './api';
+
+// El texto de la imagen 15 de la Propuesta 06 (Módulo C #1: "El alta, validación y autorización del repartidor
+// corresponden a EL CLIENTE", NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3), que repite la nota de "Por dar de alta".
+const VALIDACION_FUERA = 'La validación de sus datos ocurre fuera de la plataforma.';
 
 export const TEXTOS_DE_LOS_REPARTIDORES = {
   // La lista (imagen 14).
@@ -34,6 +40,21 @@ export const TEXTOS_DE_LOS_REPARTIDORES = {
   sinPlaza: 'Sin plaza',
   sinNombre: 'Sin nombre',
 
+  // La lista con la Propuesta 07 (P7-08; administracion-app-E78).
+  // Lo que cuentan las insignias del resumen, con que abre su anuncio: el de P7-08.
+  cuantosHayEnCadaEstado: 'Cuántos hay en cada estado',
+  // El título de cada grupo, por su estado: los pendientes, "Por dar de alta".
+  grupos: {
+    pendiente: 'Por dar de alta',
+    activo: 'Activos',
+    suspendido: 'Suspendidos',
+    baja: 'Dados de baja',
+  } satisfies Record<EstadoDelRepartidor, string>,
+  // La nota de "Por dar de alta": la de la imagen 15 y dónde se elige la plaza (administracion-app-E20).
+  notaDelAlta: `${VALIDACION_FUERA} En su ficha eliges la plaza del alta.`,
+  // El botón de cada tarjeta de "Por dar de alta": abre su ficha, no da de alta.
+  revisarYDarDeAlta: 'Revisar y dar de alta',
+
   // La ficha (imágenes 15, 18 y 19).
   tituloDeLaFicha: 'Repartidor',
   // Como la carga de la lista.
@@ -49,7 +70,7 @@ export const TEXTOS_DE_LOS_REPARTIDORES = {
   // El buscador que la hoja del Selector siempre trae (src/piezas/Selector.tsx:47) y la imagen 16 no dibuja, con la
   // forma de "Buscar municipio" (src/alta-lavanderias/textos.ts:28).
   buscarPlaza: 'Buscar plaza',
-  validacionFuera: 'La validación de sus datos ocurre fuera de la plataforma.',
+  validacionFuera: VALIDACION_FUERA,
   siNoLoAutorizas: 'Si no autorizas el registro, dale de baja: ya no podrá iniciar sesión.',
   // Sin plaza elegida, el botón no se puede tocar y dice qué falta (administracion-app-E20).
   eligeUnaPlaza: 'Elige una plaza para darlo de alta',
@@ -84,6 +105,19 @@ export const TEXTOS_DE_LOS_REPARTIDORES = {
   fotoNoPreparada: TEXTOS_DEL_REPARTIDOR.fotoNoPreparada,
   guardarCambios: 'Guardar cambios',
 } as const;
+
+/** "7 repartidores", o "1 repartidor": cuántos trae la respuesta, arriba de la lista (administracion-app-E78). */
+export function cuantosRepartidores(cuantos: number): string {
+  return cuantos === 1 ? '1 repartidor' : `${cuantos} repartidores`;
+}
+
+/**
+ * "6 entregas en lo que va de noviembre", o "1 entrega en lo que va de noviembre": las entregas del mes de una fila de
+ * la lista, con el mes dentro de la frase (administracion-app-E78).
+ */
+export function entregasEnLoQueVa(entregas: number, mes: string): string {
+  return `${entregas === 1 ? '1 entrega' : `${entregas} entregas`} en lo que va de ${mes}`;
+}
 
 /** "Dar de alta en Plaza de prueba Durango": con la plaza elegida, el botón la nombra (imagen 17). */
 export function darDeAltaEn(plaza: string): string {
