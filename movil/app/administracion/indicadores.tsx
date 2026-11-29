@@ -5,6 +5,9 @@
 // (ADR-0022, decisión 14). Las cifras, el rango ajustado y sus textos los da GET /api/administracion/indicadores/
 // {categoria}, con las mismas clases que el panel (ADR-0022, decisión 9): la app no calcula ninguno.
 //
+// - Abre en Operaciones. Con `?categoria=` en su ruta, abre en esa pestaña si es una de las cinco, como la tarjeta de
+//   la calificación de la ficha de una lavandería, que la abre en Socios (administracion-app-E77); con otro valor, en
+//   Operaciones. Después, la pestaña es la que se elija.
 // - Arriba, el rango y la granularidad plegados en la tarjeta del rango (la misma de los ingresos), con el rango que usó
 //   el servidor, cada cuánto se ponen al día las cifras y "Cambiar", que abre la hoja "Rango y granularidad" con las dos
 //   fechas, "Este mes", "Mes anterior" y Día, Semana o Mes. Vale para las cinco pestañas. Sin rango elegido, el del
@@ -20,10 +23,11 @@
 // La composición y los textos son los de las imágenes 41 a 53, 69 y 70 de la Propuesta 06. Si una consulta no llega,
 // sin escenario propio: lo último que llegó, con los mensajes generales de la app e "Intentar de nuevo". Con un 401, el
 // cliente de la administración ya volvió al inicio de sesión (administracion-app-E05).
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { CATEGORIAS, type IndicadoresDeLaCategoria } from '../../src/administracion/indicadores/api';
+import { CATEGORIAS, type Categoria, type IndicadoresDeLaCategoria } from '../../src/administracion/indicadores/api';
 import { diasDeEsteMes, diasDelMesAnterior } from '../../src/administracion/indicadores/atajos';
 import { PestanaDeOperaciones } from '../../src/administracion/indicadores/PestanaDeOperaciones';
 import { PestanaDeSocios } from '../../src/administracion/indicadores/PestanaDeSocios';
@@ -56,9 +60,15 @@ const ATAJOS: readonly AtajoDelRango[] = [
   { texto: TEXTOS.mesAnterior, dias: () => diasDelMesAnterior(new Date()) },
 ];
 
+/** La pestaña que pide la ruta (`?categoria=socios`), si es una de las cinco; si no, ninguna. */
+function categoriaDeLaRuta(pedida: string | string[] | undefined): Categoria | undefined {
+  return CATEGORIAS.find((categoria) => categoria === pedida);
+}
+
 export default function Indicadores() {
   const regresar = useRegresar(RUTA_DEL_INICIO_DE_LA_ADMINISTRACION);
-  const indicadores = useIndicadores();
+  const { categoria: pedida } = useLocalSearchParams<{ categoria?: string }>();
+  const indicadores = useIndicadores(categoriaDeLaRuta(pedida));
   const { categoria, elegirCategoria, elegido, aplicar, agrupacion, elegirAgrupacion, ultima, falla } = indicadores;
   const [hojaAbierta, setHojaAbierta] = useState(false);
   const respuesta = ultima?.indicadores ?? null;

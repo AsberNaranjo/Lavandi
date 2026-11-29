@@ -227,15 +227,16 @@ describe('administracion-app-E14: editar una lavandería', () => {
       expect(screen.getByTestId('dato-direccion')).toHaveTextContent(
         'Dirección' + 'Calle Nueva 100, Zona Centro, C. P. 34000, Durango, Durango',
       );
+      // Cada dato en su tarjeta, como la ficha de P7-07 (administracion-app-E77): los servicios en una tabla, las
+      // ventanas bajo los siete días y las fotos en miniatura.
       expect(screen.getByTestId('dato-servicios')).toHaveTextContent(
-        'Servicios y precios' + 'Lavado estándar: $20.00 por kilo · Lavado con planchado: $25.50 por kilo',
+        'Servicios y precios' + 'Lavado estándar' + '$20.00 por kilo' + 'Lavado con planchado' + '$25.50 por kilo',
       );
-      expect(screen.getByTestId('dato-ventanas')).toHaveTextContent(
-        'Ventanas de disponibilidad' + 'Lunes, de 09:00 a 12:00',
-      );
+      expect(within(screen.getByTestId('dato-ventanas')).getByText('Lunes, de 09:00 a 12:00')).toBeOnTheScreen();
       expect(screen.getByTestId('dato-descripcion-y-fotos')).toHaveTextContent(
-        'Descripción y fotos' + 'Lavamos y entregamos el mismo día. · 2 fotos',
+        'Descripción y fotos' + 'Lavamos y entregamos el mismo día.',
       );
+      expect(within(screen.getByTestId('dato-descripcion-y-fotos')).getByLabelText('2 fotos')).toBeOnTheScreen();
     },
   );
 
@@ -305,9 +306,8 @@ describe('administracion-app-E14: editar una lavandería', () => {
       await waitFor(() =>
         expect(lavanderias.pedidas().slice(-2)).toEqual([`POST ${rutaDe(ACTIVA)}`, `GET ${rutaDe(ACTIVA)}`]),
       );
-      expect(screen.getByTestId('dato-descripcion-y-fotos')).toHaveTextContent(
-        'Descripción y fotos' + 'Texto de prueba. · 2 fotos',
-      );
+      expect(screen.getByTestId('dato-descripcion-y-fotos')).toHaveTextContent('Descripción y fotos' + 'Texto de prueba.');
+      expect(within(screen.getByTestId('dato-descripcion-y-fotos')).getByLabelText('2 fotos')).toBeOnTheScreen();
     },
   );
 
@@ -442,9 +442,10 @@ describe('administracion-app-E14: editar una lavandería', () => {
       // La ficha, pedida otra vez, sigue de baja y con la descripción nueva.
       await waitFor(() =>
         expect(screen.getByTestId('dato-descripcion-y-fotos')).toHaveTextContent(
-          'Descripción y fotos' + 'Descripción corregida. · 2 fotos',
+          'Descripción y fotos' + 'Descripción corregida.',
         ),
       );
+      expect(within(screen.getByTestId('dato-descripcion-y-fotos')).getByLabelText('2 fotos')).toBeOnTheScreen();
       expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Dada de baja');
     },
   );

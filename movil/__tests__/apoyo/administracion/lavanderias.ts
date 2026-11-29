@@ -19,7 +19,16 @@
 // El 401 y el 403 los responde antes el servidor simulado de la administración, y también el catálogo de municipios
 // (GET /catalogos/municipios), que pide el formulario de la edición: como el servidor real, se lo da a la administración
 // (adenda del 2026-11-26 de ADR-0022, decisión 6; administracion-app-E14).
+//
+// Las consultas cruzadas de la lista y la ficha con la Propuesta 07 (administracion-app-E75 a E77) las contestan los
+// apoyos de sus funciones, sin editarlos: la calificación, GET /administracion/indicadores/socios, el de los indicadores
+// (IndicadoresDelServidor, con sociosConElRanking()); la comisión, GET /administracion/comisiones, el de las comisiones
+// (ComisionesDelServidor, con comisionGuardadaDe()). Aquí van solo las filas que las ligan con estas lavanderías, por su
+// id_publico, con los datos de P7-06 y P7-07: las calificaciones de la imagen 46 (4.8, 4.2 y 3.9) y la pendiente y la
+// de baja sin ellas. Son datos de prueba, no del negocio: los porcentajes, también.
 import type { ArchivoDelFormulario } from '../formulario';
+import { sociosCon, type IndicadoresDeLaRespuesta } from './indicadores';
+import type { LavanderiaGuardada } from './comisiones';
 import {
   copia,
   fotoGuardada,
@@ -114,6 +123,85 @@ export const SUSPENDIDA = lavanderiaDePrueba(
   PLAZA_TORREON,
 );
 export const DE_BAJA = lavanderiaDePrueba('01jd8x6m3v2c9q4w5e7r8t0ba1', 'Lavandería de prueba Durango Sur', 'baja');
+
+/** La segunda activa de P7-06, en Torreón: con ella son cinco, una pendiente, una suspendida, dos activas y una de baja. */
+export const OTRA_ACTIVA = lavanderiaDePrueba(
+  '01jd8x6m3v2c9q4w5e7r8t0ac2',
+  'Lavandería de prueba 1',
+  'activa',
+  PLAZA_TORREON,
+);
+
+/** Las cinco de P7-06, en dos plazas (administracion-app-E75). */
+export const LAS_CINCO = [ACTIVA, OTRA_ACTIVA, PENDIENTE, SUSPENDIDA, DE_BAJA];
+
+/** Las fotos de una lavandería de prueba: la primera es la principal. */
+export function fotosDePrueba(idPublico: string, cuantas: number) {
+  return Array.from({ length: cuantas }, (_, indice) => fotoGuardada(`${idPublico}-${indice + 1}`));
+}
+
+// --- Las consultas cruzadas (administracion-app-E76 y E77) ----------------------------------------------------------
+
+/** Una fila del ranking de GET indicadores/socios, como la da el servidor (RankingDeLavanderias). */
+export interface FilaDelRanking {
+  id_publico: string;
+  lugar: number | null;
+  lavanderia: string;
+  promedio: number | null;
+  semaforo: 'verde' | 'amarillo' | 'rojo' | null;
+  semaforo_texto: string | null;
+}
+
+const TEXTO_DEL_SEMAFORO = { verde: 'Verde', amarillo: 'Amarillo', rojo: 'Rojo' } as const;
+
+/** La fila del ranking de esa lavandería: con su lugar, su promedio y su semáforo, o sin calificaciones. */
+export function filaDelRanking(
+  lavanderia: LavanderiaDelServidor,
+  calificada?: { lugar: number; promedio: number; semaforo: 'verde' | 'amarillo' | 'rojo' | null },
+): FilaDelRanking {
+  return {
+    id_publico: lavanderia.datos.id_publico,
+    lugar: calificada?.lugar ?? null,
+    lavanderia: lavanderia.datos.nombre,
+    promedio: calificada?.promedio ?? null,
+    semaforo: calificada?.semaforo ?? null,
+    semaforo_texto: calificada?.semaforo ? TEXTO_DEL_SEMAFORO[calificada.semaforo] : null,
+  };
+}
+
+/**
+ * El ranking de P7-06 y P7-07, del mayor promedio al menor y al final las que no tienen calificaciones, como lo ordena el
+ * servidor: Durango Centro, 4.8, verde; Lavandería de prueba 1, 4.2, amarillo; la suspendida, 3.9, rojo; la pendiente y
+ * la de baja, sin calificaciones. El ranking trae también la de baja.
+ */
+export const RANKING_DE_LAS_CINCO: FilaDelRanking[] = [
+  filaDelRanking(ACTIVA, { lugar: 1, promedio: 4.8, semaforo: 'verde' }),
+  filaDelRanking(OTRA_ACTIVA, { lugar: 2, promedio: 4.2, semaforo: 'amarillo' }),
+  filaDelRanking(SUSPENDIDA, { lugar: 3, promedio: 3.9, semaforo: 'rojo' }),
+  filaDelRanking(PENDIENTE),
+  filaDelRanking(DE_BAJA),
+];
+
+/**
+ * Lo que responde GET indicadores/socios con ese ranking: lo demás, como el apoyo de los indicadores. Sin los cortes
+ * del semáforo, ninguna fila lleva color.
+ */
+export function sociosConElRanking(ranking: FilaDelRanking[], semaforoConfigurado = true): IndicadoresDeLaRespuesta {
+  return {
+    ...sociosCon([0, 0]),
+    calificacion_por_lavanderia: { semaforo_configurado: semaforoConfigurado, lavanderias: ranking },
+  };
+}
+
+/** La lavandería como la guardan las comisiones, con su porcentaje propio o sin él. */
+export function comisionGuardadaDe(lavanderia: LavanderiaDelServidor, propio: string | null): LavanderiaGuardada {
+  return {
+    id_publico: lavanderia.datos.id_publico,
+    nombre: lavanderia.datos.nombre,
+    plaza: { nombre: lavanderia.plaza },
+    propio,
+  };
+}
 
 /** Las transiciones de cada estado, en el orden del contrato (EstadoDeLaLavanderia::puede…()). */
 const TRANSICIONES: Record<EstadoDeLaLavanderia, string[]> = {

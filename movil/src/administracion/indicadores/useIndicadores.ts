@@ -12,6 +12,9 @@
 // - cambiar de pestaña, de rango o de agrupación consulta de inmediato y vuelve a contar desde ahí; la respuesta que
 //   todavía venía en camino para lo anterior ya no se pinta.
 //
+// Abre en la pestaña que le pida la pantalla (la de su ruta, como Socios desde la ficha de una lavandería;
+// administracion-app-E77) y, sin ella, en Operaciones. Después, la pestaña es la que se elija.
+//
 // Mientras llega la primera respuesta de una pestaña no hay nada que mostrar de ella. Con una consulta que no llega, se
 // queda lo último que llegó y se dice por qué; la siguiente que llega lo quita. Con un 401, el cliente de la
 // administración ya cerró la sesión y abrió el inicio de sesión (administracion-app-E05).
@@ -77,10 +80,11 @@ function filtrosDe(rango: RangoElegido): FiltrosDeLosIndicadores {
   };
 }
 
-export function useIndicadores(): LosIndicadores {
+/** categoriaInicial: la pestaña con la que abre; sin ella, Operaciones. Solo cuenta al abrir. */
+export function useIndicadores(categoriaInicial: Categoria = 'operaciones'): LosIndicadores {
   // No cambia mientras siga la misma sesión: la consulta solo cambia con la pestaña, el rango o la agrupación.
   const pedir = useApiDeLaAdministracion();
-  const [categoria, setCategoria] = useState<Categoria>('operaciones');
+  const [categoria, setCategoria] = useState<Categoria>(categoriaInicial);
   const [elegido, setElegido] = useState<RangoElegido | null>(null);
   const [agrupacion, setAgrupacion] = useState<Agrupacion>('colonia');
   const [ultima, setUltima] = useState<UltimaLectura | null>(null);
