@@ -38,8 +38,11 @@ interface Propiedades {
 
 const SIN_CALIFICACIONES = 'Sin calificaciones';
 
-/** El color de cada estado del semáforo: los de estado del tema, como success, warning y danger del panel. */
-const TONOS: Record<ColorDelSemaforo, string> = {
+/**
+ * El color de cada estado del semáforo: los de estado del tema, como success, warning y danger del panel. Lo usa también
+ * la tarjeta de la calificación de la ficha de la lavandería (administracion-app-E77), para que el semáforo salga igual.
+ */
+export const TONOS_DEL_SEMAFORO: Record<ColorDelSemaforo, string> = {
   verde: color.estado.exito,
   amarillo: color.estado.atencion,
   rojo: color.estado.error,
@@ -68,7 +71,7 @@ export function RankingConSemaforo({ lugares, testID = 'ranking-con-semaforo' }:
                   codigo={lugar.semaforo.color}
                   nombre={lugar.semaforo.texto}
                   forma="cuadrada"
-                  tono={TONOS[lugar.semaforo.color]}
+                  tono={TONOS_DEL_SEMAFORO[lugar.semaforo.color]}
                   testID={`semaforo-${lugar.clave}`}
                 />
               ) : null}
