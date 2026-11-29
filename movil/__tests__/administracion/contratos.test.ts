@@ -68,7 +68,13 @@ import {
 } from '../apoyo/administracion/comisiones';
 import { descarga, DescargasDelServidor } from '../apoyo/administracion/descargas';
 import {
+  HOY,
   IndicadoresDelServidor,
+  OCTUBRE_POR_SEMANA,
+  OPERACIONES_DE_OCTUBRE,
+  operacionesDelMesEnCurso,
+  RANGO_DE_OCTUBRE_POR_SEMANA,
+  RANGO_DEL_MES_EN_CURSO,
   sociosCon,
   USUARIOS_DEL_MES_EN_CURSO,
 } from '../apoyo/administracion/indicadores';
@@ -726,4 +732,92 @@ describe('administracion-app-E11: lo que el servidor simulado responde por omisi
     const contestada = (await servidor().fetch.mock.results[0].value) as { json(): Promise<unknown> };
     expect(await contestada.json()).toEqual(leerElContrato('monitoreo.vacio').cuerpo);
   });
+});
+
+/** El rango de una respuesta y sus periodos sin sus cifras: lo que un servidor sin datos calcula igual que uno con ellos. */
+interface Calendario {
+  rango: unknown;
+  periodos: Record<string, unknown>[];
+}
+
+/** Cada periodo con su inicio, su etiqueta y, en los indicadores, la del periodo anterior; sin sus cifras. */
+function sinCifras(periodos: readonly Record<string, unknown>[]) {
+  return periodos.map(({ inicio, periodo, periodo_anterior }) =>
+    periodo_anterior === undefined ? { inicio, periodo } : { inicio, periodo, periodo_anterior },
+  );
+}
+
+function calendarioDeLosIngresos(cuerpo: unknown): Calendario {
+  const { rango, periodos } = cuerpo as { rango: unknown; periodos: Record<string, unknown>[] };
+  return { rango, periodos: sinCifras(periodos) };
+}
+
+function calendarioDeLasOperaciones(cuerpo: unknown): Calendario {
+  const { rango, indicadores } = cuerpo as {
+    rango: unknown;
+    indicadores: { pedidos_totales: { periodos: Record<string, unknown>[] } };
+  };
+  return { rango, periodos: sinCifras(indicadores.pedidos_totales.periodos) };
+}
+
+/**
+ * Las consultas cuyo rango y periodos calcula el simulado sin su manejador, como App\Indicadores\Rango y Granularidad
+ * (__tests__/apoyo/administracion.ts), con lo que da el servidor real para los mismos filtros: su contrato, si lo
+ * escribió con ellos; si no, la respuesta escrita a mano con que lo siguen las pruebas de las pantallas, que vale para
+ * el reloj de la prueba.
+ */
+const CALENDARIOS: {
+  consulta: string;
+  leer: Caso['leer'];
+  calendario: (cuerpo: unknown) => Calendario;
+  esperado: () => Calendario;
+}[] = [
+  {
+    consulta: 'los ingresos de marzo por semana, frente al contrato del servidor con esos filtros',
+    leer: (pedir) => consultarIngresos(pedir, MARZO_POR_SEMANA),
+    calendario: calendarioDeLosIngresos,
+    esperado: () => calendarioDeLosIngresos(leerElContrato('ingresos').cuerpo),
+  },
+  {
+    consulta: 'las operaciones de una semana por día, frente al contrato del servidor con esos filtros',
+    leer: (pedir) => consultarIndicadores(pedir, 'operaciones', { ...SEMANA, granularidad: 'dia' }, 'colonia'),
+    calendario: calendarioDeLasOperaciones,
+    esperado: () => calendarioDeLasOperaciones(leerElContrato('indicadores.operaciones').cuerpo),
+  },
+  {
+    consulta: 'las operaciones sin filtros: el mes en curso hasta hoy, por día',
+    leer: (pedir) => consultarIndicadores(pedir, 'operaciones', null, 'colonia'),
+    calendario: calendarioDeLasOperaciones,
+    esperado: () =>
+      calendarioDeLasOperaciones({ rango: RANGO_DEL_MES_EN_CURSO, indicadores: operacionesDelMesEnCurso() }),
+  },
+  {
+    consulta: 'las operaciones de octubre por semana: el rango, de lunes a domingo',
+    leer: (pedir) => consultarIndicadores(pedir, 'operaciones', OCTUBRE_POR_SEMANA, 'colonia'),
+    calendario: calendarioDeLasOperaciones,
+    esperado: () =>
+      calendarioDeLasOperaciones({ rango: RANGO_DE_OCTUBRE_POR_SEMANA, indicadores: OPERACIONES_DE_OCTUBRE }),
+  },
+];
+
+describe('administracion-app-E11: el rango y los periodos que el servidor simulado calcula por omisión son los del real', () => {
+  // La forma no basta: el tablero y las pantallas muestran el rango y la etiqueta de cada periodo. Hoy es el del reloj de
+  // la prueba, el mismo de las pruebas de los indicadores.
+  beforeEach(() => {
+    jest.useFakeTimers({ now: HOY });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test.each(CALENDARIOS)(
+    'administracion-app-E11 — $consulta: sin el manejador de su función, el simulado da el mismo rango y los mismos periodos que el real',
+    async ({ leer, calendario, esperado }) => {
+      await expect(leer(pedir)).resolves.toMatchObject({ ok: true });
+
+      const contestada = (await servidor().fetch.mock.results[0].value) as { json(): Promise<unknown> };
+      expect(calendario(await contestada.json())).toEqual(esperado());
+    },
+  );
 });
