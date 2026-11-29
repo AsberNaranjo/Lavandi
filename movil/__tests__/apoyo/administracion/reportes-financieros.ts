@@ -97,6 +97,84 @@ export const INGRESOS_DE_MARZO_POR_SEMANA: IngresosDeLaRespuesta = {
   ],
 };
 
+// --- El mes en curso de la Propuesta 7 (P7-09; administracion-app-E79) -----------------------------------------------
+//
+// Los datos de prueba de la Propuesta 7 (NOTAS.md, «Datos de prueba»): hoy es el jueves 26/11/2026 a las 10:42, y en el
+// mes en curso hubo 31 pagos de $250.00 que suman $7,750.00, con tres días sin pagos, los mismos de la tarjeta de
+// Ingresos del tablero. Las cifras, el rango ajustado y sus textos los calcula el servidor real; aquí van ya escritos.
+
+/** Hoy en el teléfono de la prueba, como el de la Propuesta 7: el jueves 26 de noviembre de 2026 a las 10:42. */
+export const HOY_EN_NOVIEMBRE = new Date(2026, 10, 26, 10, 42);
+
+// Los pagos de cada día, del 1 al 26 de noviembre de 2026, como los de P7-09.
+const PAGOS_DE_CADA_DIA_DE_NOVIEMBRE = [0, 1, 1, 2, 1, 0, 1, 2, 1, 2, 1, 1, 0, 2, 1, 2, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1];
+
+// El 1 de noviembre de 2026 fue domingo.
+const DIAS_DESDE_EL_DOMINGO = ['dom.', 'lun.', 'mar.', 'mié.', 'jue.', 'vie.', 'sáb.'];
+
+/** Un periodo con sus pagos y lo que suman, en pesos y como los escribe el panel ("$2,000.00"). */
+function periodo(inicio: string, nombre: string, pagos: number, ingresos: string, ingresosTexto: string) {
+  return { inicio, periodo: nombre, pagos, ingresos, ingresos_texto: ingresosTexto };
+}
+
+/** Sin filtros, con hoy en el jueves 26 de noviembre de 2026: del 1 al 26, por día, con sus 31 pagos. */
+export const INGRESOS_DE_NOVIEMBRE: IngresosDeLaRespuesta = {
+  rango: {
+    desde: '2026-11-01',
+    hasta: '2026-11-26',
+    granularidad: 'dia',
+    descripcion: 'Del 01/11/2026 al 26/11/2026, por día',
+  },
+  total: { pagos: 31, ingresos: '7750.00', ingresos_texto: '$7,750.00' },
+  periodos: PAGOS_DE_CADA_DIA_DE_NOVIEMBRE.map((pagos, indice) => {
+    const dia = String(indice + 1).padStart(2, '0');
+    const ingresos = `${pagos * 250}.00`;
+    return periodo(`2026-11-${dia}`, `${DIAS_DESDE_EL_DOMINGO[indice % 7]} ${dia}/11/2026`, pagos, ingresos, `$${ingresos}`);
+  }),
+};
+
+/** Los filtros del mes en curso por semana, con los días que da la hoja sin cambiarlos (administracion-app-E79). */
+export const NOVIEMBRE_POR_SEMANA = { desde: '2026-11-01', hasta: '2026-11-26', granularidad: 'semana' } as const;
+
+/**
+ * Noviembre por semana: el rango se ajusta de lunes a domingo, del lunes 26 de octubre al domingo 29 de noviembre. La
+ * semana del 23 contiene hoy. La del 26 de octubre, sin pagos en la prueba.
+ */
+export const INGRESOS_DE_NOVIEMBRE_POR_SEMANA: IngresosDeLaRespuesta = {
+  rango: {
+    desde: '2026-10-26',
+    hasta: '2026-11-29',
+    granularidad: 'semana',
+    descripcion: 'Del 26/10/2026 al 29/11/2026, por semana',
+  },
+  total: { pagos: 31, ingresos: '7750.00', ingresos_texto: '$7,750.00' },
+  periodos: [
+    periodo('2026-10-26', 'Semana del 26/10/2026', 0, '0.00', '$0.00'),
+    periodo('2026-11-02', 'Semana del 02/11/2026', 8, '2000.00', '$2,000.00'),
+    periodo('2026-11-09', 'Semana del 09/11/2026', 8, '2000.00', '$2,000.00'),
+    periodo('2026-11-16', 'Semana del 16/11/2026', 10, '2500.00', '$2,500.00'),
+    periodo('2026-11-23', 'Semana del 23/11/2026', 5, '1250.00', '$1,250.00'),
+  ],
+};
+
+/** Los filtros de octubre y noviembre por mes (administracion-app-E79). */
+export const OCTUBRE_Y_NOVIEMBRE_POR_MES = { desde: '2026-10-01', hasta: '2026-11-26', granularidad: 'mes' } as const;
+
+/** Octubre y noviembre por mes: el rango se ajusta del día 1 al último. Noviembre contiene hoy. */
+export const INGRESOS_DE_OCTUBRE_Y_NOVIEMBRE: IngresosDeLaRespuesta = {
+  rango: {
+    desde: '2026-10-01',
+    hasta: '2026-11-30',
+    granularidad: 'mes',
+    descripcion: 'Del 01/10/2026 al 30/11/2026, por mes',
+  },
+  total: { pagos: 55, ingresos: '13750.00', ingresos_texto: '$13,750.00' },
+  periodos: [
+    periodo('2026-10-01', 'octubre 2026', 24, '6000.00', '$6,000.00'),
+    periodo('2026-11-01', 'noviembre 2026', 31, '7750.00', '$7,750.00'),
+  ],
+};
+
 type Resultado = 'conciliado' | 'movimiento_sin_pedido' | 'pedido_sin_movimiento' | 'monto_distinto';
 
 /** Los cuatro resultados con su texto, en el orden de App\Finanzas\ResultadoDeConciliacion. */
