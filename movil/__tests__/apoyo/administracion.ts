@@ -20,11 +20,17 @@
 // Las rutas de /administracion de cada función las contestan los manejadores que la prueba registra con agregar(), en
 // el orden en que los registró; cada función pone los suyos en __tests__/apoyo/administracion/<función>.ts, con el
 // contrato del comentario de su controlador. Una petición que ningún manejador contesta hace fallar la prueba con el
-// método y la ruta, salvo las dos que pide el inicio del módulo para sus conteos (administracion-app-E03): GET
-// /administracion/repartidores y GET /administracion/monitoreo, que sin su manejador responden sin repartidores ni
-// pedidos activos.
+// método y la ruta, salvo las que una pantalla pide de otra función, que sin su manejador responden como un servidor
+// sin datos, con la forma de su contrato (design.md, sección 6): las dos que pide el inicio del módulo para sus conteos
+// (administracion-app-E03), GET /administracion/repartidores y GET /administracion/monitoreo, este con los estados
+// activos (administracion-app-E69); y las que piden el tablero y las consultas cruzadas de las pantallas, GET
+// /administracion/indicadores/socios, /administracion/indicadores/operaciones (con o sin granularidad),
+// /administracion/ingresos, /administracion/lavanderias y /administracion/comisiones. Los manejadores de la prueba van
+// antes: con ellos, la respuesta es la suya.
+import { ESTADOS_DEL_MONITOREO } from './administracion/monitoreo';
 import {
   abrirLaAppConSesion,
+  copia,
   CUENTAS,
   leer,
   MUNICIPIOS,
@@ -158,16 +164,232 @@ export class ServidorDeLaAdministracion {
         return contestada;
       }
     }
-    // Los dos conteos del inicio del módulo (administracion-app-E03), si la prueba no puso los manejadores de los
-    // repartidores o del monitoreo: como un servidor sin repartidores ni pedidos activos.
-    if (metodo === 'GET' && ruta === RUTAS_DE_LOS_CONTEOS.repartidores) {
-      return respuesta(200, { repartidores: [] });
-    }
-    if (metodo === 'GET' && ruta === RUTAS_DE_LOS_CONTEOS.monitoreo) {
-      return respuesta(200, { pedidos: [], marcadores: [] });
+    const porOmision = metodo === 'GET' ? respuestaSinDatos(ruta) : undefined;
+    if (porOmision !== undefined) {
+      return porOmision;
     }
     throw new Error(`El servidor simulado de la administración no esperaba ${metodo} ${ruta}`);
   }
+}
+
+// --- Lo que responde un servidor sin datos ---------------------------------------------------------------------------
+
+/** Las rutas que, sin el manejador de su función, responden como un servidor sin datos (design.md, sección 6). */
+const RUTAS_SIN_DATOS = {
+  ...RUTAS_DE_LOS_CONTEOS,
+  lavanderias: `${PREFIJO}/lavanderias`,
+  comisiones: `${PREFIJO}/comisiones`,
+  ingresos: `${PREFIJO}/ingresos`,
+  operaciones: `${PREFIJO}/indicadores/operaciones`,
+  socios: `${PREFIJO}/indicadores/socios`,
+} as const;
+
+/** "0.00" como lo da el servidor, y su texto, como lo lee el panel (App\Finanzas\Pesos). */
+const SIN_INGRESOS = { pagos: 0, ingresos: '0.00', ingresos_texto: '$0.00' };
+
+/**
+ * La respuesta de un GET a esa ruta, con su consulta, como la da un servidor sin lavanderías, repartidores, pedidos ni
+ * pagos, con la forma de su contrato (servidor/tests/Contratos/administracion/): los dos conteos del inicio
+ * (administracion-app-E03), el monitoreo con sus estados activos (administracion-app-E69) y las rutas que piden el
+ * tablero y las pantallas de otra función, como la calificación de cada lavandería en su lista. undefined si la ruta no
+ * es de ellas, o es la ficha de una lavandería.
+ */
+function respuestaSinDatos(ruta: string) {
+  const [camino, deLaConsulta = ''] = ruta.split('?');
+  const consulta = new URLSearchParams(deLaConsulta);
+  switch (camino) {
+    case RUTAS_SIN_DATOS.repartidores:
+      return deLaConsulta === '' ? respuesta(200, { repartidores: [] }) : undefined;
+    case RUTAS_SIN_DATOS.monitoreo:
+      return deLaConsulta === ''
+        ? respuesta(200, { pedidos: [], marcadores: [], estados: copia(ESTADOS_DEL_MONITOREO) })
+        : undefined;
+    case RUTAS_SIN_DATOS.lavanderias:
+      // Con la búsqueda o sin ella.
+      return respuesta(200, { lavanderias: [] });
+    case RUTAS_SIN_DATOS.comisiones:
+      // Sin global vigente y sin lavanderías.
+      return deLaConsulta === '' ? respuesta(200, { global: null, lavanderias: [] }) : undefined;
+    case RUTAS_SIN_DATOS.ingresos: {
+      const rango = rangoDeLaConsulta(consulta);
+      return respuesta(200, {
+        rango: rangoComoSale(rango),
+        total: SIN_INGRESOS,
+        periodos: periodosDe(rango).map((inicio) => ({
+          inicio: diaComoSale(inicio),
+          periodo: etiquetaDe(rango.granularidad, inicio),
+          ...SIN_INGRESOS,
+        })),
+      });
+    }
+    case RUTAS_SIN_DATOS.operaciones: {
+      const rango = rangoDeLaConsulta(consulta);
+      return indicadoresSinDatos('operaciones', rango, {
+        pedidos_totales: {
+          periodos: periodosDe(rango).map((inicio) => ({
+            inicio: diaComoSale(inicio),
+            periodo: etiquetaDe(rango.granularidad, inicio),
+            pedidos: 0,
+            periodo_anterior: etiquetaDe(rango.granularidad, anteriorA(rango.granularidad, inicio)),
+            pedidos_anterior: 0,
+          })),
+        },
+        pedidos_por_estado: { activos: 0, completados: 0 },
+      });
+    }
+    case RUTAS_SIN_DATOS.socios:
+      return indicadoresSinDatos('socios', rangoDeLaConsulta(consulta), {
+        // F-I06 espera DD-083 también sin datos; sin los cortes del semáforo, que esperan DD-114.
+        activas_frente_a_registradas: { en_espera: ['DD-083'] },
+        calificacion_por_lavanderia: { semaforo_configurado: false, lavanderias: [] },
+        entregas_por_repartidor: { repartidores: [] },
+      });
+    default:
+      return undefined;
+  }
+}
+
+/** Una categoría de los indicadores, con el intervalo de indicadores.refresco por omisión del servidor. */
+function indicadoresSinDatos(categoria: string, rango: RangoSinDatos, indicadores: Record<string, unknown>) {
+  return respuesta(200, { categoria, rango: rangoComoSale(rango), refresco: '30s', indicadores });
+}
+
+// El rango de los filtros como App\Indicadores\Rango::deLosFiltros() y sus periodos como App\Indicadores\Granularidad:
+// sin fechas, el mes en curso hasta hoy; por semana, de lunes a domingo; por mes, del día 1 al último. Hoy es el día
+// del reloj de la prueba. Los días se cuentan en UTC, sin hora, para sumarlos sin horario de verano.
+
+type GranularidadSinDatos = 'dia' | 'semana' | 'mes';
+
+interface RangoSinDatos {
+  desde: Date;
+  hasta: Date;
+  granularidad: GranularidadSinDatos;
+}
+
+const GRANULARIDADES_SIN_DATOS: readonly GranularidadSinDatos[] = ['dia', 'semana', 'mes'];
+
+/** Su nombre en la descripción del rango: "por día", como mb_strtolower(Granularidad::nombre()). */
+const NOMBRE_DE_LA_GRANULARIDAD: Record<GranularidadSinDatos, string> = { dia: 'día', semana: 'semana', mes: 'mes' };
+
+/** Los días de la semana como los abrevia Carbon en español ("lun."), de domingo a sábado, como getUTCDay(). */
+const DIAS_DE_LA_SEMANA = ['dom.', 'lun.', 'mar.', 'mié.', 'jue.', 'vie.', 'sáb.'];
+
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+const UN_DIA_MS = 24 * 60 * 60 * 1000;
+
+function dia(anio: number, mes: number, delMes: number): Date {
+  return new Date(Date.UTC(anio, mes, delMes));
+}
+
+/** AAAA-MM-DD, como lo lee el servidor; otra cosa es un día no dado. */
+function diaDeLaConsulta(valor: string | null): Date | null {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec((valor ?? '').trim());
+  return partes ? dia(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3])) : null;
+}
+
+function rangoDeLaConsulta(consulta: URLSearchParams): RangoSinDatos {
+  const ahora = new Date();
+  const hoy = dia(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  const granularidad = GRANULARIDADES_SIN_DATOS.find((una) => una === consulta.get('granularidad')) ?? 'dia';
+  let desde = diaDeLaConsulta(consulta.get('desde')) ?? dia(hoy.getUTCFullYear(), hoy.getUTCMonth(), 1);
+  let hasta = diaDeLaConsulta(consulta.get('hasta')) ?? hoy;
+  if (desde > hasta) {
+    [desde, hasta] = [hasta, desde];
+  }
+  const ultimo = inicioDe(granularidad, hasta);
+  return {
+    desde: inicioDe(granularidad, desde),
+    hasta: new Date(siguienteA(granularidad, ultimo).getTime() - UN_DIA_MS),
+    granularidad,
+  };
+}
+
+function inicioDe(granularidad: GranularidadSinDatos, fecha: Date): Date {
+  switch (granularidad) {
+    case 'dia':
+      return fecha;
+    case 'semana':
+      // El lunes de su semana.
+      return new Date(fecha.getTime() - ((fecha.getUTCDay() + 6) % 7) * UN_DIA_MS);
+    case 'mes':
+      return dia(fecha.getUTCFullYear(), fecha.getUTCMonth(), 1);
+  }
+}
+
+function siguienteA(granularidad: GranularidadSinDatos, inicio: Date): Date {
+  switch (granularidad) {
+    case 'dia':
+      return new Date(inicio.getTime() + UN_DIA_MS);
+    case 'semana':
+      return new Date(inicio.getTime() + 7 * UN_DIA_MS);
+    case 'mes':
+      return dia(inicio.getUTCFullYear(), inicio.getUTCMonth() + 1, 1);
+  }
+}
+
+function anteriorA(granularidad: GranularidadSinDatos, inicio: Date): Date {
+  switch (granularidad) {
+    case 'dia':
+      return new Date(inicio.getTime() - UN_DIA_MS);
+    case 'semana':
+      return new Date(inicio.getTime() - 7 * UN_DIA_MS);
+    case 'mes':
+      return dia(inicio.getUTCFullYear(), inicio.getUTCMonth() - 1, 1);
+  }
+}
+
+/** El primer día de cada periodo del rango, en orden. */
+function periodosDe({ desde, hasta, granularidad }: RangoSinDatos): Date[] {
+  const periodos: Date[] = [];
+  for (let inicio = desde; inicio <= hasta; inicio = siguienteA(granularidad, inicio)) {
+    periodos.push(inicio);
+  }
+  return periodos;
+}
+
+function diaComoSale(fecha: Date): string {
+  return fecha.toISOString().slice(0, 10);
+}
+
+/** "01/11/2026". */
+function diaALaVista(fecha: Date): string {
+  const [anio, mes, delMes] = diaComoSale(fecha).split('-');
+  return `${delMes}/${mes}/${anio}`;
+}
+
+/** Cómo se lee el periodo que empieza ese día: "lun. 30/11/2026", "Semana del 30/11/2026" o "noviembre 2026". */
+function etiquetaDe(granularidad: GranularidadSinDatos, inicio: Date): string {
+  switch (granularidad) {
+    case 'dia':
+      return `${DIAS_DE_LA_SEMANA[inicio.getUTCDay()]} ${diaALaVista(inicio)}`;
+    case 'semana':
+      return `Semana del ${diaALaVista(inicio)}`;
+    case 'mes':
+      return `${MESES[inicio.getUTCMonth()]} ${inicio.getUTCFullYear()}`;
+  }
+}
+
+function rangoComoSale({ desde, hasta, granularidad }: RangoSinDatos) {
+  return {
+    desde: diaComoSale(desde),
+    hasta: diaComoSale(hasta),
+    granularidad,
+    descripcion: `Del ${diaALaVista(desde)} al ${diaALaVista(hasta)}, por ${NOMBRE_DE_LA_GRANULARIDAD[granularidad]}`,
+  };
 }
 
 /**

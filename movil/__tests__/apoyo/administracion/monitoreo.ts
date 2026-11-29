@@ -7,13 +7,19 @@
 //   administracion-E06 (Pedido::activosDelMonitoreo()): los de "confirmado" a "en_entrega", nunca uno entregado. Los
 //   marcadores, con la de administracion-E09 y E10 (App\Pedidos\MarcadoresDelMonitoreo): uno en la recolección de cada
 //   pedido y, después, otro en la entrega cuando es en otra dirección; si se entrega en la misma, uno solo, "Recolección
-//   y entrega". Ninguno de un repartidor. El estado se nombra como App\Pedidos\NombresDelEstado.
+//   y entrega". Ninguno de un repartidor. El estado se nombra como App\Pedidos\NombresDelEstado. Con los pedidos y los
+//   marcadores, "estados": cada estado activo con su código y su nombre, en el orden del modelo del pedido, también sin
+//   pedidos (Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO; administracion-app-E69).
 //
 // El servidor simulado no ordena: devuelve los pedidos en el orden en que la prueba los guardó, como si fuera el de la
 // recolección más próxima. Los datos son de prueba, no del negocio: las plazas y los folios de la imagen 25 de la
 // Propuesta 06 (la Plaza de prueba Durango es la de servidor/database/seeders/PlazasDePruebaSeeder.php; la de Torreón
 // solo existe en la maqueta), y los puntos, cerca del centro de cada ciudad.
-import { copia, respuesta, type Peticion, type ServidorDeLaAdministracion } from '../administracion';
+// Lo que se usa al correr viene del apoyo del Módulo B, el mismo que reexporta el de la administración: así el servidor
+// simulado de la administración responde por omisión con los estados de aquí sin que los dos apoyos se carguen el uno
+// al otro.
+import type { ServidorDeLaAdministracion } from '../administracion';
+import { copia, respuesta, type Peticion } from '../lavanderia';
 
 export const RUTA_DEL_MONITOREO = '/administracion/monitoreo';
 
@@ -39,7 +45,10 @@ export const NOMBRES_DEL_ESTADO: Record<EstadoOperativo, string> = {
   entregado: 'Entregado',
 };
 
-/** Los que el monitoreo trae (administracion-E06): todos menos el entregado. */
+/**
+ * Los que el monitoreo trae (administracion-E06): todos menos el entregado, en el orden del modelo del pedido
+ * (Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO).
+ */
 const ACTIVOS: readonly EstadoOperativo[] = [
   'confirmado',
   'aceptado',
@@ -49,6 +58,15 @@ const ACTIVOS: readonly EstadoOperativo[] = [
   'listo',
   'en_entrega',
 ];
+
+/**
+ * Los estados activos como salen en "estados": cada uno con su código y su nombre, en su orden, también sin pedidos
+ * (administracion-app-E69). El servidor simulado de la administración los responde también sin este manejador.
+ */
+export const ESTADOS_DEL_MONITOREO: readonly { codigo: EstadoOperativo; nombre: string }[] = ACTIVOS.map((codigo) => ({
+  codigo,
+  nombre: NOMBRES_DEL_ESTADO[codigo],
+}));
 
 export interface Punto {
   latitud: number;
@@ -189,6 +207,7 @@ export class PedidosDelMonitoreo {
     return respuesta(200, {
       pedidos: activos.map(pedidoComoSale),
       marcadores: activos.flatMap(marcadoresComoSalen),
+      estados: copia(ESTADOS_DEL_MONITOREO),
     });
   };
 }
