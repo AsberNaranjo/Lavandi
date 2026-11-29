@@ -42,13 +42,18 @@ use Tests\TestCase;
  * App\Pedidos\NombresDelEstado; y los marcadores de App\Pedidos\MarcadoresDelMonitoreo::deLosPedidos(), con la de
  * administracion-E09 y E10. No trae nada de ningún repartidor: su posición está fuera del contrato (DD-077).
  *
+ * La respuesta dice además cuáles son los estados activos del monitoreo, con su código y su nombre, también sin pedidos
+ * (administracion-app-E69; adenda del 2026-11-26 de ADR-0022, decisión 5): salen de la misma lista que decide qué pedidos
+ * están activos, Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO, y sus nombres, de NombresDelEstado.
+ *
  * El pedido cancelado, administracion-app-E31, espera DD-016 y BR-22: no se prueba aquí.
  *
  * Las plazas de prueba tienen su zona en el cuadrado de un grado con su esquina suroeste en (-120, 10) y en (-118, 10).
  * Todo es ficticio y está en el océano Pacífico.
  *
- * Escenarios: administracion-app-E28, administracion-app-E11, administracion-app-E06 y administracion-app-E07 · Spec:
- * openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md · Tarea 9.1
+ * Escenarios: administracion-app-E28, administracion-app-E69, administracion-app-E11, administracion-app-E06 y
+ * administracion-app-E07 · Spec: openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md ·
+ * Tareas 9.1 y 23.1
  */
 class MonitoreoTest extends TestCase
 {
@@ -67,6 +72,23 @@ class MonitoreoTest extends TestCase
     /** Las llaves de cada pedido de la lista, en el orden del contrato del controlador. */
     private const LLAVES_DEL_PEDIDO = ['id_publico', 'folio', 'estado', 'plaza', 'ventana'];
 
+    /** Las llaves de la respuesta, en el orden del contrato del controlador. */
+    private const LLAVES_DE_LA_RESPUESTA = ['pedidos', 'marcadores', 'estados'];
+
+    /**
+     * Los estados activos del monitoreo como los dice el escenario, en el orden del modelo del pedido
+     * (administracion-app-E69): escritos aquí para que un cambio en la lista o en un nombre se note.
+     */
+    private const ESTADOS_DEL_ESCENARIO = [
+        ['codigo' => EstadoPedido::CONFIRMADO, 'nombre' => 'Confirmado'],
+        ['codigo' => EstadoPedido::ACEPTADO, 'nombre' => 'Aceptado'],
+        ['codigo' => EstadoPedido::RECHAZADO, 'nombre' => 'Rechazado'],
+        ['codigo' => EstadoPedido::RECOLECTADO, 'nombre' => 'Recolectado'],
+        ['codigo' => EstadoPedido::EN_PROCESO, 'nombre' => 'En proceso'],
+        ['codigo' => EstadoPedido::LISTO, 'nombre' => 'Listo'],
+        ['codigo' => EstadoPedido::EN_ENTREGA, 'nombre' => 'En proceso de entrega'],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -80,7 +102,7 @@ class MonitoreoTest extends TestCase
         [$confirmado, $enProceso, $entregado, $plazaDos] = $this->sembrarElMonitoreo();
 
         $respuesta = $this->monitoreoDe($this->cuentaDeAdministracion())->assertOk();
-        $this->assertSame(['pedidos', 'marcadores'], array_keys($respuesta->json()));
+        $this->assertSame(self::LLAVES_DE_LA_RESPUESTA, array_keys($respuesta->json()));
 
         // La lista: los dos activos, de la recolección más próxima a la más lejana, y no el entregado (administracion-E06).
         $pedidos = $respuesta->json('pedidos');
@@ -276,7 +298,7 @@ class MonitoreoTest extends TestCase
         );
     }
 
-    #[TestDox('administracion-app-E28: sin pedidos activos, la lista y los marcadores llegan vacíos')]
+    #[TestDox('administracion-app-E28 y administracion-app-E69: sin pedidos activos, la lista y los marcadores llegan vacíos, y los estados activos llegan igual')]
     public function test_administracion_app_e28_sin_pedidos_activos_la_lista_y_el_mapa_llegan_vacios(): void
     {
         $entregado = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
@@ -285,7 +307,99 @@ class MonitoreoTest extends TestCase
 
         $this->monitoreoDe($this->cuentaDeAdministracion())
             ->assertOk()
-            ->assertExactJson(['pedidos' => [], 'marcadores' => []]);
+            ->assertExactJson(['pedidos' => [], 'marcadores' => [], 'estados' => self::ESTADOS_DEL_ESCENARIO]);
+    }
+
+    #[TestDox('administracion-app-E69: con pedidos activos en algunos estados y ninguno en otros, la respuesta trae, además de los pedidos y los marcadores, cada estado activo con su código y su nombre, el mismo que lleva un pedido en ese estado, en el orden del modelo del pedido: Confirmado, Aceptado, Rechazado, Recolectado, En proceso, Listo y En proceso de entrega; nunca Entregado ni Por pagar')]
+    public function test_administracion_app_e69_el_monitoreo_dice_cuales_son_sus_estados_activos(): void
+    {
+        // Confirmado y En proceso, y el entregado, que no entra; ninguno en los otros cinco estados activos.
+        $this->sembrarElMonitoreo();
+        $this->pedidoPorPagarEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
+
+        $respuesta = $this->monitoreoDe($this->cuentaDeAdministracion())->assertOk();
+        $this->assertSame(self::LLAVES_DE_LA_RESPUESTA, array_keys($respuesta->json()));
+        $estados = $respuesta->json('estados');
+
+        // La lista del escenario, en su orden, y en el de la constante del modelo, la que decide qué pedidos están activos.
+        $this->assertSame(self::ESTADOS_DEL_ESCENARIO, $estados);
+        $this->assertSame(Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO, array_column($estados, 'codigo'));
+        $this->assertNotContains(EstadoPedido::ENTREGADO, array_column($estados, 'codigo'));
+        $this->assertNotContains(EstadoPedido::POR_PAGAR, array_column($estados, 'codigo'));
+
+        // Cada nombre es el que lleva un pedido en ese estado: el de NombresDelEstado para su fila de estados_pedido.
+        $catalogo = EstadoPedido::query()->whereIn('codigo', Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO)->get()->keyBy('codigo');
+        $this->assertSame(
+            array_map(fn (string $codigo): array => [
+                'codigo' => $codigo,
+                'nombre' => NombresDelEstado::nombre($catalogo->get($codigo)),
+            ], Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO),
+            $estados,
+        );
+
+        // Y es el mismo nombre que traen los pedidos de la respuesta en ese estado.
+        foreach ($respuesta->json('pedidos') as $pedido) {
+            $this->assertContains($pedido['estado'], $estados);
+        }
+    }
+
+    #[TestDox('administracion-app-E69: con un pedido en cada estado del catálogo, los estados de la respuesta son justo los de los pedidos que el monitoreo trae: un estado activo nunca falta en "estados" ni sobra uno que no lo es')]
+    public function test_administracion_app_e69_un_estado_activo_nunca_falta_ni_sobra_uno_que_no_lo_es(): void
+    {
+        // Un pedido en cada estado del catálogo, en su orden de botones: si el catálogo suma un estado, como cancelado, esta
+        // prueba falla hasta que se decide si el monitoreo lo cuenta como activo (administracion-E08; DD-016).
+        $sembrados = [];
+
+        $sembrados[EstadoPedido::POR_PAGAR] = $this->pedidoPorPagarEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
+        $sembrados[EstadoPedido::CONFIRMADO] = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
+
+        $rechazado = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
+        $this->rechazarComoLaLavanderia($rechazado);
+        $sembrados[EstadoPedido::RECHAZADO] = $rechazado;
+
+        $aceptado = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
+        $this->aceptarComoLaLavanderia($aceptado);
+        $sembrados[EstadoPedido::ACEPTADO] = $aceptado;
+
+        $botones = [];
+        foreach ([EstadoPedido::RECOLECTADO, EstadoPedido::EN_PROCESO, EstadoPedido::LISTO, EstadoPedido::EN_ENTREGA] as $boton) {
+            $botones[] = $boton;
+            $pedido = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
+            $this->aceptarComoLaLavanderia($pedido);
+
+            foreach ($botones as $anterior) {
+                $this->marcarComoLaLavanderia($pedido, $anterior);
+            }
+
+            $sembrados[$boton] = $pedido;
+        }
+
+        $entregado = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
+        $this->aceptarComoLaLavanderia($entregado);
+        $sembrados[EstadoPedido::ENTREGADO] = $this->llevarHastaEntregado($entregado);
+
+        foreach ($sembrados as $codigo => $pedido) {
+            $this->assertSame($codigo, $pedido->fresh()->estado->codigo);
+        }
+        $this->assertEqualsCanonicalizing(
+            EstadoPedido::query()->pluck('codigo')->all(),
+            array_keys($sembrados),
+            'Hay un pedido en cada estado del catálogo.',
+        );
+
+        $respuesta = $this->monitoreoDe($this->cuentaDeAdministracion())->assertOk();
+
+        // Los estados de los pedidos que trae el monitoreo son justo los de "estados": ni falta uno ni sobra otro.
+        $codigos = array_column($respuesta->json('estados'), 'codigo');
+        $this->assertEqualsCanonicalizing($codigos, array_values(array_unique(array_column(array_column($respuesta->json('pedidos'), 'estado'), 'codigo'))));
+        $this->assertCount(count($codigos), $respuesta->json('pedidos'), 'Un pedido por cada estado activo.');
+
+        // Y son los de la constante del modelo, la misma que usa la consulta, en su orden.
+        $this->assertSame(Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO, $codigos);
+        $this->assertEqualsCanonicalizing(
+            Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO,
+            Pedido::query()->activosDelMonitoreo()->with('estado')->get()->pluck('estado.codigo')->all(),
+        );
     }
 
     #[TestDox('administracion-app-E06 y administracion-app-E07: GET /api/administracion/monitoreo responde 403 sin datos a las cuentas de usuario, de lavandería y de repartidor y a un token de administración sin la habilidad, y 401 sin token y con el token vencido; nada cambia')]
@@ -297,18 +411,24 @@ class MonitoreoTest extends TestCase
         $this->assertSoloEntraLaAdministracion('GET', self::MONITOREO);
     }
 
-    #[TestDox('administracion-app-E28: el contrato del monitoreo con la app: cada pedido con su id_publico, su folio, su estado operativo, su plaza y su recolección, sin la zona horaria, y sus marcadores; sin pedidos activos, las dos listas vacías (design.md, F-D04)')]
+    #[TestDox('administracion-app-E28 y administracion-app-E69: el contrato del monitoreo con la app: cada pedido con su id_publico, su folio, su estado operativo, su plaza y su recolección, sin la zona horaria, sus marcadores y los estados activos con su código y su nombre; sin pedidos activos, las dos listas vacías y los estados igual (design.md, F-D04)')]
     public function test_administracion_app_e28_el_contrato_del_monitoreo(): void
     {
         $administracion = $this->cuentaDeAdministracion();
-        $this->assertCumpleSuContrato('monitoreo.vacio', 'GET /api/administracion/monitoreo', $this->monitoreoDe($administracion));
+        $vacio = $this->monitoreoDe($administracion);
+        $this->assertCumpleSuContrato('monitoreo.vacio', 'GET /api/administracion/monitoreo', $vacio);
+        $this->assertSame(self::ESTADOS_DEL_ESCENARIO, $vacio->json('estados'));
 
         $this->sembrarElMonitoreo();
         $respuesta = $this->monitoreoDe($administracion);
 
         $this->assertCumpleSuContrato('monitoreo', 'GET /api/administracion/monitoreo', $respuesta);
+        $this->assertSame(self::LLAVES_DE_LA_RESPUESTA, array_keys($respuesta->json()));
         foreach ($respuesta->json('pedidos') as $pedido) {
             $this->assertSame(self::LLAVES_DEL_PEDIDO, array_keys($pedido));
+        }
+        foreach ($respuesta->json('estados') as $estado) {
+            $this->assertSame(['codigo', 'nombre'], array_keys($estado));
         }
     }
 
