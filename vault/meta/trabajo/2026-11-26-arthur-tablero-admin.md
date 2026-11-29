@@ -5,7 +5,7 @@ fuente: acta-2026-11-20-modelo-y-pasarela.md, C-249 y C-245; ADR-0022 y su adend
 fecha: 2026-11-29
 dueño: Arthur Naranjo
 rama: feat/h5-tablero-admin
-situacion: en-curso
+situacion: terminada
 toca: openspec/changes/administracion-en-la-app/, movil/app/administracion/, movil/src/administracion/, movil/src/piezas/, servidor/ (GET monitoreo), mocks/Lavandi - Propuesta 07 - Administracion tablero/, vault/arquitectura/adr/ADR-0022-administracion-en-la-app.md
 ---
 # El inicio de la administración es un tablero, y las pantallas ganan jerarquía
@@ -45,6 +45,10 @@ Módulo D (`:19:ANEXO A, Sección A.3`), sin inventar ninguna cifra. Sigue a [[2
   - `validar.py` no da errores nuevos;
   - `openspec validate --all` pasa 28 de 28.
 - **La spec.** Tiene 75 tareas hechas y probadas; las 22 abiertas esperan una DD.
+- **El APK, en el emulador de Android,** contra el servidor local: el tablero, lavanderías, repartidores, ingresos,
+  comisiones y el monitoreo. Ahí apareció una falla que jest no ve: con octubre en 0, la barra de noviembre sacaba la
+  cifra de la tarjeta "Pedidos". Se corrigió en `61c914e`, con su prueba, y la app volvió a pasar 2,347 de 2,347.
+- **El PR.** https://github.com/nhadadn/Lavandi/pull/7
 
 **Lo que queda abierto.**
 - **La cifra de usuarios activos** (tarea 24.16, E74) espera DD-111. En el tablero sale "Por confirmar · DD-111".
@@ -52,4 +56,4 @@ Módulo D (`:19:ANEXO A, Sección A.3`), sin inventar ninguna cifra. Sigue a [[2
 - **Las pistas del lector de pantalla** ("Abre el monitoreo de pedidos"…) están marcadas "Provisional" en
   `movil/src/administracion/tablero/textos.ts` (punto 26 de `design.md`, sección 5).
 
-**Al terminar.** `situacion: terminada` con el enlace al pull request.
+**Al terminar.** Terminada, con el PR #7.
