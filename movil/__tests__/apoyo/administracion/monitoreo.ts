@@ -140,6 +140,53 @@ export const ENTREGADO: PedidoGuardado = {
   entrega: null,
 };
 
+/** Un pedido del horario de P7-10: sus datos de la maqueta, con su punto cerca del centro de su ciudad. */
+function delHorario(
+  numero: number,
+  folio: string,
+  estado: EstadoOperativo,
+  plaza: 'Durango' | 'Torreón',
+  fecha: string,
+  horaInicio: string,
+  horaFin: string,
+  entregaEnOtraDireccion = false,
+): PedidoGuardado {
+  const centro = plaza === 'Durango' ? { latitud: 24.02, longitud: -104.65 } : { latitud: 25.54, longitud: -103.41 };
+  const recoleccion = { latitud: centro.latitud + numero / 1000, longitud: centro.longitud - numero / 1000 };
+  return {
+    id_publico: `01jd8x6m3v2c9q4w5e7r8t0h0${numero}`,
+    folio,
+    estado,
+    plaza: `Plaza de prueba ${plaza}`,
+    fecha,
+    hora_inicio: horaInicio,
+    hora_fin: horaFin,
+    recoleccion,
+    entrega: entregaEnOtraDireccion
+      ? { latitud: recoleccion.latitud + 0.01, longitud: recoleccion.longitud + 0.01 }
+      : null,
+  };
+}
+
+/**
+ * Los nueve pedidos activos de P7-10 de la Propuesta 7 (administracion-app-E80), en el orden de su horario, que es el
+ * de la respuesta (de la recolección más próxima a la más lejana): cuatro recolecciones del miércoles 25/11/2026 y
+ * cinco del jueves 26/11/2026; cinco de Durango y cuatro de Torreón; y por estado, los de administracion-app-E68: 2
+ * Confirmado, 1 Aceptado, 1 Recolectado, 2 En proceso, 1 Listo, 1 En proceso de entrega y 1 Rechazado. Los folios son
+ * los de la maqueta, con el alfabeto del folio. Dos se entregan en otra dirección, como las dos E de su mapa.
+ */
+export const RECOLECCIONES_DE_P7_10: readonly PedidoGuardado[] = [
+  delHorario(1, '7K2M9QXA', 'en_proceso', 'Durango', '2026-11-25', '09:00', '10:00', true),
+  delHorario(2, 'F2H6J9QD', 'en_entrega', 'Durango', '2026-11-25', '10:00', '11:00'),
+  delHorario(3, 'K4P8T2NB', 'listo', 'Torreón', '2026-11-25', '12:00', '13:00'),
+  delHorario(4, 'M8C3V5RA', 'en_proceso', 'Torreón', '2026-11-25', '16:00', '17:00', true),
+  delHorario(5, 'W9C4D7PK', 'recolectado', 'Torreón', '2026-11-26', '09:00', '10:00'),
+  delHorario(6, 'R6T3N8VB', 'confirmado', 'Durango', '2026-11-26', '11:00', '12:00'),
+  delHorario(7, 'B3V7N1QS', 'rechazado', 'Durango', '2026-11-26', '12:00', '13:00'),
+  delHorario(8, 'H5M2X8WC', 'aceptado', 'Torreón', '2026-11-26', '13:00', '14:00'),
+  delHorario(9, 'T7Q4K9ZE', 'confirmado', 'Durango', '2026-11-26', '16:00', '17:00'),
+];
+
 /** El pedido activo como sale en "pedidos": su folio, su estado, su plaza y su recolección, sin la zona horaria. */
 export function pedidoComoSale(pedido: PedidoGuardado) {
   return {

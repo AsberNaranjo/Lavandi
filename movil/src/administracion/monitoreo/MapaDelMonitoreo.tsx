@@ -1,6 +1,7 @@
-// El mapa del monitoreo de pedidos (administracion-app-E28 a E30; imagen 25 de la Propuesta 06): los marcadores que da
-// el servidor, uno en la recolección de cada pedido y otro en la entrega cuando es en otra dirección, como el mapa del
-// panel (App\Pedidos\MarcadoresDelMonitoreo). Ninguno es de un repartidor: su posición está fuera del contrato (DD-077).
+// El mapa del monitoreo de pedidos (administracion-app-E28 a E30; imagen 25 de la Propuesta 06, con el alto de P7-10 de
+// la Propuesta 7, administracion-app-E80): los marcadores que da el servidor, uno en la recolección de cada pedido y
+// otro en la entrega cuando es en otra dirección, como el mapa del panel (App\Pedidos\MarcadoresDelMonitoreo). Ninguno
+// es de un repartidor: su posición está fuera del contrato (DD-077).
 //
 // - Es react-native-maps sin provider (ADR-0009, decisión 1; ADR-0022, decisión 13): sin provider, la librería usa
 //   MapKit en iPhone y Google Maps en Android. No se le pasa provider en ningún caso. Quien lo usa revisa antes si la
@@ -29,8 +30,10 @@ import { color, espaciado, grosor, radio, tipografia } from '../../tema/theme';
 import type { MarcadorDelMonitoreo } from './api';
 import { estadoYEtiqueta, marcadorParaLeer, TEXTOS_DEL_MONITOREO as TEXTOS } from './textos';
 
-// El alto del mapa, el de la imagen 25: deja ver la lista debajo.
-const ALTO_DEL_MAPA = 228;
+// El alto del mapa, el de P7-10 de la Propuesta 7: 190, que ninguna suma de los tokens de espaciado da (todos son
+// múltiplos de 4). Entre 188 y 192, los más cercanos, toma la mayor, 3 × 64, como el resto de la pantalla (design.md,
+// sección 5, «Lo que se decide aquí», punto 14).
+const ALTO_DEL_MAPA = 3 * espaciado[8];
 
 // Con un solo marcador, cuánto abarca el mapa alrededor de él, en grados: unas cuadras, como el acercamiento del panel.
 const ABARCA_CON_UNO_EN_GRADOS = 0.01;
@@ -76,7 +79,7 @@ export function MapaDelMonitoreo({ marcadores }: { marcadores: MarcadorDelMonito
   const delElegido = marcadores.find((marcador) => llaveDelMarcador(marcador) === elegido);
 
   return (
-    <View style={estilos.marco}>
+    <View style={estilos.marco} testID="marco-del-mapa">
       <MapView
         ref={mapa}
         testID="mapa"
