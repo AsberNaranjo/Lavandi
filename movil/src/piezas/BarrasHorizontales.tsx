@@ -4,8 +4,9 @@
 // cifra. La usan "Ahora" del tablero y el monitoreo, con los pedidos activos por estado (administracion-app-E68 y E80),
 // e Ingresos, con cada periodo (administracion-app-E79).
 //
-// - El largo de cada barra es su cifra frente a la mayor de la lista, también la de los renglones de aparte. Una cifra
-//   en 0 no dibuja barra: deja una raya, y su 0 escrito.
+// - El largo de cada barra es su cifra frente a la mayor de la lista, también la de los renglones de aparte: así la de
+//   aparte nunca pasa del largo de su pista (design.md, sección 5, «Lo que se decide aquí»). Una cifra en 0 no dibuja
+//   barra: deja una raya, y su 0 escrito.
 // - Los renglones de aparte van bajo una línea, con la barra en el neutro (borde_fuerte): el rechazado, que no va en el
 //   color de error mientras DD-103 no diga qué pasa con él (P7-01 y P7-10).
 // - Un renglón en curso lleva la barra sin relleno, solo con el borde del color de acción, sin borde punteado, que en
@@ -14,10 +15,17 @@
 // - Con columnas, son las cuatro de Ingresos: el periodo, la barra, la cuenta (los pagos) y la cifra (los ingresos), con
 //   sus títulos arriba y una línea entre periodos (P7-09).
 // - Cada columna de cifras tiene un solo ancho, el de su cifra más ancha como la mide el teléfono, así todas las barras
-//   miden sobre el mismo largo; no se encoge al ponerse al día, como TablaComparativa.
+//   miden sobre el mismo largo; no se encoge al ponerse al día, como TablaComparativa. Por eso, una pantalla que cambia
+//   lo que mide sin dejar de mostrarla (el rango o la granularidad de Ingresos) la monta con un `key` que cambie con
+//   ellos: así las columnas vuelven a medir, y una cifra más angosta no deja la pista más corta de lo necesario.
 // - Se anuncia al lector de pantalla como una imagen con cada renglón y su cifra, en el orden de la vista: "Pedidos
 //   activos por estado. Confirmado: 2; Aceptado: 1; …" (administracion-app-E68) y "Ingresos por día. jue. 26/11/2026:
 //   $250.00, 1 pago; …" (administracion-app-E79).
+// - Cada parte lleva delante el testID de la pieza ("barras-horizontales-renglon-confirmado"): en el tablero y en el
+//   monitoreo conviven varias piezas, y así ninguna choca con otra.
+//
+// Las medidas de las maquetas que tokens.json no tiene se arman con los tokens de espaciado (design.md, sección 5, «Lo
+// que se decide aquí»); cada una dice abajo la de la maqueta y la que tomó.
 //
 // No sustituye a GraficaDeBarras, la de columnas de los indicadores, que no cambia. No trae cifras propias: todas llegan
 // por propiedades, ya escritas. No es uno de los seis componentes del design system: se arma con las vistas de React
@@ -81,7 +89,10 @@ type Propiedades =
 /** Las columnas de cifras, que miden lo que su cifra más ancha. */
 type ColumnaDeCifras = 'cuenta' | 'cifra';
 
-// El alto de la barra, el de P7-01 y P7-10. En P7-09 mide 10, que tokens.json no tiene: va igual que en las otras.
+/** El testID de una parte, con el de la pieza delante. */
+type Parte = (nombre: string) => string;
+
+// El alto de la barra, el de P7-01 y P7-10: 12. En P7-09 mide 10, que tokens.json no tiene: va de 12, como en las otras.
 const ALTO_DE_LA_BARRA = espaciado[3];
 
 // La raya del cero y el borde de la barra sin relleno: 2, como en P7-01 y P7-09, el doble del grosor de control.
@@ -93,8 +104,8 @@ const GROSOR_DE_LA_RAYA = grosor.control * 2;
 const ANCHO_DEL_NOMBRE: DimensionValue = '50%';
 const ANCHO_DEL_PERIODO: DimensionValue = '35%';
 
-// El ancho mínimo de cada columna de cifras, el de las maquetas: la cifra de P7-01 (26), y los pagos (42) y los
-// ingresos (70) de P7-09.
+// El ancho mínimo de cada columna de cifras. Las maquetas ponen 26 a la cifra de P7-01, y 42 a los pagos y 70 a los
+// ingresos de P7-09; aquí van 24, 40 y 72, armados con tokens.
 const ANCHO_MINIMO: Record<'sola' | ColumnaDeCifras, number> = {
   sola: espaciado[5],
   cuenta: espaciado[6] + espaciado[2],
@@ -103,6 +114,7 @@ const ANCHO_MINIMO: Record<'sola' | ColumnaDeCifras, number> = {
 
 export function BarrasHorizontales(propiedades: Propiedades) {
   const { testID = 'barras-horizontales' } = propiedades;
+  const parte: Parte = (nombre) => `${testID}-${nombre}`;
   const [cifrasMasAnchas, setCifrasMasAnchas] = useState<Partial<Record<ColumnaDeCifras, number>>>({});
   const aparte = propiedades.aparte ?? [];
   const mayor = Math.max(0, ...[...propiedades.renglones, ...aparte].map(({ valor }) => valor));
@@ -129,16 +141,18 @@ export function BarrasHorizontales(propiedades: Propiedades) {
               key={renglon.clave}
               renglon={renglon}
               mayor={mayor}
+              parte={parte}
               anchoDeLaCifra={anchoDe('cifra')}
               alMedirLaCifra={anotarAncho('cifra')}
             />
           ))}
-          {aparte.length > 0 ? <View style={estilos.linea} testID="linea-de-aparte" /> : null}
+          {aparte.length > 0 ? <View style={estilos.linea} testID={parte('linea-de-aparte')} /> : null}
           {aparte.map((renglon) => (
             <Renglon
               key={renglon.clave}
               renglon={renglon}
               mayor={mayor}
+              parte={parte}
               aparte
               anchoDeLaCifra={anchoDe('cifra')}
               alMedirLaCifra={anotarAncho('cifra')}
@@ -151,21 +165,21 @@ export function BarrasHorizontales(propiedades: Propiedades) {
             style={[estilos.renglon, estilos.titulos]}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            testID="titulos-de-las-columnas"
+            testID={parte('titulos-de-las-columnas')}
           >
             <Text style={[estilos.titulo, letra('cuerpo', 'semifuerte'), { width: ANCHO_DEL_PERIODO }]}>
               {propiedades.columnas.etiqueta}
             </Text>
             <View style={estilos.sinTitulo} />
             <Text
-              testID="titulo-cuenta"
+              testID={parte('titulo-cuenta')}
               onLayout={anotarAncho('cuenta')}
               style={[estilos.titulo, estilos.cifra, letra('cuerpo', 'semifuerte'), { minWidth: anchoDe('cuenta') }]}
             >
               {propiedades.columnas.cuenta}
             </Text>
             <Text
-              testID="titulo-cifra"
+              testID={parte('titulo-cifra')}
               onLayout={anotarAncho('cifra')}
               style={[estilos.titulo, estilos.cifra, letra('cuerpo', 'semifuerte'), { minWidth: anchoDe('cifra') }]}
             >
@@ -177,6 +191,7 @@ export function BarrasHorizontales(propiedades: Propiedades) {
               key={renglon.clave}
               renglon={renglon}
               mayor={mayor}
+              parte={parte}
               separado={indice > 0}
               anchoDe={anchoDe}
               alMedir={anotarAncho}
@@ -209,18 +224,19 @@ function anuncioDe(propiedades: Propiedades): string {
 interface PropiedadesDeLaBarra {
   renglon: RenglonDeBarras;
   mayor: number;
+  parte: Parte;
   aparte?: boolean;
 }
 
 /** La pista de un renglón con su barra, del largo de su cifra frente a la mayor; o la raya, si es 0. */
-function Barra({ renglon, mayor, aparte = false }: PropiedadesDeLaBarra) {
+function Barra({ renglon, mayor, parte, aparte = false }: PropiedadesDeLaBarra) {
   const { clave, valor, enCurso = false } = renglon;
   const tono = aparte ? color.semantico.borde_fuerte : color.semantico.accion;
   return (
-    <View style={estilos.pista} testID={`pista-${clave}`}>
+    <View style={estilos.pista} testID={parte(`pista-${clave}`)}>
       {valor > 0 && mayor > 0 ? (
         <View
-          testID={`barra-${clave}`}
+          testID={parte(`barra-${clave}`)}
           style={[
             estilos.barra,
             { width: `${(valor / mayor) * 100}%` },
@@ -228,7 +244,7 @@ function Barra({ renglon, mayor, aparte = false }: PropiedadesDeLaBarra) {
           ]}
         />
       ) : (
-        <View style={estilos.raya} testID={`raya-${clave}`} />
+        <View style={estilos.raya} testID={parte(`raya-${clave}`)} />
       )}
     </View>
   );
@@ -240,18 +256,18 @@ interface PropiedadesDelRenglon extends PropiedadesDeLaBarra {
 }
 
 /** Un renglón de P7-01 y P7-10: el nombre, la barra y la cifra. */
-function Renglon({ renglon, mayor, aparte, anchoDeLaCifra, alMedirLaCifra }: PropiedadesDelRenglon) {
+function Renglon({ renglon, mayor, parte, aparte, anchoDeLaCifra, alMedirLaCifra }: PropiedadesDelRenglon) {
   return (
-    <View style={[estilos.renglon, estilos.deUnaCifra]} testID={`renglon-${renglon.clave}`}>
-      <View style={{ width: ANCHO_DEL_NOMBRE }} testID={`nombre-${renglon.clave}`}>
+    <View style={[estilos.renglon, estilos.deUnaCifra]} testID={parte(`renglon-${renglon.clave}`)}>
+      <View style={{ width: ANCHO_DEL_NOMBRE }} testID={parte(`nombre-${renglon.clave}`)}>
         <Text style={[estilos.nombre, letra('cuerpo', 'regular')]}>{renglon.etiqueta}</Text>
         {renglon.detalle ? (
           <Text style={[estilos.detalle, letra('cuerpo', 'regular')]}>{renglon.detalle}</Text>
         ) : null}
       </View>
-      <Barra renglon={renglon} mayor={mayor} aparte={aparte} />
+      <Barra renglon={renglon} mayor={mayor} parte={parte} aparte={aparte} />
       <Text
-        testID={`cifra-${renglon.clave}`}
+        testID={parte(`cifra-${renglon.clave}`)}
         onLayout={alMedirLaCifra}
         style={[estilos.cifra, estilos.cifraSola, letra('cuerpo', 'fuerte'), { minWidth: anchoDeLaCifra }]}
       >
@@ -264,35 +280,36 @@ function Renglon({ renglon, mayor, aparte, anchoDeLaCifra, alMedirLaCifra }: Pro
 interface PropiedadesDelRenglonDeCuatro {
   renglon: RenglonConCuenta;
   mayor: number;
+  parte: Parte;
   separado: boolean;
   anchoDe: (columna: ColumnaDeCifras) => number;
   alMedir: (columna: ColumnaDeCifras) => (evento: LayoutChangeEvent) => void;
 }
 
 /** Un renglón de P7-09: el periodo con su detalle, la barra, la cuenta y la cifra. */
-function RenglonDeCuatroColumnas({ renglon, mayor, separado, anchoDe, alMedir }: PropiedadesDelRenglonDeCuatro) {
+function RenglonDeCuatroColumnas({ renglon, mayor, parte, separado, anchoDe, alMedir }: PropiedadesDelRenglonDeCuatro) {
   const { clave } = renglon;
   return (
     <View
       style={[estilos.renglon, estilos.deCuatroColumnas, separado && estilos.separado]}
-      testID={`renglon-${clave}`}
+      testID={parte(`renglon-${clave}`)}
     >
-      <View style={{ width: ANCHO_DEL_PERIODO }} testID={`nombre-${clave}`}>
+      <View style={{ width: ANCHO_DEL_PERIODO }} testID={parte(`nombre-${clave}`)}>
         <Text style={[estilos.periodo, letra('cuerpo', 'regular')]}>{renglon.etiqueta}</Text>
         {renglon.detalle ? (
           <Text style={[estilos.detalle, letra('cuerpo', 'regular')]}>{renglon.detalle}</Text>
         ) : null}
       </View>
-      <Barra renglon={renglon} mayor={mayor} />
+      <Barra renglon={renglon} mayor={mayor} parte={parte} />
       <Text
-        testID={`cuenta-${clave}`}
+        testID={parte(`cuenta-${clave}`)}
         onLayout={alMedir('cuenta')}
         style={[estilos.cifra, estilos.cifraMenor, letra('cuerpo', 'regular'), { minWidth: anchoDe('cuenta') }]}
       >
         {String(renglon.cuenta)}
       </Text>
       <Text
-        testID={`cifra-${clave}`}
+        testID={parte(`cifra-${clave}`)}
         onLayout={alMedir('cifra')}
         style={[estilos.cifra, estilos.cifraMenor, letra('cuerpo', 'semifuerte'), { minWidth: anchoDe('cifra') }]}
       >
@@ -302,7 +319,12 @@ function RenglonDeCuatroColumnas({ renglon, mayor, separado, anchoDe, alMedir }:
   );
 }
 
-// Las medidas de las maquetas: ocho entre columnas; renglones de al menos 28 (P7-01) y 32 (P7-09).
+// Las medidas de las maquetas: renglones de al menos 28 (P7-01) y 32 (P7-09), tal cual. Las que tokens.json no tiene:
+// - entre columnas, ocho, como en P7-09; P7-01 y P7-10 ponen diez;
+// - entre renglones, nada: la maqueta pone dos (.bh-lista), y el alto mínimo de cada renglón ya los separa;
+// - la línea de aparte, con ocho arriba y abajo, donde la maqueta pone seis (.bh-sep);
+// - en las cuatro columnas, cuatro arriba y abajo en todos los periodos, donde la maqueta solo los pone al de hoy
+//   (.bd-hoy): con un nombre de un renglón manda el alto mínimo y no se nota; con dos, ninguno queda pegado a su línea.
 const estilos = StyleSheet.create({
   renglon: {
     flexDirection: 'row',

@@ -3,9 +3,12 @@
 // Lo usan los grupos por estado de Lavanderías y Repartidores (administracion-app-E75 y E78) y el de "Sin comisión que
 // les aplique" de Comisiones (administracion-app-E81).
 //
-// - El título es TituloDeSeccion, tal cual; la cuenta va a su lado, en una píldora del color hundido, en números
-//   tabulares.
+// - El título es TituloDeSeccion, tal cual, a 20 (titulo_menor): la .tgrupo de la maqueta lo pone a 18, y manda
+//   TituloDeSeccion (design.md, sección 5, «Lo que se decide aquí»). La cuenta va a su lado, en una píldora del color
+//   hundido, en números tabulares.
 // - Se anuncia como un solo encabezado, con su título y su cuenta: "Activas: 2".
+// - La píldora lleva delante el testID de la pieza ("titulo-de-grupo-cuenta"): una lista tiene varios grupos, y cada
+//   uno recibe el suyo.
 //
 // No trae cifras propias: la cuenta llega por propiedades, ya contada por la pantalla. No es uno de los seis
 // componentes del design system: se arma con TituloDeSeccion y los tokens (ADR-0013).
@@ -31,7 +34,7 @@ export function TituloDeGrupo({ titulo, cuenta, testID = 'titulo-de-grupo' }: Pr
       testID={testID}
     >
       <TituloDeSeccion>{titulo}</TituloDeSeccion>
-      <View style={estilos.pildora} testID="cuenta-del-grupo">
+      <View style={estilos.pildora} testID={`${testID}-cuenta`}>
         <Text style={[estilos.cuenta, letra('cuerpo', 'fuerte')]}>{String(cuenta)}</Text>
       </View>
     </View>

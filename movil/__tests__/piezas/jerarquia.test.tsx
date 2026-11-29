@@ -11,7 +11,8 @@
 // Estos escenarios los cumplen del todo sus pantallas (tareas 24.6 a 24.14), con las cifras del servidor: aquí se prueban
 // las piezas, con datos de la prueba. Ninguna pieza trae cifras propias. Jest no mide: las cifras reciben el ancho que
 // daría el teléfono con el evento de layout. Cada color y cada medida sale de theme.ts (ADR-0013): las pruebas comparan
-// contra el tema, no contra números. Se prueba en iPhone y en Android.
+// contra el tema, no contra números. Ninguna de estas piezas lee la plataforma: las pruebas que corren en iPhone y en
+// Android solo comprueban que las dos dan lo mismo, no un comportamiento propio de cada una.
 import { fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import { Platform, StyleSheet, Text } from 'react-native';
 
@@ -130,7 +131,7 @@ describe('administracion-app-E68 y administracion-app-E80 (tarea 24.3): las barr
         enOrden(['Confirmado', '2', 'Aceptado', '1', 'Recolectado', '0', 'En proceso', '4']),
       ).toEqual(['Confirmado', '2', 'Aceptado', '1', 'Recolectado', '0', 'En proceso', '4']);
       for (const { clave, etiqueta, valor } of POR_ESTADO) {
-        const renglon = within(screen.getByTestId(`renglon-${clave}`));
+        const renglon = within(screen.getByTestId(`barras-horizontales-renglon-${clave}`));
         expect(renglon.getByText(etiqueta)).toHaveStyle({
           color: color.semantico.texto,
           fontSize: tipografia.escala.cuerpo,
@@ -145,7 +146,7 @@ describe('administracion-app-E68 y administracion-app-E80 (tarea 24.3): las barr
       }
       // Un solo color: el de acción, en cada barra.
       for (const clave of ['confirmado', 'aceptado', 'en_proceso']) {
-        expect(screen.getByTestId(`barra-${clave}`)).toHaveStyle({
+        expect(screen.getByTestId(`barras-horizontales-barra-${clave}`)).toHaveStyle({
           backgroundColor: color.semantico.accion,
           height: espaciado[3],
           borderTopRightRadius: radio.chico,
@@ -158,27 +159,27 @@ describe('administracion-app-E68 y administracion-app-E80 (tarea 24.3): las barr
   test('administracion-app-E68 — el largo de cada barra es su cifra frente a la mayor de la lista', async () => {
     await render(<BarrasHorizontales titulo="Pedidos activos por estado" renglones={POR_ESTADO} />);
 
-    expect(screen.getByTestId('barra-en_proceso')).toHaveStyle({ width: '100%' });
-    expect(screen.getByTestId('barra-confirmado')).toHaveStyle({ width: '50%' });
-    expect(screen.getByTestId('barra-aceptado')).toHaveStyle({ width: '25%' });
+    expect(screen.getByTestId('barras-horizontales-barra-en_proceso')).toHaveStyle({ width: '100%' });
+    expect(screen.getByTestId('barras-horizontales-barra-confirmado')).toHaveStyle({ width: '50%' });
+    expect(screen.getByTestId('barras-horizontales-barra-aceptado')).toHaveStyle({ width: '25%' });
     // La pista de cada barra mide lo mismo en todos los renglones: crece hasta llenar el suyo.
     for (const { clave } of POR_ESTADO) {
-      expect(screen.getByTestId(`pista-${clave}`)).toHaveStyle({ flex: 1, height: espaciado[3] });
+      expect(screen.getByTestId(`barras-horizontales-pista-${clave}`)).toHaveStyle({ flex: 1, height: espaciado[3] });
     }
   });
 
   test('administracion-app-E68 — un estado sin pedidos no dibuja barra: deja una raya en el neutro y su 0 escrito', async () => {
     await render(<BarrasHorizontales titulo="Pedidos activos por estado" renglones={POR_ESTADO} />);
 
-    expect(screen.queryByTestId('barra-recolectado')).not.toBeOnTheScreen();
-    expect(screen.getByTestId('raya-recolectado')).toHaveStyle({
+    expect(screen.queryByTestId('barras-horizontales-barra-recolectado')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('barras-horizontales-raya-recolectado')).toHaveStyle({
       width: grosor.control * 2,
       height: espaciado[3],
       backgroundColor: color.semantico.borde_fuerte,
     });
-    expect(within(screen.getByTestId('renglon-recolectado')).getByText('0')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('barras-horizontales-renglon-recolectado')).getByText('0')).toBeOnTheScreen();
     // Ninguna otra lleva raya.
-    expect(screen.queryByTestId('raya-confirmado')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('barras-horizontales-raya-confirmado')).not.toBeOnTheScreen();
   });
 
   test('administracion-app-E68 — todo en cero no rompe el dibujo: cada renglón lleva su raya', async () => {
@@ -190,8 +191,8 @@ describe('administracion-app-E68 y administracion-app-E80 (tarea 24.3): las barr
     );
 
     for (const { clave } of POR_ESTADO) {
-      expect(screen.getByTestId(`raya-${clave}`)).toBeOnTheScreen();
-      expect(screen.queryByTestId(`barra-${clave}`)).not.toBeOnTheScreen();
+      expect(screen.getByTestId(`barras-horizontales-raya-${clave}`)).toBeOnTheScreen();
+      expect(screen.queryByTestId(`barras-horizontales-barra-${clave}`)).not.toBeOnTheScreen();
     }
   });
 
@@ -204,20 +205,20 @@ describe('administracion-app-E68 y administracion-app-E80 (tarea 24.3): las barr
       );
 
       // La línea va después del último estado y antes del rechazado.
-      expect(enOrden(['#renglon-en_proceso', '#linea-de-aparte', '#renglon-rechazado'])).toEqual([
-        '#renglon-en_proceso',
-        '#linea-de-aparte',
-        '#renglon-rechazado',
+      expect(enOrden(['#barras-horizontales-renglon-en_proceso', '#barras-horizontales-linea-de-aparte', '#barras-horizontales-renglon-rechazado'])).toEqual([
+        '#barras-horizontales-renglon-en_proceso',
+        '#barras-horizontales-linea-de-aparte',
+        '#barras-horizontales-renglon-rechazado',
       ]);
-      expect(screen.getByTestId('linea-de-aparte')).toHaveStyle({
+      expect(screen.getByTestId('barras-horizontales-linea-de-aparte')).toHaveStyle({
         height: grosor.control,
         backgroundColor: color.semantico.borde,
       });
-      const barra = screen.getByTestId('barra-rechazado');
+      const barra = screen.getByTestId('barras-horizontales-barra-rechazado');
       expect(barra).toHaveStyle({ backgroundColor: color.semantico.borde_fuerte });
       expect(estiloPlano(barra).backgroundColor).not.toBe(color.estado.error);
       // Su nombre y su cifra van en el texto de los demás, no en el de error.
-      const renglon = within(screen.getByTestId('renglon-rechazado'));
+      const renglon = within(screen.getByTestId('barras-horizontales-renglon-rechazado'));
       expect(renglon.getByText('Rechazado')).toHaveStyle({ color: color.semantico.texto });
       expect(renglon.getByText('1')).toHaveStyle({ color: color.semantico.texto });
       // Su largo se mide frente a la mayor de toda la lista: 1 de 4.
@@ -234,14 +235,37 @@ describe('administracion-app-E68 y administracion-app-E80 (tarea 24.3): las barr
       />,
     );
 
-    expect(screen.getByTestId('barra-rechazado')).toHaveStyle({ width: '100%' });
-    expect(screen.getByTestId('barra-confirmado')).toHaveStyle({ width: '50%' });
+    expect(screen.getByTestId('barras-horizontales-barra-rechazado')).toHaveStyle({ width: '100%' });
+    expect(screen.getByTestId('barras-horizontales-barra-confirmado')).toHaveStyle({ width: '50%' });
+  });
+
+  test('administracion-app-E68 — cada parte lleva delante el testID de la pieza: dos barras en la misma pantalla no chocan', async () => {
+    await render(
+      <>
+        <BarrasHorizontales
+          titulo="Pedidos activos por estado"
+          renglones={POR_ESTADO}
+          aparte={RECHAZADO}
+          testID="por-estado"
+        />
+        <BarrasHorizontales
+          titulo="Por plaza"
+          renglones={[{ clave: 'confirmado', etiqueta: 'Plaza de prueba', valor: 3 }]}
+          testID="por-plaza"
+        />
+      </>,
+    );
+
+    expect(within(screen.getByTestId('por-estado-renglon-confirmado')).getByText('Confirmado')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('por-plaza-renglon-confirmado')).getByText('Plaza de prueba')).toBeOnTheScreen();
+    expect(screen.getByTestId('por-estado-linea-de-aparte')).toBeOnTheScreen();
+    expect(screen.queryByTestId('por-plaza-linea-de-aparte')).not.toBeOnTheScreen();
   });
 
   test('administracion-app-E68 — sin aparte no hay línea', async () => {
     await render(<BarrasHorizontales titulo="Pedidos activos por estado" renglones={POR_ESTADO} />);
 
-    expect(screen.queryByTestId('linea-de-aparte')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('barras-horizontales-linea-de-aparte')).not.toBeOnTheScreen();
   });
 
   test('administracion-app-E68 — se anuncia como una imagen con cada estado y su cifra, en el orden de la vista, el rechazado al final', async () => {
@@ -262,11 +286,11 @@ describe('administracion-app-E68 y administracion-app-E80 (tarea 24.3): las barr
     );
 
     for (const { clave, etiqueta } of [...POR_ESTADO, ...RECHAZADO]) {
-      const renglon = screen.getByTestId(`renglon-${clave}`);
+      const renglon = screen.getByTestId(`barras-horizontales-renglon-${clave}`);
       expect(renglon).toHaveStyle({ flexDirection: 'row', alignItems: 'center', gap: espaciado[2] });
       expect(estiloPlano(renglon).minHeight).toBeGreaterThanOrEqual(espaciado[5]);
       expect(within(renglon).getByText(etiqueta)).toBeOnTheScreen();
-      expect(screen.getByTestId(`nombre-${clave}`)).toHaveStyle({ width: '50%' });
+      expect(screen.getByTestId(`barras-horizontales-nombre-${clave}`)).toHaveStyle({ width: '50%' });
     }
   });
 
@@ -276,23 +300,23 @@ describe('administracion-app-E68 y administracion-app-E80 (tarea 24.3): las barr
     );
 
     for (const { clave } of [...POR_ESTADO, ...RECHAZADO]) {
-      expect(screen.getByTestId(`cifra-${clave}`)).toHaveStyle({ minWidth: espaciado[5] });
+      expect(screen.getByTestId(`barras-horizontales-cifra-${clave}`)).toHaveStyle({ minWidth: espaciado[5] });
     }
 
     // Una cifra más ancha, como la mide el teléfono con la letra agrandada: las demás toman su ancho.
     const ancha = espaciado[5] + 20;
-    await fireEvent(screen.getByTestId('cifra-en_proceso'), 'layout', {
+    await fireEvent(screen.getByTestId('barras-horizontales-cifra-en_proceso'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: ancha, height: 24 } },
     });
     for (const { clave } of [...POR_ESTADO, ...RECHAZADO]) {
-      expect(screen.getByTestId(`cifra-${clave}`)).toHaveStyle({ minWidth: ancha });
+      expect(screen.getByTestId(`barras-horizontales-cifra-${clave}`)).toHaveStyle({ minWidth: ancha });
     }
 
     // Al ponerse al día con una más angosta, no se encoge: las barras no bailan.
-    await fireEvent(screen.getByTestId('cifra-en_proceso'), 'layout', {
+    await fireEvent(screen.getByTestId('barras-horizontales-cifra-en_proceso'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: espaciado[5], height: 24 } },
     });
-    expect(screen.getByTestId('cifra-confirmado')).toHaveStyle({ minWidth: ancha });
+    expect(screen.getByTestId('barras-horizontales-cifra-confirmado')).toHaveStyle({ minWidth: ancha });
   });
 });
 
@@ -303,7 +327,7 @@ describe('administracion-app-E79 (tarea 24.3): las barras horizontales de cuatro
       jest.replaceProperty(Platform, 'OS', plataforma);
       await render(<BarrasHorizontales titulo="Ingresos por día" renglones={CADA_DIA} columnas={COLUMNAS} />);
 
-      const titulos = screen.getByTestId('titulos-de-las-columnas', { includeHiddenElements: true });
+      const titulos = screen.getByTestId('barras-horizontales-titulos-de-las-columnas', { includeHiddenElements: true });
       expect(titulos).toHaveStyle({
         borderBottomWidth: grosor.control,
         borderBottomColor: color.semantico.borde,
@@ -319,14 +343,14 @@ describe('administracion-app-E79 (tarea 24.3): las barras horizontales de cuatro
       expect(titulos).toHaveProp('importantForAccessibility', 'no-hide-descendants');
 
       expect(
-        enOrden(['jue. 26/11/2026', '#barra-2026-11-26', '1', '$250.00', 'mié. 25/11/2026', '#barra-2026-11-25', '2', '$500.00']),
-      ).toEqual(['jue. 26/11/2026', '#barra-2026-11-26', '1', '$250.00', 'mié. 25/11/2026', '#barra-2026-11-25', '2', '$500.00']);
+        enOrden(['jue. 26/11/2026', '#barras-horizontales-barra-2026-11-26', '1', '$250.00', 'mié. 25/11/2026', '#barras-horizontales-barra-2026-11-25', '2', '$500.00']),
+      ).toEqual(['jue. 26/11/2026', '#barras-horizontales-barra-2026-11-26', '1', '$250.00', 'mié. 25/11/2026', '#barras-horizontales-barra-2026-11-25', '2', '$500.00']);
 
       // El periodo, en poco más de un tercio del renglón, como en P7-09.
       for (const { clave } of CADA_DIA) {
-        expect(screen.getByTestId(`nombre-${clave}`)).toHaveStyle({ width: '35%' });
+        expect(screen.getByTestId(`barras-horizontales-nombre-${clave}`)).toHaveStyle({ width: '35%' });
       }
-      const dia = within(screen.getByTestId('renglon-2026-11-25'));
+      const dia = within(screen.getByTestId('barras-horizontales-renglon-2026-11-25'));
       expect(dia.getByText('mié. 25/11/2026')).toHaveStyle({
         color: color.semantico.texto,
         fontSize: tipografia.escala.menor,
@@ -350,7 +374,7 @@ describe('administracion-app-E79 (tarea 24.3): las barras horizontales de cuatro
   test('administracion-app-E79 — el periodo en curso lleva la barra sin relleno, solo con el borde del color de acción, y lo dice con palabras', async () => {
     await render(<BarrasHorizontales titulo="Ingresos por día" renglones={CADA_DIA} columnas={COLUMNAS} />);
 
-    const hoy = screen.getByTestId('barra-2026-11-26');
+    const hoy = screen.getByTestId('barras-horizontales-barra-2026-11-26');
     expect(hoy).toHaveStyle({
       backgroundColor: color.semantico.superficie,
       borderWidth: grosor.control * 2,
@@ -359,25 +383,25 @@ describe('administracion-app-E79 (tarea 24.3): las barras horizontales de cuatro
     });
     // Sin borde punteado, que en Android falla.
     expect(estiloPlano(hoy).borderStyle).toBeUndefined();
-    expect(within(screen.getByTestId('renglon-2026-11-26')).getByText('hoy, en curso')).toHaveStyle({
+    expect(within(screen.getByTestId('barras-horizontales-renglon-2026-11-26')).getByText('hoy, en curso')).toHaveStyle({
       color: color.semantico.texto_suave,
       fontSize: tipografia.escala.menor,
     });
 
     // Los demás, llenos.
-    expect(screen.getByTestId('barra-2026-11-25')).toHaveStyle({
+    expect(screen.getByTestId('barras-horizontales-barra-2026-11-25')).toHaveStyle({
       backgroundColor: color.semantico.accion,
       width: '100%',
     });
-    expect(estiloPlano(screen.getByTestId('barra-2026-11-25')).borderWidth).toBeUndefined();
+    expect(estiloPlano(screen.getByTestId('barras-horizontales-barra-2026-11-25')).borderWidth).toBeUndefined();
   });
 
   test('administracion-app-E79 — un día sin pagos lleva su raya, su 0 y "$0.00"', async () => {
     await render(<BarrasHorizontales titulo="Ingresos por día" renglones={CADA_DIA} columnas={COLUMNAS} />);
 
-    const dia = within(screen.getByTestId('renglon-2026-11-24'));
-    expect(screen.getByTestId('raya-2026-11-24')).toHaveStyle({ backgroundColor: color.semantico.borde_fuerte });
-    expect(screen.queryByTestId('barra-2026-11-24')).not.toBeOnTheScreen();
+    const dia = within(screen.getByTestId('barras-horizontales-renglon-2026-11-24'));
+    expect(screen.getByTestId('barras-horizontales-raya-2026-11-24')).toHaveStyle({ backgroundColor: color.semantico.borde_fuerte });
+    expect(screen.queryByTestId('barras-horizontales-barra-2026-11-24')).not.toBeOnTheScreen();
     expect(dia.getByText('0')).toBeOnTheScreen();
     expect(dia.getByText('$0.00')).toBeOnTheScreen();
   });
@@ -385,15 +409,15 @@ describe('administracion-app-E79 (tarea 24.3): las barras horizontales de cuatro
   test('administracion-app-E79 — una línea entre periodos, y ninguna arriba del primero, que ya lleva la de los títulos', async () => {
     await render(<BarrasHorizontales titulo="Ingresos por día" renglones={CADA_DIA} columnas={COLUMNAS} />);
 
-    expect(estiloPlano(screen.getByTestId('renglon-2026-11-26')).borderTopWidth).toBeUndefined();
+    expect(estiloPlano(screen.getByTestId('barras-horizontales-renglon-2026-11-26')).borderTopWidth).toBeUndefined();
     for (const clave of ['2026-11-25', '2026-11-24']) {
-      expect(screen.getByTestId(`renglon-${clave}`)).toHaveStyle({
+      expect(screen.getByTestId(`barras-horizontales-renglon-${clave}`)).toHaveStyle({
         borderTopWidth: grosor.control,
         borderTopColor: color.semantico.borde,
       });
     }
     for (const { clave } of CADA_DIA) {
-      expect(estiloPlano(screen.getByTestId(`renglon-${clave}`)).minHeight).toBeGreaterThanOrEqual(espaciado[6]);
+      expect(estiloPlano(screen.getByTestId(`barras-horizontales-renglon-${clave}`)).minHeight).toBeGreaterThanOrEqual(espaciado[6]);
     }
   });
 
@@ -412,20 +436,20 @@ describe('administracion-app-E79 (tarea 24.3): las barras horizontales de cuatro
   test('administracion-app-E79 — las columnas de pagos y de ingresos tienen un solo ancho, con su título, el de su cifra más ancha', async () => {
     await render(<BarrasHorizontales titulo="Ingresos por día" renglones={CADA_DIA} columnas={COLUMNAS} />);
 
-    const minimoDeLaCuenta = numeroDe(estiloPlano(screen.getByTestId('cuenta-2026-11-26')).minWidth);
-    const minimoDeLaCifra = numeroDe(estiloPlano(screen.getByTestId('cifra-2026-11-26')).minWidth);
+    const minimoDeLaCuenta = numeroDe(estiloPlano(screen.getByTestId('barras-horizontales-cuenta-2026-11-26')).minWidth);
+    const minimoDeLaCifra = numeroDe(estiloPlano(screen.getByTestId('barras-horizontales-cifra-2026-11-26')).minWidth);
 
     const ancha = minimoDeLaCifra + 24;
-    await fireEvent(screen.getByTestId('cifra-2026-11-25'), 'layout', {
+    await fireEvent(screen.getByTestId('barras-horizontales-cifra-2026-11-25'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: ancha, height: 20 } },
     });
 
     for (const { clave } of CADA_DIA) {
-      expect(screen.getByTestId(`cifra-${clave}`)).toHaveStyle({ minWidth: ancha });
+      expect(screen.getByTestId(`barras-horizontales-cifra-${clave}`)).toHaveStyle({ minWidth: ancha });
       // La otra columna no cambia.
-      expect(screen.getByTestId(`cuenta-${clave}`)).toHaveStyle({ minWidth: minimoDeLaCuenta });
+      expect(screen.getByTestId(`barras-horizontales-cuenta-${clave}`)).toHaveStyle({ minWidth: minimoDeLaCuenta });
     }
-    expect(screen.getByTestId('titulo-cifra', { includeHiddenElements: true })).toHaveStyle({ minWidth: ancha });
+    expect(screen.getByTestId('barras-horizontales-titulo-cifra', { includeHiddenElements: true })).toHaveStyle({ minWidth: ancha });
   });
 });
 
@@ -470,15 +494,18 @@ describe('administracion-app-E75 y administracion-app-E78 (tarea 24.3): el resum
 
       expect(enOrden(['Pendiente 1', 'Activa 2', 'Dada de baja 1'])).toEqual(['Pendiente 1', 'Activa 2', 'Dada de baja 1']);
       expect(screen.getByText('Pendiente 1')).toHaveStyle({ color: color.estado.atencion });
-      expect(screen.getByTestId('estado-pendiente')).toHaveStyle({ borderColor: color.estado.atencion });
+      expect(screen.getByTestId('resumen-por-estado-estado-pendiente')).toHaveStyle({ borderColor: color.estado.atencion });
       expect(screen.getByText('Activa 2')).toHaveStyle({ color: color.estado.exito });
       expect(screen.getByText('Dada de baja 1')).toHaveStyle({ color: color.semantico.texto_suave });
 
+      // El relleno, el de TarjetaDePendiente: las dos tarjetas de P7-08 llevan el mismo.
       expect(screen.getByTestId('resumen-por-estado')).toHaveStyle({
         backgroundColor: color.semantico.superficie,
         borderWidth: grosor.control,
         borderColor: color.semantico.borde,
         borderRadius: radio.grande,
+        padding: espaciado[4],
+        gap: espaciado[3],
       });
     },
   );
@@ -494,7 +521,7 @@ describe('administracion-app-E75 y administracion-app-E78 (tarea 24.3): el resum
     );
 
     expect(screen.queryByText(/Suspendida/)).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('estado-suspendida')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('resumen-por-estado-estado-suspendida')).not.toBeOnTheScreen();
   });
 
   test('administracion-app-E75 — las insignias se anuncian juntas, con lo que cuentan y la cuenta de cada estado', async () => {
@@ -524,12 +551,12 @@ describe('administracion-app-E75 y administracion-app-E78 (tarea 24.3): el resum
       </ResumenPorEstado>,
     );
 
-    expect(enOrden(['Dada de baja 1', '#linea-del-resumen', 'Lo que va dentro'])).toEqual([
+    expect(enOrden(['Dada de baja 1', '#resumen-por-estado-linea', 'Lo que va dentro'])).toEqual([
       'Dada de baja 1',
-      '#linea-del-resumen',
+      '#resumen-por-estado-linea',
       'Lo que va dentro',
     ]);
-    expect(screen.getByTestId('linea-del-resumen')).toHaveStyle({
+    expect(screen.getByTestId('resumen-por-estado-linea')).toHaveStyle({
       height: grosor.control,
       backgroundColor: color.semantico.borde,
     });
@@ -551,7 +578,7 @@ describe('administracion-app-E75 y administracion-app-E78 (tarea 24.3): el resum
 
     expect(screen.getByText('7 repartidores')).toBeOnTheScreen();
     expect(screen.getByLabelText('7 repartidores')).toBeOnTheScreen();
-    expect(screen.queryByTestId('linea-del-resumen')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('resumen-por-estado-linea')).not.toBeOnTheScreen();
     expect(
       screen.getByLabelText('Cuántos hay en cada estado. Pendiente: 2; Activo: 3; Suspendido: 1; Dado de baja: 1'),
     ).toBeOnTheScreen();
@@ -572,7 +599,7 @@ describe('administracion-app-E75, administracion-app-E78 y administracion-app-E8
         fontSize: tipografia.escala.titulo_menor,
         fontWeight: tipografia.peso.fuerte,
       });
-      expect(screen.getByTestId('cuenta-del-grupo')).toHaveStyle({
+      expect(screen.getByTestId('titulo-de-grupo-cuenta')).toHaveStyle({
         backgroundColor: color.semantico.superficie_hundida,
         borderRadius: radio.pildora,
         minWidth: espaciado[5],
@@ -584,7 +611,7 @@ describe('administracion-app-E75, administracion-app-E78 y administracion-app-E8
         fontVariant: ['tabular-nums'],
         ...letra('cuerpo', 'fuerte'),
       });
-      expect(enOrden(['Activas', '#cuenta-del-grupo', '2'])).toEqual(['Activas', '#cuenta-del-grupo', '2']);
+      expect(enOrden(['Activas', '#titulo-de-grupo-cuenta', '2'])).toEqual(['Activas', '#titulo-de-grupo-cuenta', '2']);
     },
   );
 
@@ -594,11 +621,23 @@ describe('administracion-app-E75, administracion-app-E78 y administracion-app-E8
     expect(screen.getByRole('header', { name: 'Por dar de alta: 2' })).toBeOnTheScreen();
   });
 
+  test('administracion-app-E75 — con varios grupos en la lista, cada cuenta lleva delante el testID de su grupo', async () => {
+    await render(
+      <>
+        <TituloDeGrupo titulo="Pendientes" cuenta={1} testID="grupo-pendiente" />
+        <TituloDeGrupo titulo="Activas" cuenta={2} testID="grupo-activa" />
+      </>,
+    );
+
+    expect(within(screen.getByTestId('grupo-pendiente-cuenta')).getByText('1')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('grupo-activa-cuenta')).getByText('2')).toBeOnTheScreen();
+  });
+
   test('administracion-app-E81 — el grupo de Comisiones lleva su cuenta como los demás', async () => {
     await render(<TituloDeGrupo titulo="Sin comisión que les aplique" cuenta={1} />);
 
     expect(screen.getByRole('header', { name: 'Sin comisión que les aplique: 1' })).toBeOnTheScreen();
-    expect(within(screen.getByTestId('cuenta-del-grupo')).getByText('1')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('titulo-de-grupo-cuenta')).getByText('1')).toBeOnTheScreen();
   });
 });
 
@@ -656,7 +695,7 @@ describe('administracion-app-E78 (tarea 24.4): la tarjeta de un pendiente', () =
     },
   );
 
-  test('administracion-app-E78 — el botón avisa al tocarlo, y puede decir al lector de pantalla a quién revisa', async () => {
+  test('administracion-app-E78 — el botón avisa al tocarlo, y el lector de pantalla lee lo que la pantalla le dé', async () => {
     const alTocar = jest.fn();
     const usuario = userEvent.setup();
     await render(
@@ -665,12 +704,12 @@ describe('administracion-app-E78 (tarea 24.4): la tarjeta de un pendiente', () =
         estado={PENDIENTE}
         detalle="Sin plaza"
         accion="Revisar y dar de alta"
-        accionParaLeer="Revisar y dar de alta a Repartidor de prueba 3"
+        accionParaLeer="Anuncio de la prueba"
         alTocar={alTocar}
       />,
     );
 
-    await usuario.press(screen.getByRole('button', { name: 'Revisar y dar de alta a Repartidor de prueba 3' }));
+    await usuario.press(screen.getByRole('button', { name: 'Anuncio de la prueba' }));
 
     expect(alTocar).toHaveBeenCalledTimes(1);
   });
@@ -691,7 +730,7 @@ describe('administracion-app-E77 (tarea 24.4): la foto principal de la ficha', (
       expect(foto.props.source).toEqual({ uri: 'file:///foto-de-prueba.jpg' });
       expect(foto).toHaveProp('resizeMode', 'cover');
 
-      const letrero = screen.getByTestId('letrero-de-las-fotos');
+      const letrero = screen.getByTestId('foto-principal-letrero');
       expect(letrero).toHaveStyle({
         position: 'absolute',
         backgroundColor: color.semantico.superficie,
@@ -715,13 +754,13 @@ describe('administracion-app-E77 (tarea 24.4): la foto principal de la ficha', (
         borderRadius: radio.grande,
         overflow: 'hidden',
       });
-      expect(enOrden(['#area-de-la-foto', '1 de 3 fotos', 'Lavandería de prueba'])).toEqual([
-        '#area-de-la-foto',
+      expect(enOrden(['#foto-principal-area', '1 de 3 fotos', 'Lavandería de prueba'])).toEqual([
+        '#foto-principal-area',
         '1 de 3 fotos',
         'Lavandería de prueba',
       ]);
       // Mientras la foto llega, su lugar va en el color hundido.
-      expect(screen.getByTestId('area-de-la-foto')).toHaveStyle({
+      expect(screen.getByTestId('foto-principal-area')).toHaveStyle({
         backgroundColor: color.semantico.superficie_hundida,
       });
     },

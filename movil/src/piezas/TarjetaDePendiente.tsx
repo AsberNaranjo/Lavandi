@@ -5,8 +5,11 @@
 // (administracion-app-E20); la tarjeta no da de alta.
 //
 // - El botón es el secundario de la app (Boton), con el área táctil mínima: 44 pt o más.
-// - Si el texto del botón no dice a quién, la pantalla le da lo que lee el lector de pantalla: con varias tarjetas, cada
-//   botón dice el suyo.
+// - El botón se anuncia con su texto, como en P7-08 ("Revisar y dar de alta"). Si la pantalla quiere que el lector de
+//   pantalla diga otra cosa, se lo da en `accionParaLeer`; ese anuncio es un texto nuevo, y antes de usarlo se escribe
+//   en design.md, sección 5, «Los textos nuevos».
+// - La forma de la insignia la da la pantalla, la misma que la de sus filas y su resumen, para que un estado no salga
+//   con dos formas en la misma pantalla.
 // - El color nunca va solo: la insignia lleva el nombre del estado escrito (design system, reglas transversales).
 //
 // No sabe de repartidores: el nombre, el estado, el detalle y el botón llegan por propiedades. No es uno de los seis
@@ -35,7 +38,7 @@ interface Propiedades {
   /** El texto del botón: "Revisar y dar de alta". */
   accion: string;
   alTocar: () => void;
-  /** Lo que lee el lector de pantalla en el botón, si su texto solo no dice a quién. */
+  /** Lo que lee el lector de pantalla en el botón, si no es su texto: un texto nuevo de design.md, sección 5. */
   accionParaLeer?: string;
   testID?: string;
 }
@@ -66,7 +69,8 @@ export function TarjetaDePendiente({
 }
 
 // Las medidas de la .pendiente de P7-08: el borde de la izquierda de 4, el radio grande y doce entre sus partes. El
-// relleno va de 16, como el de las filas de la lista (FilaDeLavanderia), donde la maqueta pone 14.
+// relleno va de 16, como el de las filas de la lista (FilaDeLavanderia) y el de ResumenPorEstado, donde la maqueta pone
+// 14, que tokens.json no tiene.
 const estilos = StyleSheet.create({
   tarjeta: {
     gap: espaciado[3],

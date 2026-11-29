@@ -9,6 +9,7 @@
 //   ("domingo: sin ventanas"), como la maqueta.
 // - El texto que dice lo mismo en palabras ("Lunes a sábado, de 09:00 a 18:00") va debajo de los días, si la pantalla lo
 //   da.
+// - Cada día lleva delante el testID de la pieza ("dias-de-la-semana-dia-7").
 //
 // No sabe de ventanas: los días llenos llegan por propiedades. No es uno de los seis componentes del design system: se
 // arma con las vistas de React Native y los tokens (ADR-0013).
@@ -44,7 +45,7 @@ export function DiasDeLaSemana({ llenos, sinNada, texto, testID = 'dias-de-la-se
               accessible
               accessibilityLabel={lleno ? paraLeer : `${paraLeer}: ${sinNada}`}
               style={[estilos.dia, lleno ? estilos.lleno : estilos.vacio]}
-              testID={`dia-${dia}`}
+              testID={`${testID}-dia-${dia}`}
             >
               <Text
                 style={[
@@ -64,7 +65,8 @@ export function DiasDeLaSemana({ llenos, sinNada, texto, testID = 'dias-de-la-se
   );
 }
 
-// Las medidas de la .dias de P7-07: siete del mismo ancho, ocho entre ellos (seis en la maqueta), con el radio medio.
+// Las medidas de la .dias de P7-07: siete del mismo ancho, ocho entre ellos (seis en la maqueta, que tokens.json no
+// tiene), con el radio medio.
 const estilos = StyleSheet.create({
   bloque: {
     gap: espaciado[3],
