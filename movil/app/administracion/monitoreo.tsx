@@ -1,42 +1,58 @@
 // Monitoreo de pedidos (F-D04; NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #4, "Vista en tiempo real de todos
-// los pedidos activos con mapa"; administracion-app-E28 a E30): se abre con "Monitoreo de pedidos" en el inicio del
-// módulo (administracion-app-E03). Arriba, el mapa con los marcadores; debajo, la lista de los pedidos activos de todas
-// las plazas, cada uno con su folio, su estado operativo, su plaza y su recolección. Los dos salen de la misma respuesta
-// de GET /api/administracion/monitoreo, que se pide cada 30 s mientras la pantalla está visible y la app al frente
+// los pedidos activos con mapa"; administracion-app-E28 a E30 y E80): se abre con "Monitoreo de pedidos" en el inicio
+// del módulo (administracion-app-E03). Arriba, cuántos pedidos activos hay, por estado y por plaza; después, el mapa con
+// los marcadores; y al final, las recolecciones como un horario. Todo sale de la misma respuesta de
+// GET /api/administracion/monitoreo, que se pide cada 30 s mientras la pantalla está visible y la app al frente
 // (administracion-app-E29; ADR-0022, decisión 12): el mapa no se vuelve a crear, cambian sus marcadores. Ningún
 // repartidor (DD-077).
 //
-// En una compilación de Android sin la llave del mapa, el mapa no se monta y la pantalla lo dice; la lista sigue
-// (administracion-app-E30; src/cercanas/mapa.ts). Si una consulta no llega, sin escenario propio: se queda la última
-// lista, con los mensajes generales de la app e "Intentar de nuevo", como la imagen 05 de la Propuesta 06. Con un 401, el
-// cliente de la administración ya volvió al inicio de sesión (administracion-app-E05).
+// La composición y los textos son los de P7-10 de la Propuesta 7 (C-249; design.md, sección 4, F-D04, «Con la
+// Propuesta 7»), y donde no cambia, los de las imágenes 25 a 27 de la Propuesta 06:
+// - el resumen: el total en grande, "pedidos activos" ("1 pedido activo" con uno), "Todas las plazas · se pone al día
+//   cada 30 s" y, bajo una línea, "Por estado" y "Por plaza", que cuentan las filas de la respuesta con la regla de
+//   "Ahora" del tablero (contarLosPedidosActivos(); administracion-app-E68);
+// - el mapa con la leyenda de sus letras;
+// - "Recolecciones": un horario en una sola tarjeta, con un encabezado por día de recolección (el del día del teléfono,
+//   con "· hoy"), cada pedido en una FilaDelHorario, en el orden de la respuesta, y la LineaDeAhora con la hora del
+//   teléfono entre el último pedido cuya recolección ya empezó y el primero que no; si ya empezaron todas, al final, y
+//   si ninguna, al principio (design.md, sección 5, «Lo que se decide aquí», punto 12). Se comparan instantes: el
+//   inicio de la ventana lleva el desfase de su plaza.
 //
-// La composición y los textos son los de las imágenes 25 a 27 de la Propuesta 06: el encabezado con el regreso al inicio
-// del módulo, cuántos pedidos activos hay y que se pone al día cada 30 s, el mapa con la leyenda de sus letras y, bajo
-// "Pedidos activos", una tarjeta por pedido con la insignia cuadrada de su estado operativo, como la tarjeta de pedido
-// de la lavandería. Sin pedidos activos, el mapa sin marcadores y "No hay pedidos activos.", el texto del panel.
+// Lo que P7-10 no dibuja, como estaba:
+// - En una compilación de Android sin la llave del mapa, el aviso va donde estaría el mapa, y el resumen y el horario
+//   siguen (administracion-app-E30; imagen 26; src/cercanas/mapa.ts).
+// - Sin pedidos activos, "0 pedidos activos", sin barras ni horario, el mapa sin marcadores y "No hay pedidos activos.",
+//   el texto del panel (imagen 27).
+// - Mientras no llega la primera respuesta, el resumen sin total y "Cargando los pedidos activos…". Si una consulta no
+//   llega, sin escenario propio: se queda la última respuesta, con los mensajes generales de la app e "Intentar de
+//   nuevo", como la imagen 05 de la Propuesta 06. Con un 401, el cliente de la administración ya volvió al inicio de
+//   sesión (administracion-app-E05).
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { fechaDelTelefono } from '../../src/agenda/fechas';
+import { horaDelTelefono } from '../../src/administracion/fechas';
 import type { PedidoDelMonitoreo } from '../../src/administracion/monitoreo/api';
+import { contarLosPedidosActivos } from '../../src/administracion/monitoreo/conteos';
+import { FilaDelHorario } from '../../src/administracion/monitoreo/FilaDelHorario';
+import { LineaDeAhora } from '../../src/administracion/monitoreo/LineaDeAhora';
 import { MapaDelMonitoreo } from '../../src/administracion/monitoreo/MapaDelMonitoreo';
+import { PorEstadoYPorPlaza } from '../../src/administracion/monitoreo/PorEstadoYPorPlaza';
 import {
+  fechaDelHorario,
   mensajeDelMonitoreo,
-  recoleccionEnTexto,
+  pedidosActivos,
   resumenDelMonitoreo,
   TEXTOS_DEL_MONITOREO as TEXTOS,
 } from '../../src/administracion/monitoreo/textos';
 import { useMonitoreo } from '../../src/administracion/monitoreo/useMonitoreo';
 import { RUTA_DEL_INICIO_DE_LA_ADMINISTRACION } from '../../src/administracion/rutas';
 import { hayMapaNativo } from '../../src/cercanas/mapa';
-import { pedidoConFolio } from '../../src/estados/textos';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { Boton } from '../../src/piezas/Boton';
-import { InsigniaDeEstado } from '../../src/piezas/InsigniaDeEstado';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
-import { colorDelEstadoOperativo } from '../../src/piezas/TarjetaDePedidoDeLavanderia';
 import { TituloDeSeccion } from '../../src/piezas/TituloDeSeccion';
-import { letra } from '../../src/tema/letra';
+import { escalaDeTitular, letra } from '../../src/tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../../src/tema/theme';
 
 export default function MonitoreoDePedidos() {
@@ -44,21 +60,42 @@ export default function MonitoreoDePedidos() {
   const { monitoreo, falla, consultarDeNuevo } = useMonitoreo();
   const conMapa = hayMapaNativo();
   const pedidos = monitoreo?.pedidos ?? null;
+  const hayPedidos = pedidos !== null && pedidos.length > 0;
+  // La hora del teléfono al dibujar: cada consulta de 30 s vuelve a dibujar y la pone al día.
+  const ahora = new Date();
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.titulo, alRegresar: regresar }}>
-      <Text style={[estilos.menor, letra('cuerpo', 'regular')]}>{resumenDelMonitoreo(pedidos?.length ?? null)}</Text>
-      {/* Siempre en el mismo lugar, aun sin respuesta: así el mapa se crea una vez. */}
-      {conMapa ? (
-        <MapaDelMonitoreo marcadores={monitoreo?.marcadores ?? []} />
-      ) : (
-        <View style={estilos.tarjeta} testID="mapa-no-disponible">
-          <Text style={[estilos.parrafo, letra('cuerpo', 'regular')]}>{TEXTOS.mapaNoDisponible}</Text>
+      <View style={[estilos.tarjeta, estilos.resumen]} testID="resumen-del-monitoreo">
+        <View style={estilos.cabeza}>
+          {pedidos ? <Total cuantos={pedidos.length} /> : null}
+          <Text style={[estilos.menor, letra('cuerpo', 'regular')]}>{resumenDelMonitoreo()}</Text>
         </View>
-      )}
-      {conMapa && pedidos && pedidos.length > 0 ? (
-        <Text style={[estilos.menor, letra('cuerpo', 'regular')]}>{TEXTOS.leyenda}</Text>
-      ) : null}
+        {monitoreo && hayPedidos ? (
+          <>
+            <View style={estilos.linea} />
+            <PorEstadoYPorPlaza
+              contados={contarLosPedidosActivos(monitoreo)}
+              etiquetaDeLosEstados={TEXTOS.porEstado}
+            />
+          </>
+        ) : null}
+      </View>
+      {/* Siempre en el mismo lugar, aun sin respuesta: así el mapa se crea una vez. */}
+      <View style={estilos.conSuLeyenda}>
+        {conMapa ? (
+          <MapaDelMonitoreo marcadores={monitoreo?.marcadores ?? []} />
+        ) : (
+          <View style={estilos.tarjeta} testID="mapa-no-disponible">
+            <Text style={[estilos.parrafo, letra('cuerpo', 'regular')]}>{TEXTOS.mapaNoDisponible}</Text>
+          </View>
+        )}
+        {conMapa && hayPedidos ? (
+          <Text style={[estilos.menor, letra('cuerpo', 'regular')]} testID="leyenda-del-mapa">
+            {TEXTOS.leyenda}
+          </Text>
+        ) : null}
+      </View>
       {monitoreo === null && falla === null ? (
         <View style={estilos.cargando}>
           <ActivityIndicator color={color.semantico.accion} />
@@ -78,43 +115,106 @@ export default function MonitoreoDePedidos() {
           <Text style={[estilos.parrafo, letra('cuerpo', 'regular')]}>{TEXTOS.sinPedidos}</Text>
         </View>
       ) : null}
-      {pedidos && pedidos.length > 0 ? (
+      {pedidos && hayPedidos ? (
         <>
-          <TituloDeSeccion>{TEXTOS.pedidosActivos}</TituloDeSeccion>
-          {pedidos.map((pedido) => (
-            <TarjetaDelPedido key={pedido.id_publico} pedido={pedido} />
-          ))}
+          <TituloDeSeccion>{TEXTOS.recolecciones}</TituloDeSeccion>
+          <Horario pedidos={pedidos} ahora={ahora} />
         </>
       ) : null}
     </Pantalla>
   );
 }
 
-// Un pedido de la lista (imagen 25): "Pedido <folio>" y la insignia cuadrada de su estado operativo, con el nombre que da
-// el servidor y el color de la tarjeta de pedido de la lavandería; debajo, su plaza y su recolección en la hora de la
-// plaza. Solo se lee: el monitoreo no tiene acciones.
-function TarjetaDelPedido({ pedido }: { pedido: PedidoDelMonitoreo }) {
-  const { id_publico: idPublico, folio, estado, plaza, ventana } = pedido;
+// El total en grande y lo que cuenta, que concuerda con él: "9 pedidos activos", "1 pedido activo", "0 pedidos
+// activos" (P7-10). Se lee en un solo anuncio.
+function Total({ cuantos }: { cuantos: number }) {
+  const queCuenta = pedidosActivos(cuantos);
   return (
-    <View style={[estilos.tarjeta, estilos.compacta]} testID={`pedido-${idPublico}`}>
-      <View style={estilos.cabecera}>
-        <Text style={[estilos.folio, letra('titulares', 'fuerte')]}>{pedidoConFolio(folio)}</Text>
-        <InsigniaDeEstado
-          codigo={estado.codigo}
-          nombre={estado.nombre}
-          forma="cuadrada"
-          tono={colorDelEstadoOperativo(estado.codigo)}
-          testID="estado-del-pedido"
-        />
-      </View>
-      <Text style={[estilos.renglon, letra('cuerpo', 'regular')]}>{plaza}</Text>
-      <Text style={[estilos.renglon, estilos.suave, letra('cuerpo', 'regular')]}>{recoleccionEnTexto(ventana)}</Text>
+    <View
+      accessible
+      accessibilityLabel={`${cuantos} ${queCuenta}`}
+      style={estilos.total}
+      testID="resumen-del-monitoreo-total"
+    >
+      <Text style={[estilos.cifra, letra('titulares', 'fuerte')]}>{String(cuantos)}</Text>
+      <Text style={[estilos.queCuenta, letra('titulares', 'fuerte')]}>{queCuenta}</Text>
     </View>
   );
 }
 
+/** Lo que lleva el horario, de arriba abajo. */
+type ParteDelHorario =
+  | { tipo: 'fecha'; fecha: string; esHoy: boolean; llave: string }
+  | { tipo: 'pedido'; pedido: PedidoDelMonitoreo; trasOtroPedido: boolean }
+  | { tipo: 'ahora' };
+
+/**
+ * El horario de los pedidos, en el orden de la respuesta: un encabezado cada vez que cambia el día de la recolección y
+ * la línea de ahora antes del primer pedido cuya recolección no ha empezado, o al final si ya empezaron todas. Si ese
+ * pedido abre el día, la línea va bajo su encabezado si es el de hoy y, si no, antes de él: así nunca queda bajo el
+ * encabezado de otro día. Solo compara instantes y fechas de la respuesta con el reloj del teléfono: no cuenta nada.
+ */
+function partesDelHorario(pedidos: readonly PedidoDelMonitoreo[], ahora: Date): ParteDelHorario[] {
+  const hoy = fechaDelTelefono(ahora);
+  const primeroSinEmpezar = pedidos.findIndex(({ ventana }) => Date.parse(ventana.inicio) > ahora.getTime());
+  const partes: ParteDelHorario[] = [];
+  pedidos.forEach((pedido, indice) => {
+    const { fecha } = pedido.ventana;
+    const abreSuDia = indice === 0 || pedidos[indice - 1].ventana.fecha !== fecha;
+    const ahoraAntesDelDia = indice === primeroSinEmpezar && abreSuDia && fecha !== hoy;
+    if (ahoraAntesDelDia) {
+      partes.push({ tipo: 'ahora' });
+    }
+    if (abreSuDia) {
+      partes.push({ tipo: 'fecha', fecha, esHoy: fecha === hoy, llave: pedido.id_publico });
+    }
+    if (indice === primeroSinEmpezar && !ahoraAntesDelDia) {
+      partes.push({ tipo: 'ahora' });
+    }
+    partes.push({ tipo: 'pedido', pedido, trasOtroPedido: partes.at(-1)?.tipo === 'pedido' });
+  });
+  if (primeroSinEmpezar === -1) {
+    partes.push({ tipo: 'ahora' });
+  }
+  return partes;
+}
+
+// "Recolecciones" como un horario en una sola tarjeta (P7-10).
+function Horario({ pedidos, ahora }: { pedidos: readonly PedidoDelMonitoreo[]; ahora: Date }) {
+  return (
+    <View style={estilos.horario} testID="horario">
+      {partesDelHorario(pedidos, ahora).map((parte) => {
+        switch (parte.tipo) {
+          case 'fecha':
+            return (
+              <View key={`fecha-${parte.llave}`} style={estilos.fecha} testID={`fecha-${parte.fecha}`}>
+                <Text style={[estilos.textoDeLaFecha, letra('cuerpo', 'fuerte')]}>
+                  {fechaDelHorario(parte.fecha, parte.esHoy)}
+                </Text>
+              </View>
+            );
+          case 'pedido':
+            return (
+              <FilaDelHorario
+                key={parte.pedido.id_publico}
+                pedido={parte.pedido}
+                trasOtroPedido={parte.trasOtroPedido}
+              />
+            );
+          case 'ahora':
+            return <LineaDeAhora key="ahora" hora={horaDelTelefono(ahora)} />;
+        }
+      })}
+    </View>
+  );
+}
+
+// Las medidas de P7-10 que tokens.json no tiene se arman con los tokens de espaciado, la más cercana y, en un empate,
+// la mayor (design.md, sección 5, «Lo que se decide aquí», punto 14): el relleno del resumen, 16 donde la maqueta pone
+// 14 arriba y abajo, como ResumenPorEstado; entre el total y "Todas las plazas", 4 donde pone 2; entre la cifra y lo que
+// cuenta, 12 donde pone 10; entre el mapa y su leyenda, 8; y el encabezado de cada día, 12 y 16 donde pone 10 y 14.
 const estilos = StyleSheet.create({
-  // El texto menor y suave bajo el encabezado y bajo el mapa, como el "par menor" de la imagen 25.
+  // El texto menor y suave: "Todas las plazas · se pone al día cada 30 s" y la leyenda del mapa.
   menor: {
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
@@ -137,28 +237,54 @@ const estilos = StyleSheet.create({
     borderRadius: radio.grande,
     backgroundColor: color.semantico.superficie,
   },
-  // La tarjeta compacta de la lista, como en la imagen 25.
-  compacta: {
-    paddingVertical: espaciado[3],
-    gap: espaciado[1],
-  },
-  cabecera: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+  // La .resumen de P7-10.
+  resumen: {
     gap: espaciado[3],
   },
-  folio: {
-    flexShrink: 1,
-    color: color.semantico.texto,
-    fontSize: tipografia.escala.cuerpo,
+  cabeza: {
+    gap: espaciado[1],
   },
-  renglon: {
+  total: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    columnGap: espaciado[3],
+  },
+  cifra: {
+    color: color.semantico.texto,
+    ...escalaDeTitular(tipografia.escala.despliegue),
+  },
+  queCuenta: {
+    color: color.semantico.texto,
+    fontSize: tipografia.escala.cuerpo_grande,
+    lineHeight: tipografia.escala.cuerpo_grande * tipografia.interlineado.apretado,
+  },
+  linea: {
+    height: grosor.control,
+    backgroundColor: color.semantico.borde,
+  },
+  conSuLeyenda: {
+    gap: espaciado[2],
+  },
+  // La .horario de P7-10: una sola tarjeta, con sus filas a todo lo ancho.
+  horario: {
+    overflow: 'hidden',
+    borderWidth: grosor.control,
+    borderColor: color.semantico.borde,
+    borderRadius: radio.grande,
+    backgroundColor: color.semantico.superficie,
+  },
+  // La .hor-fecha de P7-10: sobre el fondo de la pantalla, con una línea debajo.
+  fecha: {
+    paddingVertical: espaciado[3],
+    paddingHorizontal: espaciado[4],
+    borderBottomWidth: grosor.control,
+    borderBottomColor: color.semantico.borde,
+    backgroundColor: color.semantico.fondo,
+  },
+  textoDeLaFecha: {
     color: color.semantico.texto,
     fontSize: tipografia.escala.menor,
     lineHeight: tipografia.escala.menor * tipografia.interlineado.normal,
-  },
-  suave: {
-    color: color.semantico.texto_suave,
   },
 });
