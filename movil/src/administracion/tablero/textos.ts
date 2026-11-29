@@ -45,7 +45,8 @@ export const TEXTOS_DEL_TABLERO = {
   noSePudoCargarEstaCifra: TEXTOS_DE_LAS_LAVANDERIAS.noSePudoCargarEstaCifra,
   intentarDeNuevo: TEXTOS_DEL_MONITOREO.intentarDeNuevo,
   // Provisional: adónde lleva cada tarjeta y cada renglón de "Para atender", para el lector de pantalla. La maqueta no
-  // los escribe; son textos nuevos de la app, como los de la ficha de la lavandería (../lavanderias/textos.ts).
+  // los escribe; son textos nuevos de la app, como los de la ficha de la lavandería (../lavanderias/textos.ts), y
+  // esperan que Arthur los apruebe (design.md, sección 5, «Lo que se decide aquí», punto 26).
   abreElMonitoreo: 'Abre el monitoreo de pedidos',
   abreLosIndicadores: 'Abre los indicadores de operaciones',
   abreLosIngresos: 'Abre los ingresos',

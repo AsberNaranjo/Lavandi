@@ -17,13 +17,14 @@
 //   las plazas…" y "Actualizar" está deshabilitado (administracion-app-E70 y E73);
 // - cada 30 s, solo GET monitoreo, con useConsultaPeriodica (ADR-0007; ADR-0022, decisión 12): mientras el tablero está
 //   a la vista y la app al frente; al volver al tablero y con "Actualizar" vuelve a contar 30 s (administracion-app-E72
-//   y E73). La consulta de cada 30 s no es una ronda: el encabezado sigue diciendo "al día a las HH:MM", como dice E72;
+//   y E73). La consulta de cada 30 s no es una ronda: el encabezado sigue diciendo "al día a las HH:MM", como dice E72
+//   (design.md, sección 5, «Lo que se decide aquí», punto 23);
 // - "Intentar de nuevo" de una parte pide solo su ruta; el de GET monitoreo reinicia además sus 30 s.
 //
 // Cada parte guarda su estado por separado (administracion-app-E70 y E71) y se pinta cuando llega su respuesta:
 // - la última respuesta que llegó (datos) y por qué no llegó la última consulta (falla). Una parte que falla dice su
 //   error en su lugar, aunque antes hubiera llegado otra; al volver a pedirla, vuelve a su lugar de carga. Mientras
-//   llega la consulta de una parte que ya tenía cifras, se quedan las que tenía.
+//   llega la consulta de una parte que ya tenía cifras, se quedan las que tenía (punto 25).
 // - GET monitoreo, además, la hora del teléfono en que llegó su última respuesta: si una consulta falla y había una
 //   anterior, se quedan sus cifras con "Sin poner al día desde las HH:MM" (P7-04); el error completo, solo sin ninguna
 //   respuesta que mostrar.
