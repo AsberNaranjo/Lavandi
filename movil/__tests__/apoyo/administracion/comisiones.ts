@@ -15,7 +15,19 @@
 //
 // Los datos son de prueba, con los nombres de los seeders y de las imágenes de la Propuesta 06. Los porcentajes son
 // cifras de prueba, no del negocio: los reales los captura EL CLIENTE.
+//
+// Para el grupo "Sin comisión que les aplique" (administracion-app-E81), que cruza GET comisiones con el estado de GET
+// lavanderias, van también las lavanderías de la prueba con su estado, armadas con las fábricas del apoyo de las
+// lavanderías (__tests__/apoyo/administracion/lavanderias.ts), que las sirve con LavanderiasDelServidor.
 import { copia, respuesta, type Peticion, type ServidorDeLaAdministracion } from '../administracion';
+import {
+  DE_BAJA,
+  lavanderiaDePrueba,
+  PENDIENTE,
+  PLAZA_TORREON,
+  SUSPENDIDA,
+  type LavanderiaDelServidor,
+} from './lavanderias';
 
 /** Una lavandería como la guarda el servidor simulado: lo de la API, sin el que le aplica, que sale de su propio. */
 export interface LavanderiaGuardada {
@@ -68,6 +80,42 @@ export const SIN_NINGUNO: ComisionesGuardadas = {
   lavanderias: [
     { ...DURANGO_CENTRO, propio: null },
     { ...DE_TORREON, propio: null },
+  ],
+};
+
+// --- Las de administracion-app-E81, con su estado en GET lavanderias -------------------------------------------------
+
+/** "Lavandería de prueba 1", activa y sin porcentaje propio: sin global, no le aplica ninguno, como en la 28. */
+export const ACTIVA_SIN_PROPIO = lavanderiaDePrueba(DE_TORREON.id_publico, DE_TORREON.nombre, 'activa', PLAZA_TORREON);
+
+/** La de Durango Centro, activa, con su porcentaje propio. */
+export const ACTIVA_CON_PROPIO = lavanderiaDePrueba(DURANGO_CENTRO.id_publico, DURANGO_CENTRO.nombre, 'activa');
+
+/** Las cinco de GET lavanderias: las dos activas, y la pendiente, la suspendida y la de baja del apoyo de las lavanderías. */
+export const CON_SU_ESTADO: LavanderiaDelServidor[] = [ACTIVA_CON_PROPIO, ACTIVA_SIN_PROPIO, PENDIENTE, SUSPENDIDA, DE_BAJA];
+
+/** Una lavandería del servidor como la guardan las comisiones, con su porcentaje propio o sin él. */
+export function conPropio(lavanderia: LavanderiaDelServidor, propio: string | null): LavanderiaGuardada {
+  return {
+    id_publico: lavanderia.datos.id_publico,
+    nombre: lavanderia.datos.nombre,
+    plaza: { nombre: lavanderia.plaza },
+    propio,
+  };
+}
+
+/**
+ * administracion-app-E81: sin global, una activa sin porcentaje propio ("Lavandería de prueba 1"), la de baja sin él, y
+ * las demás con el suyo, como los datos de la Propuesta 7 (NOTAS.md, «Datos de prueba»).
+ */
+export const UNA_SIN_COMISION: ComisionesGuardadas = {
+  global: null,
+  lavanderias: [
+    conPropio(ACTIVA_CON_PROPIO, '7.25'),
+    conPropio(ACTIVA_SIN_PROPIO, null),
+    conPropio(PENDIENTE, '8.00'),
+    conPropio(SUSPENDIDA, '9.50'),
+    conPropio(DE_BAJA, null),
   ],
 };
 

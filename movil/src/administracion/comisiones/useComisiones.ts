@@ -14,10 +14,20 @@
 // de verse) no se pinta. Con dos acciones en camino, las respuestas pueden llegar en otro orden: la pantalla se queda con
 // la de la acción que se mandó al último, y la de una anterior que llegue después ya no se pinta. Lo que responde un
 // formulario que ya se cerró solo pone las comisiones, si llegaron.
-import { useCallback, useEffect, useRef, useState } from 'react';
+//
+// Con la Propuesta 7 (administracion-app-E81; design.md, sección 4, F-D05): al abrirla pide además GET lavanderias, sin
+// búsqueda, para que traiga todas, con consultarLavanderias(), y deja las lavanderías en dos grupos: arriba, las que da
+// el cruce de sinComision.ts, el mismo que cuenta el tablero; las demás, en "Por lavandería", en el orden de GET
+// comisiones, por nombre, también la de baja. El estado de cada lavandería es un dato más: si esa consulta falla, la
+// pantalla va sin el grupo, con todas en "Por lavandería", como antes, y sin ningún mensaje. Las dos se piden a la vez y
+// la pantalla se pinta con las dos respuestas, para que ninguna lavandería cambie de lugar al llegar la segunda. Cada
+// acción responde solo las comisiones: los grupos se vuelven a armar con ellas y con el estado que ya llegó, sin otra
+// consulta.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useApiDeLaAdministracion, type FallaDeLaAdministracion, type ResultadoDeLaAdministracion } from '../api';
 import { confirmar } from '../confirmar';
+import { consultarLavanderias, type LavanderiaEnLaLista } from '../lavanderias/api';
 import {
   consultarComisiones,
   CONTRATO_DE_LAS_COMISIONES,
@@ -27,7 +37,35 @@ import {
   type ComisionDeLaLavanderia,
   type Comisiones,
 } from './api';
+import { lavanderiasSinComision } from './sinComision';
 import { errorDelCampo, mensajeDeLasComisiones, TEXTOS_DE_LAS_COMISIONES as TEXTOS } from './textos';
+
+/** Las lavanderías de la pantalla en sus dos grupos (administracion-app-E81). */
+export interface GruposDeLasLavanderias {
+  /** Las que da el cruce de sinComision.ts, en el orden de GET comisiones; ninguna si GET lavanderias falló. */
+  sinComision: ComisionDeLaLavanderia[];
+  /** Las demás, en el orden de GET comisiones, por nombre, también la de baja. */
+  porLavanderia: ComisionDeLaLavanderia[];
+}
+
+/**
+ * Las lavanderías de GET comisiones en sus dos grupos, con el estado de GET lavanderias (administracion-app-E81). Sin
+ * ese estado (null: la consulta falló), todas van en "Por lavandería". El cruce es el de sinComision.ts, sin otra regla.
+ */
+export function enGrupos(
+  comisiones: Pick<Comisiones, 'lavanderias'>,
+  lavanderias: readonly LavanderiaEnLaLista[] | null,
+): GruposDeLasLavanderias {
+  if (lavanderias === null) {
+    return { sinComision: [], porLavanderia: comisiones.lavanderias };
+  }
+  const sinComision = lavanderiasSinComision(comisiones, lavanderias);
+  const delGrupo = new Set(sinComision);
+  return {
+    sinComision,
+    porLavanderia: comisiones.lavanderias.filter((lavanderia) => !delGrupo.has(lavanderia)),
+  };
+}
 
 /** Dónde se escribe el porcentaje: el global, o el propio de una lavandería. */
 export type Destino = { tipo: 'global' } | { tipo: 'propio'; idPublico: string };
@@ -48,6 +86,8 @@ export interface FormularioDelPorcentaje {
 export interface ComisionesDeLaPantalla {
   /** Lo último que llegó; null mientras no llega nada. */
   comisiones: Comisiones | null;
+  /** Las lavanderías de lo último que llegó, en sus dos grupos; null mientras no llegan las comisiones. */
+  grupos: GruposDeLasLavanderias | null;
   /** Por qué no llegó la consulta; null si llegó o si todavía no responde. */
   falla: FallaDeLaAdministracion | null;
   /** "Intentar de nuevo". */
@@ -84,6 +124,8 @@ const CAMPOS_VISIBLES = [CONTRATO_DE_LAS_COMISIONES.porcentaje] as const;
 export function useComisiones(): ComisionesDeLaPantalla {
   const pedir = useApiDeLaAdministracion();
   const [comisiones, setComisiones] = useState<Comisiones | null>(null);
+  // El estado de cada lavandería, de GET lavanderias; null si esa consulta falló.
+  const [lavanderias, setLavanderias] = useState<LavanderiaEnLaLista[] | null>(null);
   const [falla, setFalla] = useState<FallaDeLaAdministracion | null>(null);
   const [formulario, setFormulario] = useState<FormularioDelPorcentaje | null>(null);
   const [quitando, setQuitando] = useState<string | null>(null);
@@ -98,13 +140,14 @@ export function useComisiones(): ComisionesDeLaPantalla {
   const mandada = useRef(0);
   const puesta = useRef(0);
 
-  // Consulta ya. Devuelve lo que hace al dejar de verse la pantalla: lo que llegue tarde ya no se pinta.
+  // Consulta ya las dos rutas. Devuelve lo que hace al dejar de verse la pantalla: lo que llegue tarde ya no se pinta.
   const consultar = useCallback(() => {
     const esta = ++vigente.current;
-    void consultarComisiones(pedir).then((resultado) => {
+    void Promise.all([consultarComisiones(pedir), consultarLavanderias(pedir)]).then(([resultado, deLaLista]) => {
       if (esta !== vigente.current) {
         return;
       }
+      setLavanderias(deLaLista.ok ? deLaLista.datos : null);
       if (resultado.ok) {
         setComisiones(resultado.datos);
         setFalla(null);
@@ -219,8 +262,14 @@ export function useComisiones(): ComisionesDeLaPantalla {
     [pedir, poner],
   );
 
+  const grupos = useMemo(
+    () => (comisiones === null ? null : enGrupos(comisiones, lavanderias)),
+    [comisiones, lavanderias],
+  );
+
   return {
     comisiones,
+    grupos,
     falla,
     consultarDeNuevo,
     formulario,
