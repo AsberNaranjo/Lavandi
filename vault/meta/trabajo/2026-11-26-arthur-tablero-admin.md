@@ -49,6 +49,11 @@ Módulo D (`:19:ANEXO A, Sección A.3`), sin inventar ninguna cifra. Sigue a [[2
   comisiones y el monitoreo. Ahí apareció una falla que jest no ve: con octubre en 0, la barra de noviembre sacaba la
   cifra de la tarjeta "Pedidos". Se corrigió en `61c914e`, con su prueba, y la app volvió a pasar 2,347 de 2,347.
 - **El PR.** https://github.com/nhadadn/Lavandi/pull/7
+- **El video.** Está en `notas-locales/lavandi-video-tablero-admin-2026-11-29.mp4` y dura 2:38. Lo pidió Arthur, solo
+  con lo de este PR: el tablero, las pantallas renovadas y lo que queda abierto, grabado en el emulador con el APK de
+  `61c914e`.
+  - No salen "Esperan una decisión" ni "Repartidores por dar de alta", porque hoy no hay datos que los muestren.
+  - Las fotos de las lavanderías no cargan, porque el worktree no tiene el enlace `public/storage`.
 
 **Lo que queda abierto.**
 - **La cifra de usuarios activos** (tarea 24.16, E74) espera DD-111. En el tablero sale "Por confirmar · DD-111".
