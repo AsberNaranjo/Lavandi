@@ -1137,7 +1137,7 @@ adenda del 2026-11-26; `design.md`, sección 5 (el cruce de las comisiones con l
 Criterio: A43-6
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta", y #4, "pedidos activos"); B →
-`servidor/app/Http/Controllers/Api/Administracion/MonitoreoController.php:81` ("El rechazado sigue activo mientras
+`servidor/app/Http/Controllers/Api/Administracion/MonitoreoController.php:92` ("El rechazado sigue activo mientras
 DD-103 y DD-016 no digan qué pasa con él"); C → C-249 (P7-01; "lo que espera una DD sale «Por confirmar»"); D →
 ADR-0022, adenda del 2026-11-26
 
@@ -1192,8 +1192,8 @@ activos con mapa."); B → `servidor/app/Filament/Pages/MonitoreoDePedidos.php:8
 
 Criterio: A43-7
 
-Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #4); B → `servidor/app/Models/Pedido.php:119` (los
-estados activos del monitoreo) y `servidor/app/Pedidos/NombresDelEstado.php:22` (sus nombres); D → ADR-0021; D →
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #4); B → `servidor/app/Models/Pedido.php:35-43` (los
+estados activos del monitoreo) y `servidor/app/Pedidos/NombresDelEstado.php:24` (sus nombres); D → ADR-0021; D →
 ADR-0022, decisiones 9 y 10, y su adenda del 2026-11-26; `design.md`, F-D04
 
 #### Scenario: administracion-app-E70 — Mientras carga, cada parte llega por su cuenta

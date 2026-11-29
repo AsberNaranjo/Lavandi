@@ -191,7 +191,7 @@ una respuesta (como los dos conteos de E03), elige un campo o da formato a una f
 | «Repartidores por dar de alta» **2** y sus nombres; «● 2 por dar de alta» en Repartidores | `GET repartidores` | `repartidores[]` con `estado = "pendiente"`: cuántos y `nombre`. Hasta dos nombres; con más, «A, B y N más» |
 | «Lavandería sin comisión que le aplique» **1** y su nombre | `GET comisiones` y `GET lavanderias` | `lavanderias[]` con `aplica = null` («null si no tiene propio y no hay global», `ComisionesController.php:51`): cuántas y `nombre`, hasta dos nombres, como los repartidores. `GET comisiones` trae todas, en cualquier estado (`ComisionesController.php:42`) y sin el estado; las dadas de baja se dejan fuera con el `estado` de `GET lavanderias`, por `id_publico`. Que `global` sea `null` no basta: con porcentajes propios, a todas les aplica uno |
 | «Lavandería pendiente de alta» **1** y su nombre, «Por confirmar · DD-053» | `GET lavanderias` | `lavanderias[]` con `estado = "pendiente"`: cuántas y `nombre`. El alta espera DD-053 (E17) |
-| «Pedido rechazado que sigue activo» **1**: B3V7N1QS · Plaza de prueba Durango, «Por confirmar · DD-103, DD-016» | `GET monitoreo` | `pedidos[]` con `estado.codigo = "rechazado"`: `folio`, `plaza`. «El rechazado sigue activo mientras DD-103 y DD-016 no digan qué pasa con él» (`MonitoreoController.php:81-82`) |
+| «Pedido rechazado que sigue activo» **1**: B3V7N1QS · Plaza de prueba Durango, «Por confirmar · DD-103, DD-016» | `GET monitoreo` | `pedidos[]` con `estado.codigo = "rechazado"`: `folio`, `plaza`. «El rechazado sigue activo mientras DD-103 y DD-016 no digan qué pasa con él» (`MonitoreoController.php:92-93`) |
 | «Ahora»: Confirmado 2, Aceptado 1, Recolectado 1, En proceso 2, Listo 1, En proceso de entrega 1; aparte, Rechazado 1 | `GET monitoreo` | `pedidos[].estado.nombre`, contados, en el orden de `estados_pedido` (ADR-0021). Un estado sin pedidos va con su raya y su 0 |
 | «Por plaza»: Plaza de prueba Durango 5, Plaza de prueba Torreón 4 | `GET monitoreo` | `pedidos[].plaza`, contados. Es la misma lista dividida por plaza, no un filtro ni un indicador |
 | «Todas las plazas · al día a las 10:42» | — | La hora del teléfono en que llegó la última respuesta |
@@ -242,7 +242,7 @@ una respuesta (como los dos conteos de E03), elige un campo o da formato a una f
 
 | Lo que se ve | Ruta | Campo |
 |---|---|---|
-| **9** pedidos activos, «Todas las plazas · se pone al día cada 30 s» | `GET monitoreo` | Cuántos trae `pedidos`; el texto de `resumenDelMonitoreo()` (`movil/src/administracion/monitoreo/textos.ts:40-46`) |
+| **9** pedidos activos, «Todas las plazas · se pone al día cada 30 s» | `GET monitoreo` | Cuántos trae `pedidos`; el texto de `resumenDelMonitoreo()` y, tras la cifra, el de `pedidosActivos()` (`movil/src/administracion/monitoreo/textos.ts:53-61`) |
 | Por estado y por plaza | `GET monitoreo` | Como en «Ahora» del tablero |
 | El mapa con R y E | `GET monitoreo` | `marcadores[]`: `tipo`, `latitud`, `longitud`, como la 25 |
 | El horario: hora, folio, insignia, plaza | `GET monitoreo` | `pedidos[]` en el orden de la respuesta (de la recolección más próxima a la más lejana): `ventana.hora_inicio`, `ventana.hora_fin`, `folio`, `estado`, `plaza`; un encabezado por `ventana.fecha` |
@@ -288,7 +288,7 @@ Todas se arman con vistas de React Native y los tokens, sin librería nueva (ADR
 librería nueva», `ADR-0022-administracion-en-la-app.md:385`; ADR-0013). Ninguna usa íconos: la app no tiene librería de
 íconos ni `react-native-svg` (`ADR-0022-administracion-en-la-app.md:80`). Las flechas son «‹» y «›», como `Encabezado`
 (`movil/src/piezas/Encabezado.tsx:6`) y `FilaDeLavanderia`; «›» va a 24, `tipografia.escala.titulo`, como la de
-`FilaDeLavanderia` (`movil/src/administracion/lavanderias/FilaDeLavanderia.tsx:58-61`). Ningún color de la interfaz sale
+`FilaDeLavanderia` (`movil/src/administracion/lavanderias/FilaDeLavanderia.tsx:97-100`). Ningún color de la interfaz sale
 de fuera de `theme.ts`: texto, fondos y bordes son tokens tal cual, sin opacidad. Solo el dibujo del mapa y el relleno de
 las fotos llevan otros colores, porque en la app ahí van `react-native-maps` y la imagen. Cada cifra va también en texto
 o en el anuncio del lector de pantalla.
