@@ -990,11 +990,19 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
     async (plataforma) => {
       await abrirLaFicha(plataforma, ACTIVA);
       await esperarLaCifra('tarjeta-calificacion', '4.8 de 5');
+      const antes = consultasDeLosIndicadores(servidor()).length;
 
       await fireEvent.press(screen.getByTestId('tarjeta-calificacion'));
 
       await waitFor(() => expect(screen).toHavePathname('/administracion/indicadores'));
       expect(screen).toHaveSearchParams({ categoria: 'socios' });
+      // Abre en Socios: la pestaña elegida es Socios, con su ranking, y la única consulta que hace es la de Socios, sin
+      // pasar por Operaciones.
+      await screen.findByTestId('indicador-calificacion-por-lavanderia');
+      expect(
+        within(screen.getAllByTestId('pestanas')[0]).getByRole('tab', { name: 'Socios', selected: true }),
+      ).toBeOnTheScreen();
+      expect(consultasDeLosIndicadores(servidor()).slice(antes)).toEqual([{ categoria: 'socios', filtros: {} }]);
 
       await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
       await waitFor(() => expect(screen).toHavePathname(rutaDe(ACTIVA)));
@@ -1003,6 +1011,32 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
       await fireEvent.press(screen.getByTestId('tarjeta-comision'));
 
       await waitFor(() => expect(screen).toHavePathname('/administracion/comisiones'));
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E77 — (%s) sin los cortes del semáforo (DD-114), la calificación va con su promedio y su lugar, sin semáforo, y "Cortes del semáforo" sigue con DD-114',
+    async (plataforma) => {
+      // Lo que responde el servidor mientras DD-114 no tenga respuesta: semaforo_configurado en false y ninguna fila
+      // con color (RankingDeLavanderias).
+      indicadores.cambiarSinFiltros(
+        'socios',
+        sociosConElRanking(
+          RANKING_DE_LAS_CINCO.map((fila) => ({ ...fila, semaforo: null, semaforo_texto: null })),
+          false,
+        ),
+      );
+
+      await abrirLaFicha(plataforma, ACTIVA);
+
+      await esperarLaCifra('tarjeta-calificacion', '4.8 de 5');
+      const calificacion = screen.getByTestId('tarjeta-calificacion');
+      expect(within(calificacion).getByText('lugar 1', TAMBIEN_OCULTOS)).toBeOnTheScreen();
+      expect(screen.queryByTestId('semaforo-de-la-lavanderia', TAMBIEN_OCULTOS)).not.toBeOnTheScreen();
+      expect(calificacion.props.accessibilityLabel).toBe('Calificación: 4.8 de 5, lugar 1 del ranking');
+      expect(screen.getByTestId('cortes-del-semaforo')).toHaveTextContent(
+        'Cortes del semáforo' + 'Por confirmar · DD-114',
+      );
     },
   );
 
