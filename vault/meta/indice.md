@@ -114,6 +114,7 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 - [[planteamiento-fase-6]] — **el paso previo a los pesos** (C-105 a C-107): lo que no está a discusión, cinco puertas, 20 preguntas críticas en seis pasos y las opciones de construir, adaptar o comprar. Es la fuente de la sala
 - **Sala de la Fase 6**: <https://claude.ai/artifact/WN6jmpKuxSkgFrf8GDAXDB> — donde Nadir responde; privada. Cómo se usa: `herramientas/sala-fase-6/README.md`
 - [[verificaciones-fase-6]] — grado E del 2026-09-28: **OXXO Pay ya no sería de Conekta** (R-028), iniciar sesión con Apple, prueba cerrada de Google Play (R-029), precios de mapas, versiones de iOS y Android en México. Desde el 2026-11-12, también **cómo compilar para iPhone sin Mac**
+- [[investigacion-acceso-y-papeles]] — grado E: la regla 4.8 de Apple, el costo de un código por SMS o WhatsApp a México, los riesgos (números reciclados, padrón con CURP) y cómo separan sus papeles otras apps (2026-12-01); insumo para DD-142
 - [[investigacion-proyectos-base]] y [[cruce-enatega-inventario]] — proyectos base y cuánto aporta Enatega (2026-10-28), insumo para DD-063
 - [[referentes-de-codigo-abierto]] — dos búsquedas en GitHub (lavanderías y servicios con recolección, 2026-10-28), recuperada el 2026-11-12, con la revisión en vivo de LaundryEase y **la advertencia sobre la licencia de Shita**
 - [[ADR-0005-autenticacion]] — correo y contraseña; Google con `react-native-nitro-google-signin` (Credential Manager); Apple en iPhone (C-149)
