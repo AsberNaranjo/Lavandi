@@ -39,7 +39,7 @@ E): las referencias están aquí.
 
 | # | Tema | DD |
 |---|---|---|
-| 1 | Lista de precios y pesos por prenda; la libreta del 14 de noviembre | DD-124, DD-010, DD-012 |
+| 1 | Confirmar la libreta del 14 de noviembre: si es la lista de Lavandi o la de su lavandería, si se cobra por kilo a $40 con la libreta como tabla de pesos, y las cifras dudosas. Arthur recordó el 2026-12-02 que la libreta ya se había pasado; la primera versión de la pregunta la pedía de nuevo. La lectura y lo que falta confirmar: [[lista-de-precios-recibida-2026-11-14]] | DD-124, DD-010, DD-012, DD-066 |
 | 2 | El ajuste al pesar | DD-125, DD-012 |
 | 3 | El porcentaje de Lavandi | DD-020 |
 | 4 | El pago a las lavanderías, la factura y la comisión del banco | DD-013 |
