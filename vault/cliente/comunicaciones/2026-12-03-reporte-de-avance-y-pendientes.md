@@ -11,9 +11,15 @@ dueño: Arthur Naranjo
 diciembre a las 17:30. Nada se manda a EL CLIENTE sin la aprobación explícita de Nadir (`CLAUDE.md` §5). Antes de
 enseñarlo en la reunión, Nadir lo aprueba.
 
-- El documento, privado hasta que se comparta: <https://claude.ai/artifact/HdtrBh7mEDsCDBQKgczqdZ>. Es un doc de
-  claude.ai que se puede editar y comentar.
-- El PDF de respaldo: `notas-locales/lavandi-avance-y-pendientes-2026-12-03.pdf`, no versionado.
+- **El texto que se enseña** vive en el vault: [[2026-12-03-reporte-para-el-cliente]]. Lleva el anexo de la libreta de
+  precios y el dibujo del calendario (`2026-12-03-reporte-calendario.png`).
+- **Desde el 2026-12-03 la sesión trabaja con otra cuenta de claude.ai,** sin acceso al doc. El doc
+  (<https://claude.ai/artifact/HdtrBh7mEDsCDBQKgczqdZ>) se quedó en la cuenta que lo creó, en la versión del
+  2026-12-02. Si alguien lo editó después, esos cambios no están en el vault.
+- **El PDF para la reunión** se arma desde el vault: `python herramientas/reporte-cliente/armar_pdf.py
+  vault/cliente/comunicaciones/2026-12-03-reporte-para-el-cliente.md notas-locales/lavandi-reunion-2026-12-03.pdf`.
+  Lleva portada con el logotipo, los colores del design system y el anexo de la libreta. No se versiona.
+- **El PDF anterior,** exportado del doc sin el anexo: `notas-locales/lavandi-avance-y-pendientes-2026-12-03.pdf`.
 
 **El tono.** Arthur pidió que se explicara como al dueño de una lavandería de barrio sin noción de apps. Va sin
 términos técnicos, con comparaciones del propio negocio: el local, las máquinas, la pizarra de precios, la terminal
