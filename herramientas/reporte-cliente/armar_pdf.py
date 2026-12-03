@@ -1,7 +1,9 @@
 """Arma el PDF de un reporte para EL CLIENTE a partir de su texto en Markdown del vault.
 
 Uso:
-    python herramientas/reporte-cliente/armar_pdf.py <nota.md> <salida.pdf>
+    python herramientas/reporte-cliente/armar_pdf.py <nota.md> <salida.pdf> [--compacto]
+
+Con --compacto no hay portada: el logotipo y el título abren la primera página, para un documento de una o dos hojas.
 
 Lee un Markdown sencillo: el título (#), el renglón que lo sigue como subtítulo, secciones (##, ###), párrafos,
 **negritas**, listas numeradas y con viñeta, casillas (- [ ]), tablas con barras, recuadros (>) e imágenes
@@ -227,13 +229,26 @@ def pie_de_pagina(lienzo, doc):
     lienzo.setFont('Letra', 8.5)
     lienzo.setFillColor(SUAVE)
     lienzo.drawString(MARGEN, 1.0 * cm, doc.pie)
-    lienzo.drawRightString(ANCHO_PAGINA - MARGEN, 1.0 * cm, str(lienzo.getPageNumber() - 1))
+    lienzo.drawRightString(ANCHO_PAGINA - MARGEN, 1.0 * cm, str(lienzo.getPageNumber() - doc.desfase))
     lienzo.restoreState()
 
 
-def armar(nota, salida):
+def encabezado(titulo, subtitulo):
+    """El arranque de la primera página en el modo compacto: el logotipo, el título y el subtítulo."""
+    ancho = 4.2 * cm
+    estilo_titulo = ParagraphStyle('titulo', fontName='Letra-Negrita', fontSize=21, leading=26, textColor=TEXTO,
+                                   spaceBefore=10, spaceAfter=2)
+    estilo_subtitulo = ParagraphStyle('subtitulo', fontName='Letra', fontSize=10.5, leading=14, textColor=SUAVE,
+                                      spaceAfter=4)
+    return [Image(str(LOGOTIPO), ancho, ancho * 1204 / 2480, hAlign='LEFT'),
+            Paragraph(en_linea(titulo.split(':', 1)[1].strip().capitalize() if ':' in titulo else titulo),
+                      estilo_titulo),
+            Paragraph(en_linea(subtitulo), estilo_subtitulo)]
+
+
+def armar(nota, salida, compacto=False):
     titulo, subtitulo, bloques = leer(nota)
-    historia = [PageBreak()]
+    historia = encabezado(titulo, subtitulo) if compacto else [PageBreak()]
     numero = 0
     for n, (tipo, valor) in enumerate(bloques):
         siguiente = bloques[n + 1][0] if n + 1 < len(bloques) else None
@@ -270,8 +285,11 @@ def armar(nota, salida):
     doc = SimpleDocTemplate(str(salida), pagesize=letter, leftMargin=MARGEN, rightMargin=MARGEN,
                             topMargin=MARGEN, bottomMargin=MARGEN, title=titulo, author=subtitulo.split(' · ')[-1])
     doc.pie = f'{titulo.split(":")[0]} · {subtitulo.split(" · ")[0]}'
-    doc.build(historia, onFirstPage=lambda c, d: portada(c, titulo, subtitulo), onLaterPages=pie_de_pagina)
+    doc.desfase = 0 if compacto else 1
+    primera = pie_de_pagina if compacto else (lambda c, d: portada(c, titulo, subtitulo))
+    doc.build(historia, onFirstPage=primera, onLaterPages=pie_de_pagina)
 
 
 if __name__ == '__main__':
-    armar(Path(sys.argv[1]), Path(sys.argv[2]))
+    argumentos = [a for a in sys.argv[1:] if a != '--compacto']
+    armar(Path(argumentos[0]), Path(argumentos[1]), compacto='--compacto' in sys.argv)
