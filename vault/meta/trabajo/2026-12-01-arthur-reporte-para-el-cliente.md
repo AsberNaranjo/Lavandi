@@ -32,6 +32,11 @@ lo que falta. Pidió además explicarlo como a un dueño de lavandería de barri
   - la lista para acordar el jueves.
 - **La nota del vault:** [[2026-12-03-reporte-de-avance-y-pendientes]]. Lleva la fuente y el grado de cada
   afirmación, qué DD corresponde a cada pregunta y lo interno que no va en el documento.
+- **El 2026-12-03, la versión corta para el cliente** ([[2026-12-03-lo-que-nos-falta]]). Arthur la vio muy técnica:
+  para el cliente, lo que frena son las cuentas (C-250 y C-251), y Nadir pidió empezar por las preguntas y los
+  bloqueantes (C-252), en [[acta-2026-12-03-preparacion-de-la-reunion]]. El reporte largo queda para Nadir, con su
+  texto en el vault ([[2026-12-03-reporte-para-el-cliente]]), porque el doc de claude.ai quedó en otra cuenta. Los dos
+  PDF se arman con `herramientas/reporte-cliente/armar_pdf.py`.
 
 **Lo que queda abierto.**
 - Nadir aprueba el documento antes de que se enseñe o se mande (`CLAUDE.md` §5).
