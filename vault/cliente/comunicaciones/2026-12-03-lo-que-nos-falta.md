@@ -1,7 +1,7 @@
 ---
 estado: borrador
 grado: mixto
-fuente: C-250 a C-252 (acta-2026-12-03-preparacion-de-la-reunion.md); las cuentas y sus tiempos, NSV-2026-001-v8.pdf:33-34:ANEXO B, Sección B.10 (A); el cambio de pasarela, DD-079 y C-216; las preguntas, de [[2026-12-03-reporte-de-avance-y-pendientes]]; la libreta, de [[lista-de-precios-recibida-2026-11-14]]
+fuente: C-250 a C-253 (acta-2026-12-03-preparacion-de-la-reunion.md); las cuentas y sus tiempos, NSV-2026-001-v8.pdf:33-34:ANEXO B, Sección B.10 (A); el cambio de pasarela, DD-079 y C-216; las preguntas, de [[2026-12-03-reporte-de-avance-y-pendientes]]; la libreta, de [[lista-de-precios-recibida-2026-11-14]]
 fecha: 2026-12-03
 dueño: Arthur Naranjo
 ---
@@ -26,6 +26,7 @@ Todas van a nombre de ustedes. Ustedes las abren y nos dan acceso para configura
 | Google Play | Que la app se pueda descargar en los teléfonos Android |
 | Apple | Que la app se pueda descargar en los iPhone |
 | Stripe | Cobrar con tarjeta. Ya acordamos cambiar de Conekta a Stripe: falta firmar la hoja del cambio |
+| lavandi.mx | La página de Lavandi ya está hecha. Para publicarla falta comprar esta dirección a su nombre |
 
 Antes de abrirlas hay que decidir si van **a nombre de una persona o de la empresa**. A nombre de una empresa, Apple pide antes un registro que tarda hasta 30 días.
 
@@ -44,7 +45,7 @@ La entrega es el 27 de diciembre y las tiendas tardan en revisar la app: convien
 
 ## 3. Para salir de la reunión con
 
-- [ ] La fecha para abrir las cuentas, y si van a nombre de una persona o de la empresa.
+- [ ] La fecha para abrir las cuentas y comprar lavandi.mx, y si van a nombre de una persona o de la empresa.
 - [ ] La hoja del cambio a Stripe, firmada.
 - [ ] Las respuestas a las preguntas, o la fecha en que nos las dan.
 - [ ] Una persona de su lado que nos conteste.

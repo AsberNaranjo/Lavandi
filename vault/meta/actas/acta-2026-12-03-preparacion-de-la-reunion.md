@@ -21,6 +21,10 @@ Continúa la numeración de [[acta-2026-11-20-modelo-y-pasarela]], que llega has
   cambiarlo al spray": se lee como Stripe, la candidata de DD-079. "En android ya se probo pero no se pudo probar al
   100% ya que limita lo deno tener la SDK de google por temas de gestion de cuentas".
 
+- C-253. Le dijimos que la página web es el entregable 2 del contrato (`NSV-2026-001-v8.pdf:3:Cláusula I`; ANEXO A,
+  Sección A.2) y que el pago 2 la pide "en dominio activo" (`:8:Cláusula VI`). Respondió "ok entonces si incluyelo":
+  el PDF del cliente lleva `lavandi.mx`. Revoca la parte de C-251 que la dejaba fuera.
+
 ## Declaración de Nadir, por nota de voz (grado C)
 
 - C-252. Arthur "es el que trae la pauta", y Nadir le pide que la lleve ("lleva la tuba en ese sentido": Whisper oyó
@@ -32,12 +36,13 @@ Continúa la numeración de [[acta-2026-11-20-modelo-y-pasarela]], que llega has
 | # | Decisión | Quién decide | Nota resultante |
 |---|---|---|---|
 | 1 | Para EL CLIENTE va un PDF corto: lo que frena (las cuentas, con el cambio a Stripe), por qué Android no quedó al 100%, las preguntas y la libreta. El reporte largo queda para Nadir | Arthur (C-250), con Nadir (C-252) | [[2026-12-03-lo-que-nos-falta]] |
-| 2 | `lavandi.mx` no va en el PDF del cliente | Arthur (C-251) | ídem |
+| 2 | `lavandi.mx` va en el PDF del cliente: la página ya está hecha y para publicarla falta comprar el dominio. Primero quedó fuera (C-251); C-253 la regresa | Arthur (C-253) | ídem |
 
 **Lo que no cambia.**
 - La página web sigue siendo obligación del contrato. Es la landing de 12 secciones del ANEXO A, Sección A.2 (O-07),
   y el pago 2 se acredita con "landing en dominio activo" (`contrato/calendario-contractual.md`, hitos de pago).
-  C-251 la saca de este documento, no del alcance.
+- **Las 12 plantillas para redes sociales** son del mismo entregable 2 (`:3:Cláusula I`). En el vault constan sin
+  empezar (O-04, `meta/estado-del-proyecto.md`, al 2026-11-18). Si ya se hicieron, hay que asentarlo.
 - El cambio a Stripe sigue esperando la hoja firmada por las dos partes (DD-079; C-216). Hasta entonces no se construye.
 
 ## Preguntas abiertas
