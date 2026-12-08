@@ -254,7 +254,7 @@ describe('administracion-app-E42: mandar un aviso global', () => {
       ).toBeOnTheScreen();
       const segmento = screen.getByTestId('aviso-a-un-segmento');
       expect(within(segmento).getByText('Aviso a un segmento')).toBeOnTheScreen();
-      expect(within(segmento).getByText('Por confirmar · DD-113')).toBeOnTheScreen();
+      expect(within(segmento).getByText('Todavía no está definido')).toBeOnTheScreen();
       expect(within(segmento).getByText('La app no ofrece segmentos.')).toBeOnTheScreen();
       // Sin segmentos que elegir (administracion-app-E44 espera DD-113): ni opciones, ni interruptores, ni más botones
       // que "Regresar" y "Mandar aviso".

@@ -225,8 +225,8 @@ describe('administracion-app-E37: los ingresos de un periodo', () => {
       expect(screen.getByText('Del 01/03/2027 al 05/03/2027, por día')).toBeOnTheScreen();
       expect(totalDelPeriodo()).toBe('Ingresos del periodo: $150.00. 1 pago confirmado por la pasarela');
       expect(loQueTodaviaNoEntra()).toEqual([
-        'Reembolsos y ajustes: Por confirmar · DD-012, DD-016',
-        'Comisiones del periodo: Por confirmar · DD-020',
+        'Reembolsos y ajustes: Todavía no está definido',
+        'Comisiones del periodo: Todavía no está definido',
       ]);
       // Cada día del rango, también los que no tienen pagos, del más reciente al más antiguo.
       expect(anuncioDeCadaPeriodo()).toBe(
@@ -258,8 +258,8 @@ describe('administracion-app-E37: los ingresos de un periodo', () => {
       expect(consultasDeLosIngresos(servidor())).toEqual([{}, MARZO_POR_SEMANA]);
       expect(totalDelPeriodo()).toBe('Ingresos del periodo: $350.00. 2 pagos confirmados por la pasarela');
       expect(loQueTodaviaNoEntra()).toEqual([
-        'Reembolsos y ajustes: Por confirmar · DD-012, DD-016',
-        'Comisiones del periodo: Por confirmar · DD-020',
+        'Reembolsos y ajustes: Todavía no está definido',
+        'Comisiones del periodo: Todavía no está definido',
       ]);
       expect(anuncioDeCadaPeriodo()).toBe(
         'Ingresos por semana. Semana del 29/03/2027: $0.00, 0 pagos; Semana del 22/03/2027: $200.00, 1 pago; ' +
@@ -362,11 +362,11 @@ describe('administracion-app-E37: los ingresos de un periodo', () => {
 
       const reembolsos = within(screen.getByTestId('renglon-reembolsos-y-ajustes'));
       expect(reembolsos.getByText('Reembolsos y ajustes')).toBeOnTheScreen();
-      expect(reembolsos.getByText('Por confirmar · DD-012, DD-016')).toBeOnTheScreen();
+      expect(reembolsos.getByText('Todavía no está definido')).toBeOnTheScreen();
       expect(reembolsos.queryByText(/\$/)).not.toBeOnTheScreen();
       const comisiones = within(screen.getByTestId('renglon-comisiones-del-periodo'));
       expect(comisiones.getByText('Comisiones del periodo')).toBeOnTheScreen();
-      expect(comisiones.getByText('Por confirmar · DD-020')).toBeOnTheScreen();
+      expect(comisiones.getByText('Todavía no está definido')).toBeOnTheScreen();
       expect(comisiones.queryByText(/\$/)).not.toBeOnTheScreen();
       // Ninguno de los dos ofrece su descarga: el único "Descargar" de la pantalla es el de los ingresos (tarea 20.1;
       // administracion-app-E63, en descargas.test.tsx).
@@ -407,8 +407,8 @@ describe('administracion-app-E79: Ingresos, el total en grande y cada día', () 
       const noEntra = within(screen.getByTestId('lo-que-todavia-no-entra'));
       expect(noEntra.getByText('Lo que todavía no entra en estas cifras')).toBeOnTheScreen();
       expect(loQueTodaviaNoEntra()).toEqual([
-        'Reembolsos y ajustes: Por confirmar · DD-012, DD-016',
-        'Comisiones del periodo: Por confirmar · DD-020',
+        'Reembolsos y ajustes: Todavía no está definido',
+        'Comisiones del periodo: Todavía no está definido',
       ]);
       expect(noEntra.queryByText(/\$/)).not.toBeOnTheScreen();
 

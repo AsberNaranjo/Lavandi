@@ -19,8 +19,6 @@ import { TEXTOS_DE_LA_ADMINISTRACION } from '../textos';
 /** Cada cuánto se pone al día el monitoreo del tablero, en segundos (ADR-0007; ADR-0022, decisión 12). */
 const SEGUNDOS = CADA_CUANTO_SE_CONSULTA_MS / 1000;
 
-/** Las DD que espera la cifra de usuarios activos, como las dice su marca: "DD-111". */
-const DDS_DE_USUARIOS = DD_DE_LOS_INDICADORES.queActividadCuenta.join(', ');
 
 export const TEXTOS_DEL_TABLERO = {
   // El encabezado (EncabezadoDelTablero; P7-01 y P7-02).
@@ -36,8 +34,9 @@ export const TEXTOS_DEL_TABLERO = {
   ingresos: TEXTOS_DE_LA_ADMINISTRACION.secciones.ingresos,
   usuariosActivos: 'Usuarios activos',
   sinCifraDeUsuarios: 'Sin cifra hasta que se defina qué actividad cuenta.',
-  // Lo que lee el lector de pantalla en la tarjeta de usuarios activos, como la maqueta (P7-01).
-  usuariosActivosParaLeer: `Usuarios activos: sin cifra. Qué actividad cuenta: por confirmar, ${DDS_DE_USUARIOS}`,
+  // Lo que lee el lector de pantalla en la tarjeta de usuarios activos, como la maqueta (P7-01), sin el número de la
+  // decisión que espera (M17 de la auditoría del 2026-12-07).
+  usuariosActivosParaLeer: 'Usuarios activos: sin cifra. Qué actividad cuenta: todavía no está definido.',
   // Mientras llega cada tarjeta (P7-02; la de pedidos activos, la del monitoreo) y si falla (P7-03).
   cargandoLosPedidosActivos: TEXTOS_DEL_MONITOREO.cargando,
   cargandoLosPedidosDelMes: 'Cargando los pedidos del mes…',

@@ -15,12 +15,15 @@ import { TEXTOS_DEL_RESUMEN } from '../pedido/textos';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
 
-/** "Por confirmar · DD-012, DD-016": la marca del resumen del pedido con las DD que espera. */
+/**
+ * "Todavía no está definido": la marca de lo que espera una decisión. Las DD que espera se pasan para que el código diga
+ * cuáles son, pero no salen en la pantalla ni en el lector de pantalla (M17 de la auditoría del 2026-12-07; C-263).
+ */
 export function porConfirmar(dds: readonly string[]): string {
-  return `${TEXTOS_DEL_RESUMEN.porConfirmar} · ${dds.join(', ')}`;
+  return TEXTOS_DEL_RESUMEN.todaviaNoEstaDefinido;
 }
 
-/** La marca con las DD que espera. Quien la pone dice en su anuncio qué es lo que espera. */
+/** La marca de lo que espera esas DD. Quien la pone dice en su anuncio qué es lo que espera. */
 export function MarcaPorConfirmar({ dds }: { dds: readonly string[] }) {
   return (
     <View style={estilos.marca}>

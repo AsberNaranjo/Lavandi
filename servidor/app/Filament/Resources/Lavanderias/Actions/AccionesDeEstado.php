@@ -49,7 +49,8 @@ final class AccionesDeEstado
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Suspender la lavandería')
-            ->modalDescription('Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos. Lo que pasa con sus pedidos en curso todavía no está definido (DD-104).')
+            // Lo que pasa con los pedidos en curso espera DD-104; el número no sale en pantalla (M17 de la auditoría).
+            ->modalDescription('Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos. Lo que pasa con sus pedidos en curso todavía no está definido.')
             ->modalSubmitActionLabel('Suspender')
             ->visible(fn (Lavanderia $record): bool => app(EstadoDeLaLavanderia::class)->puedeSuspenderse($record))
             ->action(function (Lavanderia $record, Action $action): void {

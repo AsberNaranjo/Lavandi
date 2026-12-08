@@ -687,7 +687,7 @@ describe('administracion-app-E17 (en espera de DD-053): el alta de una lavander�
 
       const alta = screen.getByTestId('alta-en-espera');
       expect(within(alta).getByText('Dar de alta una lavandería')).toBeOnTheScreen();
-      expect(within(alta).getByText('Por confirmar · DD-053')).toBeOnTheScreen();
+      expect(within(alta).getByText('Todavía no está definido')).toBeOnTheScreen();
       expect(within(alta).getByText('La lista y las fichas no ofrecen el alta.')).toBeOnTheScreen();
       expect(within(alta).queryByRole('button')).not.toBeOnTheScreen();
 
@@ -706,7 +706,7 @@ describe('administracion-app-E18 (en espera de DD-104): los pedidos en curso al 
 
       const enEspera = within(screen.getByTestId('acciones')).getByTestId('pedidos-en-curso');
       expect(within(enEspera).getByText('Pedidos en curso al suspender o dar de baja')).toBeOnTheScreen();
-      expect(within(enEspera).getByText('Por confirmar · DD-104')).toBeOnTheScreen();
+      expect(within(enEspera).getByText('Todavía no está definido')).toBeOnTheScreen();
 
       await tocar('Suspender');
       expect(ultimoDialogo().texto).not.toMatch(/DD-104/);
@@ -797,7 +797,7 @@ describe('administracion-app-E75: Lavanderías, el resumen y los grupos por esta
       // Dentro del resumen, el alta en espera de DD-053, sin botón (administracion-app-E17).
       const alta = within(resumen).getByTestId('alta-en-espera');
       expect(alta).toHaveTextContent(
-        'Dar de alta una lavandería' + 'Por confirmar · DD-053' + 'La lista y las fichas no ofrecen el alta.',
+        'Dar de alta una lavandería' + 'Todavía no está definido' + 'La lista y las fichas no ofrecen el alta.',
       );
       expect(within(resumen).queryByRole('button')).not.toBeOnTheScreen();
 
@@ -970,7 +970,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
       await esperarLaCifra('tarjeta-comision', 'Propio');
       expect(within(screen.getByTestId('tarjeta-comision')).getByText('7.25 % · le aplica el propio')).toBeOnTheScreen();
       // Con calificaciones, bajo las dos tarjetas, los cortes del semáforo con su marca.
-      expect(screen.getByTestId('cortes-del-semaforo')).toHaveTextContent('Cortes del semáforo' + 'Por confirmar · DD-114');
+      expect(screen.getByTestId('cortes-del-semaforo')).toHaveTextContent('Cortes del semáforo' + 'Todavía no está definido');
 
       // Cada dato en su tarjeta.
       expect(screen.getByTestId('dato-direccion')).toHaveTextContent(
@@ -992,7 +992,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
       // Las acciones no cambian: "Editar" y solo las de su estado, fijas abajo, con DD-104 sobre ellas.
       expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
       expect(within(screen.getByTestId('acciones')).getByTestId('pedidos-en-curso')).toHaveTextContent(
-        'Pedidos en curso al suspender o dar de baja' + 'Por confirmar · DD-104',
+        'Pedidos en curso al suspender o dar de baja' + 'Todavía no está definido',
       );
 
       // Las peticiones: la ficha y una de cada consulta cruzada, la calificación sin filtros.
@@ -1052,7 +1052,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
       expect(screen.queryByTestId('semaforo-de-la-lavanderia', TAMBIEN_OCULTOS)).not.toBeOnTheScreen();
       expect(calificacion.props.accessibilityLabel).toBe('Calificación: 4.8 de 5, lugar 1 del ranking');
       expect(screen.getByTestId('cortes-del-semaforo')).toHaveTextContent(
-        'Cortes del semáforo' + 'Por confirmar · DD-114',
+        'Cortes del semáforo' + 'Todavía no está definido',
       );
     },
   );

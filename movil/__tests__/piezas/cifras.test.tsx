@@ -328,7 +328,7 @@ describe('administracion-app-E64 (tarea 24.2): la tarjeta de cifra, con su cifra
   });
 
   test('administracion-app-E64 — la marca llega como hijo, a la derecha de la etiqueta, y la tarjeta va sin cifra', async () => {
-    const anuncio = 'Usuarios activos: sin cifra. Qué actividad cuenta: por confirmar, DD-111';
+    const anuncio = 'Usuarios activos: sin cifra. Qué actividad cuenta: todavía no está definido.';
     await render(
       <TarjetaDeCifra
         ancho="ancha"
@@ -347,13 +347,13 @@ describe('administracion-app-E64 (tarea 24.2): la tarjeta de cifra, con su cifra
       enOrden([
         'Usuarios activos',
         '#tarjeta-de-cifra-marca',
-        'Por confirmar · DD-111',
+        'Todavía no está definido',
         'Sin cifra hasta que se defina qué actividad cuenta.',
       ]),
     ).toEqual([
       'Usuarios activos',
       '#tarjeta-de-cifra-marca',
-      'Por confirmar · DD-111',
+      'Todavía no está definido',
       'Sin cifra hasta que se defina qué actividad cuenta.',
     ]);
     // En el renglón de la etiqueta, a la derecha.
@@ -365,7 +365,7 @@ describe('administracion-app-E64 (tarea 24.2): la tarjeta de cifra, con su cifra
 
   test('administracion-app-E64 — con la marca, el anuncio es obligatorio: la tarjeta dice lo que espera y su DD, también si se toca', async () => {
     // La de Usuarios activos de P7-01, aquí con algo que abrir para probar también la que se toca.
-    const anuncio = 'Usuarios activos: sin cifra. Qué actividad cuenta: por confirmar, DD-111';
+    const anuncio = 'Usuarios activos: sin cifra. Qué actividad cuenta: todavía no está definido.';
     await render(
       <TarjetaDeCifra
         ancho="ancha"
@@ -378,7 +378,7 @@ describe('administracion-app-E64 (tarea 24.2): la tarjeta de cifra, con su cifra
     );
 
     expect(screen.getByRole('link', { name: anuncio })).toBeOnTheScreen();
-    expect(within(screen.getByTestId('tarjeta-de-cifra-marca')).getByText('Por confirmar · DD-111')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('tarjeta-de-cifra-marca')).getByText('Todavía no está definido')).toBeOnTheScreen();
 
     // Sin anuncio, una tarjeta con la marca o con algo en el renglón del detalle no compila (npm run tipos): el lector
     // de pantalla no diría lo que espera la marca ni lo que dice ese renglón.
@@ -478,7 +478,7 @@ describe('administracion-app-E70 (tarea 24.2): mientras carga, la tarjeta guarda
           etiqueta="Usuarios activos"
           detalle="Sin cifra hasta que se defina qué actividad cuenta."
           marca={<MarcaPorConfirmar dds={['DD-111']} />}
-          anuncio="Usuarios activos: sin cifra. Qué actividad cuenta: por confirmar, DD-111"
+          anuncio="Usuarios activos: sin cifra. Qué actividad cuenta: todavía no está definido."
           testID="con-marca"
         />
       </>,

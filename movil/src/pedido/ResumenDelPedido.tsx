@@ -89,8 +89,9 @@ function DatoDeDireccion({ etiqueta, direccion, testID }: { etiqueta: string; di
 
 /**
  * Un renglón cuyo contenido todavía no existe: su etiqueta y, en lugar de la cifra o del texto, la marca "Por
- * confirmar", con su borde además del color (design system, reglas transversales); con dd, seguida del número de la
- * decisión que espera: "Por confirmar · DD-019". No se inventa ni un monto ni una política (componente 6, punto 2).
+ * confirmar", con su borde además del color (design system, reglas transversales); con dd, la de lo que espera esa
+ * decisión, "Todavía no está definido", sin su número, que se queda en el código (M17 de la auditoría del 2026-12-07).
+ * No se inventa ni un monto ni una política (componente 6, punto 2).
  */
 export function RenglonReservado({ etiqueta, dd, testID }: { etiqueta: string; dd?: string; testID: string }) {
   return (
@@ -103,9 +104,9 @@ export function RenglonReservado({ etiqueta, dd, testID }: { etiqueta: string; d
   );
 }
 
-// La marca del renglón reservado: "Por confirmar" y, si se pasa, el número de la decisión que espera.
+// La marca del renglón reservado: "Por confirmar", o, si espera una decisión, "Todavía no está definido".
 function marcaDelRenglon(dd: string | undefined): string {
-  return dd ? `${TEXTOS_DEL_RESUMEN.porConfirmar} · ${dd}` : TEXTOS_DEL_RESUMEN.porConfirmar;
+  return dd ? TEXTOS_DEL_RESUMEN.todaviaNoEstaDefinido : TEXTOS_DEL_RESUMEN.porConfirmar;
 }
 
 const estilos = StyleSheet.create({

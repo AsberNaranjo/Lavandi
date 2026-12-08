@@ -1483,7 +1483,7 @@ describe('administracion-app-E53 y administracion-app-E63: lo que espera una res
       await abrirLosIngresos(plataforma);
 
       const comisiones = within(screen.getByTestId('renglon-comisiones-del-periodo'));
-      expect(comisiones.getByText('Por confirmar · DD-020')).toBeOnTheScreen();
+      expect(comisiones.getByText('Todavía no está definido')).toBeOnTheScreen();
       expect(comisiones.queryByText('Descargar')).not.toBeOnTheScreen();
       expect(screen.getAllByText('Descargar')).toHaveLength(1);
       expect(within(screen.getByTestId('lo-que-todavia-no-entra')).queryByText('Descargar')).not.toBeOnTheScreen();

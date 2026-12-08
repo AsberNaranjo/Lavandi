@@ -938,14 +938,14 @@ describe('administracion-app-E81: el global en su tarjeta de cifra y primero las
 
 describe('administracion-app-E35 (bloqueado por DD-019): la comisión de los socios repartidores solo tiene su lugar', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E35 — (%s) al final de la pantalla, en ámbar, "Por confirmar · DD-019", sin cifra ni botón',
+    'administracion-app-E35 — (%s) al final de la pantalla, en ámbar, "Todavía no está definido", sin cifra ni botón',
     async (plataforma) => {
       await abrirLasComisiones(plataforma);
 
       const espera = within(screen.getByTestId('comision-de-los-repartidores'));
       expect(espera.getAllByText(/.+/).map((texto) => texto.props.children)).toEqual([
         'Comisión de los socios repartidores',
-        'Por confirmar · DD-019',
+        'Todavía no está definido',
       ]);
       expect(espera.queryAllByRole('button')).toEqual([]);
       expect(espera.queryAllByRole('link')).toEqual([]);

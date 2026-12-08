@@ -234,14 +234,14 @@ describe('administracion-app-E64: cómo va el negocio, en cuatro tarjetas', () =
       // Usuarios activos: sin cifra, con su marca, sin "›" y sin abrir nada.
       const usuarios = screen.getByTestId('tarjeta-usuarios-activos');
       expect(textosDe(usuarios, true)).toBe(
-        'Usuarios activos · Por confirmar · DD-111 · Sin cifra hasta que se defina qué actividad cuenta.',
+        'Usuarios activos · Todavía no está definido · Sin cifra hasta que se defina qué actividad cuenta.',
       );
       expect(screen.queryByTestId('tarjeta-usuarios-activos-cifra')).not.toBeOnTheScreen();
       expect(within(usuarios).queryByRole('link')).not.toBeOnTheScreen();
       expect(screen.queryByRole('link', { name: /^Usuarios activos/ })).not.toBeOnTheScreen();
       expect(
         within(usuarios).getByLabelText(
-          'Usuarios activos: sin cifra. Qué actividad cuenta: por confirmar, DD-111',
+          'Usuarios activos: sin cifra. Qué actividad cuenta: todavía no está definido.',
         ),
       ).toBeOnTheScreen();
       // El tablero no consulta indicadores/usuarios.
@@ -431,10 +431,10 @@ describe('administracion-app-E66: Esperan una decisión', () => {
       expect(within(esperan).getByRole('header', { name: 'Esperan una decisión' })).toBeOnTheScreen();
       expect(renglonesParaAtender().esperan).toEqual(['atender-lavanderias-pendientes', 'atender-pedidos-rechazados']);
       expect(textosDe(screen.getByTestId('atender-lavanderias-pendientes'))).toBe(
-        '1 · Lavandería pendiente de alta · Lavandería de prueba Durango Norte · Por confirmar · DD-053',
+        '1 · Lavandería pendiente de alta · Lavandería de prueba Durango Norte · Todavía no está definido',
       );
       expect(textosDe(screen.getByTestId('atender-pedidos-rechazados'))).toBe(
-        '1 · Pedido rechazado que sigue activo · B3V7N1QS · Plaza de prueba Durango · Por confirmar · DD-103, DD-016',
+        '1 · Pedido rechazado que sigue activo · B3V7N1QS · Plaza de prueba Durango · Todavía no está definido',
       );
       // La cuenta en un cuadro con borde ámbar, sin relleno.
       for (const renglon of ['atender-lavanderias-pendientes', 'atender-pedidos-rechazados']) {
@@ -448,7 +448,7 @@ describe('administracion-app-E66: Esperan una decisión', () => {
       expect(within(esperan).queryAllByRole('button')).toEqual([]);
 
       const rechazado = screen.getByRole('link', {
-        name: 'Pedido rechazado que sigue activo: 1. B3V7N1QS · Plaza de prueba Durango. Por confirmar · DD-103, DD-016',
+        name: 'Pedido rechazado que sigue activo: 1. B3V7N1QS · Plaza de prueba Durango. Todavía no está definido',
       });
       expect(rechazado).toHaveProp('accessibilityHint', 'Abre el monitoreo de pedidos');
       await fireEvent.press(rechazado);
@@ -457,7 +457,7 @@ describe('administracion-app-E66: Esperan una decisión', () => {
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
 
       const pendiente = await screen.findByRole('link', {
-        name: 'Lavandería pendiente de alta: 1. Lavandería de prueba Durango Norte. Por confirmar · DD-053',
+        name: 'Lavandería pendiente de alta: 1. Lavandería de prueba Durango Norte. Todavía no está definido',
       });
       expect(pendiente).toHaveProp('accessibilityHint', 'Abre la ficha de la lavandería');
       await fireEvent.press(pendiente);
@@ -484,10 +484,10 @@ describe('administracion-app-E66: Esperan una decisión', () => {
       await abrirElTableroCompleto(plataforma);
 
       expect(textosDe(screen.getByTestId('atender-lavanderias-pendientes'))).toBe(
-        '2 · Lavanderías pendientes de alta · Lavandería de prueba Durango Norte y Lavandería de prueba suspendida · Por confirmar · DD-053',
+        '2 · Lavanderías pendientes de alta · Lavandería de prueba Durango Norte y Lavandería de prueba suspendida · Todavía no está definido',
       );
       expect(textosDe(screen.getByTestId('atender-pedidos-rechazados'))).toBe(
-        '2 · Pedidos rechazados que siguen activos · B3V7N1QS · Plaza de prueba Durango y R6T3N8VB · Plaza de prueba Durango · Por confirmar · DD-103, DD-016',
+        '2 · Pedidos rechazados que siguen activos · B3V7N1QS · Plaza de prueba Durango y R6T3N8VB · Plaza de prueba Durango · Todavía no está definido',
       );
       expect(screen.getByRole('link', { name: /^Lavanderías pendientes de alta: 2\./ })).toHaveProp(
         'accessibilityHint',
@@ -503,7 +503,7 @@ describe('administracion-app-E66: Esperan una decisión', () => {
       await abrirElTableroCompleto(plataforma);
 
       expect(textosDe(screen.getByTestId('atender-pedidos-rechazados'))).toBe(
-        '3 · Pedidos rechazados que siguen activos · B3V7N1QS · Plaza de prueba Durango, R6T3N8VB · Plaza de prueba Durango y 1 más · Por confirmar · DD-103, DD-016',
+        '3 · Pedidos rechazados que siguen activos · B3V7N1QS · Plaza de prueba Durango, R6T3N8VB · Plaza de prueba Durango y 1 más · Todavía no está definido',
       );
 
       await fireEvent.press(screen.getByRole('link', { name: /^Lavanderías pendientes de alta: 2\./ }));
