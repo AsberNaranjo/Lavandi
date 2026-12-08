@@ -267,10 +267,29 @@ export function pedidoDelRepartidor(
       hora_inicio: datos.hora_inicio,
       hora_fin: datos.hora_fin,
     },
-    recogida: datos.recogida,
-    entrega: datos.entrega,
+    // Como el servidor: mientras no lo acepta, de cada dirección solo la colonia y el municipio (M6 de la auditoría del
+    // 2026-12-07).
+    recogida: oferta === 'aceptado' ? datos.recogida : soloLaZona(datos.recogida),
+    entrega: oferta === 'aceptado' ? datos.entrega : soloLaZona(datos.entrega),
+    entrega_en_la_recogida: JSON.stringify(datos.recogida) === JSON.stringify(datos.entrega),
     lavanderia: datos.lavanderia,
     evidencias,
+  };
+}
+
+/** La dirección de un pedido que el repartidor todavía no acepta: solo su colonia y su municipio. */
+function soloLaZona({ colonia, municipio }: DireccionDePrueba): Record<keyof DireccionDePrueba, unknown> {
+  return {
+    alias: null,
+    calle: null,
+    numero_exterior: null,
+    numero_interior: null,
+    colonia,
+    codigo_postal: null,
+    municipio,
+    referencias: null,
+    latitud: null,
+    longitud: null,
   };
 }
 

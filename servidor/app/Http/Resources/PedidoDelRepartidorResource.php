@@ -22,6 +22,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * No lleva datos de la cuenta que hizo el pedido, ni la llave interna, la plaza ni los montos: el monto que recibe el
  * repartidor espera DD-019 y DD-013 (repartidor-E26).
  *
+ * Mientras no lo acepta, de cada dirección solo lleva la colonia y el municipio, con las demás llaves vacías: la calle,
+ * los números, el código postal, las referencias y las coordenadas van solo en un pedido que aceptó (M6 de la auditoría
+ * del 2026-12-07; C-263). Para que la app no diga "la misma de la recogida" de dos direcciones de la misma colonia,
+ * entrega_en_la_recogida dice si las dos completas son la misma.
+ *
  * @mixin Pedido
  */
 class PedidoDelRepartidorResource extends JsonResource
@@ -121,6 +126,21 @@ class PedidoDelRepartidorResource extends JsonResource
     }
 
     /**
+     * La dirección de un pedido que todavía no acepta: solo su colonia y su municipio, con las mismas llaves.
+     *
+     * @param  array<string, mixed>  $direccion
+     * @return array<string, mixed>
+     */
+    private static function soloLaZona(array $direccion): array
+    {
+        return [
+            ...array_fill_keys(array_keys($direccion), null),
+            'colonia' => $direccion['colonia'],
+            'municipio' => $direccion['municipio'],
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -129,6 +149,9 @@ class PedidoDelRepartidorResource extends JsonResource
         $inicio = $this->plaza->horaLocal($this->ventana_inicio);
         $fin = $this->plaza->horaLocal($this->ventana_fin);
         $direcciones = $this->direcciones->keyBy('tipo');
+        $recogida = PedidoResource::direccion($direcciones[PedidoDireccion::RECOLECCION]);
+        $entrega = PedidoResource::direccion($direcciones[PedidoDireccion::ENTREGA]);
+        $aceptado = $this->asignacion?->estado === PedidoAsignacion::ACEPTADO;
 
         return [
             'id_publico' => $this->id_publico,
@@ -157,8 +180,9 @@ class PedidoDelRepartidorResource extends JsonResource
                 'hora_inicio' => $inicio->format('H:i'),
                 'hora_fin' => $fin->format('H:i'),
             ],
-            'recogida' => PedidoResource::direccion($direcciones[PedidoDireccion::RECOLECCION]),
-            'entrega' => PedidoResource::direccion($direcciones[PedidoDireccion::ENTREGA]),
+            'recogida' => $aceptado ? $recogida : self::soloLaZona($recogida),
+            'entrega' => $aceptado ? $entrega : self::soloLaZona($entrega),
+            'entrega_en_la_recogida' => $recogida === $entrega,
             'lavanderia' => [
                 'id_publico' => $this->lavanderia->id_publico,
                 'nombre' => $this->lavanderia->nombre,

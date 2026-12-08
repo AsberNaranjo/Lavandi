@@ -204,9 +204,15 @@ export interface PedidoDelRepartidor {
   siguiente: PasoSiguiente | null;
   /** La recolección, con la fecha y las horas ya en la hora de la plaza. */
   ventana: Ventana;
+  /**
+   * Mientras no lo acepta, de la recogida y la entrega solo vienen la colonia y el municipio; la dirección completa, en
+   * el pedido que aceptó (M6 de la auditoría del 2026-12-07; C-263).
+   */
   recogida: DireccionDelPedido;
   /** Sin entrega distinta, la misma de la recogida. */
   entrega: DireccionDelPedido;
+  /** Si la entrega es la misma dirección completa de la recogida, como lo dice el servidor. */
+  entrega_en_la_recogida: boolean;
   lavanderia: LavanderiaDelPedido;
   /** Las fotos de evidencia del pedido, sin ruta ni URL: solo su tipo y su hora (repartidor-E23). */
   evidencias: { tipo: string; tomada_en: string }[];
@@ -411,6 +417,7 @@ export function leerPedidoDelRepartidor(datos: unknown): PedidoDelRepartidor | n
     typeof datos.id_publico !== 'string' ||
     typeof datos.folio !== 'string' ||
     typeof datos.por_responder !== 'boolean' ||
+    typeof datos.entrega_en_la_recogida !== 'boolean' ||
     !Array.isArray(datos.evidencias)
   ) {
     return null;
@@ -445,6 +452,7 @@ export function leerPedidoDelRepartidor(datos: unknown): PedidoDelRepartidor | n
     ventana,
     recogida,
     entrega,
+    entrega_en_la_recogida: datos.entrega_en_la_recogida,
     lavanderia,
     evidencias: evidencias as PedidoDelRepartidor['evidencias'],
   };

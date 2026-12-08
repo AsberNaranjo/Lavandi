@@ -102,9 +102,14 @@ export function direccionDeLaLavanderia({ calle, numero, colonia }: LavanderiaDe
   return [[calle, numero].filter(Boolean).join(' '), colonia].filter(Boolean).join(', ');
 }
 
-/** Si la entrega es la misma dirección de la recogida: el servidor manda la copia de la recogida en las dos. */
-export function seEntregaDondeSeRecoge({ recogida, entrega }: Pick<PedidoDelRepartidor, 'recogida' | 'entrega'>): boolean {
-  return JSON.stringify(recogida) === JSON.stringify(entrega);
+/**
+ * Si la entrega es la misma dirección de la recogida, como lo dice el servidor: antes de aceptar, las dos llegan solo con
+ * su colonia y su municipio, y dos direcciones de la misma colonia se verían iguales (M6 de la auditoría del 2026-12-07).
+ */
+export function seEntregaDondeSeRecoge({
+  entrega_en_la_recogida: enLaRecogida,
+}: Pick<PedidoDelRepartidor, 'entrega_en_la_recogida'>): boolean {
+  return enLaRecogida;
 }
 
 /**

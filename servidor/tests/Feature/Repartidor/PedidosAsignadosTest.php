@@ -32,6 +32,20 @@ use Tests\TestCase;
  */
 class PedidosAsignadosTest extends TestCase
 {
+    /** La dirección de un pedido que el repartidor todavía no acepta: solo su colonia y su municipio (M6). */
+    private const SOLO_LA_ZONA = [
+        'alias' => null,
+        'calle' => null,
+        'numero_exterior' => null,
+        'numero_interior' => null,
+        'colonia' => 'Colonia de prueba',
+        'codigo_postal' => null,
+        'municipio' => 'Municipio de prueba',
+        'referencias' => null,
+        'latitud' => null,
+        'longitud' => null,
+    ];
+
     use AgendaDePrueba;
     use EstadosDePrueba;
     use LavanderiasDePrueba;
@@ -79,16 +93,11 @@ class PedidosAsignadosTest extends TestCase
             ->assertJsonPath('pedidos.0.lavanderia.nombre', $this->lavanderia->nombre)
             ->assertJsonPath('pedidos.0.lavanderia.calle', $this->lavanderia->calle);
 
+        // Mientras no lo acepta, de cada dirección solo la colonia y el municipio (M6 de la auditoría del 2026-12-07).
         foreach (['recogida', 'entrega'] as $tipo) {
-            $respuesta
-                ->assertJsonPath("pedidos.0.{$tipo}.calle", 'Calle de prueba')
-                ->assertJsonPath("pedidos.0.{$tipo}.numero_exterior", '123')
-                ->assertJsonPath("pedidos.0.{$tipo}.colonia", 'Colonia de prueba')
-                ->assertJsonPath("pedidos.0.{$tipo}.municipio", 'Municipio de prueba')
-                ->assertJsonPath("pedidos.0.{$tipo}.referencias", 'Portón de prueba')
-                ->assertJsonPath("pedidos.0.{$tipo}.latitud", 10.5)
-                ->assertJsonPath("pedidos.0.{$tipo}.longitud", -119.5);
+            $respuesta->assertJsonPath("pedidos.0.{$tipo}", self::SOLO_LA_ZONA);
         }
+        $respuesta->assertJsonPath('pedidos.0.entrega_en_la_recogida', true);
 
         // Ni los datos de la cuenta que hizo el pedido, ni llaves internas, ni montos.
         $this->assertStringNotContainsString($cuenta->correo, $respuesta->getContent());
@@ -103,6 +112,56 @@ class PedidosAsignadosTest extends TestCase
             ->assertJsonPath('pedido.id_publico', $temprano->id_publico)
             ->assertJsonPath('pedido.folio', $temprano->folio)
             ->assertJsonPath('pedido.lavanderia.nombre', $this->lavanderia->nombre);
+    }
+
+    #[TestDox('M6: antes de aceptar, el repartidor ve solo la colonia y el municipio de cada dirección, y la ventana; después de aceptar, la dirección completa, con número interior, referencias y coordenadas')]
+    public function test_m6_la_direccion_completa_solo_despues_de_aceptar(): void
+    {
+        $repartidor = $this->repartidorActivo();
+        $pedido = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '11:00');
+        $pedido->direcciones()->update(['numero_interior' => '4']);
+        $this->ofrecerA($pedido, $repartidor);
+
+        $ofrecido = $this->pedidoComoRepartidor($repartidor, $pedido->id_publico)->assertOk();
+
+        $ofrecido->assertJsonPath('pedido.recogida', self::SOLO_LA_ZONA)
+            ->assertJsonPath('pedido.entrega', self::SOLO_LA_ZONA)
+            ->assertJsonPath('pedido.ventana.hora_inicio', '11:00');
+        // Ni las referencias ni las coordenadas, en ninguna parte (la calle de prueba es también la de la lavandería).
+        foreach (['Portón de prueba', '10.5', '-119.5'] as $dato) {
+            $this->assertStringNotContainsString($dato, $ofrecido->getContent(), $dato);
+        }
+
+        $this->comoRepartidor($repartidor)->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/aceptar")->assertOk();
+
+        $aceptado = $this->pedidoComoRepartidor($repartidor, $pedido->id_publico)->assertOk();
+        foreach (['recogida', 'entrega'] as $tipo) {
+            $aceptado
+                ->assertJsonPath("pedido.{$tipo}.calle", 'Calle de prueba')
+                ->assertJsonPath("pedido.{$tipo}.numero_exterior", '123')
+                ->assertJsonPath("pedido.{$tipo}.numero_interior", '4')
+                ->assertJsonPath("pedido.{$tipo}.colonia", 'Colonia de prueba')
+                ->assertJsonPath("pedido.{$tipo}.municipio", 'Municipio de prueba')
+                ->assertJsonPath("pedido.{$tipo}.referencias", 'Portón de prueba')
+                ->assertJsonPath("pedido.{$tipo}.latitud", 10.5)
+                ->assertJsonPath("pedido.{$tipo}.longitud", -119.5);
+        }
+        $aceptado->assertJsonPath('pedido.entrega_en_la_recogida', true);
+    }
+
+    #[TestDox('M6: con la entrega en otra dirección de la misma colonia, el pedido ofrecido no dice que es la misma de la recogida')]
+    public function test_m6_otra_direccion_de_la_misma_colonia_no_es_la_misma(): void
+    {
+        $repartidor = $this->repartidorActivo();
+        $pedido = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '11:00');
+        $pedido->direcciones()->where('tipo', 'entrega')->update(['calle' => 'Otra calle de prueba']);
+        $this->ofrecerA($pedido, $repartidor);
+
+        $this->pedidoComoRepartidor($repartidor, $pedido->id_publico)
+            ->assertOk()
+            ->assertJsonPath('pedido.recogida', self::SOLO_LA_ZONA)
+            ->assertJsonPath('pedido.entrega', self::SOLO_LA_ZONA)
+            ->assertJsonPath('pedido.entrega_en_la_recogida', false);
     }
 
     #[TestDox('repartidor-E10: la lista trae los pedidos en curso que se le ofrecieron o que aceptó, también el que su lavandería ya aceptó o mueve; nunca uno que la lavandería rechazó')]
