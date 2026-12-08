@@ -21,8 +21,9 @@ return [
     /*
      * Los intentos por minuto, por correo y por dirección (ADR-0018, decisión 3). Lo aplican el limitador
      * inicio-de-sesion de App\Providers\AppServiceProvider en POST /api/sesion (registro-E30) y el limitador
-     * recuperacion de App\Providers\RecuperacionServiceProvider en POST /api/contrasena/olvido (registro-E31), cada
-     * uno con su contador.
+     * recuperacion de App\Providers\RecuperacionServiceProvider en POST /api/contrasena/olvido (registro-E31), y los
+     * limitadores registro, registro-de-repartidor y sesion-con-google en POST /api/registro, POST
+     * /api/repartidor/registro y POST /api/sesion/google (B8 de la auditoría del 2026-12-07), cada uno con su contador.
      */
     'intentos_por_minuto' => (int) env('ACCESO_INTENTOS_POR_MINUTO', 5),
 

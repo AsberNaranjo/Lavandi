@@ -33,14 +33,21 @@ use Illuminate\Support\Facades\Route;
  */
 
 // Públicas: las que abren una sesión (registro-e-inicio-de-sesion).
-Route::post('registro', RegistroController::class)->name('registro');
+// Las tres con su límite de intentos, como el inicio de sesión (B8 de la auditoría del 2026-12-07; C-263).
+Route::post('registro', RegistroController::class)
+    ->middleware('throttle:registro')
+    ->name('registro');
 Route::post('sesion', [SesionController::class, 'iniciar'])
     ->middleware('throttle:inicio-de-sesion')
     ->name('sesion.iniciar');
-Route::post('sesion/google', SesionConGoogleController::class)->name('sesion.google');
+Route::post('sesion/google', SesionConGoogleController::class)
+    ->middleware('throttle:sesion-con-google')
+    ->name('sesion.google');
 // Pública: el registro del repartidor, que crea su cuenta pendiente de alta (repartidor-E01). El contrato está en el
-// controlador.
-Route::post('repartidor/registro', [RepartidorController::class, 'registrar'])->name('repartidor.registro');
+// controlador. Con su límite de intentos, como el registro.
+Route::post('repartidor/registro', [RepartidorController::class, 'registrar'])
+    ->middleware('throttle:registro-de-repartidor')
+    ->name('repartidor.registro');
 
 // Pública: la petición del enlace de recuperación, con su límite por correo y por dirección (registro-E31).
 Route::post('contrasena/olvido', RecuperacionController::class)

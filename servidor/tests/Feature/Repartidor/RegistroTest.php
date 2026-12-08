@@ -191,6 +191,9 @@ class RegistroTest extends TestCase
     #[TestDox('repartidor-E02: un dato vacío o de puros espacios cuenta como faltante: el registro se rechaza y no se crea nada')]
     public function test_repartidor_e02_un_dato_vacio_cuenta_como_faltante(): void
     {
+        // Ocho intentos seguidos desde la misma dirección: aquí no se prueba el límite de intentos (B8), sino los datos.
+        config(['acceso.intentos_por_minuto' => 100]);
+
         foreach (['nombre', 'telefono', 'correo', 'tipo_vehiculo'] as $campo) {
             foreach (['', '   '] as $vacio) {
                 $this->registrarRepartidor($this->datosDelRegistro([$campo => $vacio]))
