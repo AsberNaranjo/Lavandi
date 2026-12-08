@@ -111,6 +111,8 @@ export function useFichaDelRepartidor(idPublico: string | undefined): FichaDelRe
       titulo: dialogo.titulo,
       texto: dialogo.texto,
       accion: dialogo.boton,
+      // Suspender y dar de baja van en rojo (B9 de la auditoría del 2026-12-07).
+      destructiva: accion === 'suspension' || accion === 'baja',
       alConfirmar: () => void mandar(accion, () => peticion(repartidor.id_publico)),
     });
   }

@@ -59,6 +59,8 @@ class PanelBajaTest extends TestCase
 
         Livewire::test(ListLavanderias::class)
             ->assertTableActionVisible('darDeBaja', $this->lavanderia)
+            // En rojo, como suspender (B9 de la auditoría del 2026-12-07).
+            ->assertTableActionHasColor('darDeBaja', 'danger', $this->lavanderia)
             ->callTableAction('darDeBaja', $this->lavanderia)
             ->assertHasNoTableActionErrors()
             // La sigue listando, con su estado.

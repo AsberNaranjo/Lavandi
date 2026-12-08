@@ -416,4 +416,13 @@ describe('ADR-0022, decisiones 7 y 9: lo que el cliente del módulo da a las pan
     // Confirmar no pide nada al servidor: lo hace la acción.
     expect(servidor().peticiones().filter(({ ruta }) => ruta.startsWith('/administracion'))).toEqual([]);
   });
+
+  test('B9 — una acción destructiva lleva su botón en rojo, con el estilo "destructive" del sistema', () => {
+    confirmar({ titulo: '¿Quitarla?', accion: 'Quitarla', destructiva: true, alConfirmar: () => {} });
+
+    expect(ultimoDialogo().botones.map(({ text, style }) => [text, style])).toEqual([
+      ['Cancelar', 'cancel'],
+      ['Quitarla', 'destructive'],
+    ]);
+  });
 });

@@ -117,6 +117,8 @@ export function useFichaDelUsuario(idPublico: string | undefined): FichaDeLaPant
         titulo,
         texto,
         accion: accion === 'bloquear' ? TEXTOS.bloquear : TEXTOS.levantarElBloqueo,
+        // Bloquear va en rojo (B9 de la auditoría del 2026-12-07).
+        destructiva: accion === 'bloquear',
         alConfirmar: () => void hacer(accion),
       });
     },

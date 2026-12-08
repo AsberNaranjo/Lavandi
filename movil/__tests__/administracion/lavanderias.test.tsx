@@ -435,7 +435,11 @@ describe('administracion-app-E15: suspender una lavandería y levantar la suspen
       expect(ultimoDialogo().texto).toBe(
         'Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos. Lo que pasa con sus pedidos en curso todavía no está definido.',
       );
-      expect(ultimoDialogo().botones.map(({ text }) => text)).toEqual(['Cancelar', 'Suspender']);
+      // Suspender va en rojo (B9 de la auditoría del 2026-12-07).
+      expect(ultimoDialogo().botones.map(({ text, style }) => [text, style])).toEqual([
+        ['Cancelar', 'cancel'],
+        ['Suspender', 'destructive'],
+      ]);
       await responder('Suspender');
 
       await esperarElEstado('Suspendida');
