@@ -1,6 +1,6 @@
 // Apoyo de las pruebas del Módulo C, lo que ve y hace el socio repartidor (openspec/changes/repartidor): su registro, la
-// espera de su alta, sus pedidos asignados con aceptar, rechazar y sus botones, la evidencia de entrega, su
-// historial, sus estadísticas y sus datos, que la administración edita en el panel. No es una prueba: Jest no lo corre
+// espera de su alta, sus pedidos asignados con aceptar, rechazar y sus botones, las fotos de la recolección y la
+// evidencia de entrega, su historial, sus estadísticas y sus datos, que la administración edita en el panel. No es una prueba: Jest no lo corre
 // como tal (testPathIgnorePatterns en package.json).
 //
 // Abre la app real, con las rutas de movil/app/ (ADR-0017), y simula el servidor con el "Contrato de la API" de
@@ -14,6 +14,7 @@ import * as Location from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
 
+import { usarLosDialogosDeLosPedidos } from './dialogos';
 import { FormDataDelTelefono, type ArchivoDelFormulario } from './formulario';
 import {
   CUENTAS,
@@ -118,6 +119,12 @@ const SIGUIENTE: Partial<Record<CodigoOperativo, CodigoOperativo>> = {
   en_entrega: 'entregado',
 };
 
+/**
+ * Cuántas fotos de lo que recolecta pide Recolectado, como las da el servidor con su configuración por omisión
+ * (servidor/config/fotos.php; repartidor-E33).
+ */
+export const FOTOS_DE_LA_RECOLECCION = { minimo: 1, maximo: 5 } as const;
+
 /** Los de la lista: de confirmado a en_entrega. */
 const EN_CURSO: CodigoOperativo[] = ['confirmado', 'aceptado', 'recolectado', 'en_proceso', 'listo', 'en_entrega'];
 
@@ -220,9 +227,9 @@ export const TERCERO: DatosDelPedido = {
   lavanderia: LAVANDERIA_NORTE,
 };
 
-/** Una evidencia como la da el servidor: su tipo y su hora, sin ruta ni URL (repartidor-E23). */
+/** Una evidencia como la da el servidor: su tipo y su hora, sin ruta ni URL (repartidor-E23 y E34). */
 export interface EvidenciaDePrueba {
-  tipo: 'entrega';
+  tipo: 'entrega' | 'recoleccion';
   tomada_en: string;
 }
 
@@ -239,14 +246,19 @@ interface Guardado {
 /** La hora fija en que el servidor simulado registra las respuestas, los botones y las evidencias. */
 export const AHORA = '2026-12-03T17:45:00Z';
 
-/** El pedido en ese estado y con esa oferta, como sale en todas las respuestas de la API del repartidor. */
+/**
+ * El pedido en ese estado y con esa oferta, como sale en todas las respuestas de la API del repartidor. Recolectado
+ * lleva cuántas fotos pide (repartidor-E33).
+ */
 export function pedidoDelRepartidor(
   codigo: CodigoOperativo,
   oferta: EstadoDeLaOferta,
   datos: DatosDelPedido,
   evidencias: EvidenciaDePrueba[] = [],
+  fotosDeLaRecoleccion: { minimo: number; maximo: number } = FOTOS_DE_LA_RECOLECCION,
 ) {
   const siguiente = oferta === 'aceptado' ? SIGUIENTE[codigo] : undefined;
+  const fotos = siguiente === 'recolectado' ? { fotos: { ...fotosDeLaRecoleccion } } : {};
   return {
     id_publico: datos.id_publico,
     folio: datos.folio,
@@ -258,7 +270,7 @@ export function pedidoDelRepartidor(
       respondido_en: oferta === 'ofrecido' ? null : AHORA,
     },
     por_responder: oferta === 'ofrecido',
-    siguiente: siguiente ? { estado: siguiente, boton: BOTONES[siguiente] } : null,
+    siguiente: siguiente ? { estado: siguiente, boton: BOTONES[siguiente], ...fotos } : null,
     zona_horaria: 'America/Mexico_City',
     ventana: {
       inicio: `${datos.fecha}T${datos.hora_inicio}:00-06:00`,
@@ -309,6 +321,8 @@ export class ServidorDelRepartidor {
   historial: EntregaDelHistorial[] = [];
   /** Lo que da GET /api/repartidor/estadisticas. */
   estadisticas = { entregas_del_dia: 0, entregas_de_la_semana: 0 };
+  /** Cuántas fotos de lo que recolecta pide Recolectado: las de la configuración del servidor (repartidor-E33). */
+  fotosDeLaRecoleccion: { minimo: number; maximo: number } = { ...FOTOS_DE_LA_RECOLECCION };
   readonly fetch: jest.Mock;
   private readonly pedidos = new Map<string, Guardado>();
 
@@ -469,7 +483,7 @@ export class ServidorDelRepartidor {
       });
     }
     if (metodo === 'POST' && accion === 'estado') {
-      const invalido = validarElBoton(cuerpo);
+      const invalido = validarElBoton(cuerpo, this.fotosDeLaRecoleccion.maximo);
       if (invalido) {
         return invalido;
       }
@@ -488,7 +502,7 @@ export class ServidorDelRepartidor {
   }
 
   private comoSale({ codigo, oferta, datos, evidencias }: Guardado) {
-    return pedidoDelRepartidor(codigo, oferta, datos, evidencias);
+    return pedidoDelRepartidor(codigo, oferta, datos, evidencias, this.fotosDeLaRecoleccion);
   }
 
   private responder(accion: string, guardado: Guardado, cuerpo: unknown) {
@@ -517,6 +531,14 @@ export class ServidorDelRepartidor {
     guardado.codigo = estado;
     if (esObjeto((cuerpo as Record<string, unknown>).foto)) {
       guardado.evidencias = [...guardado.evidencias, { tipo: 'entrega', tomada_en: AHORA }];
+    }
+    // Las fotos de la recolección, una evidencia por foto, en el mismo cambio (repartidor-E34).
+    const fotos = (cuerpo as Record<string, unknown>).fotos;
+    if (Array.isArray(fotos)) {
+      guardado.evidencias = [
+        ...guardado.evidencias,
+        ...fotos.map((): EvidenciaDePrueba => ({ tipo: 'recoleccion', tomada_en: AHORA })),
+      ];
     }
     return respuesta(200, { pedido: this.comoSale(guardado) });
   }
@@ -559,22 +581,37 @@ function motivoDe(cuerpo: unknown): string {
   return esObjeto(cuerpo) && typeof cuerpo.motivo === 'string' ? cuerpo.motivo.trim() : '';
 }
 
-// El estado tiene que ser uno de los tres botones; la foto solo va con Entregado.
-function validarElBoton(cuerpo: unknown) {
+// El estado tiene que ser uno de los tres botones; la foto de la entrega, siempre con Entregado y solo con él; las fotos
+// de la recolección, de una al máximo, siempre con Recolectado y solo con él
+// (servidor/app/Http/Requests/MarcarPedidoDelRepartidorRequest.php).
+function validarElBoton(cuerpo: unknown, maximoDeFotos: number) {
   const estado = esObjeto(cuerpo) ? cuerpo.estado : undefined;
   if (typeof estado !== 'string' || !(estado in BOTONES)) {
-    return respuesta(422, {
-      message: 'Ese no es un botón del repartidor.',
-      errors: { estado: ['Ese no es un botón del repartidor.'] },
-    });
+    return error422('estado', 'Ese no es un botón del repartidor.');
   }
   if (esObjeto(cuerpo) && esObjeto(cuerpo.foto) && estado !== 'entregado') {
-    return respuesta(422, {
-      message: 'La foto de evidencia se toma al marcar Entregado.',
-      errors: { foto: ['La foto de evidencia se toma al marcar Entregado.'] },
-    });
+    return error422('foto', 'La foto de evidencia se toma al marcar Entregado.');
+  }
+  // La foto de la entrega es obligatoria (C-263; repartidor-E24).
+  if (estado === 'entregado' && !(esObjeto(cuerpo) && esObjeto(cuerpo.foto))) {
+    return error422('foto', 'Toma la foto de la entrega.');
+  }
+  const fotos = esObjeto(cuerpo) ? cuerpo.fotos : undefined;
+  if (fotos !== undefined && estado !== 'recolectado') {
+    return error422('fotos', 'Las fotos de la recolección se toman al marcar Recolectado.');
+  }
+  if (estado === 'recolectado' && (!Array.isArray(fotos) || fotos.length === 0 || !fotos.every(esObjeto))) {
+    return error422('fotos', 'Toma al menos una foto de lo que recolectas.');
+  }
+  if (Array.isArray(fotos) && fotos.length > maximoDeFotos) {
+    return error422('fotos', `Puedes mandar hasta ${maximoDeFotos} fotos de lo que recolectas.`);
   }
   return undefined;
+}
+
+// Un 422 de un campo, como los de Laravel.
+function error422(campo: string, mensaje: string) {
+  return respuesta(422, { message: mensaje, errors: { [campo]: [mensaje] } });
 }
 
 // Las simulaciones de __mocks__/, la misma instancia que importa la app.
@@ -625,6 +662,9 @@ export function usarElServidorDelRepartidor(nombre: string): () => ServidorDelRe
     global.FormData = formDataOriginal;
     jest.restoreAllMocks();
   });
+
+  // Aceptar y En tránsito piden su confirmación (repartidor-E37): la persona confirma, salvo que la prueba diga otra cosa.
+  usarLosDialogosDeLosPedidos();
 
   return () => servidor;
 }

@@ -19,6 +19,11 @@ export const RUTA_DEL_HISTORIAL_DEL_REPARTIDOR: Href = '/repartidor/historial';
 /** Sus estadísticas, que se abren desde sus pedidos (repartidor-E28). */
 export const RUTA_DE_LAS_ESTADISTICAS_DEL_REPARTIDOR: Href = '/repartidor/estadisticas';
 
+/** La recolección de un pedido, con las fotos de lo que recolecta (C-257; repartidor-E32). */
+export function rutaDeLaRecoleccion(idPublico: string): Href {
+  return { pathname: '/repartidor/pedidos/recoleccion/[id]', params: { id: idPublico } };
+}
+
 /** La entrega de un pedido, con su foto de evidencia (repartidor-E23). */
 export function rutaDeLaEntrega(idPublico: string): Href {
   return { pathname: '/repartidor/pedidos/entrega/[id]', params: { id: idPublico } };

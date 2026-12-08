@@ -67,14 +67,16 @@ export const TEXTOS_DEL_REPARTIDOR = {
   motivo: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.motivo,
   rechazarPedido: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.rechazarPedido,
   escribeElMotivo: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.escribeElMotivo,
-  // La entrega con la foto de evidencia (repartidor-E23), con la composición del rechazo. La foto solo se toma con la
-  // cámara. Sin escenario propio: sin permiso de la cámara, el permiso se da en los ajustes del teléfono.
+  // La entrega con la foto de evidencia, obligatoria (C-263; repartidor-E23 y E24), con la composición del rechazo. La
+  // foto solo se toma con la cámara; sin ella, el botón no se puede tocar y dice qué falta, como el rechazo sin motivo.
+  // Sin escenario propio: sin permiso de la cámara, el permiso se da en los ajustes del teléfono.
   tituloDeLaEntrega: 'Entregar pedido',
   paraLaEvidencia: 'Toma una foto de la entrega como evidencia.',
   fotoDeEvidencia: 'Foto de evidencia',
   laFotoDeLaEvidencia: 'La foto de la evidencia',
   sinPermisoParaLaEvidencia: 'Sin permiso de la cámara no podemos tomar la foto. Puedes darlo en los ajustes del teléfono.',
   marcarEntregado: 'Marcar entregado',
+  tomaLaFoto: 'Toma la foto para entregar',
   // El historial de entregas (repartidor-E25), con el título de la imagen c04-historial. Sin escenario propio: el
   // historial vacío, con un mensaje neutro, como el de la lavandería.
   historialDeEntregas: 'Historial de entregas',

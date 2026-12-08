@@ -11,6 +11,7 @@ import type { Ventana } from '../agenda/api';
 import { leerVentana } from '../agenda/api';
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
+import { formularioDeLaRecoleccion, leerFotosDelPaso, type FotosDelPaso } from '../estados/fotosDeEvidencia';
 
 /** El contrato con el servidor, en un solo lugar para ajustarlo. */
 export const CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA = {
@@ -24,7 +25,10 @@ export const CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA = {
   /** POST <ruta>/<id_publico>/<rechazar>, con { "<motivo>": "…" }; 422 con errors.<motivo> (E12 y E13). */
   rechazar: 'rechazar',
   motivo: 'motivo',
-  /** POST <ruta>/<id_publico>/<estado>, con { "<estado>": siguiente.estado }: el botón del paso siguiente (E06). */
+  /**
+   * POST <ruta>/<id_publico>/<estado>, con { "<estado>": siguiente.estado }: el botón del paso siguiente (E06); con
+   * Recolectado, siempre las fotos de lo que recolecta, en multipart, como "fotos[0]", "fotos[1]"… (C-263; E25).
+   */
   estado: 'estado',
 } as const;
 
@@ -38,6 +42,8 @@ export interface EstadoOperativo {
 export interface PasoSiguiente {
   estado: string;
   boton: string;
+  /** Solo en Recolectado: cuántas fotos de lo que recolecta pide (estados-E25); null en los demás. */
+  fotos: FotosDelPaso | null;
 }
 
 /** Un pedido como lo ve la lavandería que lo atiende. */
@@ -92,33 +98,46 @@ export function aceptarPedido(token: string, idPublico: string): Promise<Resulta
  */
 export function rechazarPedido(token: string, idPublico: string, motivo: string): Promise<ResultadoDeLaAccion> {
   const { rechazar, motivo: campo } = CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA;
-  return mandarAccion(token, idPublico, rechazar, { [campo]: motivo.trim() });
+  return mandarAccion(token, idPublico, rechazar, { cuerpo: { [campo]: motivo.trim() } });
 }
 
 /**
  * POST del botón del paso siguiente, con el estado al que lleva, tal como lo dio el servidor en "siguiente"
  * (estados-E06). Si ese ya no es el paso siguiente, el servidor responde 409 y el pedido no cambia (estados-E05 y E09).
+ * Recolectado no sale de aquí: lleva sus fotos (recolectarPedido()).
  */
 export function marcarPasoSiguiente(
   token: string,
   idPublico: string,
-  paso: PasoSiguiente,
+  paso: Pick<PasoSiguiente, 'estado'>,
 ): Promise<ResultadoDeLaAccion> {
   const { estado } = CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA;
-  return mandarAccion(token, idPublico, estado, { [estado]: paso.estado });
+  return mandarAccion(token, idPublico, estado, { cuerpo: { [estado]: paso.estado } });
+}
+
+/**
+ * POST de Recolectado con las fotos de lo que recolecta (C-263; estados-E25): en multipart, el estado y cada foto en su
+ * lugar, ya comprimidas. El servidor guarda las fotos en el almacenamiento privado, ligadas al pedido y sin URL
+ * pública, y marca Recolectado en la misma operación; sin fotos, con más que el máximo o con una que no vale, responde
+ * 422 en "fotos" o en "fotos.N" y no guarda nada (estados-E26). Con el 409 o sin conexión, el pedido tampoco cambia.
+ */
+export function recolectarPedido(token: string, idPublico: string, fotos: { uri: string }[]): Promise<ResultadoDeLaAccion> {
+  const { estado } = CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA;
+  return mandarAccion(token, idPublico, estado, { formulario: formularioDeLaRecoleccion(estado, fotos) });
 }
 
 async function mandarAccion(
   token: string,
   idPublico: string,
   accion: string,
-  cuerpo?: unknown,
+  { cuerpo, formulario }: { cuerpo?: unknown; formulario?: FormData } = {},
 ): Promise<ResultadoDeLaAccion> {
   const { ruta, pedido } = CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA;
   const { resultado, estado } = await pedirConEstado<unknown>(`${ruta}/${encodeURIComponent(idPublico)}/${accion}`, {
     metodo: 'POST',
     token,
     cuerpo,
+    formulario,
   });
   if (!resultado.ok) {
     if (estado === 409) {
@@ -167,12 +186,17 @@ function leerEstado(datos: unknown): EstadoOperativo | null {
   return { codigo: datos.codigo, nombre: datos.nombre };
 }
 
-// El paso siguiente, o undefined si no es del contrato (null ya se leyó antes: no hay botón).
+// El paso siguiente, o undefined si no es del contrato (null ya se leyó antes: no hay botón). Sin "fotos", el paso no
+// las pide.
 function leerPaso(datos: unknown): PasoSiguiente | undefined {
   if (!esObjeto(datos) || typeof datos.estado !== 'string' || typeof datos.boton !== 'string') {
     return undefined;
   }
-  return { estado: datos.estado, boton: datos.boton };
+  const fotos = leerFotosDelPaso(datos.fotos);
+  if (fotos === undefined) {
+    return undefined;
+  }
+  return { estado: datos.estado, boton: datos.boton, fotos };
 }
 
 function leerServicio(datos: unknown): { codigo: string; nombre: string } | null {

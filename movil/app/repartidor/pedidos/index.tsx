@@ -8,10 +8,12 @@
 //
 // La oferta que espera su respuesta se acepta desde su tarjeta (repartidor-E15): la tarjeta se bloquea mientras se manda
 // y se pone al día con la respuesta. "Rechazar" abre el rechazo, que pide el motivo (repartidor-E16 y E17). El pedido
-// aceptado ofrece solo el botón de su paso siguiente, que se manda igual que Aceptar (repartidor-E19); si ya no es el
-// paso siguiente o la oferta ya se respondió (409), el mensaje del servidor va arriba de la lista y la lista se vuelve a
-// consultar (repartidor-E20). "Entregado" no se manda desde la tarjeta: abre la entrega, que deja tomar la foto de
-// evidencia antes de marcarlo (repartidor-E23).
+// aceptado ofrece solo el botón de su paso siguiente; En tránsito se manda igual que Aceptar (repartidor-E19); si ya no
+// es el paso siguiente o la oferta ya se respondió (409), el mensaje del servidor va arriba de la lista y la lista se
+// vuelve a consultar (repartidor-E20). Aceptar y En tránsito piden antes su confirmación, con el folio (repartidor-E37).
+// "Marcar como recolectado" no se manda desde la tarjeta: abre la recolección, que pide las fotos de lo que recolecta
+// antes de marcarlo (C-257; repartidor-E32). "Marcar como entregado" tampoco: abre la entrega, que pide la foto de la
+// entrega antes de marcarlo (C-263; repartidor-E23 y E24).
 //
 // Bajo el título, la cabecera con los datos del repartidor: su nombre, su foto, su teléfono, su correo y su tipo de
 // vehículo, como los da el perfil que el módulo ya leyó al entrar (src/repartidor/ProveedorDelRepartidor.tsx). Es donde
@@ -34,12 +36,14 @@ import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
 import { TarjetaDePedidoDeRepartidor } from '../../../src/piezas/TarjetaDePedidoDeRepartidor';
 import { Titulo } from '../../../src/piezas/Titulo';
+import { ESTADO_RECOLECTADO } from '../../../src/estados/fotosDeEvidencia';
 import { ESTADO_ENTREGADO, type PerfilDelRepartidor } from '../../../src/repartidor/api';
 import { useRepartidorDeLaCuenta } from '../../../src/repartidor/ProveedorDelRepartidor';
 import {
   RUTA_DE_LAS_ESTADISTICAS_DEL_REPARTIDOR,
   RUTA_DEL_HISTORIAL_DEL_REPARTIDOR,
   rutaDeLaEntrega,
+  rutaDeLaRecoleccion,
   rutaDelRechazoDelRepartidor,
 } from '../../../src/repartidor/rutas';
 import { mensajeDelRepartidor, TEXTOS_DEL_REPARTIDOR as TEXTOS } from '../../../src/repartidor/textos';
@@ -89,13 +93,18 @@ export default function PedidosDelRepartidor() {
           key={pedido.id_publico}
           pedido={pedido}
           enviando={acciones.enviandoEl(pedido)}
-          alAceptar={() => void acciones.aceptar(pedido)}
+          alAceptar={() => acciones.aceptar(pedido)}
           alRechazar={() => router.push(rutaDelRechazoDelRepartidor(pedido.id_publico))}
-          alAvanzar={() =>
-            pedido.siguiente?.estado === ESTADO_ENTREGADO
-              ? router.push(rutaDeLaEntrega(pedido.id_publico))
-              : void acciones.avanzar(pedido)
-          }
+          alAvanzar={() => {
+            const estadoSiguiente = pedido.siguiente?.estado;
+            if (estadoSiguiente === ESTADO_RECOLECTADO) {
+              router.push(rutaDeLaRecoleccion(pedido.id_publico));
+            } else if (estadoSiguiente === ESTADO_ENTREGADO) {
+              router.push(rutaDeLaEntrega(pedido.id_publico));
+            } else {
+              acciones.avanzar(pedido);
+            }
+          }}
         />
       ))}
       <MensajeDeError texto={mensajeDeLaLista && mensajeDeLaLista !== acciones.aviso ? mensajeDeLaLista : undefined} />
