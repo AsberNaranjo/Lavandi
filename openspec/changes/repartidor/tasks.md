@@ -19,6 +19,8 @@ fábrica.
 - [x] 1.7 repartidor-E25: historial de entregas completadas, solo las suyas — test: `servidor/tests/Feature/Repartidor/HistorialDeEntregasTest.php` — tamaño S
 - [x] 1.8 repartidor-E28: entregas del día y de la semana en la zona horaria de la plaza — test: `servidor/tests/Feature/Repartidor/EstadisticasTest.php` — tamaño S
 - [x] 1.9 repartidor-E31: baja de un pendiente que nunca se autorizó — test: `servidor/tests/Feature/Repartidor/GestionEnElPanelTest.php` — tamaño S
+- [x] 1.10 repartidor-E34, repartidor-E35 y repartidor-E36: Recolectado del repartidor solo con sus fotos de evidencia, guardadas en el bucket privado y ligadas al pedido en `evidencias` con `tipo = 'recoleccion'`, en la misma transacción que el cambio de estado, que las exige en `App\Pedidos\CambioDeEstado`; la migración hacia adelante que admite ese tipo, y el máximo en `config/fotos.php` (C-257, DD-110) — test: `servidor/tests/Feature/Repartidor/EvidenciaDeRecoleccionTest.php` y `servidor/tests/Feature/Repartidor/MigracionTest.php` — tamaño M
+- [x] 1.11 repartidor-E23 y repartidor-E24: la foto de la entrega, obligatoria (C-263, que con C-257 cierra DD-110): Entregado sin foto se rechaza con 422 en la petición y en `App\Pedidos\CambioDeEstado`, y la foto y el cambio van en la misma transacción (`App\Pedidos\FotosDeEvidencia`, que reemplaza a `EvidenciaDeEntrega`) — test: `servidor/tests/Feature/Repartidor/EvidenciaDeEntregaTest.php` — tamaño S
 
 ## 2. App (`movil/`)
 
@@ -30,6 +32,9 @@ fábrica.
 - [x] 2.6 repartidor-E25: pantalla del historial de entregas — test: `movil/__tests__/repartidor/historial.test.tsx` — tamaño S
 - [x] 2.7 repartidor-E28: pantalla de estadísticas — test: `movil/__tests__/repartidor/estadisticas.test.tsx` — tamaño S
 - [x] 2.8 repartidor-E08: los datos del repartidor en la cabecera de Pedidos asignados — test: `movil/__tests__/repartidor/perfil-en-sus-pedidos.test.tsx` — tamaño S
+- [x] 2.9 repartidor-E32, repartidor-E33, repartidor-E34 y repartidor-E36: "Recolectado" abre la evidencia de la recolección, solo con la cámara, con sus miniaturas, quitar y tomar otra, de una al máximo que da el servidor, y "Terminar" que sube las fotos y marca Recolectado; si falla, el pedido no cambia y las fotos se quedan (C-257, DD-110). La pantalla, la pieza `CampoDeFotos` y `RecoleccionConFotos` las comparte la lavandería (estados-E25) — test: `movil/__tests__/repartidor/recoleccion.test.tsx` — tamaño M
+- [x] 2.10 repartidor-E23 y repartidor-E24: "Marcar entregado" solo con la foto, solo de la cámara; sin ella, el botón no se puede tocar y dice qué falta (C-263) — test: `movil/__tests__/repartidor/evidencia.test.tsx` — tamaño S
+- [x] 2.11 repartidor-E37: "Aceptar" y "Marcar como en tránsito" dicen la acción y piden confirmación con el folio (`src/piezas/confirmar.ts`); "Marcar como recolectado" y "Marcar como entregado" abren la pantalla de sus fotos (auditoría de la app, hallazgo M2; C-263) — test: `movil/__tests__/repartidor/confirmaciones.test.tsx` — tamaño S
 
 ## 3. Bloqueadas: no entran al sprint hasta cerrar su fila
 
@@ -40,7 +45,7 @@ fábrica.
 - [ ] 3.5 repartidor-E14 (bloqueada: DD-054): recibir el aviso y abrir la lista — test: `movil/__tests__/repartidor/aviso-de-asignacion.test.tsx` — tamaño S
 - [ ] 3.6 repartidor-E18 (bloqueada: DD-014): qué pasa con el pedido rechazado — test: `servidor/tests/Feature/Repartidor/PedidoRechazadoTest.php` — tamaño S
 - [ ] 3.7 repartidor-E22 (bloqueada: DD-022 y DD-140): mapear los estados del repartidor a los cinco del usuario en 60 s o menos — test: `servidor/tests/Feature/Repartidor/ReflejoEnElUsuarioTest.php` — tamaño S
-- [ ] 3.8 repartidor-E24 (bloqueada: BR-29, DD-110): evidencia obligatoria y sus momentos — test: `servidor/tests/Feature/Repartidor/EvidenciaObligatoriaTest.php` — tamaño S
+- [x] 3.8 repartidor-E24: desbloqueada por C-263, que con C-257 cierra DD-110 (foto obligatoria al recolectar y al entregar, solo con la cámara); entró con las tareas 1.11 y 2.10, sin tamaño propio
 - [ ] 3.9 repartidor-E26 y repartidor-E29 (bloqueadas: DD-019 y DD-013): monto por entrega e ingreso total acumulado — test: `servidor/tests/Feature/Repartidor/MontosTest.php` — tamaño S
 - [ ] 3.10 repartidor-E26 y repartidor-E29 (bloqueadas: DD-019 y DD-013): mostrar el monto y el ingreso — test: `movil/__tests__/repartidor/montos.test.tsx` — tamaño S
 - [ ] 3.11 repartidor-E27 (bloqueada: DD-052): calificación recibida por entrega — test: `servidor/tests/Feature/Repartidor/CalificacionRecibidaTest.php` — tamaño S
@@ -48,12 +53,18 @@ fábrica.
 
 ## Horas
 
-- **Este archivo:** 44 h listas para entrar y 27 h bloqueadas, 71 h en total.
-- **Contra la versión anterior (65 h):** 6 h más, de lo que decidió el concilio del 2026-11-24, por delegación de Arthur
+- **Este archivo:** 60 h listas para entrar y 25 h bloqueadas, 85 h en total.
+- **Contra la versión anterior (81 h):** 4 h más, de C-263 (`acta-2026-12-07-stripe-y-papeles.md`), que cierra DD-110:
+  la foto obligatoria al entregar (1.11, S, y 2.10, S, que reemplazan a la 3.8 bloqueada, S) y la confirmación de
+  Aceptar y En tránsito, hallazgo M2 de la auditoría de la app (2.11, S).
+- **Antes (71 h):** 10 h más, de la foto al recolectar que pidió Arthur el 2026-12-07 (C-257,
+  `acta-2026-12-07-stripe-y-papeles.md`), que responde DD-110 para la recolección: el servidor (1.10, M) y la app (2.9,
+  M). La tarea 3.8 sigue bloqueada, ahora solo por la evidencia de entrega.
+- **Antes (65 h):** 6 h más, de lo que decidió el concilio del 2026-11-24, por delegación de Arthur
   (C-245; `acta-2026-11-20-modelo-y-pasarela.md`, decisiones 54 y 55): la migración hacia adelante del `CHECK` (0.2, S),
   la baja del registro que nunca se autorizó (1.9, S) y los datos del repartidor en la cabecera de Pedidos asignados
   (2.8, S).
 - **Antes (60 h):** 5 h más, de la migración y los modelos (0.1, M). repartidor-E30 entra en la tarea 1.3 sin cambiar
   su tamaño: es un filtro más sobre la misma consulta.
 - **Contra el plan:** el plan de sprints le da 21 h a este cambio (F-C01, S; F-C02, M; F-C03, M; F-C04, S; F-C05, S;
-  F-D02, M). La diferencia pasa de 44 h a 50 h.
+  F-D02, M). La diferencia pasa de 60 h a 64 h.
