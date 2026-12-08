@@ -59,7 +59,7 @@ use Illuminate\Support\Arr;
  *            correo          "Escribe tu correo." · "El correo no es válido." · "Ese correo ya tiene una cuenta."
  *            password        "Escribe una contraseña." · "La contraseña debe tener al menos 8 caracteres."
  *            foto            "Toma o elige tu foto de perfil." · "La foto debe ser una imagen: jpg, jpeg, png, webp." ·
- *                            "La foto pesa más de 5120 KB."
+ *                            "La foto es muy pesada. Toma otra."
  *            tipo_vehiculo   "Escribe tu tipo de vehículo."
  *
  * ---------------------------------------------------------------------------------------------------------------------

@@ -43,7 +43,7 @@ class SubirFotoDePerfilRequest extends FormRequest
             'foto.file' => "La foto debe ser una imagen: {$tipos}.",
             'foto.image' => "La foto debe ser una imagen: {$tipos}.",
             'foto.mimes' => "La foto debe ser una imagen: {$tipos}.",
-            'foto.max' => 'La foto pesa más de :max KB.',
+            'foto.max' => 'La foto es muy pesada. Toma otra.',
         ];
     }
 

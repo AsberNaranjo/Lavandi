@@ -31,7 +31,7 @@ class SesionConGoogleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'id_token.required' => 'Falta el token de Google.',
+            'id_token.required' => 'No se pudo entrar con tu cuenta de Google.',
             'id_token.string' => 'No se pudo entrar con tu cuenta de Google.',
         ];
     }

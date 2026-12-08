@@ -177,7 +177,7 @@ class FotoDePerfilTest extends TestCase
 
         $this->subir($ana, ['foto' => $this->fotoDePrueba(kilobytes: 101)])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'La foto pesa más de 100 KB.']);
+            ->assertJsonValidationErrors(['foto' => 'La foto es muy pesada. Toma otra.']);
         $this->assertFotoConservada($ana, $anterior);
 
         $this->subir($ana, ['foto' => $this->fotoDePrueba(kilobytes: 100)])->assertOk();

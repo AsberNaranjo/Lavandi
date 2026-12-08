@@ -248,7 +248,8 @@ POST /api/perfil/foto           multipart/form-data, por POST porque PHP solo le
 422  { "message": "Elige una foto.", "errors": { "foto": ["Elige una foto."] } }
      no viene la foto; los otros mensajes, en el mismo campo:
        "La foto debe ser una imagen: jpg, jpeg, png, webp."   no es un archivo, no es una imagen o es de otro tipo (E04)
-       "La foto pesa más de 5120 KB."                         pasa el peso máximo de la configuración (E04)
+       "La foto es muy pesada. Toma otra."                    pasa el peso máximo de la configuración (E04; B6 de la
+                                                              auditoría del 2026-12-07, C-263)
      en ningún error cambia la foto que había ni se guarda un archivo
 ```
 

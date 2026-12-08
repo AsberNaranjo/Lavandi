@@ -112,7 +112,9 @@ return [
 
     'locale' => env('APP_LOCALE', 'es'),
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    // El respaldo también es español: un mensaje sin traducir no sale en inglés (B7 de la auditoría; C-263). Los
+    // mensajes viven en lang/es.
+    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'es'),
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 

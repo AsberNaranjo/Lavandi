@@ -75,8 +75,8 @@ use Illuminate\Http\Request;
  *          también sin alguna de las dos fechas, con una que no es fecha o con una que no viene en AAAA-MM-DD
  *          ("03/01/2027", "1 March 2027"), en la suya: la regla del rango pide ese formato (date_format:Y-m-d en
  *          App\Validacion\RangoDeFechas), el único que lee Rango::deLosFiltros(), así la conciliación nunca corre
- *          sobre otro periodo. No lee la pasarela. En esos casos el mensaje es el del validador de Laravel, en inglés:
- *          RangoDeFechas solo trae el del rango al revés. El panel no llega a ellos: su selector de fecha manda siempre
+ *          sobre otro periodo. No lee la pasarela. En esos casos el mensaje es el del validador de Laravel, en español
+ *          (lang/es): RangoDeFechas solo trae el del rango al revés. El panel no llega a ellos: su selector de fecha manda siempre
  *          AAAA-MM-DD.
  *     503  { "message": "No se pudo leer la pasarela" }
  *          no hay pasarela en el entorno, le falta su llave o no responde. No guarda nada; se puede conciliar otra vez
