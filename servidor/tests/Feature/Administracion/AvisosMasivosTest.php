@@ -12,6 +12,7 @@ use App\Models\Dispositivo;
 use App\Models\Repartidor;
 use App\Models\Rol;
 use App\Models\Usuario;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -164,6 +165,52 @@ class AvisosMasivosTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    #[TestDox('M3: "Mandar aviso" pide confirmación con a cuántos teléfonos sale; mientras no se confirma, no sale nada')]
+    public function test_m3_mandar_aviso_pide_confirmacion_con_a_cuantos_telefonos_sale(): void
+    {
+        Queue::fake();
+        $this->tresCuentasConTelefono();
+        $this->comoAdministracion();
+
+        $pagina = Livewire::test(CreateAvisoMasivo::class)
+            ->fillForm(['titulo' => self::TITULO, 'mensaje' => self::MENSAJE])
+            ->mountAction(self::mandar())
+            ->assertActionMounted(self::mandar())
+            ->assertMountedActionModalSee(['¿Mandar el aviso?', 'Sale a 3 teléfonos registrados.', 'Mandar']);
+
+        $this->assertSame(0, AvisoMasivo::count());
+        Queue::assertNothingPushed();
+
+        $pagina->callMountedAction()->assertHasNoFormErrors();
+
+        $this->assertSame(1, AvisoMasivo::count());
+        Queue::assertPushed(MandarAvisoMasivo::class);
+    }
+
+    #[TestDox('M3: sin título o sin texto, la confirmación no se abre y el aviso no sale')]
+    public function test_m3_sin_titulo_o_sin_texto_la_confirmacion_no_se_abre(): void
+    {
+        Queue::fake();
+        $this->comoAdministracion();
+
+        Livewire::test(CreateAvisoMasivo::class)
+            ->fillForm(['titulo' => '', 'mensaje' => '   '])
+            ->mountAction(self::mandar())
+            ->assertActionNotMounted(self::mandar())
+            ->assertHasFormErrors(['titulo' => 'required', 'mensaje' => 'required']);
+
+        $this->assertSame(0, AvisoMasivo::count());
+        Queue::assertNothingPushed();
+    }
+
+    #[TestDox('M3: con un solo teléfono, la confirmación lo dice en singular')]
+    public function test_m3_con_un_solo_telefono_lo_dice_en_singular(): void
+    {
+        $this->telefonoDe(Usuario::factory()->conRol(Rol::USUARIO)->create());
+
+        $this->assertSame('Sale a 1 teléfono registrado.', CreateAvisoMasivo::aCuantosSale());
+    }
+
     #[TestDox('administracion-E23: la lista de avisos muestra los enviados con su título y a cuántos teléfonos salieron, y es de solo lectura')]
     public function test_administracion_e23_la_lista_muestra_los_avisos_enviados_y_es_de_solo_lectura(): void
     {
@@ -253,14 +300,21 @@ class AvisosMasivosTest extends TestCase
         ];
     }
 
+    /** "Mandar aviso", entre las acciones del formulario de la página. */
+    private static function mandar(): TestAction
+    {
+        return TestAction::make('create')->schemaComponent('form-actions', 'content');
+    }
+
     /**
      * La administración escribe el aviso en el panel y lo manda.
      */
     private function mandarAviso(): void
     {
+        // Con su confirmación (M3).
         Livewire::test(CreateAvisoMasivo::class)
             ->fillForm(['titulo' => self::TITULO, 'mensaje' => self::MENSAJE])
-            ->call('create')
+            ->callAction(self::mandar())
             ->assertHasNoFormErrors();
     }
 }

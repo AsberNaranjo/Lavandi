@@ -241,6 +241,8 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #7 y "Avis
 - **CUANDO** la administración manda un aviso global con título y texto
 - **ENTONCES** el servidor manda el aviso por FCM a los tres dispositivos (FCM simulado)
 - **Y** la cuenta sin dispositivo no genera ningún envío
+- **Y** antes de mandarlo, "Mandar aviso" del panel pide confirmación con a cuántos teléfonos sale ("Sale a 3 teléfonos
+  registrados."), y sin confirmar no sale nada (C-263; hallazgo M3 de la auditoría del 2026-12-07)
 
 Criterio: A43-6
 
