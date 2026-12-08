@@ -1,10 +1,9 @@
-// La entrega de un pedido con su foto de evidencia (repartidor-E23): manda Entregado y, si la hay, la foto, juntos; si el
-// servidor lo marca, quita el pedido de la lista compartida, porque ya no está en curso (va a su historial,
+// La entrega de un pedido con su foto de evidencia, obligatoria (C-263; repartidor-E23 y E24): manda Entregado y la foto
+// juntos; si el servidor lo marca, quita el pedido de la lista compartida, porque ya no está en curso (va a su historial,
 // repartidor-E25). Mientras manda, no manda otra vez: un doble toque no entrega dos veces. Lo que el servidor no acepta
 // de la foto (422) va junto a ella; el 409, Entregado ya no es su paso siguiente, y sin conexión, los mensajes
-// generales de la app, arriba del botón. El 403 del repartidor que ya no opera lo lleva a la espera (repartidor-E03).
-//
-// Si la evidencia es obligatoria espera BR-29 y DD-110 (repartidor-E24): como el servidor, la app la manda si la hay.
+// generales de la app, arriba del botón. En todos, la foto se queda. El 403 del repartidor que ya no opera lo lleva a la
+// espera (repartidor-E03).
 import { useRef, useState } from 'react';
 
 import { MENSAJES } from '../acceso/mensajes';
@@ -24,15 +23,15 @@ export function useEntregaDelRepartidor(idPublico: string | undefined) {
   const [enviando, setEnviando] = useState(false);
   const [falla, setFalla] = useState<FallaDelRepartidor | null>(null);
 
-  /** Manda Entregado con la foto, si la hay; true si el servidor lo marcó y el pedido ya salió de la lista. */
-  async function entregar(foto: string | null): Promise<boolean> {
+  /** Manda Entregado con la foto; true si el servidor lo marcó y el pedido ya salió de la lista. */
+  async function entregar(foto: string): Promise<boolean> {
     if (!token || !idPublico || enCamino.current) {
       return false;
     }
     enCamino.current = true;
     setEnviando(true);
     setFalla(null);
-    const resultado = await entregarPedidoDelRepartidor(token, idPublico, foto ? { uri: foto } : null);
+    const resultado = await entregarPedidoDelRepartidor(token, idPublico, { uri: foto });
     enCamino.current = false;
     if (resultado.ok) {
       quitar(idPublico);

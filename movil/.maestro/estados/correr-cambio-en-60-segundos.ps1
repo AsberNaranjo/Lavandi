@@ -91,6 +91,7 @@ for ($corrida = 1; $corrida -le $Corridas; $corrida++) {
         '-e', "APP_ID=$AppId", '-e', "API_URL=$Api", '-e', "PEDIDO=$($pedido.pedido)",
         '-e', "USUARIO_CORREO=$UsuarioCorreo", '-e', "USUARIO_CONTRASENA=$UsuarioContrasena",
         '-e', "LAVANDERIA_CORREO=$LavanderiaCorreo", '-e', "LAVANDERIA_CONTRASENA=$LavanderiaContrasena",
+        '-e', "FOTO=$(Join-Path $aqui 'pasos\recoleccion.jpg')",
         $flujo)
 
     # Lo que Maestro escribe en stderr no es un error de este script: se junta con la salida.

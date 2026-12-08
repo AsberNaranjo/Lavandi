@@ -55,11 +55,11 @@ describe('repartidor-E15: el repartidor acepta un pedido', () => {
       // La lavandería ya aceptó el pedido: el paso siguiente del repartidor es Recolectado.
       servidor().ofrecer(PRIMERO, 'aceptado');
       await abrirLosPedidos(plataforma);
-      expect(tarjeta(PRIMERO).queryByRole('button', { name: 'Recolectado' })).not.toBeOnTheScreen();
+      expect(tarjeta(PRIMERO).queryByRole('button', { name: 'Marcar como recolectado' })).not.toBeOnTheScreen();
 
       await aceptarElPrimero();
 
-      const boton = await waitFor(() => tarjeta(PRIMERO).getByRole('button', { name: 'Recolectado' }));
+      const boton = await waitFor(() => tarjeta(PRIMERO).getByRole('button', { name: 'Marcar como recolectado' }));
       expect(boton).toBeEnabled();
       expect(tarjeta(PRIMERO).queryByRole('button', { name: 'Aceptar' })).not.toBeOnTheScreen();
       expect(tarjeta(PRIMERO).queryByRole('button', { name: 'Rechazar' })).not.toBeOnTheScreen();
@@ -129,7 +129,7 @@ describe('repartidor-E15: el repartidor acepta un pedido', () => {
 
       soltar();
 
-      expect(await waitFor(() => tarjeta(PRIMERO).getByRole('button', { name: 'Recolectado' }))).toBeOnTheScreen();
+      expect(await waitFor(() => tarjeta(PRIMERO).getByRole('button', { name: 'Marcar como recolectado' }))).toBeOnTheScreen();
       expect(servidor().acciones()).toHaveLength(1);
     },
   );
@@ -145,7 +145,7 @@ describe('repartidor-E15: el repartidor acepta un pedido', () => {
 
     expect(await screen.findByText('La oferta ya fue respondida.')).toBeOnTheScreen();
     await waitFor(() => expect(tarjeta(PRIMERO).queryByRole('button', { name: 'Aceptar' })).not.toBeOnTheScreen());
-    expect(tarjeta(PRIMERO).getByRole('button', { name: 'Recolectado' })).toBeOnTheScreen();
+    expect(tarjeta(PRIMERO).getByRole('button', { name: 'Marcar como recolectado' })).toBeOnTheScreen();
   });
 
   // Sin escenario propio: sin conexión, los mensajes generales de la app, y el pedido sigue igual.
