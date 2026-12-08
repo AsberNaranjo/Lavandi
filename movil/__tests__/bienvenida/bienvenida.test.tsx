@@ -26,7 +26,7 @@ const mockContenido: ContenidoDeBienvenida = {
     { titulo: 'Título de prueba 2', texto: 'Texto de prueba 2', ilustracion: { uri: 'prueba://informativa-2' } },
     { titulo: 'Título de prueba 3', texto: 'Texto de prueba 3', ilustracion: { uri: 'prueba://informativa-3' } },
   ],
-  botones: { comenzar: 'Comenzar de prueba', siguiente: 'Siguiente de prueba' },
+  botones: { comenzar: 'Comenzar de prueba', continuar: 'Continuar de prueba' },
 };
 
 jest.mock('../../src/contenido/bienvenida', () => ({ contenidoDeBienvenida: mockContenido }));
@@ -37,7 +37,9 @@ const TEXTOS_PERMITIDOS = new Set([
   mockContenido.bienvenida.lema,
   ...mockContenido.informativas.flatMap((i) => [i.titulo, i.texto]),
   mockContenido.botones.comenzar,
-  mockContenido.botones.siguiente,
+  mockContenido.botones.continuar,
+  // El regreso de las informativas, texto de la app (B10 de la auditoría del 2026-12-07).
+  'Atrás',
 ]);
 
 function textosEnPantalla(): string[] {
@@ -92,12 +94,12 @@ describe('bienvenida: la bienvenida y las tres informativas', () => {
     expect(screen.getByText('Texto de prueba 1')).toBeOnTheScreen();
     expect(ilustracion('informativa-1')).toEqual({ uri: 'prueba://informativa-1' });
 
-    await avanzar('Siguiente de prueba', '/informativa/2');
+    await avanzar('Continuar de prueba', '/informativa/2');
     expect(screen.getByRole('header', { name: 'Título de prueba 2' })).toBeOnTheScreen();
     expect(screen.getByText('Texto de prueba 2')).toBeOnTheScreen();
     expect(ilustracion('informativa-2')).toEqual({ uri: 'prueba://informativa-2' });
 
-    await avanzar('Siguiente de prueba', '/informativa/3');
+    await avanzar('Continuar de prueba', '/informativa/3');
     expect(screen.getByRole('header', { name: 'Título de prueba 3' })).toBeOnTheScreen();
     expect(screen.getByText('Texto de prueba 3')).toBeOnTheScreen();
     expect(ilustracion('informativa-3')).toEqual({ uri: 'prueba://informativa-3' });
@@ -106,7 +108,7 @@ describe('bienvenida: la bienvenida y las tres informativas', () => {
   test('bienvenida-E04 — al avanzar desde la tercera, la app abre el inicio de sesión, que ofrece registrarse o iniciar sesión', async () => {
     await renderRouter(APP, { initialUrl: '/informativa/3' });
 
-    await avanzar('Siguiente de prueba', '/inicio-de-sesion');
+    await avanzar('Continuar de prueba', '/inicio-de-sesion');
 
     expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeOnTheScreen();
     expect(screen.getByRole('link', { name: '¿No tienes cuenta? Regístrate' })).toBeOnTheScreen();
@@ -116,11 +118,11 @@ describe('bienvenida: la bienvenida y las tres informativas', () => {
   test('bienvenida-E04 — al llegar al inicio de sesión desde la tercera, "atrás" ya no vuelve a las informativas', async () => {
     await renderRouter(APP, { initialUrl: '/bienvenida' });
     await avanzar('Comenzar de prueba', '/informativa/1');
-    await avanzar('Siguiente de prueba', '/informativa/2');
-    await avanzar('Siguiente de prueba', '/informativa/3');
+    await avanzar('Continuar de prueba', '/informativa/2');
+    await avanzar('Continuar de prueba', '/informativa/3');
     expect(router.canGoBack()).toBe(true);
 
-    await avanzar('Siguiente de prueba', '/inicio-de-sesion');
+    await avanzar('Continuar de prueba', '/inicio-de-sesion');
 
     await waitFor(() => expect(router.canGoBack()).toBe(false));
     expect(screen.queryByTestId('informativa-3', { includeHiddenElements: true })).not.toBeOnTheScreen();
@@ -139,15 +141,41 @@ describe('bienvenida: la bienvenida y las tres informativas', () => {
     },
   );
 
-  test.each([['/bienvenida'], ['/informativa/1'], ['/informativa/2'], ['/informativa/3']])(
-    'bienvenida-E05 — %s tiene un solo botón, el de avanzar: sin "Saltar" ni "Ya tengo cuenta" (C-225)',
+  test('bienvenida-E05 — /bienvenida tiene un solo botón, el de avanzar: sin "Saltar" ni "Ya tengo cuenta" (C-225)', async () => {
+    await renderRouter(APP, { initialUrl: '/bienvenida' });
+    await waitFor(() => expect(screen).toHavePathname('/bienvenida'));
+
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Comenzar de prueba' })).toBeOnTheScreen();
+  });
+
+  // Cada informativa lleva además "Atrás" (B10 de la auditoría del 2026-12-07; C-263).
+  test.each([['/informativa/1'], ['/informativa/2'], ['/informativa/3']])(
+    'bienvenida-E05 y B10 — %s tiene "Atrás" y el de avanzar, "Continuar": sin "Saltar" ni "Ya tengo cuenta" (C-225)',
     async (ruta) => {
       await renderRouter(APP, { initialUrl: ruta });
       await waitFor(() => expect(screen).toHavePathname(ruta));
 
-      expect(screen.getAllByRole('button')).toHaveLength(1);
+      expect(screen.getAllByRole('button')).toHaveLength(2);
+      expect(screen.getByRole('button', { name: 'Atrás' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Continuar de prueba' })).toBeOnTheScreen();
     },
   );
+
+  test('B10 — "Atrás" vuelve a la informativa anterior y, desde la primera, a la bienvenida', async () => {
+    await renderRouter(APP, { initialUrl: '/bienvenida' });
+    await avanzar('Comenzar de prueba', '/informativa/1');
+    await avanzar('Continuar de prueba', '/informativa/2');
+
+    await avanzar('Atrás', '/informativa/1');
+    await avanzar('Atrás', '/bienvenida');
+  });
+
+  test('B10 — abierta sin pantalla anterior, "Atrás" de la segunda lleva a la primera', async () => {
+    await renderRouter(APP, { initialUrl: '/informativa/2' });
+
+    await avanzar('Atrás', '/informativa/1');
+  });
 });
 
 describe('bienvenida-E05: el contenido provisional vive en su propio archivo', () => {

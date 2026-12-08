@@ -37,6 +37,8 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #1 y #2)
 - **CUANDO** la persona avanza
 - **ENTONCES** ve la primera pantalla informativa, luego la segunda y luego la tercera
 - **Y** cada una muestra el contenido que le toca en el archivo de contenido
+- **Y** cada una avanza con "Continuar" y regresa con "Atrás" a la anterior, o a la bienvenida desde la primera (C-263;
+  hallazgo B10 de la auditoría del 2026-12-07)
 
 Criterio: A43-6 (en parte: F-A01)
 

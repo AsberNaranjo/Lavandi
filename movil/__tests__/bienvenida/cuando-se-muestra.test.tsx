@@ -106,18 +106,18 @@ describe('bienvenida: a dónde llega la persona al abrir la app', () => {
   // La siguiente apertura no se vuelve a montar dentro del mismo test: el router de pruebas conserva la última ruta.
   // A dónde lleva cada valor de la marca lo prueban los tests de arriba.
   test('bienvenida-E02 — al terminar la tercera informativa, la app recuerda que ya la vio', async () => {
-    const { comenzar, siguiente } = contenidoDeBienvenida.botones;
+    const { comenzar, continuar } = contenidoDeBienvenida.botones;
     await abrirLaApp('/bienvenida');
 
     await fireEvent.press(screen.getByRole('button', { name: comenzar }));
     await waitFor(() => expect(screen).toHavePathname('/informativa/1'));
-    await fireEvent.press(screen.getByRole('button', { name: siguiente }));
+    await fireEvent.press(screen.getByRole('button', { name: continuar }));
     await waitFor(() => expect(screen).toHavePathname('/informativa/2'));
-    await fireEvent.press(screen.getByRole('button', { name: siguiente }));
+    await fireEvent.press(screen.getByRole('button', { name: continuar }));
     await waitFor(() => expect(screen).toHavePathname('/informativa/3'));
     await expect(leerBienvenidaVista()).resolves.toBe(false);
 
-    await fireEvent.press(screen.getByRole('button', { name: siguiente }));
+    await fireEvent.press(screen.getByRole('button', { name: continuar }));
     await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
 
     await expect(leerBienvenidaVista()).resolves.toBe(true);

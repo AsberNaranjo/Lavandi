@@ -19,8 +19,8 @@ export interface Informativa {
 export interface ContenidoDeBienvenida {
   bienvenida: { lema: string; ilustracion: ImageSourcePropType };
   informativas: readonly [Informativa, Informativa, Informativa];
-  /** Las etiquetas de los botones para avanzar, las de los mocks. */
-  botones: { comenzar: string; siguiente: string };
+  /** Las etiquetas de los botones para avanzar: "Comenzar", la del mock, y "Continuar" (B10 de la auditoría). */
+  botones: { comenzar: string; continuar: string };
 }
 
 const ILUSTRACION_PROVISIONAL: ImageSourcePropType = require('../../assets/splash-icon.png');
@@ -49,6 +49,6 @@ export const contenidoDeBienvenida: ContenidoDeBienvenida = {
   ],
   botones: {
     comenzar: 'Comenzar',
-    siguiente: 'Siguiente',
+    continuar: 'Continuar',
   },
 };
