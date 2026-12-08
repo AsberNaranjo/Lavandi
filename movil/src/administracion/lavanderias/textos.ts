@@ -228,10 +228,14 @@ export function comisionDeLaFicha({ aplica }: Pick<ComisionDeLaLavanderia, 'apli
  * El botón de cada transición y su confirmación con el diálogo del sistema (src/administracion/confirmar.ts): el
  * título, lo que pasa en palabras del dueño y el botón que la hace (imágenes 08, 57 y 59). La de suspender dice, como
  * el panel, que lo que pasa con los pedidos en curso todavía no está definido, sin decir qué pasa ni el número de la
- * DD, que queda en la ficha: eso espera DD-104 (administracion-app-E18).
+ * DD, que queda en la ficha: eso espera DD-104 (administracion-app-E18). Suspender y dar de baja van en rojo (B9).
  */
-export const ACCIONES_DE_ESTADO: Record<Transicion, { boton: string; titulo: string; texto: string }> = {
+export const ACCIONES_DE_ESTADO: Record<
+  Transicion,
+  { boton: string; titulo: string; texto: string; destructiva?: boolean }
+> = {
   suspender: {
+    destructiva: true,
     boton: 'Suspender',
     titulo: 'Suspender la lavandería',
     texto:
@@ -243,6 +247,7 @@ export const ACCIONES_DE_ESTADO: Record<Transicion, { boton: string; titulo: str
     texto: 'La lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no.',
   },
   dar_de_baja: {
+    destructiva: true,
     boton: 'Dar de baja',
     titulo: 'Dar de baja la lavandería',
     texto:

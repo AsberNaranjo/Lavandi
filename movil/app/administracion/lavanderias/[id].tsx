@@ -383,11 +383,12 @@ function Acciones({ lavanderia, enCurso, alCambiar }: PropiedadesDeLasAcciones) 
 
   const editar = { clave: 'editar', texto: TEXTOS.editar, alTocar: () => router.push(rutaDeLaEdicion(idPublico)) };
   const deEstado = transiciones.map((transicion) => {
-    const { boton, titulo, texto } = ACCIONES_DE_ESTADO[transicion];
+    const { boton, titulo, texto, destructiva } = ACCIONES_DE_ESTADO[transicion];
     return {
       clave: transicion,
       texto: boton,
-      alTocar: () => confirmar({ titulo, texto, accion: boton, alConfirmar: () => alCambiar(transicion) }),
+      alTocar: () =>
+        confirmar({ titulo, texto, accion: boton, destructiva, alConfirmar: () => alCambiar(transicion) }),
     };
   });
   // La principal: levantar la suspensión si se puede; si no, editar, salvo que no haya ninguna otra acción.

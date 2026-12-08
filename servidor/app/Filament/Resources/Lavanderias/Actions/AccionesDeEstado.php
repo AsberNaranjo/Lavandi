@@ -27,7 +27,8 @@ final class AccionesDeEstado
         return Action::make('darDeBaja')
             ->label('Dar de baja')
             ->icon(Heroicon::OutlinedArchiveBoxXMark)
-            ->color('gray')
+            // En rojo, como suspender: la baja no se deshace (B9 de la auditoría del 2026-12-07; C-263).
+            ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Dar de baja la lavandería')
             ->modalDescription('Deja de aparecer a los usuarios y de recibir pedidos. Sus datos y sus pedidos pasados se quedan en la base. La baja no se deshace desde el panel.')

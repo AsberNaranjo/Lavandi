@@ -97,7 +97,8 @@ final class AccionesDeEstado
         return Action::make('darDeBaja')
             ->label('Dar de baja')
             ->icon(Heroicon::OutlinedArchiveBoxXMark)
-            ->color('gray')
+            // En rojo, como suspender: la baja no se deshace (B9 de la auditoría del 2026-12-07; C-263).
+            ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Dar de baja al repartidor')
             ->modalDescription('Ya no podrá iniciar sesión y se cierran sus sesiones abiertas. Sus entregas completadas se quedan en la base. La baja no se deshace desde el panel.')

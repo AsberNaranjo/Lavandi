@@ -216,6 +216,8 @@ class GestionEnElPanelTest extends TestCase
 
         Livewire::test(ListRepartidores::class)
             ->assertTableActionVisible('darDeBaja', $repartidor)
+            // En rojo, como suspender (B9 de la auditoría del 2026-12-07).
+            ->assertTableActionHasColor('darDeBaja', 'danger', $repartidor)
             ->callTableAction('darDeBaja', $repartidor)
             ->assertHasNoTableActionErrors()
             ->assertTableActionHidden('darDeBaja', $repartidor)

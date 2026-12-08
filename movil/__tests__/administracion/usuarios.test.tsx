@@ -362,9 +362,10 @@ describe('administracion-app-E25: bloquear a un usuario y levantar el bloqueo', 
       expect(texto).toBe(
         'Se cierran sus sesiones abiertas y no podrá entrar a la app con su correo ni con Google hasta que se levante el bloqueo. Sus pedidos no cambian: qué pasa con uno en curso todavía no está definido.',
       );
+      // Bloquear va en rojo (B9 de la auditoría del 2026-12-07).
       expect(botones.map(({ text, style }) => [text, style])).toEqual([
         ['Cancelar', 'cancel'],
-        ['Bloquear', undefined],
+        ['Bloquear', 'destructive'],
       ]);
       await tocar(botones, 'Bloquear');
 
