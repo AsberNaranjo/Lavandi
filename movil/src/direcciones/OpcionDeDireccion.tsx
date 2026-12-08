@@ -91,8 +91,9 @@ const estilos = StyleSheet.create({
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo,
   },
+  // Las líneas de la dirección, al tamaño del cuerpo (M18 de la auditoría del 2026-12-07).
   linea: {
     color: color.semantico.texto_suave,
-    fontSize: tipografia.escala.menor,
+    fontSize: tipografia.escala.cuerpo,
   },
 });

@@ -87,9 +87,10 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     padding: espaciado[4],
   },
+  // La nota del mapa, al tamaño del cuerpo (M18 de la auditoría del 2026-12-07).
   aviso: {
     color: color.semantico.texto_suave,
-    fontSize: tipografia.escala.menor,
+    fontSize: tipografia.escala.cuerpo,
     textAlign: 'center',
   },
   capaDelPin: {
