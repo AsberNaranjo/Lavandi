@@ -117,7 +117,7 @@ describe('administracion-app-E03: la entrada abre su pantalla dentro de la app',
       await waitFor(() => expect(screen).toHavePathname(rutaDeLaEdicion(ACTIVO)));
       expect(await screen.findByRole('header', { name: 'Editar repartidor' })).toBeOnTheScreen();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(rutaDeLaFicha(ACTIVO)));
       expect(await screen.findByRole('header', { name: ACTIVO.nombre as string })).toBeOnTheScreen();
@@ -382,7 +382,7 @@ describe('administracion-app-E23: editar a un repartidor', () => {
       await fireEvent.changeText(await screen.findByLabelText('Nombre'), 'Otro nombre');
 
       await guardar();
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(rutaDeLaFicha(ACTIVO)));
       await act(async () => {
         soltar();

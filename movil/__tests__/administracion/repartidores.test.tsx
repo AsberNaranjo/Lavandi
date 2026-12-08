@@ -176,7 +176,7 @@ describe('administracion-app-E03: cada entrada abre su pantalla dentro de la app
       expect(consultas(servidor(), rutaDeLaFicha(ACTIVO))).toBe(1);
       expect(consultas(servidor(), RUTA_DE_LA_LISTA)).toBe(2);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_LISTA));
       await waitFor(() => expect(consultas(servidor(), RUTA_DE_LA_LISTA)).toBe(3));
@@ -773,7 +773,7 @@ describe('administracion-app-E78: los pendientes primero y las entregas del mes 
         ? respuesta(500, { message: 'Server Error' })
         : undefined;
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_LISTA));
     await waitFor(() => expect(consultasDeLasEntregas(servidor())).toBe(2));

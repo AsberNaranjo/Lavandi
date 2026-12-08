@@ -170,7 +170,7 @@ describe('historial-lavanderia-E05: pedidos del día y de la semana', () => {
   test('historial-lavanderia-E05 — "Regresar" vuelve a los pedidos', async () => {
     await abrirLasEstadisticas('ios');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
   });

@@ -252,7 +252,7 @@ describe('historial-E01: el usuario ve la lista de sus pedidos', () => {
 
     // Mientras se veía el seguimiento, la lavandería recolectó el pedido.
     conLosPedidos([{ ...EN_PROCESO, estado: ESTADOS.recolectado }]);
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/pedidos'));
     await waitFor(() => expect(consultasDeLaLista()).toBe(2));
@@ -277,7 +277,7 @@ describe('historial-E01: la pantalla, sin pedidos y cuando algo falla', () => {
     await abrirMisPedidos('android');
 
     expect(screen.getByRole('header', { name: 'Mis pedidos' })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/inicio'));
   });

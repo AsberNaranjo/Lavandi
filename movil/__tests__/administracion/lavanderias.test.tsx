@@ -246,7 +246,7 @@ describe('administracion-app-E03: la entrada a Lavanderías', () => {
         `GET ${RUTA_DE_LOS_SOCIOS}`,
       ]);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
     },
   );
@@ -357,7 +357,7 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
         `GET ${rutaDe(ACTIVA)}`,
       ]);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_LAVANDERIAS));
     },
   );
@@ -389,7 +389,7 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
     // La principal es darla de alta (administracion-app-E17).
     expect(botonesDeLaFicha()).toEqual(['Dar de alta', 'Editar', 'Suspender', 'Dar de baja']);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     await fireEvent.press(await screen.findByTestId(`lavanderia-${SUSPENDIDA.datos.id_publico}`));
     await screen.findByRole('header', { name: SUSPENDIDA.datos.nombre });
     expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Suspendida');
@@ -402,7 +402,7 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
       ),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     await fireEvent.press(await screen.findByTestId(`lavanderia-${DE_BAJA.datos.id_publico}`));
     await screen.findByRole('header', { name: DE_BAJA.datos.nombre });
     expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Dada de baja');
@@ -537,7 +537,7 @@ describe('administracion-app-E15: suspender una lavandería y levantar la suspen
         soltar = () => resolver(respuesta(200, { lavanderia: activa }));
       });
     };
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     // Con la del tablero del inicio (administracion-app-E70).
     await waitFor(() => expect(lavanderias.pedidas()).toHaveLength(5));
 
@@ -659,7 +659,7 @@ describe('administracion-app-E12: un registro que no existe y una acción que ya
 
     await tocar('Editar');
     await screen.findByLabelText('Nombre');
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(rutaDe(ACTIVA)));
     await waitFor(() => expect(screen.queryByText(mensaje)).not.toBeOnTheScreen());
@@ -743,7 +743,7 @@ describe('administracion-app-E18 (en espera de DD-104): los pedidos en curso al 
     await abrirLaFicha('ios', SUSPENDIDA);
     expect(within(screen.getByTestId('pedidos-en-curso')).getByText('Pedidos en curso al dar de baja')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     await fireEvent.press(await screen.findByTestId(`lavanderia-${PENDIENTE.datos.id_publico}`));
     await screen.findByRole('header', { name: PENDIENTE.datos.nombre });
     expect(screen.queryByTestId('pedidos-en-curso')).not.toBeOnTheScreen();
@@ -915,7 +915,7 @@ describe('administracion-app-E76: Lavanderías, la calificación de cada una (P7
       sociosConElRanking([filaDelRanking(ACTIVA, { lugar: 1, promedio: 4.9, semaforo: 'verde' })]),
     );
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(lineaDeLaCalificacion(ACTIVA)).toBe('Calificación: 4.9 de 5'));
     // La que ya no viene en el ranking va sin la línea.
@@ -1038,7 +1038,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
       ).toBeOnTheScreen();
       expect(consultasDeLosIndicadores(servidor()).slice(antes)).toEqual([{ categoria: 'socios', filtros: {} }]);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(rutaDe(ACTIVA)));
       await esperarLaCifra('tarjeta-comision', 'Propio');
 
@@ -1083,7 +1083,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
 
     // Sin el global, a la que no tiene propio no le aplica ninguno: se ve al volver a la ficha, que se pide otra vez.
     comisiones.guardadas.global = null;
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     await fireEvent.press(await screen.findByTestId(`lavanderia-${OTRA_ACTIVA.datos.id_publico}`));
     await screen.findByRole('header', { name: OTRA_ACTIVA.datos.nombre });
 
@@ -1111,7 +1111,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
     expect(screen.queryByTestId('pedidos-en-curso')).not.toBeOnTheScreen();
 
     // La suspendida: 3.9 en rojo, lugar 3, con los cortes del semáforo.
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     await fireEvent.press(await screen.findByTestId(`lavanderia-${SUSPENDIDA.datos.id_publico}`));
     await screen.findByRole('header', { name: SUSPENDIDA.datos.nombre });
     conLaComposicionDeLaFicha();
@@ -1129,7 +1129,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
     ).toBeOnTheScreen();
 
     // La de baja: sin calificaciones y sin comisión que le aplique; solo "Editar".
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     await fireEvent.press(await screen.findByTestId(`lavanderia-${DE_BAJA.datos.id_publico}`));
     await screen.findByRole('header', { name: DE_BAJA.datos.nombre });
     conLaComposicionDeLaFicha();

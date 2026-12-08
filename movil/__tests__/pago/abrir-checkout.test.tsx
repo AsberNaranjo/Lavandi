@@ -253,7 +253,7 @@ describe('pago-E02: cuando el checkout no se abre', () => {
   test('pago-E02 — "Regresar" vuelve al resumen; abierta sin pantalla anterior, lo pone en su lugar', async () => {
     await abrirElPago('android');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     // Sin pedido en curso, el resumen lleva al inicio: lo que importa es que el regreso no se queda en el pago.
     await waitFor(() => expect(screen).not.toHavePathname(RUTA_DEL_PAGO));

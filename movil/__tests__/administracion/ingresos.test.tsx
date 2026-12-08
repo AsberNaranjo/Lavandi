@@ -207,7 +207,7 @@ describe('administracion-app-E03: la entrada Ingresos abre su pantalla dentro de
       expect(await screen.findByRole('header', { name: 'Ingresos' })).toBeOnTheScreen();
       expect(await screen.findByText(INGRESOS_DEL_MES_EN_CURSO.rango.descripcion)).toBeOnTheScreen();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
     },

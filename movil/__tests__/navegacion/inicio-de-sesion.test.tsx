@@ -56,7 +56,7 @@ describe('bienvenida-E04: el inicio de sesión ofrece registrarse o iniciar sesi
 
     expect(await screen.findByRole('header', { name: 'Iniciar sesión' })).toBeOnTheScreen();
     expect(router.canGoBack()).toBe(false);
-    expect(screen.queryByRole('button', { name: 'Regresar' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeOnTheScreen();
   });
 
   test('bienvenida-E04 — un enlace viejo a la entrada no deja la pantalla en blanco: lleva al inicio de sesión', async () => {

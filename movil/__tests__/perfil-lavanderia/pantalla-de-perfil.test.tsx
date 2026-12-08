@@ -356,7 +356,7 @@ describe('perfil-lavanderia-E09: la pantalla muestra el perfil', () => {
     await fireEvent.press(await screen.findByTestId(`tarjeta-${ID}`));
     await screen.findByRole('header', { name: PERFIL.nombre });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/inicio'));
   });

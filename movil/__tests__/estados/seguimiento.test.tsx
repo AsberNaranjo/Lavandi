@@ -293,7 +293,7 @@ describe('estados-E02: el encabezado y lo que no llega', () => {
     await abrirElSeguimiento('android');
 
     expect(screen.getByRole('header', { name: 'Tu pedido' })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/inicio'));
   });

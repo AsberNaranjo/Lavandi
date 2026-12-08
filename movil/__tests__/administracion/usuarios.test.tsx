@@ -130,9 +130,9 @@ describe('administracion-app-E03: la entrada a Usuarios desde el inicio del mód
       expect(await screen.findByRole('header', { name: 'Ana Prueba' })).toBeOnTheScreen();
 
       // "Regresar" vuelve a la lista, y de ahí al inicio del módulo.
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_USUARIOS));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
     },
   );
@@ -442,7 +442,7 @@ describe('administracion-app-E25: bloquear a un usuario y levantar el bloqueo', 
     await fireEvent.press(screen.getByRole('button', { name: 'Bloquear' }));
     await tocar(ultimoDialogo().botones, 'Bloquear');
     await waitFor(() => expect(screen.getByTestId('estado-del-usuario')).toHaveTextContent('Bloqueado'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_USUARIOS));
     await waitFor(() =>

@@ -129,7 +129,7 @@ describe('administracion-app-E03: la entrada Indicadores abre su pantalla dentro
         { categoria: 'operaciones', filtros: {} },
       ]);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       expect(await screen.findByRole('header', { name: 'Administración' })).toBeOnTheScreen();
@@ -441,7 +441,7 @@ describe('administracion-app-E51: los indicadores se ponen al día solos', () =>
       await fireEvent.press(screen.getByRole('link', { name: 'Indicadores' }));
       await screen.findByTestId('indicador-pedidos-totales');
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       await pasan(5 * TREINTA_SEGUNDOS);
 

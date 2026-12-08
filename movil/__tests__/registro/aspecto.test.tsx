@@ -145,7 +145,7 @@ describe('registro-E04 (tarea 2.3): el registro con el aspecto de la Propuesta 0
     expect(enOrden(marcas)).toEqual(marcas);
     expect(screen.getByRole('header', { name: 'Crear cuenta' })).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Crea tu cuenta' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Regresar' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Atrás' })).toBeOnTheScreen();
   });
 
   test('registro-E04 — el título grande va a la izquierda con la escala de título, y el subtítulo en el tono suave', async () => {
@@ -333,7 +333,7 @@ describe('registro-E26 (tarea 2.3): la recuperación con el aspecto de la Propue
 
     await usuario.press(await screen.findByRole('link', { name: '¿Olvidaste tu contraseña?' }));
     expect(screen).toHavePathname('/recuperar-contrasena');
-    await usuario.press(screen.getByRole('button', { name: 'Regresar' }));
+    await usuario.press(screen.getByRole('button', { name: 'Atrás' }));
 
     expect(screen).toHavePathname('/inicio-de-sesion');
   });
@@ -347,7 +347,7 @@ describe('registro-E04 y registro-E09 (tarea 2.3): "Regresar" en el encabezado',
 
     expect(await screen.findByRole('header', { name: 'Iniciar sesión' })).toBeOnTheScreen();
     expect(screen.getByTestId('encabezado')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Regresar' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeOnTheScreen();
   });
 
   test('registro-E09 — si se llegó desde otra pantalla, "Regresar" vuelve a ella', async () => {
@@ -357,7 +357,7 @@ describe('registro-E04 y registro-E09 (tarea 2.3): "Regresar" en el encabezado',
 
     await act(() => router.push('/inicio-de-sesion'));
     expect(screen).toHavePathname('/inicio-de-sesion');
-    await usuario.press(await screen.findByRole('button', { name: 'Regresar' }));
+    await usuario.press(await screen.findByRole('button', { name: 'Atrás' }));
 
     expect(screen).toHavePathname('/recuperar-contrasena');
   });
@@ -368,7 +368,7 @@ describe('registro-E04 y registro-E09 (tarea 2.3): "Regresar" en el encabezado',
 
     await usuario.press(await screen.findByRole('link', { name: '¿No tienes cuenta? Regístrate' }));
     expect(screen).toHavePathname('/registro');
-    await usuario.press(screen.getByRole('button', { name: 'Regresar' }));
+    await usuario.press(screen.getByRole('button', { name: 'Atrás' }));
 
     expect(screen).toHavePathname('/inicio-de-sesion');
   });
@@ -377,7 +377,7 @@ describe('registro-E04 y registro-E09 (tarea 2.3): "Regresar" en el encabezado',
     const usuario = userEvent.setup();
     await abrir('/registro');
 
-    await usuario.press(await screen.findByRole('button', { name: 'Regresar' }));
+    await usuario.press(await screen.findByRole('button', { name: 'Atrás' }));
 
     expect(screen).toHavePathname('/inicio-de-sesion');
   });
@@ -410,7 +410,7 @@ describe('registro-E04 y registro-E09: ir y venir entre el inicio de sesión y e
 
     expect(screen).toHavePathname('/inicio-de-sesion');
     expect(router.canGoBack()).toBe(false);
-    expect(screen.queryByRole('button', { name: 'Regresar' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeOnTheScreen();
   });
 
   test('registro-E04 — abierto el registro sin pantalla anterior, "¿Ya tienes cuenta? Inicia sesión" lo reemplaza con el inicio de sesión', async () => {

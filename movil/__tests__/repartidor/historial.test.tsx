@@ -126,7 +126,7 @@ describe('repartidor-E25: el repartidor ve sus entregas completadas', () => {
   test('repartidor-E25 — "Regresar" vuelve a sus pedidos', async () => {
     await abrirElHistorial('android');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
   });

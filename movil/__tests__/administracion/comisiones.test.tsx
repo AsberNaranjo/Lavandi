@@ -205,7 +205,7 @@ describe('administracion-app-E03: cada entrada abre su pantalla dentro de la app
       expect(consultasDesde(antes)).toBe(1);
       expect(listasPedidas(antes)).toEqual([`GET ${RUTA_DE_LAS_LAVANDERIAS}`]);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       expect(screen.getByRole('header', { name: 'Administración' })).toBeOnTheScreen();

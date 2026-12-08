@@ -249,7 +249,7 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
     await abrirLaEntrega('android');
     await tomarLaFoto();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
     expect(servidor().acciones()).toEqual([]);

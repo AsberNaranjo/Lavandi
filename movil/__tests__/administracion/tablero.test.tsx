@@ -289,13 +289,13 @@ describe('administracion-app-E64: cómo va el negocio, en cuatro tarjetas', () =
 
       await fireEvent.press(screen.getByRole('link', { name: /^Pedidos activos ahora: 9/ }));
       await waitFor(() => expect(screen).toHavePathname('/administracion/monitoreo'));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
 
       await fireEvent.press(await screen.findByRole('link', { name: /^Pedidos de noviembre 2026/ }));
       await waitFor(() => expect(screen).toHavePathname('/administracion/indicadores'));
       expect(await screen.findByRole('tab', { name: 'Operaciones', selected: true })).toBeOnTheScreen();
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
 
       await fireEvent.press(await screen.findByRole('link', { name: /^Ingresos de noviembre/ }));
@@ -352,14 +352,14 @@ describe('administracion-app-E65: Para atender, lo que la administración resuel
       expect(repartidores).toHaveProp('accessibilityHint', 'Abre los repartidores');
       await fireEvent.press(repartidores);
       await waitFor(() => expect(screen).toHavePathname('/administracion/repartidores'));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
 
       await fireEvent.press(
         await screen.findByRole('link', { name: 'Lavandería sin comisión que le aplique: 1. Lavandería de prueba 1' }),
       );
       await waitFor(() => expect(screen).toHavePathname('/administracion/comisiones'));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
 
       // La pendiente abre su ficha, donde se le da de alta.
@@ -1056,7 +1056,7 @@ describe('administracion-app-E72: solo el monitoreo se pone al día solo', () =>
       expect(consultasDeCadaRuta()).toEqual(conComisiones);
       expect(conComisiones.monitoreo).toBe(1);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       await waitFor(() =>
         expect(consultasDeCadaRuta()).toEqual({

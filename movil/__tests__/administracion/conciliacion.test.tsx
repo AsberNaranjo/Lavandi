@@ -159,7 +159,7 @@ describe('administracion-app-E03: la entrada Conciliación abre su pantalla dent
       // Antes de conciliar no hay nada que pedir: sin leer la pasarela, todo pago parecería un pedido sin movimiento.
       expect(servidor().peticiones().filter(({ ruta }) => ruta.startsWith(RUTA_DE_LAS_CONCILIACIONES))).toEqual([]);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
     },
