@@ -48,6 +48,10 @@ Continúa la numeración de [[acta-2026-12-03-preparacion-de-la-reunion]], que l
   normal, otra para lavanderías de barrio, "con poca experiencia o nocion sobre un negocio digital", y otra a
   criterio de Claude. El kit de prospección (C-116) tenía un límite escrito de 12 piezas y una ronda de cambios;
   estas van por encima de ese límite, como dice Arthur.
+- C-263. Sobre la auditoría ([[auditoria-de-la-app-2026-12-07]]): "1 pedir fotos", es decir, la lavandería también
+  toma fotos al marcar Recolectado (hallazgo A1). "2 si tambien obligatoria": la foto al entregar también es
+  obligatoria (A3). Con C-257, cierra DD-110: fotos obligatorias al recolectar y al entregar, solo con la cámara.
+  "3. si fixea": se arregla lo que la auditoría marca como trabajo nuestro, sin bloqueo.
 
 ## Preguntas abiertas
 
