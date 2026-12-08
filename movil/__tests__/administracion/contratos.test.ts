@@ -78,7 +78,12 @@ import {
   sociosCon,
   USUARIOS_DEL_MES_EN_CURSO,
 } from '../apoyo/administracion/indicadores';
-import { ACTIVA, LavanderiasDelServidor, SUSPENDIDA } from '../apoyo/administracion/lavanderias';
+import {
+  ACTIVA,
+  LavanderiasDelServidor,
+  PENDIENTE as LAVANDERIA_PENDIENTE,
+  SUSPENDIDA,
+} from '../apoyo/administracion/lavanderias';
 import { CONFIRMADO, EN_PROCESO, ENTREGADO, PedidosDelMonitoreo } from '../apoyo/administracion/monitoreo';
 import {
   ACTIVO,
@@ -229,6 +234,11 @@ const CASOS: Record<string, Caso> = {
   'lavanderias.levantar-suspension': {
     escenario: 'administracion-app-E15',
     leer: (pedir) => cambiarElEstado(pedir, SUSPENDIDA.datos.id_publico, 'levantar_suspension'),
+    simulado: lavanderias,
+  },
+  'lavanderias.alta': {
+    escenario: 'administracion-app-E17',
+    leer: (pedir) => cambiarElEstado(pedir, LAVANDERIA_PENDIENTE.datos.id_publico, 'dar_de_alta'),
     simulado: lavanderias,
   },
   'lavanderias.baja': {

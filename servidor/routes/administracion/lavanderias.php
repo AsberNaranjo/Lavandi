@@ -2,8 +2,8 @@
 
 /*
  * F-D01, gestión de lavanderías (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1), en la API de la
- * administración: administracion-app-E12 a E18. El alta, E17, espera DD-053, y los pedidos en curso, E18, DD-104: no
- * tienen ruta.
+ * administración: administracion-app-E12 a E18. El alta, E17, de pendiente a activa (C-256; A9 de la auditoría del
+ * 2026-12-07, C-263). Los pedidos en curso, E18, esperan DD-104: no tienen ruta.
  *
  * Las rutas son de las tareas 3.1, 3.3 y 3.4 de openspec/changes/administracion-en-la-app/tasks.md, con el contrato de
  * design.md, sección 4, F-D01; el detalle de cada una está en su controlador. Lo carga el grupo de /api/administracion
@@ -26,6 +26,11 @@ Route::get('lavanderias/{lavanderia}', [LavanderiasController::class, 'mostrar']
 Route::patch('lavanderias/{lavanderia}', [LavanderiasController::class, 'editar'])
     ->whereUlid('lavanderia')
     ->name('lavanderias.editar');
+
+// Dar de alta (administracion-app-E17).
+Route::post('lavanderias/{lavanderia}/alta', [LavanderiasController::class, 'darDeAlta'])
+    ->whereUlid('lavanderia')
+    ->name('lavanderias.alta');
 
 // Suspender y levantar la suspensión (administracion-app-E15), y dar de baja (administracion-app-E16).
 Route::post('lavanderias/{lavanderia}/suspension', [LavanderiasController::class, 'suspender'])

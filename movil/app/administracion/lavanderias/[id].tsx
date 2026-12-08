@@ -26,13 +26,14 @@
 // botones de las transiciones que trae la respuesta: la app no decide cuáles. Cada uno pide su confirmación
 // (src/administracion/confirmar.ts) con los textos del panel, y después la ficha queda con el estado nuevo y solo sus
 // acciones. Con un 409, porque otra sesión ya la cambió, el mensaje del servidor tal cual arriba de la ficha, que se
-// vuelve a pedir (administracion-app-E12). La acción principal va primero, a todo lo ancho: "Levantar la suspensión" en
-// la suspendida, "Editar" en las demás; las otras, secundarias, de dos en dos. En la de baja, "Editar" sola, secundaria.
-// Nada de esto cambia con la Propuesta 07.
+// vuelve a pedir (administracion-app-E12). La acción principal va primero, a todo lo ancho: "Dar de alta" en la
+// pendiente, "Levantar la suspensión" en la suspendida, "Editar" en las demás; las otras, secundarias, de dos en dos. En
+// la de baja, "Editar" sola, secundaria. Nada de esto cambia con la Propuesta 07.
 //
 // Lo que pasa con los pedidos en curso al suspender o dar de baja espera DD-104 (administracion-app-E18): va en ámbar
 // sobre los botones, no dentro del diálogo. Una lavandería pendiente no lo lleva: nunca tuvo alta, así que no aparece a
-// los usuarios ni tiene pedidos (imagen 09). El alta no se ofrece: espera DD-053 (administracion-app-E17).
+// los usuarios ni tiene pedidos (imagen 09). La pendiente ofrece "Dar de alta", con su confirmación, como el panel
+// (administracion-app-E17; C-256; A9 de la auditoría del 2026-12-07, C-263).
 //
 // La app no calcula ninguna cifra: el promedio, el lugar, el semáforo, el porcentaje y los precios son los del servidor.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -391,16 +392,18 @@ function Acciones({ lavanderia, enCurso, alCambiar }: PropiedadesDeLasAcciones) 
         confirmar({ titulo, texto, accion: boton, destructiva, alConfirmar: () => alCambiar(transicion) }),
     };
   });
-  // La principal: levantar la suspensión si se puede; si no, editar, salvo que no haya ninguna otra acción.
-  const levantar = deEstado.find(({ clave }) => clave === 'levantar_suspension');
-  const principal = levantar ?? (deEstado.length > 0 ? editar : null);
-  const secundarias = levantar
-    ? [editar, ...deEstado.filter((accion) => accion !== levantar)]
+  // La principal: dar de alta o levantar la suspensión si se puede; si no, editar, salvo que no haya ninguna otra acción.
+  const deVuelta = deEstado.find(({ clave }) => clave === 'dar_de_alta' || clave === 'levantar_suspension');
+  const principal = deVuelta ?? (deEstado.length > 0 ? editar : null);
+  const secundarias = deVuelta
+    ? [editar, ...deEstado.filter((accion) => accion !== deVuelta)]
     : principal
       ? deEstado
       : [editar];
 
-  const conPedidos = transiciones.filter((transicion) => transicion !== 'levantar_suspension');
+  const conPedidos = transiciones.filter(
+    (transicion) => transicion !== 'levantar_suspension' && transicion !== 'dar_de_alta',
+  );
   const pedidosEnCurso =
     estado === 'pendiente' || conPedidos.length === 0
       ? null

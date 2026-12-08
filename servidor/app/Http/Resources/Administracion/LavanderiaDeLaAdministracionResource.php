@@ -27,6 +27,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class LavanderiaDeLaAdministracionResource extends JsonResource
 {
+    /** Dar de alta: POST …/alta (alta-lavanderias-E11; administracion-app-E17). */
+    public const DAR_DE_ALTA = 'dar_de_alta';
+
     /** Suspender: POST …/suspension (alta-lavanderias-E14). */
     public const SUSPENDER = 'suspender';
 
@@ -74,6 +77,7 @@ class LavanderiaDeLaAdministracionResource extends JsonResource
             ...(new LavanderiaDelSocioResource($this->resource))->toArray($request),
             ...self::resumen($this->resource),
             'transiciones' => array_keys(array_filter([
+                self::DAR_DE_ALTA => $estado->puedeDarseDeAlta($this->resource),
                 self::SUSPENDER => $estado->puedeSuspenderse($this->resource),
                 self::LEVANTAR_SUSPENSION => $estado->puedeLevantarseLaSuspension($this->resource),
                 self::DAR_DE_BAJA => $estado->puedeDarseDeBaja($this->resource),

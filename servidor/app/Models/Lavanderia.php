@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Lavanderia extends Modelo
 {
-    /** Registrada, todavía sin alta en el panel (alta-de-lavanderias; DD-053). */
+    /** Registrada, todavía sin alta: la da la administración (alta-lavanderias-E11; C-256). */
     public const PENDIENTE = 'pendiente';
 
     public const ACTIVA = 'activa';
@@ -139,19 +139,20 @@ class Lavanderia extends Modelo
     }
 
     /**
-     * Las lavanderías que ve el usuario de la app: "activas" en lo mínimo que ya dice el contrato, no suspendidas ni
-     * dadas de baja (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1), sin borrado suave y de una plaza
-     * activa (openspec/changes/lavanderias-cercanas/design.md, decisión 3). La usan el perfil y las cercanas, para
-     * que las dos digan lo mismo.
+     * Las lavanderías que ve el usuario de la app: solo las activas, con alta de la administración; no las pendientes,
+     * las suspendidas ni las dadas de baja (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3, "lavanderías
+     * cercanas activas"; :19:Módulo D #1; alta-lavanderias-E12; A9 de la auditoría del 2026-12-07, C-263). Sin borrado
+     * suave y de una plaza activa (openspec/changes/lavanderias-cercanas/design.md, decisión 3). La usan el perfil, las
+     * cercanas, las ventanas y la creación del pedido, para que digan lo mismo: una que no aparece tampoco recibe pedidos.
      *
-     * El resto de la definición, incluido si una pendiente de aprobación aparece, lo fija DD-083 (cercanas-E09).
+     * El resto de la definición de "activa" (por ejemplo, con horario cargado) lo fija DD-083 (cercanas-E09).
      *
      * @param  Builder<Lavanderia>  $consulta
      */
     public function scopeVisiblesParaElUsuario(Builder $consulta): void
     {
         $consulta
-            ->whereNotIn($consulta->qualifyColumn('estado'), [self::SUSPENDIDA, self::BAJA])
+            ->where($consulta->qualifyColumn('estado'), self::ACTIVA)
             ->whereHas('plaza', fn (Builder $plaza) => $plaza->where('activa', true));
     }
 

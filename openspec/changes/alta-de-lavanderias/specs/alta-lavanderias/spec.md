@@ -108,11 +108,12 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1`; A →
 
 #### Scenario: alta-lavanderias-E11 — La administración da de alta una lavandería
 - **DADO** una lavandería que envió su registro completo desde la app
-- **CUANDO** la administración le da de alta en el panel
+- **CUANDO** la administración le da de alta en el panel, con su confirmación
 - **ENTONCES** la lavandería queda activa y puede recibir pedidos
+- **Y** guarda cuándo tuvo el alta: si después se suspende, al levantar la suspensión vuelve a activa
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E11 (DD-053: si el registro espera la aprobación del Módulo D, o si el alta
-la captura la administración)
+Desbloqueado el 2026-12-07: la administración gestiona y aprueba a las lavanderías (C-256), y el alta se construye con
+el hallazgo A9 de la auditoría (C-263). Cómo obtiene su cuenta el socio sigue en DD-053.
 
 #### Scenario: alta-lavanderias-E12 — Lavandería registrada sin alta
 - **DADO** una lavandería registrada a la que la administración no ha dado de alta
@@ -120,7 +121,8 @@ la captura la administración)
 - **ENTONCES** la lavandería no aparece
 - **Y** el servidor no le crea pedidos
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E12 (DD-053)
+Desbloqueado el 2026-12-07 con C-256 y el hallazgo A9 de la auditoría (C-263): el usuario solo ve las activas, y la
+revisión es del servidor (`Lavanderia::visiblesParaElUsuario()`), que también usa la creación del pedido.
 
 ### Requirement: Edición de la lavandería desde el panel
 El panel DEBE (MUST) mostrar las lavanderías con su estado y su plaza, y permitir a la administración editar los datos

@@ -177,7 +177,7 @@ class LavanderiasTest extends TestCase
         // Solo las transiciones que su estado permite: de la baja no sale ninguna.
         foreach ([
             Lavanderia::ACTIVA => ['suspender', 'dar_de_baja'],
-            Lavanderia::PENDIENTE => ['suspender', 'dar_de_baja'],
+            Lavanderia::PENDIENTE => ['dar_de_alta', 'suspender', 'dar_de_baja'],
             Lavanderia::SUSPENDIDA => ['levantar_suspension', 'dar_de_baja'],
             Lavanderia::BAJA => [],
         ] as $estado => $transiciones) {
@@ -538,8 +538,33 @@ class LavanderiasTest extends TestCase
         $this->pedirComoLaAdministracion('DELETE', $url)
             ->assertOk()
             ->assertJsonPath('lavanderia.estado', Lavanderia::PENDIENTE)
-            ->assertJsonPath('lavanderia.transiciones', ['suspender', 'dar_de_baja']);
+            ->assertJsonPath('lavanderia.transiciones', ['dar_de_alta', 'suspender', 'dar_de_baja']);
         $this->assertSame(Lavanderia::PENDIENTE, $pendiente->fresh()->estado);
+    }
+
+    #[TestDox('administracion-app-E17: la administración da de alta una lavandería pendiente con la regla de alta-lavanderias-E11: queda activa con la fecha del alta, aparece a los usuarios y su ficha ya no ofrece el alta; a una que ya no está pendiente responde 409 y nada cambia')]
+    public function test_administracion_app_e17_dar_de_alta_una_lavanderia_pendiente(): void
+    {
+        $this->freezeTime();
+        $pendiente = Lavanderia::factory()->en($this->plazaDePrueba('Plaza de prueba Centro'))->pendiente()->create();
+        $url = self::LISTA."/{$pendiente->id_publico}/alta";
+        $this->assertFalse(Lavanderia::query()->visiblesParaElUsuario()->whereKey($pendiente->getKey())->exists());
+
+        $ficha = $this->pedirComoLaAdministracion('POST', $url)->assertOk()->json('lavanderia');
+
+        $this->assertSame([Lavanderia::ACTIVA, ['suspender', 'dar_de_baja']], [$ficha['estado'], $ficha['transiciones']]);
+        $this->assertSame($this->transicionesSegunElDominio($pendiente), $ficha['transiciones']);
+        $pendiente->refresh();
+        $this->assertSame(Lavanderia::ACTIVA, $pendiente->estado);
+        $this->assertSame(now()->toIso8601String(), $pendiente->aprobada_en?->toIso8601String());
+        $this->assertTrue(Lavanderia::query()->visiblesParaElUsuario()->whereKey($pendiente->getKey())->exists());
+
+        // Otra vez: ya no está pendiente.
+        $antes = $this->fotoDeLaBase();
+        $this->pedirComoLaAdministracion('POST', $url)
+            ->assertConflict()
+            ->assertExactJson(['message' => 'Una lavandería en estado activa no se puede dar de alta.']);
+        $this->assertSame($antes, $this->fotoDeLaBase());
     }
 
     #[TestDox('administracion-app-E16: la administración da de baja una lavandería con pedidos entregados con la regla de alta-lavanderias-E17: queda de baja, sin borrarse, con sus datos y su historial, y su ficha ya no ofrece ninguna transición')]
@@ -712,6 +737,19 @@ class LavanderiasTest extends TestCase
         );
     }
 
+    #[TestDox('administracion-app-E17: el contrato del alta con la app: la ficha de la lavandería ya activa, con sus transiciones')]
+    public function test_administracion_app_e17_el_contrato_del_alta(): void
+    {
+        $lavanderia = $this->lavanderiaDelContrato();
+        $lavanderia->update(['estado' => Lavanderia::PENDIENTE, 'aprobada_en' => null]);
+
+        $this->assertCumpleSuContrato(
+            'lavanderias.alta',
+            'POST /api/administracion/lavanderias/{lavanderia}/alta',
+            $this->pedirComoLaAdministracion('POST', self::LISTA."/{$lavanderia->id_publico}/alta"),
+        );
+    }
+
     #[TestDox('administracion-app-E16: el contrato de la baja con la app: la ficha de la lavandería de baja, sin ninguna transición')]
     public function test_administracion_app_e16_el_contrato_de_la_baja(): void
     {
@@ -777,6 +815,7 @@ class LavanderiasTest extends TestCase
         return [
             ['GET', $url, []],
             ['PATCH', $url, ['nombre' => 'Lavandería de prueba cambiada']],
+            ['POST', "{$url}/alta", []],
             ['POST', "{$url}/suspension", []],
             ['DELETE', "{$url}/suspension", []],
             ['POST', "{$url}/baja", []],
@@ -870,6 +909,7 @@ class LavanderiasTest extends TestCase
         $actual = $lavanderia->fresh();
 
         return array_keys(array_filter([
+            'dar_de_alta' => $estado->puedeDarseDeAlta($actual),
             'suspender' => $estado->puedeSuspenderse($actual),
             'levantar_suspension' => $estado->puedeLevantarseLaSuspension($actual),
             'dar_de_baja' => $estado->puedeDarseDeBaja($actual),

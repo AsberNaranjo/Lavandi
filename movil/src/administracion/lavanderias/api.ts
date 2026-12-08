@@ -48,12 +48,14 @@
 //       "estado": "pendiente" | "activa" | "suspendida" | "baja",
 //       "plaza": { "nombre": "Durango" },
 //       "transiciones": ["suspender", "dar_de_baja"],    las que su estado permite ahora, en este orden, y solo esas:
+//                                                          "dar_de_alta"         POST …/alta
 //                                                          "suspender"           POST …/suspension
 //                                                          "levantar_suspension" DELETE …/suspension
 //                                                          "dar_de_baja"         POST …/baja
-//                                                        Activa o pendiente: suspender y dar_de_baja. Suspendida:
-//                                                        levantar_suspension y dar_de_baja. De baja: ninguna, porque
-//                                                        ninguna sale de la baja (alta-lavanderias-E14, E15 y E17).
+//                                                        Pendiente: dar_de_alta, suspender y dar_de_baja. Activa:
+//                                                        suspender y dar_de_baja. Suspendida: levantar_suspension y
+//                                                        dar_de_baja. De baja: ninguna, porque ninguna sale de la baja
+//                                                        (alta-lavanderias-E11, E14, E15 y E17).
 //       "fotos_leidas": "eyJpdiI6…"                     la marca de las fotos de esta lectura: un texto cifrado, que
 //     }                                                  cambia en cada respuesta y que la app no lee; lo devuelve tal
 //                                                        cual con la lista de fotos (PATCH, abajo)
@@ -129,6 +131,9 @@
 //
 // ---------------------------------------------------------------------------------------------------------------------
 //
+//     POST   /api/administracion/lavanderias/{id_publico}/alta          La da de alta: de pendiente a activa, y empieza
+//                                                                       a aparecer a los usuarios y a recibir pedidos
+//                                                                       (administracion-app-E17; alta-lavanderias-E11)
 //     POST   /api/administracion/lavanderias/{id_publico}/suspension    La suspende (administracion-app-E15;
 //                                                                       alta-lavanderias-E14)
 //     DELETE /api/administracion/lavanderias/{id_publico}/suspension    Le levanta la suspensión: vuelve a activa si ya
@@ -144,6 +149,8 @@
 //     200  { "lavanderia": { ...la lavandería en la ficha, con su estado nuevo y sus transiciones... } }
 //     404  Como arriba.
 //     409  { "message": "Una lavandería en estado baja no se puede suspender." }
+//          o, al dar de alta una que ya no está pendiente, { "message": "Una lavandería en estado activa no se puede
+//          dar de alta." }
 //          Su estado ya no permite el cambio, por ejemplo porque otra sesión la dio de baja. El mensaje es el de
 //          EstadoDeLaLavanderia. Nada cambia; la app vuelve a pedir la ficha (administracion-app-E12).
 import {
@@ -174,6 +181,8 @@ export type EstadoDeLaLavanderia = (typeof ESTADOS_DE_LA_LAVANDERIA)[number];
 
 /** Cada transición que puede dar el servidor, con el método y la ruta que la hace, bajo la de su ficha. */
 export const TRANSICIONES = {
+  // El alta de una pendiente (administracion-app-E17; C-256; A9 de la auditoría del 2026-12-07, C-263).
+  dar_de_alta: { metodo: 'POST', ruta: 'alta' },
   suspender: { metodo: 'POST', ruta: 'suspension' },
   levantar_suspension: { metodo: 'DELETE', ruta: 'suspension' },
   dar_de_baja: { metodo: 'POST', ruta: 'baja' },

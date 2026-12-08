@@ -47,10 +47,6 @@ export const TEXTOS_DE_LAS_LAVANDERIAS = {
   /** Provisional: texto nuevo de la app. */
   sinCoincidencias: 'Ninguna lavandería tiene ese nombre.',
   intentarDeNuevo: TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.intentarDeNuevo,
-  // El alta espera DD-053 (administracion-app-E17): ni la lista ni la ficha la ofrecen (imagen 06). Con la Propuesta
-  // 07 va dentro del resumen (P7-06; administracion-app-E75).
-  darDeAltaUnaLavanderia: 'Dar de alta una lavandería',
-  sinAlta: 'La lista y las fichas no ofrecen el alta.',
   // El resumen por estado de la lista: lo que cuentan sus insignias, para el lector de pantalla (P7-06).
   cuantasHayEnCadaEstado: 'Cuántas hay en cada estado',
   // La calificación de cada fila, sin el semáforo (administracion-app-E76; P7-06), y la de la ficha sin ninguna
@@ -112,8 +108,6 @@ export const TEXTOS_DE_LAS_LAVANDERIAS = {
 
 /** Las decisiones que esperan las lavanderías, con su número (vault/meta/deuda/). */
 export const DECISIONES = {
-  /** El alta de una lavandería (administracion-app-E17). */
-  alta: 'DD-053',
   /** Los pedidos en curso al suspender o dar de baja (administracion-app-E18). */
   pedidosEnCurso: 'DD-104',
   /** La unidad del lavado en seco (alta-lavanderias-E07). */
@@ -237,6 +231,12 @@ export const ACCIONES_DE_ESTADO: Record<
   Transicion,
   { boton: string; titulo: string; texto: string; destructiva?: boolean }
 > = {
+  // Los del panel (AccionesDeEstado::darDeAlta(); administracion-app-E17).
+  dar_de_alta: {
+    boton: 'Dar de alta',
+    titulo: 'Dar de alta la lavandería',
+    texto: 'Queda activa: empieza a aparecer a los usuarios y a recibir pedidos.',
+  },
   suspender: {
     destructiva: true,
     boton: 'Suspender',

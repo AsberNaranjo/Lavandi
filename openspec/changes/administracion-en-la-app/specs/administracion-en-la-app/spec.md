@@ -331,12 +331,16 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "baja"
 
 - **DADO** una lavandería que envió su registro completo desde la app
 - **CUANDO** la administración le da de alta desde la app
-- **ENTONCES** se aplica la regla de alta-lavanderias-E11 y E12
-- **Y** mientras esa regla no exista, la API no tiene ruta de alta y la ficha no ofrece el botón, como el panel
+- **ENTONCES** se aplica la regla de alta-lavanderias-E11 y E12: `POST /api/administracion/lavanderias/{id}/alta` la
+  deja activa, y a una que ya no está pendiente responde 409 con el mensaje de `EstadoDeLaLavanderia`
+- **Y** la ficha de la pendiente ofrece "Dar de alta" como su acción principal, con la confirmación del panel ("Dar de
+  alta la lavandería", "Queda activa: empieza a aparecer a los usuarios y a recibir pedidos."), y después solo las
+  acciones de la activa
 
-Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta")
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta"); C → C-256 (la administración gestiona
+y aprueba a las lavanderías); C → C-263 (hallazgo A9 de la auditoría del 2026-12-07)
 
-SIN RESPUESTA — bloquea: administracion-app-E17 (DD-053; alta-lavanderias-E11 y E12)
+Desbloqueado el 2026-12-07. Cómo obtiene su cuenta el socio sigue en DD-053.
 
 #### Scenario: administracion-app-E18 — Pedidos en curso al suspender o dar de baja
 
@@ -1125,11 +1129,12 @@ adenda del 2026-11-26; `design.md`, sección 5 (el cruce de las comisiones con l
 - **DADO** una lavandería pendiente de alta, "Lavandería de prueba Durango Norte", y un pedido rechazado que sigue
   activo, B3V7N1QS, de Plaza de prueba Durango
 - **CUANDO** la administración abre el inicio
-- **ENTONCES** debajo de lo que se resuelve, bajo "Esperan una decisión", va "Lavandería pendiente de alta", con 1 en un
-  cuadro con borde ámbar, "Lavandería de prueba Durango Norte" y "Todavía no está definido" (DD-053): las de
-  `estado = "pendiente"` de `GET /api/administracion/lavanderias`, cuyo alta espera DD-053 (administracion-app-E17); al
-  tocarlo, abre su ficha, y con más de una, Lavanderías
-- **Y** "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Todavía no está definido" (DD-103, DD-016): los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
+- **ENTONCES** "Lavandería pendiente de alta" ya no espera una decisión: va en lo que se resuelve, después de los
+  repartidores por dar de alta, con 1 en un cuadro lleno del color de acción y "Lavandería de prueba Durango Norte",
+  sin marca: las de `estado = "pendiente"` de `GET /api/administracion/lavanderias`; al tocarlo, abre su ficha, donde se
+  le da de alta (administracion-app-E17), y con más de una, Lavanderías (adenda del 2026-12-07: C-256; C-263,
+  hallazgo A9)
+- **Y** bajo "Esperan una decisión", "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Todavía no está definido" (DD-103, DD-016): los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
   `plaza`; al tocarlo, abre el monitoreo
 - **Y** cada renglón nombra hasta dos, como los de "Para atender", y su título concuerda con la cuenta: "Lavanderías
   pendientes de alta"; "Pedidos rechazados que siguen activos"
@@ -1306,7 +1311,8 @@ cambian, las de la Propuesta 6); D → ADR-0022, decisión 9, y su adenda del 20
 - **ENTONCES** arriba ve "5 lavanderías" y "en 2 plazas", y la cuenta de cada estado, en su insignia: "Pendiente 1",
   "Suspendida 1", "Activa 2" y "Dada de baja 1": cuántas trae la respuesta, cuántos `plaza.nombre` distintos y cuántas
   de cada `estado`. Son conteos de su campo, no las lavanderías activas frente a registradas (F-I06, DD-083)
-- **Y** dentro del resumen va el alta en espera: "Dar de alta una lavandería", "Todavía no está definido" (DD-053) y "La lista y
+- **Y** (hasta el 2026-12-07) dentro del resumen iba el alta en espera; desde C-263 (hallazgo A9) ya no va: el alta
+  se da en la ficha de cada pendiente (administracion-app-E17). Antes decía "Dar de alta una lavandería", "Todavía no está definido" (DD-053) y "La lista y
   las fichas no ofrecen el alta." (administracion-app-E17)
 - **Y** debajo, "Buscar por nombre" y la lista en grupos, cada uno con su cuenta: "Pendientes", "Suspendidas",
   "Activas" y "Dadas de baja", en ese orden; dentro de cada grupo, por nombre, en el orden de la ruta

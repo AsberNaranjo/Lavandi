@@ -386,7 +386,8 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
   test('administracion-app-E13 — cada estado ofrece solo las acciones que trae la respuesta: pendiente, suspendida y de baja', async () => {
     await abrirLaFicha('ios', PENDIENTE);
     expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Pendiente');
-    expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
+    // La principal es darla de alta (administracion-app-E17).
+    expect(botonesDeLaFicha()).toEqual(['Dar de alta', 'Editar', 'Suspender', 'Dar de baja']);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
     await fireEvent.press(await screen.findByTestId(`lavanderia-${SUSPENDIDA.datos.id_publico}`));
@@ -475,7 +476,7 @@ describe('administracion-app-E15: suspender una lavandería y levantar la suspen
     await responder('Levantar la suspensión');
 
     await esperarElEstado('Pendiente');
-    expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
+    expect(botonesDeLaFicha()).toEqual(['Dar de alta', 'Editar', 'Suspender', 'Dar de baja']);
   });
 
   test.each(PLATAFORMAS)('administracion-app-E15 — (%s) si no lo confirma, nada cambia', async (plataforma) => {
@@ -679,23 +680,44 @@ describe('Lo que la Propuesta 06 no dibuja (textos provisionales, sin escenario)
   });
 });
 
-describe('administracion-app-E17 (en espera de DD-053): el alta de una lavandería', () => {
+// El alta la da la administración (C-256); se construye con el hallazgo A9 de la auditoría del 2026-12-07 (C-263).
+describe('administracion-app-E17: el alta de una lavandería', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E17 — (%s) mientras DD-053 no responda, la lista lo dice en ámbar con su DD y ni la lista ni la ficha ofrecen el alta',
+    'administracion-app-E17 — (%s) la pendiente ofrece "Dar de alta" con su confirmación: queda activa con solo sus acciones',
     async (plataforma) => {
       await abrirLaLista(plataforma);
-
-      const alta = screen.getByTestId('alta-en-espera');
-      expect(within(alta).getByText('Dar de alta una lavandería')).toBeOnTheScreen();
-      expect(within(alta).getByText('Todavía no está definido')).toBeOnTheScreen();
-      expect(within(alta).getByText('La lista y las fichas no ofrecen el alta.')).toBeOnTheScreen();
-      expect(within(alta).queryByRole('button')).not.toBeOnTheScreen();
+      // La lista ya no lleva el alta en espera: el alta va en la ficha de cada pendiente.
+      expect(screen.queryByTestId('alta-en-espera')).not.toBeOnTheScreen();
 
       await fireEvent.press(fila(PENDIENTE));
       await screen.findByRole('header', { name: PENDIENTE.datos.nombre });
-      expect(screen.queryByRole('button', { name: /alta/i })).not.toBeOnTheScreen();
+      await tocar('Dar de alta');
+      expect(ultimoDialogo().titulo).toBe('Dar de alta la lavandería');
+      expect(ultimoDialogo().texto).toBe('Queda activa: empieza a aparecer a los usuarios y a recibir pedidos.');
+      expect(ultimoDialogo().botones.map(({ text, style }) => [text, style])).toEqual([
+        ['Cancelar', 'cancel'],
+        ['Dar de alta', undefined],
+      ]);
+      await responder('Dar de alta');
+
+      await esperarElEstado('Activa');
+      expect(lavanderias.envios(PENDIENTE)).toEqual([
+        { metodo: 'POST', ruta: `${rutaDe(PENDIENTE)}/alta`, multipart: false, cuerpo: undefined },
+      ]);
+      expect(lavanderias.de(PENDIENTE.datos.id_publico).estado).toBe('activa');
+      expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
     },
   );
+
+  test('administracion-app-E17 — si no lo confirma, nada cambia', async () => {
+    await abrirLaFicha('android', PENDIENTE);
+
+    await tocar('Dar de alta');
+    await responder('Cancelar');
+
+    expect(screen.getByTestId('estado-de-la-lavanderia')).toHaveTextContent('Pendiente');
+    expect(lavanderias.envios(PENDIENTE)).toEqual([]);
+  });
 });
 
 describe('administracion-app-E18 (en espera de DD-104): los pedidos en curso al suspender o dar de baja', () => {
@@ -782,7 +804,7 @@ describe('administracion-app-E75: Lavanderías, el resumen y los grupos por esta
   beforeEach(conLasCinco);
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E75 — (%s) arriba, "5 lavanderías" "en 2 plazas" y la cuenta de cada estado en su insignia, con el alta en espera dentro; debajo, la búsqueda y los grupos en su orden, cada uno con su cuenta',
+    'administracion-app-E75 — (%s) arriba, "5 lavanderías" "en 2 plazas" y la cuenta de cada estado en su insignia; debajo, la búsqueda y los grupos en su orden, cada uno con su cuenta',
     async (plataforma) => {
       await abrirLaLista(plataforma);
 
@@ -794,11 +816,8 @@ describe('administracion-app-E75: Lavanderías, el resumen y los grupos por esta
       expect(
         screen.getByLabelText('Cuántas hay en cada estado. Pendiente: 1; Suspendida: 1; Activa: 2; Dada de baja: 1'),
       ).toBeOnTheScreen();
-      // Dentro del resumen, el alta en espera de DD-053, sin botón (administracion-app-E17).
-      const alta = within(resumen).getByTestId('alta-en-espera');
-      expect(alta).toHaveTextContent(
-        'Dar de alta una lavandería' + 'Todavía no está definido' + 'La lista y las fichas no ofrecen el alta.',
-      );
+      // El resumen ya no lleva el alta en espera: el alta va en la ficha de cada pendiente (administracion-app-E17).
+      expect(within(resumen).queryByTestId('alta-en-espera')).not.toBeOnTheScreen();
       expect(within(resumen).queryByRole('button')).not.toBeOnTheScreen();
 
       // Debajo, la búsqueda y los grupos: Pendientes, Suspendidas, Activas y Dadas de baja, cada uno con su cuenta y,
@@ -846,8 +865,6 @@ describe('administracion-app-E75: Lavanderías, el resumen y los grupos por esta
       expect(within(screen.getByTestId('resumen-por-estado')).getByText('en 1 plaza')).toBeOnTheScreen();
       expect(insigniasDelResumen()).toEqual(['Pendiente 1']);
       expect(gruposDeLaLista()).toEqual([{ titulo: 'Pendientes: 1', filas: ['Lavandería de prueba Durango Norte'] }]);
-      // El alta en espera sigue dentro del resumen.
-      expect(within(screen.getByTestId('resumen-por-estado')).getByTestId('alta-en-espera')).toBeOnTheScreen();
     },
   );
 });
@@ -1090,7 +1107,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
     expect(screen.queryByTestId('cortes-del-semaforo')).not.toBeOnTheScreen();
     await esperarLaCifra('tarjeta-comision', 'Propio');
     expect(within(screen.getByTestId('tarjeta-comision')).getByText('8.00 % · le aplica el propio')).toBeOnTheScreen();
-    expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
+    expect(botonesDeLaFicha()).toEqual(['Dar de alta', 'Editar', 'Suspender', 'Dar de baja']);
     expect(screen.queryByTestId('pedidos-en-curso')).not.toBeOnTheScreen();
 
     // La suspendida: 3.9 en rojo, lugar 3, con los cortes del semáforo.

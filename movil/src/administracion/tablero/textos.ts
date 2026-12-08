@@ -11,7 +11,7 @@
 // el dominio (CLAUDE.md §5; administracion-app-E03). El mes sale de la respuesta y la hora del teléfono, con las
 // funciones de ../fechas.ts.
 import { CADA_CUANTO_SE_CONSULTA_MS } from '../../estados/useConsultaPeriodica';
-import { DECISIONES, TEXTOS_DE_LAS_LAVANDERIAS } from '../lavanderias/textos';
+import { TEXTOS_DE_LAS_LAVANDERIAS } from '../lavanderias/textos';
 import { DD_DE_LOS_INDICADORES } from '../indicadores/textos';
 import { DDS_DEL_RECHAZADO, pedidosActivos, TEXTOS_DEL_MONITOREO } from '../monitoreo/textos';
 import { TEXTOS_DE_LA_ADMINISTRACION } from '../textos';
@@ -78,8 +78,6 @@ export const TEXTOS_DEL_TABLERO = {
 
 /** Las DD que espera cada renglón de "Esperan una decisión" y la tarjeta de usuarios activos. */
 export const DDS_DEL_TABLERO = {
-  /** El alta de una lavandería (administracion-app-E17 y E66). */
-  lavanderiaPendiente: [DECISIONES.alta],
   /** Qué pasa con el pedido rechazado que sigue activo (administracion-app-E66). */
   pedidoRechazado: DDS_DEL_RECHAZADO,
   /** Qué actividad cuenta para los usuarios activos (administracion-app-E64 y E74). */

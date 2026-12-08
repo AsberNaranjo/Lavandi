@@ -161,7 +161,7 @@ es tarea de código: se hace en el Android de Arthur y en un iPhone cuando haya 
 
 ## 21. Bloqueadas (`servidor/`): no entran a un lote hasta cerrar su DD
 
-- [ ] 21.1 administracion-app-E17 (bloqueada: DD-053): la ruta del alta de una lavandería, con la regla de alta-lavanderias-E11 y E12 — test: `servidor/tests/Feature/AdministracionEnLaApp/LavanderiasTest.php` — tamaño S
+- [x] 21.1 administracion-app-E17 (desbloqueada el 2026-12-07: C-256; A9 de la auditoría, C-263): la ruta del alta de una lavandería, con la regla de alta-lavanderias-E11 y E12 — test: `servidor/tests/Feature/AdministracionEnLaApp/LavanderiasTest.php` — tamaño S
 - [ ] 21.2 administracion-app-E18 (bloqueada: DD-104): los pedidos en curso al suspender o dar de baja una lavandería — test: `servidor/tests/Feature/AdministracionEnLaApp/LavanderiasTest.php` — tamaño S
 - [ ] 21.3 administracion-app-E26 (bloqueada: BR-33, DD-111): el filtro de usuarios activos en `GET /api/administracion/usuarios` — test: `servidor/tests/Feature/AdministracionEnLaApp/UsuariosTest.php` — tamaño S
 - [ ] 21.4 administracion-app-E35 (bloqueada: DD-019): la comisión del repartidor — test: `servidor/tests/Feature/AdministracionEnLaApp/ComisionesTest.php` — tamaño S
@@ -174,7 +174,7 @@ es tarea de código: se hace en el Android de Arthur y en un iPhone cuando haya 
 
 ## 22. Bloqueadas (`movil/`): no entran a un lote hasta cerrar su DD
 
-- [ ] 22.1 administracion-app-E17 (bloqueada: DD-053): el botón "Dar de alta" en la ficha de la lavandería — test: `movil/__tests__/administracion/lavanderias.test.tsx` — tamaño S
+- [x] 22.1 administracion-app-E17 (desbloqueada el 2026-12-07: C-256; A9 de la auditoría, C-263): el botón "Dar de alta" en la ficha de la lavandería — test: `movil/__tests__/administracion/lavanderias.test.tsx` — tamaño S
 - [ ] 22.2 administracion-app-E18 (bloqueada: DD-104): lo que dice la confirmación de suspender o dar de baja — test: `movil/__tests__/administracion/lavanderias.test.tsx` — tamaño S
 - [ ] 22.3 administracion-app-E26 (bloqueada: BR-33, DD-111): el filtro de usuarios activos — test: `movil/__tests__/administracion/usuarios.test.tsx` — tamaño S
 - [ ] 22.4 administracion-app-E27 (bloqueada: DD-016): lo que dice la confirmación de bloquear a un usuario con un pedido activo — test: `movil/__tests__/administracion/usuarios.test.tsx` — tamaño S

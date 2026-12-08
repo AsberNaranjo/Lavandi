@@ -7,14 +7,15 @@
 // Lo que la administración resuelve, en este orden:
 // - "Repartidores por dar de alta": los de estado pendiente de GET repartidores, en el orden de la respuesta, con su
 //   nombre; abre Repartidores;
+// - "Lavandería pendiente de alta": las de estado pendiente de GET lavanderias; con una abre su ficha, donde se le da de
+//   alta, y con más, Lavanderías (design.md, sección 5, «Lo que se decide aquí», punto 4). Ya no espera una decisión: el
+//   alta la da la administración (C-256; A9 de la auditoría del 2026-12-07, C-263);
 // - "Lavandería sin comisión que le aplique": las del cruce de GET comisiones con GET lavanderias
 //   (lavanderiasSinComision(), la misma de Comisiones), con su nombre; abre Comisiones. Necesita las dos respuestas:
 //   mientras falta alguna, "Revisando las comisiones…"; si falla cualquiera, "No se pudieron revisar las comisiones", e
 //   "Intentar de nuevo" pide las que fallaron.
 //
 // Lo que espera una decisión, con su marca:
-// - "Lavandería pendiente de alta": las de estado pendiente de GET lavanderias, con "Por confirmar · DD-053"; con una
-//   abre su ficha y con más, Lavanderías (design.md, sección 5, «Lo que se decide aquí», punto 4);
 // - "Pedido rechazado que sigue activo": los pedidos de GET monitoreo con estado.codigo rechazado, "FOLIO · Plaza", con
 //   "Por confirmar · DD-103, DD-016"; abre el monitoreo. Con las cifras de la última respuesta si la consulta de cada
 //   30 s falló (P7-04); sin ninguna, "No se pudieron revisar los pedidos activos" con "Sin los pedidos activos: no se
@@ -88,8 +89,12 @@ function marcaDe(dds: readonly string[]) {
 }
 
 export function renglonesParaAtender(tablero: ElTableroQueSeLee, abrir: DestinosDeLosRenglones): RenglonesParaAtender {
-  const seResuelve = [losRepartidores(tablero.repartidores, abrir), lasComisiones(tablero, abrir)];
-  const esperan = [lasLavanderiasPendientes(tablero.lavanderias, abrir), losRechazados(tablero.monitoreo, abrir)];
+  const seResuelve = [
+    losRepartidores(tablero.repartidores, abrir),
+    lasLavanderiasPendientes(tablero.lavanderias, abrir),
+    lasComisiones(tablero, abrir),
+  ];
+  const esperan = [losRechazados(tablero.monitoreo, abrir)];
   return {
     seResuelve: seResuelve.filter((renglon) => renglon !== null),
     esperan: esperan.filter((renglon) => renglon !== null),
@@ -186,11 +191,10 @@ function lasLavanderiasPendientes(
   }
   return {
     tipo: 'cuenta',
-    tono: 'espera',
+    tono: 'resuelve',
     cuenta: pendientes.length,
     titulo: TITULOS.lavanderiasPendientes(pendientes.length),
     detalle: hastaDos(pendientes.map(({ nombre }) => nombre)),
-    marca: marcaDe(DDS_DEL_TABLERO.lavanderiaPendiente),
     destino: pendientes.length === 1 ? TEXTOS.abreLaFicha : TEXTOS.abreLasLavanderias,
     alTocar: pendientes.length === 1 ? () => abrir.ficha(unica.id_publico) : abrir.lavanderias,
     testID,

@@ -13,8 +13,9 @@
 //   rechazo el 422 que necesita. La lista de fotos se cuenta sobre las de su marca, fotos_leidas, como el servidor: si
 //   la marca no es la de las fotos de ahora, 422 en fotos con el mensaje de FotosDeLaLavanderia y nada cambia. La marca
 //   de prueba es un texto con las URL de las fotos, no la cifrada del servidor: la app no la lee;
-// - POST y DELETE …/{id_publico}/suspension, POST …/{id_publico}/baja: el cambio de estado, con la regla de
-//   EstadoDeLaLavanderia; si su estado ya no lo permite, 409 con el mensaje de TransicionNoPermitida y nada cambia.
+// - POST …/{id_publico}/alta, POST y DELETE …/{id_publico}/suspension, POST …/{id_publico}/baja: el cambio de estado,
+//   con la regla de EstadoDeLaLavanderia; si su estado ya no lo permite, 409 con el mensaje de TransicionNoPermitida y
+//   nada cambia. El alta (administracion-app-E17) es de A9 de la auditoría del 2026-12-07 (C-263).
 //
 // El 401 y el 403 los responde antes el servidor simulado de la administración, y también el catálogo de municipios
 // (GET /catalogos/municipios), que pide el formulario de la edición: como el servidor real, se lo da a la administración
@@ -205,7 +206,7 @@ export function comisionGuardadaDe(lavanderia: LavanderiaDelServidor, propio: st
 
 /** Las transiciones de cada estado, en el orden del contrato (EstadoDeLaLavanderia::puede…()). */
 const TRANSICIONES: Record<EstadoDeLaLavanderia, string[]> = {
-  pendiente: ['suspender', 'dar_de_baja'],
+  pendiente: ['dar_de_alta', 'suspender', 'dar_de_baja'],
   activa: ['suspender', 'dar_de_baja'],
   suspendida: ['levantar_suspension', 'dar_de_baja'],
   baja: [],
@@ -304,6 +305,12 @@ export class LavanderiasDelServidor {
         return respuesta(200, { lavanderia: fichaDe(lavanderia) });
       }
       return undefined;
+    }
+    if (accion === 'alta' && metodo === 'POST') {
+      return this.cambiar(lavanderia, 'dar de alta', ['pendiente'], (actual) => {
+        actual.conAlta = true;
+        return 'activa';
+      });
     }
     if (accion === 'suspension' && metodo === 'POST') {
       return this.cambiar(lavanderia, 'suspender', ['activa', 'pendiente'], () => 'suspendida');
