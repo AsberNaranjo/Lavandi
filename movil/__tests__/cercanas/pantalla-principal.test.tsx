@@ -10,7 +10,7 @@ import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { Alert, Platform, type AlertButton } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
@@ -285,12 +285,34 @@ describe('cercanas-E02: en Android sin la llave de Google Maps, la pantalla sigu
 });
 
 describe('registro-E13 y registro-E11 con la pantalla principal', () => {
-  test('registro-E13 — "Cerrar sesión" sigue en la pantalla principal y lleva al inicio de sesión', async () => {
+  // "Cerrar sesión" pide confirmarlo, como en los demás módulos (M1 de la auditoría del 2026-12-07; C-263).
+  test('registro-E13 y M1 — "Cerrar sesión" sigue en la pantalla principal, pide confirmarlo y lleva al inicio de sesión', async () => {
+    const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await abrirLaPantallaPrincipal('ios');
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
 
+    const [titulo, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, AlertButton[]];
+    expect(titulo).toBe('¿Cerrar sesión?');
+    expect(botones.map(({ text, style }) => [text, style])).toEqual([
+      ['Cancelar', 'cancel'],
+      ['Cerrar sesión', 'destructive'],
+    ]);
+    botones.find(({ text }) => text === 'Cerrar sesión')?.onPress?.();
+
     await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
+  });
+
+  test('M1 — si no lo confirma, sigue en la pantalla principal con su sesión', async () => {
+    const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await abrirLaPantallaPrincipal('android');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    const [, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, AlertButton[]];
+    botones.find(({ text }) => text === 'Cancelar')?.onPress?.();
+
+    expect(screen).toHavePathname('/inicio');
+    expect(screen.getByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
   });
 
   test.each(['/lavanderias', `/lavanderias/${UNO.id_publico}`])(

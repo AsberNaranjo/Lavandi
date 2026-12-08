@@ -13,8 +13,9 @@
 // Mientras no exista la barra inferior, "Mis pedidos" (historial-E01), "Mi perfil" y "Ayuda" (perfil-y-soporte) van
 // bajo el título, como enlaces.
 //
-// "Cerrar sesión" (registro-E13) queda abajo, provisional, hasta que exista el perfil (H7): borra el token del teléfono,
-// pide al servidor revocarlo y lleva al inicio de sesión como primera pantalla (C-237; DD-131, punto 3).
+// "Cerrar sesión" (registro-E13) queda abajo, provisional, hasta que exista el perfil (H7): es el de los demás módulos
+// (src/sesion/CerrarSesion.tsx), que pide confirmarlo antes de borrar el token del teléfono, pedir al servidor revocarlo
+// y llevar al inicio de sesión como primera pantalla (C-237; DD-131, punto 3; M1 de la auditoría del 2026-12-07, C-263).
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -27,7 +28,6 @@ import { detalleDeLavanderia, mensajeDeLaFalla, resumenDeLasCercanas, TEXTOS } f
 import { useLavanderiasCercanas } from '../src/cercanas/useLavanderiasCercanas';
 import { RUTA_DEL_HISTORIAL } from '../src/historial/rutas';
 import { TEXTOS_DEL_HISTORIAL } from '../src/historial/textos';
-import { useAbrirComoPrimera } from '../src/navegacion/regresar';
 import { RUTA_DE_AYUDA, RUTA_DEL_PERFIL_DE_USUARIO } from '../src/perfil-usuario/rutas';
 import { TEXTOS_DEL_PERFIL_DE_USUARIO } from '../src/perfil-usuario/textos';
 import { Boton } from '../src/piezas/Boton';
@@ -36,7 +36,7 @@ import { MensajeDeError } from '../src/piezas/MensajeDeError';
 import { Pantalla } from '../src/piezas/Pantalla';
 import { TarjetaDeLavanderia } from '../src/piezas/TarjetaDeLavanderia';
 import { Titulo } from '../src/piezas/Titulo';
-import { useSesion } from '../src/sesion/ProveedorDeSesion';
+import { CerrarSesion } from '../src/sesion/CerrarSesion';
 import { color, espaciado, radio, tipografia } from '../src/tema/theme';
 
 export default function Inicio() {
@@ -87,30 +87,6 @@ export default function Inicio() {
         />
       ) : null}
     </Pantalla>
-  );
-}
-
-function CerrarSesion() {
-  const abrirComoPrimera = useAbrirComoPrimera();
-  const { cerrar } = useSesion();
-  const [cerrando, setCerrando] = useState(false);
-
-  async function cerrarSesion() {
-    setCerrando(true);
-    try {
-      await cerrar();
-    } catch {
-      // El teléfono no pudo borrar el token, pero la app ya quedó sin sesión y el servidor lo revoca: se sale igual.
-    }
-    // Se vacía la pila: "atrás" ya no regresa a las pantallas de la sesión cerrada, y el inicio de sesión queda como
-    // primera pantalla.
-    abrirComoPrimera('/inicio-de-sesion');
-  }
-
-  return (
-    <Boton variante="secundario" ocupado={cerrando} onPress={cerrarSesion}>
-      Cerrar sesión
-    </Boton>
   );
 }
 
