@@ -169,6 +169,16 @@ export function pedidoEn(codigo: CodigoOperativo, datos: DatosDelPedido) {
 export interface Entrega {
   entregado_en: string;
   fecha: string;
+  /** La que le dio el usuario a la lavandería por ese pedido (historial-lavanderia-E04); sin ella, null. */
+  calificacion?: { estrellas: number; comentario: string | null } | null;
+}
+
+/** Las estadísticas como las da GET /api/lavanderia/estadisticas; sin calificaciones, el promedio en null y 0. */
+export interface EstadisticasDePrueba {
+  pedidos_del_dia: number;
+  pedidos_de_la_semana: number;
+  calificacion_promedio?: number | null;
+  numero_de_calificaciones?: number;
 }
 
 /** Los municipios del territorio como los da GET /api/catalogos/municipios (direcciones-E17). Códigos de prueba. */
@@ -296,7 +306,7 @@ export class ServidorDeLaLavanderia {
   /** Las lavanderías de la cuenta (GET /api/socio/lavanderias): por omisión, la suya ya registrada. */
   lavanderias: LavanderiaDelSocio[] = [copia(LAVANDERIA_DEL_SOCIO)];
   /** Lo que da GET /api/lavanderia/estadisticas. */
-  estadisticas = { pedidos_del_dia: 0, pedidos_de_la_semana: 0 };
+  estadisticas: EstadisticasDePrueba = { pedidos_del_dia: 0, pedidos_de_la_semana: 0 };
   readonly fetch: jest.Mock;
   private readonly estados = new Map<string, { codigo: CodigoOperativo; datos: DatosDelPedido }>();
   private readonly entregas = new Map<string, Entrega>();
@@ -392,7 +402,7 @@ export class ServidorDeLaLavanderia {
       return respuesta(200, { pedidos: this.historial() });
     }
     if (metodo === 'GET' && ruta === '/lavanderia/estadisticas') {
-      return respuesta(200, this.estadisticas);
+      return respuesta(200, { calificacion_promedio: null, numero_de_calificaciones: 0, ...this.estadisticas });
     }
     const partes = /^\/lavanderia\/pedidos\/([^/]+)(?:\/(aceptar|rechazar|estado))?$/.exec(ruta);
     const guardado = partes ? this.estados.get(partes[1]) : undefined;
@@ -413,7 +423,12 @@ export class ServidorDeLaLavanderia {
   private historial() {
     return [...this.estados.values()]
       .filter(({ codigo, datos }) => codigo === 'entregado' && this.entregas.has(datos.id_publico))
-      .map(({ datos }) => ({ id_publico: datos.id_publico, folio: datos.folio, ...this.entregas.get(datos.id_publico)! }))
+      .map(({ datos }) => ({
+        id_publico: datos.id_publico,
+        folio: datos.folio,
+        calificacion: null,
+        ...this.entregas.get(datos.id_publico)!,
+      }))
       .sort((una, otra) => otra.entregado_en.localeCompare(una.entregado_en));
   }
 

@@ -5,10 +5,12 @@
 // generales de la app; si ya no opera (403), el módulo lo lleva a la espera.
 //
 // La composición sigue la imagen c05-estadisticas de la Propuesta 04, con la tarjeta de cifras de las estadísticas de la
-// lavandería. Del mock no entran el ingreso acumulado (DD-019 y DD-013, repartidor-E29) ni el desglose por día
-// (proposal.md, "Fuera del contrato").
+// lavandería y su calificación promedio, como la da el servidor (C-200; M12 de la auditoría del 2026-12-07). Del mock no
+// entran el ingreso acumulado (DD-019 y DD-013, repartidor-E29) ni el desglose por día (proposal.md, "Fuera del
+// contrato").
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { promedioEnTexto } from '../../src/historial-lavanderia/textos';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
@@ -42,6 +44,11 @@ export default function EstadisticasDelRepartidor() {
                 testID: 'entregas-de-la-semana',
                 etiqueta: TEXTOS.entregasDeLaSemana,
                 valor: estado.datos.entregas_de_la_semana,
+              },
+              {
+                testID: 'calificacion-promedio',
+                etiqueta: TEXTOS.calificacionPromedio,
+                valor: promedioEnTexto(estado.datos.calificacion_promedio),
               },
             ]}
           />

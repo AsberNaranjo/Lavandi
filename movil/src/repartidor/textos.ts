@@ -87,6 +87,8 @@ export const TEXTOS_DEL_REPARTIDOR = {
   entregasDeHoy: 'Entregas de hoy',
   entregasDeLaSemana: 'Entregas de esta semana',
   laSemana: TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA.laSemana,
+  // La calificación que recibió él (C-200; M12 de la auditoría del 2026-12-07), como en las de la lavandería.
+  calificacionPromedio: TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA.calificacionPromedio,
   // El 409 sin mensaje del servidor: el pedido ya cambió. El servidor manda el suyo: "La oferta ya fue respondida.",
   // "Primero acepta el pedido." o "Ese no es el paso siguiente del pedido.".
   yaCambio: 'El pedido ya cambió. Revisa cómo está.',

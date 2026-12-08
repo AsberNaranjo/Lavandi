@@ -106,7 +106,7 @@ class RepartidorAsignadoTest extends TestCase
     {
         $this->assertSame([$this->delPrimero->id_publico], $this->idsDeLaListaDelRepartidor($this->listaDelRepartidor($this->primero)->assertOk()));
         $this->historialDelRepartidor($this->primero)->assertOk()->assertExactJson(['pedidos' => []]);
-        $this->estadisticasDelRepartidor($this->primero)->assertOk()->assertExactJson(['entregas_del_dia' => 0, 'entregas_de_la_semana' => 0]);
+        $this->estadisticasDelRepartidor($this->primero)->assertOk()->assertExactJson(['entregas_del_dia' => 0, 'entregas_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
 
         // El segundo sí ve los suyos: la prueba no pasa en vacío.
         $this->assertEqualsCanonicalizing(
@@ -117,7 +117,7 @@ class RepartidorAsignadoTest extends TestCase
             [$this->entregaDelSegundo->id_publico],
             array_column($this->historialDelRepartidor($this->segundo)->assertOk()->json('pedidos'), 'id_publico'),
         );
-        $this->estadisticasDelRepartidor($this->segundo)->assertOk()->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1]);
+        $this->estadisticasDelRepartidor($this->segundo)->assertOk()->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
     #[TestDox('autorizacion-E11: una ruta del Módulo C que devolviera los pedidos sin asignar hace fallar el barrido, que nombra la ruta, el rol y el dato')]

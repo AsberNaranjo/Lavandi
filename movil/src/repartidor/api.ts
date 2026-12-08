@@ -11,7 +11,12 @@ import { leerVentana, type Ventana } from '../agenda/api';
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { agregarFoto } from '../configuracion/foto-del-formulario';
 import { esObjeto, fotoFirmada, type FotoFirmada } from '../configuracion/lectura';
-import { leerPedidoEntregado, type PedidoEntregado } from '../historial-lavanderia/api';
+import {
+  leerPedidoEntregado,
+  leerPromedioDeCalificaciones,
+  type PedidoEntregado,
+  type PromedioDeCalificaciones,
+} from '../historial-lavanderia/api';
 import { leerDireccionDelPedido, type DireccionDelPedido } from '../pedido/api';
 
 /** El contrato con el servidor, en un solo lugar para ajustarlo. */
@@ -296,8 +301,9 @@ export function marcarPasoDelRepartidor(
 
 /**
  * GET de su historial de entregas, con la sesión (repartidor-E25): las que él marcó Entregado, cada una con su folio, el
- * instante en UTC y su fecha en la de la plaza, con la misma forma del historial de la lavandería. El servidor no da la
- * que sigue en curso ni la de otro repartidor. Sin monto ni calificación: esperan DD-019, DD-013 y DD-052 (E26 y E27).
+ * instante en UTC y su fecha en la de la plaza, con la misma forma del historial de la lavandería, y la calificación que
+ * recibió él (E27; C-200; M12 de la auditoría del 2026-12-07). El servidor no da la que sigue en curso ni la de otro
+ * repartidor. Sin monto: espera DD-019 y DD-013 (E26).
  */
 export async function consultarHistorialDelRepartidor(token: string): Promise<ResultadoDelRepartidor<PedidoEntregado[]>> {
   const { historial, lista } = CONTRATO_DEL_REPARTIDOR;
@@ -314,8 +320,8 @@ export async function consultarHistorialDelRepartidor(token: string): Promise<Re
   return { ok: true, datos: entregas as PedidoEntregado[] };
 }
 
-/** Sus entregas completadas del día y de la semana, de lunes a domingo, en la zona horaria de su plaza. */
-export interface EstadisticasDelRepartidor {
+/** Sus entregas completadas del día y de la semana, de lunes a domingo, en la zona horaria de su plaza, y su promedio. */
+export interface EstadisticasDelRepartidor extends PromedioDeCalificaciones {
   entregas_del_dia: number;
   entregas_de_la_semana: number;
 }
@@ -332,12 +338,13 @@ export async function consultarEstadisticasDelRepartidor(
     return resultado;
   }
   const datos = resultado.datos;
-  if (!esObjeto(datos) || !esConteo(datos.entregas_del_dia) || !esConteo(datos.entregas_de_la_semana)) {
+  const promedio = leerPromedioDeCalificaciones(datos);
+  if (!esObjeto(datos) || !esConteo(datos.entregas_del_dia) || !esConteo(datos.entregas_de_la_semana) || !promedio) {
     return { ok: false, motivo: 'servidor' };
   }
   return {
     ok: true,
-    datos: { entregas_del_dia: datos.entregas_del_dia, entregas_de_la_semana: datos.entregas_de_la_semana },
+    datos: { entregas_del_dia: datos.entregas_del_dia, entregas_de_la_semana: datos.entregas_de_la_semana, ...promedio },
   };
 }
 

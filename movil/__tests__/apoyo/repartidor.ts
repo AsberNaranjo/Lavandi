@@ -299,6 +299,16 @@ export interface EntregaDelHistorial {
   folio: string;
   entregado_en: string;
   fecha: string;
+  /** La que le dio el usuario a él por esa entrega (repartidor-E27); sin ella, null. */
+  calificacion?: { estrellas: number; comentario: string | null } | null;
+}
+
+/** Las estadísticas como las da GET /api/repartidor/estadisticas; sin calificaciones, el promedio en null y 0. */
+export interface EstadisticasDelRepartidorDePrueba {
+  entregas_del_dia: number;
+  entregas_de_la_semana: number;
+  calificacion_promedio?: number | null;
+  numero_de_calificaciones?: number;
 }
 
 /** Los mensajes del registro (servidor/app/Http/Requests/RegistroDeRepartidorRequest.php), los de un dato que falta. */
@@ -327,7 +337,7 @@ export class ServidorDelRepartidor {
   /** Lo que da GET /api/repartidor/historial, de la más reciente a la más antigua. */
   historial: EntregaDelHistorial[] = [];
   /** Lo que da GET /api/repartidor/estadisticas. */
-  estadisticas = { entregas_del_dia: 0, entregas_de_la_semana: 0 };
+  estadisticas: EstadisticasDelRepartidorDePrueba = { entregas_del_dia: 0, entregas_de_la_semana: 0 };
   readonly fetch: jest.Mock;
   private readonly pedidos = new Map<string, Guardado>();
 
@@ -470,10 +480,10 @@ export class ServidorDelRepartidor {
       return respuesta(200, { pedidos: enCurso.map((guardado) => this.comoSale(guardado)) });
     }
     if (metodo === 'GET' && ruta === '/repartidor/historial') {
-      return respuesta(200, { pedidos: this.historial });
+      return respuesta(200, { pedidos: this.historial.map((entrega) => ({ calificacion: null, ...entrega })) });
     }
     if (metodo === 'GET' && ruta === '/repartidor/estadisticas') {
-      return respuesta(200, this.estadisticas);
+      return respuesta(200, { calificacion_promedio: null, numero_de_calificaciones: 0, ...this.estadisticas });
     }
     const partes = /^\/repartidor\/pedidos\/([^/]+)(?:\/(aceptar|rechazar|estado))?$/.exec(ruta);
     if (!partes) {

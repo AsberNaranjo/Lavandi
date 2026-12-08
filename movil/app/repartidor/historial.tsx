@@ -6,8 +6,9 @@
 // sin escenario propio, los mensajes generales de la app; si ya no opera (403), el módulo lo lleva a la espera.
 //
 // La composición sigue la imagen c04-historial de la Propuesta 04, con el encabezado y "Regresar" de las demás
-// pantallas. Del mock no entran el selector de periodo (proposal.md, "Fuera del contrato"), el monto (DD-019 y DD-013,
-// repartidor-E26) ni la calificación recibida (DD-052, repartidor-E27).
+// pantallas, y la calificación que recibió él por cada entrega (repartidor-E27; C-200; M12 de la auditoría del
+// 2026-12-07). Del mock no entran el selector de periodo (proposal.md, "Fuera del contrato") ni el monto (DD-019 y
+// DD-013, repartidor-E26).
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { TarjetaDePedidoEntregado } from '../../src/historial-lavanderia/TarjetaDePedidoEntregado';

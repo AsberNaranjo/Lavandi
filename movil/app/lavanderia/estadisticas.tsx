@@ -6,13 +6,14 @@
 //
 // La composición sigue la imagen b05-estadisticas de la Propuesta 04: una tarjeta con una fila por cifra, con los números
 // tabulares (design system, reglas transversales), la de src/piezas/TarjetaDeCifras.tsx, que comparte con las
-// estadísticas del repartidor. Del mock no entran el ingreso total (DD-013, DD-020 y DD-012), la
-// calificación promedio (DD-052) ni la actividad por día de la semana (proposal.md, "Fuera del contrato").
+// estadísticas del repartidor, con la calificación promedio como la da el servidor (historial-lavanderia-E08; C-200; M12
+// de la auditoría del 2026-12-07). Del mock no entran el ingreso total (DD-013, DD-020 y DD-012) ni la actividad por día
+// de la semana (proposal.md, "Fuera del contrato").
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
 import { consultarEstadisticasDeLaLavanderia } from '../../src/historial-lavanderia/api';
-import { TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA as TEXTOS } from '../../src/historial-lavanderia/textos';
+import { promedioEnTexto, TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA as TEXTOS } from '../../src/historial-lavanderia/textos';
 import { useLecturaDeLaLavanderia } from '../../src/historial-lavanderia/useLecturaDeLaLavanderia';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../src/pedidos-lavanderia/rutas';
@@ -44,6 +45,11 @@ export default function EstadisticasDeLaLavanderia() {
                 testID: 'pedidos-de-la-semana',
                 etiqueta: TEXTOS.pedidosDeLaSemana,
                 valor: estado.datos.pedidos_de_la_semana,
+              },
+              {
+                testID: 'calificacion-promedio',
+                etiqueta: TEXTOS.calificacionPromedio,
+                valor: promedioEnTexto(estado.datos.calificacion_promedio),
               },
             ]}
           />

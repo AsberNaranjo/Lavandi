@@ -31,6 +31,28 @@ async function abrirLasEstadisticas(plataforma: Plataforma) {
   await screen.findByRole('header', { name: 'Mis estadísticas' });
 }
 
+// La calificación promedio que recibió (C-200; M12 de la auditoría del 2026-12-07).
+describe('M12: la calificación promedio del repartidor', () => {
+  test.each(PLATAFORMAS)('M12 — (%s) ve el promedio que da el servidor; sin calificaciones, lo dice', async (plataforma) => {
+    servidor().estadisticas = {
+      entregas_del_dia: 2,
+      entregas_de_la_semana: 5,
+      calificacion_promedio: 4.5,
+      numero_de_calificaciones: 2,
+    };
+
+    await abrirLasEstadisticas(plataforma);
+
+    expect(await screen.findByLabelText('Calificación promedio: 4.5 de 5')).toBeOnTheScreen();
+  });
+
+  test('M12 — sin calificaciones, "Sin calificaciones"', async () => {
+    await abrirLasEstadisticas('ios');
+
+    expect(await screen.findByLabelText('Calificación promedio: Sin calificaciones')).toBeOnTheScreen();
+  });
+});
+
 describe('repartidor-E28: entregas del día y de la semana', () => {
   test.each(PLATAFORMAS)(
     'repartidor-E28 — (%s) con 2 entregas hoy y 5 en la semana, ve 2 del día y 5 de la semana',

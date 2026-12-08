@@ -18,5 +18,5 @@ M = 5 h, L = 12 h.
 
 - [ ] 3.1 historial-lavanderia-E03 e historial-lavanderia-E07 (bloqueadas: DD-013, DD-020 y DD-012): monto por pedido e ingreso total — test: `servidor/tests/Feature/HistorialLavanderia/MontosTest.php` — tamaño S
 - [ ] 3.2 historial-lavanderia-E03 e historial-lavanderia-E07 (bloqueadas: DD-013, DD-020 y DD-012): mostrar el monto y el ingreso — test: `movil/__tests__/historial-lavanderia/montos.test.tsx` — tamaño S
-- [ ] 3.3 historial-lavanderia-E04 e historial-lavanderia-E08 (bloqueadas: DD-052): calificación recibida y promedio — test: `servidor/tests/Feature/HistorialLavanderia/CalificacionesTest.php` — tamaño S
-- [ ] 3.4 historial-lavanderia-E04 e historial-lavanderia-E08 (bloqueadas: DD-052): mostrar la calificación y el promedio — test: `movil/__tests__/historial-lavanderia/calificaciones.test.tsx` — tamaño S
+- [x] 3.3 historial-lavanderia-E04 e historial-lavanderia-E08 (desbloqueadas el 2026-12-07: C-200; M12 de la auditoría, C-263): calificación recibida y promedio — test: `servidor/tests/Feature/HistorialLavanderia/CalificacionRecibidaTest.php` — tamaño S
+- [x] 3.4 historial-lavanderia-E04 e historial-lavanderia-E08 (desbloqueadas el 2026-12-07: C-200; M12 de la auditoría, C-263): mostrar la calificación y el promedio — test: `movil/__tests__/historial-lavanderia/historial.test.tsx` y `estadisticas.test.tsx` — tamaño S
