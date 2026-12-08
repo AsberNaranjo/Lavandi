@@ -53,13 +53,40 @@ class AppServiceProvider extends ServiceProvider
         // El límite de intentos del inicio de sesión, por correo y por dirección (ADR-0018, decisión 3;
         // registro-E30). Cuenta todo intento, abra sesión o no; al pasarlo, la contraseña ya no se revisa. Un correo
         // que no es texto cuenta como vacío: la validación, que corre después, responde con el error del campo.
-        RateLimiter::for('inicio-de-sesion', fn (Request $request): Limit => Limit::perMinute(
-            (int) config('acceso.intentos_por_minuto'),
-        )->by(Usuario::normalizarCorreo(is_string($correo = $request->input('correo')) ? $correo : '').'|'.$request->ip())
+        RateLimiter::for('inicio-de-sesion', fn (Request $request): Limit => self::limiteDeIntentos(
+            self::correoYDireccion($request),
+        ));
+
+        // El mismo límite en las demás entradas públicas, cada una con su propio contador (B8 de la auditoría del
+        // 2026-12-07; C-263): el registro y el del repartidor, por correo y por dirección, y la entrada con Google, que
+        // no trae correo sino el idToken, por dirección.
+        RateLimiter::for('registro', fn (Request $request): Limit => self::limiteDeIntentos(
+            self::correoYDireccion($request),
+        ));
+        RateLimiter::for('registro-de-repartidor', fn (Request $request): Limit => self::limiteDeIntentos(
+            self::correoYDireccion($request),
+        ));
+        RateLimiter::for('sesion-con-google', fn (Request $request): Limit => self::limiteDeIntentos(
+            (string) $request->ip(),
+        ));
+    }
+
+    /**
+     * Los intentos por minuto de la configuración (acceso.intentos_por_minuto), con la respuesta de demasiados intentos.
+     */
+    private static function limiteDeIntentos(string $clave): Limit
+    {
+        return Limit::perMinute((int) config('acceso.intentos_por_minuto'))
+            ->by($clave)
             ->response(fn (Request $request, array $encabezados) => response()->json(
                 ['message' => 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.'],
                 429,
                 $encabezados,
-            )));
+            ));
+    }
+
+    private static function correoYDireccion(Request $request): string
+    {
+        return Usuario::normalizarCorreo(is_string($correo = $request->input('correo')) ? $correo : '').'|'.$request->ip();
     }
 }
