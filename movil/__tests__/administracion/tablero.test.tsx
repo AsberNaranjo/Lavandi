@@ -308,13 +308,27 @@ describe('administracion-app-E64: cómo va el negocio, en cuatro tarjetas', () =
 
 describe('administracion-app-E65: Para atender, lo que la administración resuelve', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E65 — (%s) primero los repartidores por dar de alta y después la lavandería sin comisión que le aplique; la de baja no cuenta; cada uno abre donde se resuelve',
+    'administracion-app-E65 — (%s) primero los repartidores por dar de alta, la lavandería pendiente de alta y después la lavandería sin comisión que le aplique; la de baja no cuenta; cada uno abre donde se resuelve',
     async (plataforma) => {
+      // Para abrir la ficha de la pendiente, las lavanderías con sus fichas en el servidor simulado.
+      new LavanderiasDelServidor(servidor(), [...DATOS_DE_P7_01.lavanderias]);
       await abrirElTableroCompleto(plataforma);
 
       // El título va sin cuenta.
       expect(screen.getByRole('header', { name: 'Para atender' })).toBeOnTheScreen();
-      expect(renglonesParaAtender().seResuelve).toEqual(['atender-repartidores', 'atender-comisiones']);
+      // La pendiente de alta ya no espera una decisión: el alta la da la administración (administracion-app-E17; C-256;
+      // A9 de la auditoría del 2026-12-07).
+      expect(renglonesParaAtender().seResuelve).toEqual([
+        'atender-repartidores',
+        'atender-lavanderias-pendientes',
+        'atender-comisiones',
+      ]);
+      expect(textosDe(screen.getByTestId('atender-lavanderias-pendientes'))).toBe(
+        '1 · Lavandería pendiente de alta · Lavandería de prueba Durango Norte',
+      );
+      expect(screen.getByTestId('atender-lavanderias-pendientes-cuadro')).toHaveStyle({
+        backgroundColor: color.semantico.accion,
+      });
 
       // Los de estado pendiente de GET repartidores, en el orden de la respuesta.
       expect(textosDe(screen.getByTestId('atender-repartidores'))).toBe(
@@ -345,6 +359,18 @@ describe('administracion-app-E65: Para atender, lo que la administración resuel
         await screen.findByRole('link', { name: 'Lavandería sin comisión que le aplique: 1. Lavandería de prueba 1' }),
       );
       await waitFor(() => expect(screen).toHavePathname('/administracion/comisiones'));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+      await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
+
+      // La pendiente abre su ficha, donde se le da de alta.
+      const pendiente = await screen.findByRole('link', {
+        name: 'Lavandería pendiente de alta: 1. Lavandería de prueba Durango Norte',
+      });
+      expect(pendiente).toHaveProp('accessibilityHint', 'Abre la ficha de la lavandería');
+      await fireEvent.press(pendiente);
+      await waitFor(() =>
+        expect(screen).toHavePathname(`/administracion/lavanderias/${LAVANDERIA_PENDIENTE.datos.id_publico}`),
+      );
     },
   );
 
@@ -360,7 +386,7 @@ describe('administracion-app-E65: Para atender, lo que la administración resuel
 
       await abrirElTableroCompleto(plataforma);
 
-      expect(renglonesParaAtender().seResuelve).toEqual(['atender-repartidores']);
+      expect(renglonesParaAtender().seResuelve).toEqual(['atender-repartidores', 'atender-lavanderias-pendientes']);
       expect(screen.queryByText(/sin comisión/)).not.toBeOnTheScreen();
     },
   );
@@ -420,30 +446,23 @@ describe('administracion-app-E65: Para atender, lo que la administración resuel
 
 describe('administracion-app-E66: Esperan una decisión', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E66 — (%s) la lavandería pendiente con DD-053, que abre su ficha, y el pedido rechazado que sigue activo con DD-103 y DD-016, que abre el monitoreo',
+    'administracion-app-E66 — (%s) el pedido rechazado que sigue activo, sin el número de sus DD, que abre el monitoreo; la lavandería pendiente ya no espera una decisión',
     async (plataforma) => {
-      // Para abrir su ficha, las lavanderías con sus fichas en el servidor simulado.
-      new LavanderiasDelServidor(servidor(), [...DATOS_DE_P7_01.lavanderias]);
       await abrirElTableroCompleto(plataforma);
 
       const esperan = screen.getByTestId('esperan-una-decision');
       // Se lee como encabezado, para saltar a él (design.md, sección 5, «Lo que se decide aquí», punto 27).
       expect(within(esperan).getByRole('header', { name: 'Esperan una decisión' })).toBeOnTheScreen();
-      expect(renglonesParaAtender().esperan).toEqual(['atender-lavanderias-pendientes', 'atender-pedidos-rechazados']);
-      expect(textosDe(screen.getByTestId('atender-lavanderias-pendientes'))).toBe(
-        '1 · Lavandería pendiente de alta · Lavandería de prueba Durango Norte · Todavía no está definido',
-      );
+      expect(renglonesParaAtender().esperan).toEqual(['atender-pedidos-rechazados']);
       expect(textosDe(screen.getByTestId('atender-pedidos-rechazados'))).toBe(
         '1 · Pedido rechazado que sigue activo · B3V7N1QS · Plaza de prueba Durango · Todavía no está definido',
       );
       // La cuenta en un cuadro con borde ámbar, sin relleno.
-      for (const renglon of ['atender-lavanderias-pendientes', 'atender-pedidos-rechazados']) {
-        expect(screen.getByTestId(`${renglon}-cuadro`)).toHaveStyle({
-          backgroundColor: color.semantico.superficie,
-          borderColor: color.estado.atencion,
-        });
-        expect(screen.getByTestId(`${renglon}-cuenta`)).toHaveStyle({ color: color.estado.atencion });
-      }
+      expect(screen.getByTestId('atender-pedidos-rechazados-cuadro')).toHaveStyle({
+        backgroundColor: color.semantico.superficie,
+        borderColor: color.estado.atencion,
+      });
+      expect(screen.getByTestId('atender-pedidos-rechazados-cuenta')).toHaveStyle({ color: color.estado.atencion });
       // Ninguno ofrece una acción.
       expect(within(esperan).queryAllByRole('button')).toEqual([]);
 
@@ -453,17 +472,6 @@ describe('administracion-app-E66: Esperan una decisión', () => {
       expect(rechazado).toHaveProp('accessibilityHint', 'Abre el monitoreo de pedidos');
       await fireEvent.press(rechazado);
       await waitFor(() => expect(screen).toHavePathname('/administracion/monitoreo'));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
-      await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
-
-      const pendiente = await screen.findByRole('link', {
-        name: 'Lavandería pendiente de alta: 1. Lavandería de prueba Durango Norte. Todavía no está definido',
-      });
-      expect(pendiente).toHaveProp('accessibilityHint', 'Abre la ficha de la lavandería');
-      await fireEvent.press(pendiente);
-      await waitFor(() =>
-        expect(screen).toHavePathname(`/administracion/lavanderias/${LAVANDERIA_PENDIENTE.datos.id_publico}`),
-      );
     },
   );
 
@@ -484,7 +492,7 @@ describe('administracion-app-E66: Esperan una decisión', () => {
       await abrirElTableroCompleto(plataforma);
 
       expect(textosDe(screen.getByTestId('atender-lavanderias-pendientes'))).toBe(
-        '2 · Lavanderías pendientes de alta · Lavandería de prueba Durango Norte y Lavandería de prueba suspendida · Todavía no está definido',
+        '2 · Lavanderías pendientes de alta · Lavandería de prueba Durango Norte y Lavandería de prueba suspendida',
       );
       expect(textosDe(screen.getByTestId('atender-pedidos-rechazados'))).toBe(
         '2 · Pedidos rechazados que siguen activos · B3V7N1QS · Plaza de prueba Durango y R6T3N8VB · Plaza de prueba Durango · Todavía no está definido',
@@ -539,6 +547,11 @@ describe('administracion-app-E67: nada que atender por ahora', () => {
         'repartidores',
         SIETE_REPARTIDORES.filter(({ estado }) => estado !== 'pendiente'),
       );
+      // Ni lavanderías pendientes de alta, que también se resuelven aquí (administracion-app-E17).
+      tablero().poner(
+        'lavanderias',
+        DATOS_DE_P7_01.lavanderias.filter(({ estado }) => estado !== 'pendiente'),
+      );
       tablero().poner('comisiones', {
         global: null,
         lavanderias: DATOS_DE_P7_01.lavanderias.map((lavanderia) =>
@@ -554,7 +567,7 @@ describe('administracion-app-E67: nada que atender por ahora', () => {
       expect(within(nada).queryByRole('link')).not.toBeOnTheScreen();
       expect(renglonesParaAtender()).toEqual({
         seResuelve: [],
-        esperan: ['atender-lavanderias-pendientes', 'atender-pedidos-rechazados'],
+        esperan: ['atender-pedidos-rechazados'],
       });
       expect(screen.queryByTestId('renglon-de-estado-repartidores')).not.toBeOnTheScreen();
       expect(screen.getByRole('link', { name: 'Repartidores' })).toBeOnTheScreen();
@@ -665,8 +678,8 @@ describe('administracion-app-E70: mientras carga, cada parte llega por su cuenta
       expect(screen.getByTestId('tarjeta-ingresos-esqueleto')).toHaveProp('accessibilityLabel', 'Cargando los ingresos…');
       // Cada "Revisando…" en el bloque donde va a quedar su renglón.
       expect(renglonesParaAtender()).toEqual({
-        seResuelve: ['atender-repartidores', 'atender-comisiones'],
-        esperan: ['atender-lavanderias-pendientes', 'atender-pedidos-rechazados'],
+        seResuelve: ['atender-repartidores', 'atender-lavanderias-pendientes', 'atender-comisiones'],
+        esperan: ['atender-pedidos-rechazados'],
       });
       expect(screen.getByTestId('atender-repartidores')).toHaveProp('accessibilityLabel', 'Revisando los repartidores…');
       expect(screen.getByTestId('atender-comisiones')).toHaveProp('accessibilityLabel', 'Revisando las comisiones…');
@@ -743,7 +756,7 @@ describe('administracion-app-E71: una parte que no carga no detiene a las demás
       expect(textosDe(screen.getByTestId('atender-pedidos-rechazados'))).toBe(
         'No se pudieron revisar los pedidos activos · Sin los pedidos activos: no se revisaron los rechazados. · Intentar de nuevo',
       );
-      expect(renglonesParaAtender().esperan).toEqual(['atender-lavanderias-pendientes', 'atender-pedidos-rechazados']);
+      expect(renglonesParaAtender().esperan).toEqual(['atender-pedidos-rechazados']);
       // "Ahora", y Monitoreo de pedidos sin renglón.
       expect(textosDe(screen.getByTestId('ahora-tarjeta'))).toBe(
         'No se pudieron cargar los pedidos activos. · Intentar de nuevo',

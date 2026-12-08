@@ -9,8 +9,9 @@
 // - arriba, el resumen por estado (ResumenPorEstado): cuántas trae la respuesta, en cuántas plazas distintas y cuántas
 //   de cada estado, con el nombre de su insignia (administracion-app-E75). Son conteos de su campo, no las lavanderías
 //   activas frente a registradas (F-I06, DD-083). Un estado sin ninguna no lleva insignia; con una búsqueda, cuenta las
-//   que trae la respuesta. Dentro del resumen va el alta en espera de DD-053, sin botón, como el panel, que tampoco la
-//   ofrece (administracion-app-E17);
+//   que trae la respuesta. El alta de una pendiente va en su ficha, como en el panel (administracion-app-E17; C-256); el
+//   resumen ya no lleva el alta en espera (A9 de la auditoría del 2026-12-07, C-263). Cómo obtiene su cuenta el socio
+//   sigue en DD-053;
 // - debajo, la búsqueda y los grupos por estado, cada uno con su cuenta (TituloDeGrupo), en el orden Pendientes,
 //   Suspendidas, Activas y Dadas de baja; dentro de cada grupo, por nombre, en el orden de la ruta
 //   (LavanderiasController.php:102). Un estado sin ninguna no lleva grupo (design.md, sección 5, «Lo que se decide
@@ -30,12 +31,10 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import type { LavanderiaEnLaLista } from '../../../src/administracion/lavanderias/api';
 import { TONO_DEL_ESTADO } from '../../../src/administracion/lavanderias/EstadoYPlaza';
 import { FilaDeLavanderia } from '../../../src/administracion/lavanderias/FilaDeLavanderia';
-import { PorConfirmar } from '../../../src/administracion/lavanderias/PorConfirmar';
 import { rutaDeLaFicha } from '../../../src/administracion/lavanderias/rutas';
 import {
   calificacionDeLaFila,
   cuantasLavanderias,
-  DECISIONES,
   enCuantasPlazas,
   mensajeDeLaAdministracion,
   NOMBRES_DE_LOS_ESTADOS,
@@ -93,14 +92,7 @@ export default function Lavanderias() {
             // La misma forma que la insignia de sus filas (EstadoYPlaza).
             forma: 'cuadrada' as const,
           }))}
-        >
-          <PorConfirmar
-            etiqueta={TEXTOS.darDeAltaUnaLavanderia}
-            dd={DECISIONES.alta}
-            texto={TEXTOS.sinAlta}
-            testID="alta-en-espera"
-          />
-        </ResumenPorEstado>
+        />
       ) : null}
 
       <CampoDeTexto nombre="buscar" etiqueta={TEXTOS.buscarPorNombre} valor={buscar} alCambiar={setBuscar} />

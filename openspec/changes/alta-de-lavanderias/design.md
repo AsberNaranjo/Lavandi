@@ -115,9 +115,10 @@ decisión agrega una librería ni un servicio externo.
   usuario (`autorizar:usuario`). La tenencia la decide `Autorizacion::lavanderiasDeLaCuenta()`: el socio solo ve y
   toca su lavandería (ADR-0019).
 - **El estado con que nace un registro:** `pendiente`, sin `aprobada_en` (`RegistroDeLavanderia::ESTADO_AL_REGISTRARSE`),
-  la lectura de la pregunta abierta 9 mientras DD-053 siga abierta. Hoy una pendiente todavía aparece al usuario, porque
-  `Lavanderia::visiblesParaElUsuario()` solo excluye las suspendidas y las de baja (DD-083, cercanas-E09); E12 la quita
-  cuando cierre DD-053.
+  la lectura de la pregunta abierta 9 mientras DD-053 siga abierta. Adenda del 2026-12-07 (C-256; A9 de la auditoría,
+  C-263): una pendiente ya no aparece al usuario ni recibe pedidos, porque `Lavanderia::visiblesParaElUsuario()` deja
+  solo las activas (E12), y la administración la da de alta en el panel y en la app (E11;
+  `EstadoDeLaLavanderia::darDeAlta()`).
 - **Los servicios.** Se admiten los tipos activos del catálogo con su unidad definida en
   `ServiciosYVentanas::UNIDAD_POR_TIPO`: hoy, `estandar` y `planchado`, por kilo (E05). Un código fuera del catálogo
   se rechaza nombrándolo y diciendo cuáles sí hay (E06, `App\Lavanderias\ServicioAdmitido`). **El lavado en seco se

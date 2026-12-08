@@ -5,6 +5,7 @@ namespace Tests\Feature\AltaLavanderias\Soporte;
 use App\Direcciones\Geocodificador;
 use App\Direcciones\Punto;
 use App\Fotos\AlmacenDeFotos;
+use App\Lavanderias\EstadoDeLaLavanderia;
 use App\Models\Lavanderia;
 use App\Models\Municipio;
 use App\Models\Plaza;
@@ -235,10 +236,15 @@ trait AltaDePrueba
     }
 
     /**
-     * El perfil de la lavandería como lo ve un usuario de la app (perfil-lavanderia-E01).
+     * El perfil de la lavandería como lo ve un usuario de la app (perfil-lavanderia-E01). El usuario solo ve una
+     * lavandería activa (alta-lavanderias-E12): si la de la prueba sigue pendiente, primero la administración le da de
+     * alta (alta-lavanderias-E11).
      */
     protected function perfilDelUsuario(Lavanderia $lavanderia): TestResponse
     {
+        if ($lavanderia->fresh()?->estado === Lavanderia::PENDIENTE) {
+            app(EstadoDeLaLavanderia::class)->darDeAlta($lavanderia);
+        }
         $this->app['auth']->forgetGuards();
 
         return $this->withToken(Usuario::factory()->conRol(Rol::USUARIO)->create()->createToken('app')->plainTextToken)

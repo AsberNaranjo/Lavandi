@@ -27,9 +27,9 @@ use Illuminate\Support\Str;
  * Lo que ve sale de Autorizacion::lavanderiasDelPanel(), todas las de todas las plazas (autorizacion-E13); la edición,
  * de App\Lavanderias\EdicionDeLavanderia, con su validación (validar()) y las reglas del registro; y los cambios de
  * estado, de App\Lavanderias\EstadoDeLaLavanderia. La lista de fotos se cuenta sobre las fotos que la app leyó al abrir,
- * como en el panel (App\Lavanderias\FotosDeLaLavanderia). No hay alta: espera DD-053 (administracion-app-E17), como en el
- * panel. Lo que pasa con los pedidos en curso al suspender o dar de baja espera DD-104 (administracion-app-E18): no se
- * tocan.
+ * como en el panel (App\Lavanderias\FotosDeLaLavanderia). El alta pasa una pendiente a activa, como en el panel
+ * (administracion-app-E17; C-256; A9 de la auditoría del 2026-12-07, C-263). Lo que pasa con los pedidos en curso al
+ * suspender o dar de baja espera DD-104 (administracion-app-E18): no se tocan.
  *
  * Todas las rutas llevan la sesión de la administración, con su token de administración (ADR-0022, decisiones 7 y 8):
  *
@@ -66,12 +66,14 @@ use Illuminate\Support\Str;
  *       "estado": "pendiente" | "activa" | "suspendida" | "baja",
  *       "plaza": { "nombre": "Durango" },
  *       "transiciones": ["suspender", "dar_de_baja"],    las que su estado permite ahora, en este orden, y solo esas:
+ *                                                          "dar_de_alta"         POST …/alta
  *                                                          "suspender"           POST …/suspension
  *                                                          "levantar_suspension" DELETE …/suspension
  *                                                          "dar_de_baja"         POST …/baja
- *                                                        Activa o pendiente: suspender y dar_de_baja. Suspendida:
- *                                                        levantar_suspension y dar_de_baja. De baja: ninguna, porque
- *                                                        ninguna sale de la baja (alta-lavanderias-E14, E15 y E17).
+ *                                                        Pendiente: dar_de_alta, suspender y dar_de_baja. Activa:
+ *                                                        suspender y dar_de_baja. Suspendida: levantar_suspension y
+ *                                                        dar_de_baja. De baja: ninguna, porque ninguna sale de la baja
+ *                                                        (alta-lavanderias-E11, E14, E15 y E17).
  *       "fotos_leidas": "eyJpdiI6…"                     la marca de las fotos de esta lectura: un texto cifrado, que
  *     }                                                  cambia en cada respuesta y que la app no lee; lo devuelve tal
  *                                                        cual con la lista de fotos (PATCH, abajo)
@@ -153,6 +155,9 @@ use Illuminate\Support\Str;
  *
  * ---------------------------------------------------------------------------------------------------------------------
  *
+ *     POST   /api/administracion/lavanderias/{id_publico}/alta          La da de alta: de pendiente a activa, y empieza
+ *                                                                       a aparecer a los usuarios y a recibir pedidos
+ *                                                                       (administracion-app-E17; alta-lavanderias-E11)
  *     POST   /api/administracion/lavanderias/{id_publico}/suspension    La suspende (administracion-app-E15;
  *                                                                       alta-lavanderias-E14)
  *     DELETE /api/administracion/lavanderias/{id_publico}/suspension    Le levanta la suspensión: vuelve a activa si ya
@@ -168,6 +173,8 @@ use Illuminate\Support\Str;
  *     200  { "lavanderia": { ...la lavandería en la ficha, con su estado nuevo y sus transiciones... } }
  *     404  Como arriba.
  *     409  { "message": "Una lavandería en estado baja no se puede suspender." }
+ *          o, al dar de alta una que ya no está pendiente, { "message": "Una lavandería en estado activa no se puede
+ *          dar de alta." }
  *          Su estado ya no permite el cambio, por ejemplo porque otra sesión la dio de baja. El mensaje es el de
  *          EstadoDeLaLavanderia. Nada cambia; la app vuelve a pedir la ficha (administracion-app-E12).
  */
@@ -235,6 +242,11 @@ class LavanderiasController extends Controller
         }
 
         return $this->ficha($encontrada->refresh());
+    }
+
+    public function darDeAlta(Request $peticion, EstadoDeLaLavanderia $estado, string $lavanderia): JsonResponse
+    {
+        return $this->cambiarEstado($peticion, $lavanderia, $estado->darDeAlta(...));
     }
 
     public function suspender(Request $peticion, EstadoDeLaLavanderia $estado, string $lavanderia): JsonResponse
