@@ -7,6 +7,7 @@ use App\Agenda\Ventana;
 use App\Cobro\Desarrollo\CobroSimulado;
 use App\Cobro\PasarelaNoDisponible;
 use App\Direcciones\DireccionesDelPedido;
+use App\Fotos\AlmacenDeFotos;
 use App\Models\Direccion;
 use App\Models\EstadoPedido;
 use App\Models\Lavanderia;
@@ -136,7 +137,8 @@ class RepartidorDeDesarrolloSeeder extends Seeder
                 // Uno listo para el reparto: el repartidor, al aceptarlo, puede marcar En tránsito y Entregado.
                 $listo = $this->pedido($creacion, $cobro, $usuario, $lavanderia, $ventana, $direcciones);
                 $cambio->aceptar($listo, $socio);
-                $cambio->marcar($listo, $socio, EstadoPedido::RECOLECTADO);
+                // Recolectado solo se marca con la foto de lo que se recolecta (C-263; estados-E25).
+                $cambio->marcar($listo, $socio, EstadoPedido::RECOLECTADO, [$this->fotoDeLaRecoleccion($listo)]);
                 $cambio->marcar($listo, $socio, EstadoPedido::EN_PROCESO);
                 $cambio->marcar($listo, $socio, EstadoPedido::LISTO);
 
@@ -145,6 +147,24 @@ class RepartidorDeDesarrolloSeeder extends Seeder
                 }
             });
         }, [PedidoConfirmado::class, EstadoDelPedidoCambiado::class]);
+    }
+
+    /**
+     * Una foto de prueba de lo que se recolecta, guardada en la carpeta del pedido en el almacenamiento de fotos del
+     * entorno, como la guarda la app (App\Pedidos\FotosDeEvidencia). Devuelve su ruta.
+     */
+    private function fotoDeLaRecoleccion(Pedido $pedido): string
+    {
+        $imagen = imagecreatetruecolor(800, 600);
+        imagefill($imagen, 0, 0, (int) imagecolorallocate($imagen, 0xDD, 0xE6, 0xEE));
+        imagestring($imagen, 5, 290, 292, 'Recoleccion de prueba', (int) imagecolorallocate($imagen, 0x33, 0x33, 0x33));
+        ob_start();
+        imagejpeg($imagen);
+
+        $ruta = "evidencias/{$pedido->id_publico}/recoleccion-de-prueba.jpg";
+        app(AlmacenDeFotos::class)->guardarContenido($ruta, (string) ob_get_clean());
+
+        return $ruta;
     }
 
     /**

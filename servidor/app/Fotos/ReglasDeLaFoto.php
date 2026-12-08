@@ -27,8 +27,8 @@ final class ReglasDeLaFoto
     }
 
     /**
-     * Las reglas del campo de la foto cuando es opcional, como la evidencia de entrega (repartidor-E23): sin foto, nada
-     * que revisar; con foto, las mismas reglas.
+     * Las reglas del campo de la foto cuando no siempre se pide, como la evidencia de entrega, que solo va con Entregado
+     * (repartidor-E23): sin foto, nada que revisar; con foto, las mismas reglas.
      *
      * @return list<string>
      */

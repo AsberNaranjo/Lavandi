@@ -3,11 +3,13 @@
 namespace Tests\Feature\PedidosLavanderia\Soporte;
 
 use App\Cobro\Desarrollo\CobroSimulado;
+use App\Models\EstadoPedido;
 use App\Models\Lavanderia;
 use App\Models\Pedido;
 use App\Models\Plaza;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 
 /**
@@ -47,11 +49,16 @@ trait PedidosDeLaLavanderiaDePrueba
     }
 
     /**
-     * El botón de la lavandería: el estado al que pasa el pedido (Módulo B #3).
+     * El botón de la lavandería: el estado al que pasa el pedido (Módulo B #3). Recolectado, como la app, con una foto de
+     * lo que recolecta en multipart (C-263; estados-E25); sus reglas las prueba FotosAlRecolectarTest.
      */
     protected function marcarPedido(Usuario $cuenta, string $pedido, mixed $estado): TestResponse
     {
-        return $this->conLaSesionDe($cuenta)->postJson("/api/lavanderia/pedidos/{$pedido}/estado", ['estado' => $estado]);
+        $datos = $estado === EstadoPedido::RECOLECTADO
+            ? ['estado' => $estado, 'fotos' => [UploadedFile::fake()->image('recoleccion.jpg', 800, 600)->size(120)]]
+            : ['estado' => $estado];
+
+        return $this->conLaSesionDe($cuenta)->postJson("/api/lavanderia/pedidos/{$pedido}/estado", $datos);
     }
 
     /**

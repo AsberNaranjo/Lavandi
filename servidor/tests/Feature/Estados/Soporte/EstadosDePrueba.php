@@ -3,6 +3,7 @@
 namespace Tests\Feature\Estados\Soporte;
 
 use App\Cobro\Desarrollo\CobroSimulado;
+use App\Fotos\AlmacenDeFotos;
 use App\Models\EstadoPedido;
 use App\Models\Pedido;
 use App\Models\PedidoAsignacion;
@@ -11,6 +12,7 @@ use App\Models\Repartidor;
 use App\Models\Usuario;
 use App\Pedidos\CambioDeEstado;
 use App\Repartidores\RespuestaDelRepartidor;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 /**
@@ -26,6 +28,9 @@ use Illuminate\Testing\TestResponse;
  * Entregado no es de la lavandería (estados-E13, DD-022): lo marca el repartidor con su botón, la operación real del
  * cambio repartidor (entregarComoElRepartidor()). La oferta al repartidor se crea directo en la base, porque quién
  * asigna espera DD-014, y él la acepta con la operación real.
+ *
+ * Recolectado y Entregado solo se marcan con sus fotos de evidencia (C-257 y C-263): los dos llevan aquí una foto de
+ * prueba, guardada en el disco falso de fotos que tests/TestCase.php pone en cada prueba (evidenciaDePrueba()).
  */
 trait EstadosDePrueba
 {
@@ -85,11 +90,17 @@ trait EstadosDePrueba
 
     /**
      * La lavandería toca el botón de ese estado, a la hora del reloj, con la operación real (estados-E03 y E04): el
-     * estado actual y su evento, en una transacción, y la publicación del cambio.
+     * estado actual y su evento, en una transacción, y la publicación del cambio. Recolectado, con una foto
+     * (estados-E25).
      */
     protected function marcarComoLaLavanderia(Pedido $pedido, string $codigo): PedidoEvento
     {
-        app(CambioDeEstado::class)->marcar($pedido, $this->cuentaDeLaLavanderia($pedido), $codigo);
+        app(CambioDeEstado::class)->marcar(
+            $pedido,
+            $this->cuentaDeLaLavanderia($pedido),
+            $codigo,
+            $this->evidenciaDePrueba($pedido, $codigo),
+        );
 
         return $this->ultimoEventoDe($pedido);
     }
@@ -113,7 +124,12 @@ trait EstadosDePrueba
             ? $repartidor
             : $this->repartidorQueLoAcepta($pedido, $repartidor);
 
-        app(CambioDeEstado::class)->marcarComoRepartidor($pedido, $repartidor, EstadoPedido::ENTREGADO);
+        app(CambioDeEstado::class)->marcarComoRepartidor(
+            $pedido,
+            $repartidor,
+            EstadoPedido::ENTREGADO,
+            $this->evidenciaDePrueba($pedido, EstadoPedido::ENTREGADO),
+        );
 
         return $this->ultimoEventoDe($pedido);
     }
@@ -156,6 +172,23 @@ trait EstadosDePrueba
         $this->app['auth']->forgetGuards();
 
         return $this->withToken($cuenta->createToken('app')->plainTextToken)->getJson('/api/pedidos/'.$identificador);
+    }
+
+    /**
+     * La ruta de una foto de prueba ya guardada en la carpeta del pedido, si el paso a ese estado la pide; si no, ninguna.
+     *
+     * @return list<string>
+     */
+    protected function evidenciaDePrueba(Pedido $pedido, string $codigo): array
+    {
+        if (! CambioDeEstado::pideFotos($codigo)) {
+            return [];
+        }
+
+        $ruta = "evidencias/{$pedido->id_publico}/{$codigo}-".Str::random(8).'.jpg';
+        app(AlmacenDeFotos::class)->guardarContenido($ruta, 'foto de prueba');
+
+        return [$ruta];
     }
 
     private function ultimoEventoDe(Pedido $pedido): PedidoEvento

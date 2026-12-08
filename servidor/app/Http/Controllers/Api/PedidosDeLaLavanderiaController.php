@@ -10,6 +10,7 @@ use App\Http\Resources\PedidoDeLaLavanderiaResource;
 use App\Models\Pedido;
 use App\Models\Usuario;
 use App\Pedidos\CambioDeEstado;
+use App\Pedidos\FotosDeEvidencia;
 use App\Pedidos\PedidoNoVisible;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,9 @@ use Illuminate\Support\Str;
  *       "por_responder": true,                        true solo en "confirmado": la app ofrece Aceptar y Rechazar
  *       "siguiente": null | {                         el único botón que la lavandería puede tocar (estados-E06)
  *         "estado": "recolectado",                    el código que se manda a POST .../estado
- *         "boton": "Recolectado"                      su nombre
+ *         "boton": "Recolectado",                     su nombre
+ *         "fotos": { "minimo": 1, "maximo": 5 }       solo en Recolectado: cuántas fotos de lo que recolecta pide,
+ *                                                     de config/fotos.php (C-263; estados-E25)
  *       },                                            null si espera respuesta, rechazado o en "en_entrega"
  *       "servicios": [
  *         { "codigo": "estandar", "nombre": "Lavado estándar", "unidad": { "codigo": "kg", "nombre": "kilo" } }
@@ -120,16 +123,26 @@ use Illuminate\Support\Str;
  *                                                                "en_proceso"    En proceso
  *                                                                "listo"         Listo
  *                                                                "en_entrega"    En proceso de entrega
+ *     fotos[0], fotos[1]…                                      obligatorias con "recolectado", y solo con él, en
+ *                                                              multipart: las fotos de lo que recolecta, de
+ *                                                              "siguiente.fotos.minimo" a "siguiente.fotos.maximo",
+ *                                                              cada una con las reglas de config/fotos.php (C-263;
+ *                                                              estados-E25 y E26)
  *
  *     Solo se puede marcar el paso siguiente, el de "siguiente": desde "aceptado", Recolectado; y así hasta En proceso
- *     de entrega, después de la cual la lavandería no marca nada (Entregado espera DD-022, estados-E13).
+ *     de entrega, después de la cual la lavandería no marca nada (Entregado espera DD-022, estados-E13). Recolectado y
+ *     sus fotos se guardan juntos: si el pedido no pasa, no queda ninguna foto.
  *
  *     200  { "pedido": { ...el pedido en su estado nuevo, con su "siguiente"... } }
- *          Se guarda el evento con su hora y la cuenta de la lavandería. El usuario lo ve con el mismo nombre en
- *          Recolectado, En proceso y Listo (estados-E11), y "En proceso de entrega" como Listo (ADR-0021).
+ *          Se guarda el evento con su hora y la cuenta de la lavandería; con las fotos, sus evidencias, sin ruta ni
+ *          URL. El usuario lo ve con el mismo nombre en Recolectado, En proceso y Listo (estados-E11), y "En proceso de
+ *          entrega" como Listo (ADR-0021).
  *     422  { "message": "Ese no es un botón de la lavandería.", "errors": { "estado": ["Ese no es un botón de la lavandería."] } }
  *          Sin estado, o uno que no es de los cuatro: "confirmado", "entregado", "aceptado", "rechazado"... El pedido no
- *          cambia. Se valida antes de buscar el pedido.
+ *          cambia. Se valida antes de buscar el pedido. Con las fotos, en "fotos" o en "fotos.N": "Toma al menos una
+ *          foto de lo que recolectas.", "Puedes mandar hasta 5 fotos de lo que recolectas.", "Las fotos de la
+ *          recolección se toman al marcar Recolectado.", "La foto debe ser una imagen: jpg, jpeg, png, webp." o "La
+ *          foto pesa más de 5120 KB.", sin guardar nada ni mover el pedido.
  *     409  { "message": "Ese no es el paso siguiente del pedido.", "pedido": { ...el pedido como está... } }
  *          Un salto, un regreso, el mismo botón otra vez, o un pedido que no se ha aceptado, que se rechazó o que ya
  *          está en "en_entrega" (estados-E05 y E09). No cambia.
@@ -139,6 +152,7 @@ class PedidosDeLaLavanderiaController extends Controller
     public function __construct(
         private readonly Autorizacion $autorizacion,
         private readonly CambioDeEstado $cambio,
+        private readonly FotosDeEvidencia $fotos,
     ) {}
 
     /**
@@ -185,14 +199,19 @@ class PedidosDeLaLavanderiaController extends Controller
         return response()->json(['pedido' => PedidoDeLaLavanderiaResource::delPedido($rechazado)]);
     }
 
+    /**
+     * Un botón; Recolectado, con las fotos de lo que recolecta (C-263; estados-E25).
+     */
     public function marcar(MarcarPedidoRequest $peticion, string $pedido): JsonResponse
     {
         $cuenta = $this->cuenta($peticion);
+        $visible = $this->pedidoVisible($cuenta, $pedido);
+        $estado = (string) $peticion->validated('estado');
 
-        $marcado = $this->cambio->marcar(
-            $this->pedidoVisible($cuenta, $pedido),
-            $cuenta,
-            $peticion->validated('estado'),
+        $marcado = $this->fotos->marcarCon(
+            $visible,
+            $peticion->fotosDeEvidencia(),
+            fn (array $rutas): Pedido => $this->cambio->marcar($visible, $cuenta, $estado, $rutas),
         );
 
         return response()->json(['pedido' => PedidoDeLaLavanderiaResource::delPedido($marcado)]);

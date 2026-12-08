@@ -35,12 +35,13 @@ use Tests\TestCase;
  *   Módulo C).
  * - pedido_asignaciones: cada oferta de un pedido a un repartidor, con su respuesta. Las dos llaves son compuestas con
  *   la plaza: la base rechaza ofrecer un pedido de una plaza a un repartidor de otra (modelo-E06).
- * - evidencias: la ruta de la foto de evidencia, ligada al pedido y a quien la tomó (ADR-0006).
+ * - evidencias: la ruta de la foto de evidencia, de entrega o de recolección, ligada al pedido y a quien la tomó
+ *   (ADR-0006). La de recolección volvió con la migración hacia adelante 2026_12_07_100000 (C-257, repartidor-E34).
  *
  * Las filas se insertan con el constructor de consultas, sin pasar por el modelo, para probar lo que hace la base.
  *
- * Escenarios: modelo-E01 a modelo-E17 sobre las tres tablas, y la base de repartidor-E01 a repartidor-E31 · Spec:
- * openspec/changes/repartidor/specs/repartidor/spec.md · Tareas 0.1 y 0.2
+ * Escenarios: modelo-E01 a modelo-E17 sobre las tres tablas, y la base de repartidor-E01 a repartidor-E36 · Spec:
+ * openspec/changes/repartidor/specs/repartidor/spec.md · Tareas 0.1, 0.2 y 1.10
  */
 class MigracionTest extends TestCase
 {
@@ -308,8 +309,8 @@ class MigracionTest extends TestCase
         );
     }
 
-    #[TestDox('repartidor-E23 y modelo-E06: la evidencia es de entrega, con su ruta, quien la tomó y cuándo; la de recolección se rechaza mientras DD-110 no la pida; lleva la llave compuesta con la plaza hacia el pedido y la de la cuenta, ON DELETE RESTRICT')]
-    public function test_repartidor_e23_y_modelo_e06_la_tabla_de_evidencias(): void
+    #[TestDox('repartidor-E23, repartidor-E34 y modelo-E06: la evidencia es de entrega o de recolección, con su ruta, quien la tomó y cuándo; otro tipo se rechaza; lleva la llave compuesta con la plaza hacia el pedido y la de la cuenta, ON DELETE RESTRICT')]
+    public function test_repartidor_e23_e34_y_modelo_e06_la_tabla_de_evidencias(): void
     {
         $this->assertEqualsCanonicalizing([
             [['id_plazas'], 'plazas', ['id_plazas'], 'restrict'],
@@ -322,8 +323,9 @@ class MigracionTest extends TestCase
         $pedido = $this->pedidoEn($plaza);
         $quien = $this->cuentaDeRepartidor();
 
-        // La foto al recolectar es la propuesta de DD-110, sin respuesta (repartidor-E24): la base no la admite.
-        foreach (['recoleccion', 'firma', 'otro', ''] as $tipo) {
+        // La de recolección la pidió Arthur (C-257, repartidor-E34); si la entrega lleva firma espera DD-110
+        // (repartidor-E24): la base no la admite.
+        foreach (['firma', 'otro', ''] as $tipo) {
             $this->assertRechazada(fn () => $this->insertarEvidencia($pedido, $quien, ['tipo' => $tipo]), self::CHECK_INCUMPLIDO);
         }
 
@@ -335,7 +337,11 @@ class MigracionTest extends TestCase
         $this->assertRechazada(fn () => $this->insertarEvidencia($pedido, $quien, ['id_plazas' => $otra->getKey()]), self::LLAVE_FORANEA_ROTA);
 
         $this->insertarEvidencia($pedido, $quien);
-        $this->assertSame([Evidencia::ENTREGA], DB::table('evidencias')->where('id_pedidos', $pedido->getKey())->pluck('tipo')->all());
+        $this->insertarEvidencia($pedido, $quien, ['tipo' => Evidencia::RECOLECCION]);
+        $this->assertSame(
+            [Evidencia::ENTREGA, Evidencia::RECOLECCION],
+            DB::table('evidencias')->where('id_pedidos', $pedido->getKey())->orderBy('id_evidencias')->pluck('tipo')->all(),
+        );
         $this->assertRechazada(fn () => DB::table('usuarios')->where('id_usuarios', $quien->getKey())->delete(), self::LLAVE_FORANEA_ROTA);
     }
 
