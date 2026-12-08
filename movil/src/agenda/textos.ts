@@ -1,23 +1,24 @@
-// Los textos del selector de fecha y hora (agenda-E04 y E08), juntos para revisarlos en un solo lugar. El título y el
-// subtítulo son los del mock A07 y del tablero "Fecha y hora (2 de 4)" de la Propuesta 5 corregida (C-233).
+// Los textos del selector de fecha y hora (agenda-E04 y E08), juntos para revisarlos en un solo lugar. El título es el
+// del mock A07 y del tablero "Fecha y hora (2 de 4)" de la Propuesta 5 corregida (C-233). En pantalla no se dice
+// "ventana", que es jerga: se dice "hora de recolección" (B11 de la auditoría del 2026-12-07; C-263).
 import { MESES } from '../perfil/textos';
 import type { Ventana } from './api';
 import { diaDeLaSemana, diaDelMes, diaSiguiente, mesDeLaFecha } from './fechas';
 
 export const TEXTOS_DE_LA_AGENDA = {
   titulo: '¿Cuándo pasamos por tu ropa?',
-  subtitulo: 'Elige una ventana de una hora para la recolección.',
-  cargando: 'Cargando las ventanas…',
+  subtitulo: 'Elige tu hora de recolección.',
+  cargando: 'Cargando las horas de recolección…',
   // El día sin servicio (agenda-E04), con el texto del mock A07: un mensaje en lugar de la rejilla.
   diaSinServicio: 'Este día la lavandería no da servicio.',
   // Un día con horario al que ya no le quedan ventanas que ofrecer: ya pasaron o no caben en la anticipación.
-  sinVentanas: 'Este día ya no quedan ventanas.',
+  sinVentanas: 'Este día ya no quedan horas de recolección.',
   verElSiguienteDia: 'Ver el siguiente día',
   // "Continuar" sin ventana elegida (agenda-E08), como en el mock A07.
-  eligeUnaVentana: 'Elige una ventana',
+  eligeUnaVentana: 'Elige una hora de recolección',
   // Para el lector de pantalla.
   dias: 'Días',
-  ventanas: 'Ventanas de una hora',
+  ventanas: 'Horas de recolección',
 } as const;
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;

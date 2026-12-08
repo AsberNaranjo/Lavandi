@@ -266,7 +266,7 @@ describe('agenda-E04: día sin servicio', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'sábado 5 de diciembre' }));
 
-    expect(await screen.findByText('Este día ya no quedan ventanas.')).toBeOnTheScreen();
+    expect(await screen.findByText('Este día ya no quedan horas de recolección.')).toBeOnTheScreen();
     expect(screen.queryByText('Este día la lavandería no da servicio.')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('ventanas')).not.toBeOnTheScreen();
 
@@ -329,12 +329,12 @@ describe('agenda-E08: el usuario elige una ventana', () => {
   );
 
   test.each(PLATAFORMAS)(
-    'agenda-E08 — (%s) mientras no hay ventana elegida, el botón dice "Elige una ventana" y no deja continuar',
+    'agenda-E08 — (%s) mientras no hay ventana elegida, el botón dice "Elige una hora de recolección" y no deja continuar',
     async (plataforma) => {
       await abrirLaAgenda(plataforma);
       await ventanasALaVista();
 
-      const boton = within(screen.getByTestId('acciones')).getByRole('button', { name: 'Elige una ventana' });
+      const boton = within(screen.getByTestId('acciones')).getByRole('button', { name: 'Elige una hora de recolección' });
       expect(boton).toBeDisabled();
       expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeOnTheScreen();
 
@@ -483,7 +483,7 @@ describe('agenda-E04 y E08: la pantalla sin lo que necesita', () => {
 
     expect(await screen.findByText(mensaje)).toBeOnTheScreen();
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Elige una ventana' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Elige una hora de recolección' })).toBeDisabled();
   });
 
   test('si un día no llega, se puede volver a tocar para pedirlo otra vez', async () => {

@@ -44,9 +44,9 @@ class CrearPedidoRequest extends FormRequest
         return [
             'lavanderia.required' => 'Falta la lavandería del pedido.',
             'servicio.required' => 'Falta el servicio del pedido.',
-            'ventana.required' => 'Falta la ventana de recolección.',
-            'ventana.array' => 'La ventana va con su inicio y su fin, como los da la agenda.',
-            'ventana.*.required' => 'La ventana va con su inicio y su fin, como los da la agenda.',
+            'ventana.required' => 'Falta la hora de recolección.',
+            'ventana.array' => 'La hora de recolección va con su inicio y su fin, como los da la agenda.',
+            'ventana.*.required' => 'La hora de recolección va con su inicio y su fin, como los da la agenda.',
             'recogida.required' => 'Falta la dirección de recogida.',
             '*.string' => 'Este campo va en texto.',
         ];

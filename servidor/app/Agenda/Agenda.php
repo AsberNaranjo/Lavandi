@@ -165,12 +165,13 @@ final class Agenda
     private function motivo(CarbonImmutable $inicio, CarbonImmutable $fin, Plazo $plazo, string $zona): string
     {
         return match (true) {
-            $fin->getTimestamp() - $inicio->getTimestamp() !== 3600 => 'La ventana debe durar exactamente una hora.',
-            $fin->lte($plazo->ahora) => 'La ventana ya terminó.',
-            $inicio->lte($plazo->ahora) => 'La ventana ya empezó.',
-            $inicio->lte($plazo->desde) => 'La ventana empieza antes de la anticipación mínima de la plaza.',
-            $inicio->setTimezone($zona)->toDateString() > $plazo->ultimoDia => 'La ventana está después de los días que se pueden agendar.',
-            default => 'La lavandería no ofrece esa ventana en su horario.',
+            // Sin "ventana", que es jerga: la persona lee "hora de recolección" (B11 de la auditoría del 2026-12-07; C-263).
+            $fin->getTimestamp() - $inicio->getTimestamp() !== 3600 => 'La hora de recolección debe durar exactamente una hora.',
+            $fin->lte($plazo->ahora) => 'Esa hora de recolección ya terminó. Elige otra.',
+            $inicio->lte($plazo->ahora) => 'Esa hora de recolección ya empezó. Elige otra.',
+            $inicio->lte($plazo->desde) => 'Esa hora de recolección es muy pronto. Elige una más tarde.',
+            $inicio->setTimezone($zona)->toDateString() > $plazo->ultimoDia => 'Esa hora de recolección todavía no se puede agendar. Elige una más cercana.',
+            default => 'La lavandería no recolecta a esa hora. Elige otra.',
         };
     }
 

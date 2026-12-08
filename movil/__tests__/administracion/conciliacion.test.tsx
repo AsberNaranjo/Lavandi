@@ -179,7 +179,7 @@ describe('administracion-app-E38: conciliar un periodo', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Conciliar un periodo' }));
 
       const { titulo, texto, botones } = ultimoDialogo();
-      expect(titulo).toBe('Conciliar con la pasarela');
+      expect(titulo).toBe('Revisar los pagos');
       expect(texto).toBe(
         'Se leen de la pasarela los pagos que acreditó en el periodo, con sus dos fechas, y se comparan con los que registró la plataforma.',
       );

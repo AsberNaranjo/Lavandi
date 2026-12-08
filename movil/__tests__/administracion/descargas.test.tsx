@@ -273,7 +273,7 @@ describe('administracion-app-E05: la sesión vence en la pantalla Descargas', ()
       await screen.findByTestId('descarga-01JDDESCARGALISTA000000001');
 
       servidor().vencerLaSesion();
-      await fireEvent.press(screen.getByRole('button', { name: 'Guardar .csv' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Guardar para otros programas' }));
 
       await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
       expect(bajar).toHaveBeenCalledTimes(1);
@@ -329,8 +329,8 @@ describe('administracion-app-E59: las descargas de la cuenta', () => {
         'Pedida ayer, 17:20',
       ]);
       expect(within(vieja.getByTestId('estado-de-la-descarga')).getByText('Lista')).toBeOnTheScreen();
-      expect(vieja.getByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
-      expect(vieja.getByRole('button', { name: 'Guardar .xlsx' })).toBeOnTheScreen();
+      expect(vieja.getByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
+      expect(vieja.getByRole('button', { name: 'Guardar para Excel' })).toBeOnTheScreen();
 
       expect(screen.queryByTestId('descarga-01JDDESCARGAVIEJA000000001')).not.toBeOnTheScreen();
       expect(screen.queryByTestId('descarga-01JDDESCARGAAJENA000000001')).not.toBeOnTheScreen();
@@ -579,8 +579,8 @@ describe('administracion-app-E57: mientras se genera y cuando está lista', () =
       descargas.de(creada.id_publico).estado = 'lista';
       await pasan(CINCO_SEGUNDOS);
 
-      expect(await pieza().findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
-      expect(pieza().getByRole('button', { name: 'Guardar .xlsx' })).toBeOnTheScreen();
+      expect(await pieza().findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
+      expect(pieza().getByRole('button', { name: 'Guardar para Excel' })).toBeOnTheScreen();
       expect(pieza().queryByText('El archivo se está generando.')).not.toBeOnTheScreen();
       const consultas = descargas.consultasDe(creada.id_publico);
       await pasan(CINCO_SEGUNDOS * 4);
@@ -595,9 +595,9 @@ describe('administracion-app-E57: mientras se genera y cuando está lista', () =
     bajarConElServidor(servidor());
     jest.spyOn(Directory, 'pickDirectoryAsync').mockResolvedValue(carpetaElegida());
 
-    await fireEvent.press(await pieza().findByRole('button', { name: 'Guardar .csv' }));
+    await fireEvent.press(await pieza().findByRole('button', { name: 'Guardar para otros programas' }));
 
-    expect(await pieza().findByText('Se guardó el archivo .csv en la carpeta Descargas.')).toBeOnTheScreen();
+    expect(await pieza().findByText('Se guardó el archivo para otros programas en la carpeta Descargas.')).toBeOnTheScreen();
   });
 
   test.each(PLATAFORMAS)(
@@ -665,7 +665,7 @@ describe('administracion-app-E57: mientras se genera y cuando está lista', () =
     servidor().interceptar = null;
     descargas.de(creada.id_publico).estado = 'lista';
     await pasan(CINCO_SEGUNDOS);
-    expect(await pieza().findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
+    expect(await pieza().findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
     expect(pieza().queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
   });
 
@@ -690,7 +690,7 @@ describe('administracion-app-E57: mientras se genera y cuando está lista', () =
       descargas.de('01JDDESCARGAGENERA00000001').estado = 'lista';
       await pasan(CINCO_SEGUNDOS);
 
-      expect(await tarjeta.findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
+      expect(await tarjeta.findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
       expect(within(tarjeta.getByTestId('estado-de-la-descarga')).getByText('Lista')).toBeOnTheScreen();
       expect(tarjeta.queryByText('Se revisa cada 5 s mientras esta pantalla está abierta.')).not.toBeOnTheScreen();
       await pasan(CINCO_SEGUNDOS * 2);
@@ -707,8 +707,8 @@ describe('administracion-app-E57: mientras se genera y cuando está lista', () =
 
       await pedirLaDescarga();
 
-      expect(await pieza().findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
-      expect(pieza().getByRole('button', { name: 'Guardar .xlsx' })).toBeOnTheScreen();
+      expect(await pieza().findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
+      expect(pieza().getByRole('button', { name: 'Guardar para Excel' })).toBeOnTheScreen();
       expect(pieza().queryByText('El archivo se está generando.')).not.toBeOnTheScreen();
       await pasan(CINCO_SEGUNDOS * 3);
       expect(descargas.consultasDe(laCreada().id_publico)).toBe(0);
@@ -1132,7 +1132,7 @@ describe('administracion-app-E56: "Descargar" en Indicadores, Ingresos y Concili
         const tarjeta = await elegirLaCategoria(categoria, indicador);
         await tocarDescargar(tarjeta, titulo);
         await pedirEn(tarjeta);
-        expect(await tarjeta.findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
+        expect(await tarjeta.findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
       }
 
       // Por zona de servicio, la misma tarjeta pide el reporte de las zonas.
@@ -1141,7 +1141,7 @@ describe('administracion-app-E56: "Descargar" en Indicadores, Ingresos y Concili
       const porZona = within(screen.getByTestId('indicador-mapa-de-calor'));
       await tocarDescargar(porZona, 'Pedidos por zona');
       await pedirEn(porZona);
-      expect(await porZona.findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
+      expect(await porZona.findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
 
       expect(descargas.pedidas()).toEqual([
         ...indicadores.map(([, , , reporte]) => ({ reporte, ...DEL_MES_EN_CURSO })),
@@ -1282,8 +1282,8 @@ describe('administracion-app-E57: la espera y el archivo listo en Indicadores, I
       descargas.de(creada.id_publico).estado = 'lista';
       await pasan(CINCO_SEGUNDOS);
 
-      expect(await tarjeta.findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
-      expect(tarjeta.getByRole('button', { name: 'Guardar .xlsx' })).toBeOnTheScreen();
+      expect(await tarjeta.findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
+      expect(tarjeta.getByRole('button', { name: 'Guardar para Excel' })).toBeOnTheScreen();
       expect(tarjeta.queryByText('El archivo se está generando.')).not.toBeOnTheScreen();
       const consultas = descargas.consultasDe(creada.id_publico);
       await pasan(CINCO_SEGUNDOS * 3);
@@ -1315,7 +1315,7 @@ describe('administracion-app-E57: la espera y el archivo listo en Indicadores, I
       expect(tarjeta.queryByRole('link', { name: 'Descargar Pedidos totales' })).not.toBeOnTheScreen();
       descargas.de(creada.id_publico).estado = 'lista';
       await pasan(CINCO_SEGUNDOS);
-      expect(await tarjeta.findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
+      expect(await tarjeta.findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
       expect(descargas.pedidas()).toEqual([
         { reporte: 'pedidos-totales', ...DEL_MES_EN_CURSO, desde: '2026-11-02' },
       ]);
@@ -1374,15 +1374,15 @@ describe('administracion-app-E57: la espera y el archivo listo en Indicadores, I
       await fireEvent.press(screen.getByRole('button', { name: 'Descargar' }));
       await pedirLaDescarga();
 
-      expect(await pieza().findByRole('button', { name: 'Guardar .csv' })).toBeOnTheScreen();
-      expect(pieza().getByRole('button', { name: 'Guardar .xlsx' })).toBeOnTheScreen();
+      expect(await pieza().findByRole('button', { name: 'Guardar para otros programas' })).toBeOnTheScreen();
+      expect(pieza().getByRole('button', { name: 'Guardar para Excel' })).toBeOnTheScreen();
       expect(descargas.consultasDe(laCreada().id_publico)).toBe(0);
 
       bajarConElServidor(servidor());
       jest.spyOn(Directory, 'pickDirectoryAsync').mockResolvedValue(carpetaElegida());
-      await fireEvent.press(pieza().getByRole('button', { name: 'Guardar .csv' }));
+      await fireEvent.press(pieza().getByRole('button', { name: 'Guardar para otros programas' }));
 
-      expect(await pieza().findByText('Se guardó el archivo .csv en la carpeta Descargas.')).toBeOnTheScreen();
+      expect(await pieza().findByText('Se guardó el archivo para otros programas en la carpeta Descargas.')).toBeOnTheScreen();
     },
   );
 });

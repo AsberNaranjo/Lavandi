@@ -20,6 +20,7 @@ import { Linking } from 'react-native';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import * as guardar from '../../src/administracion/descargas/guardar';
+import { seGuardoDe, TEXTOS_DE_LAS_DESCARGAS } from '../../src/administracion/descargas/textos';
 import { leerToken } from '../../src/sesion/almacen';
 import {
   abrirLaAppConLaAdministracion,
@@ -100,10 +101,10 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
       const selector = jest.spyOn(Directory, 'pickDirectoryAsync').mockResolvedValue(carpeta);
       const tarjeta = await abrirLasDescargas(plataforma);
 
-      await fireEvent.press(tarjeta.getByRole('button', { name: `Guardar .${formato}` }));
+      await fireEvent.press(tarjeta.getByRole('button', { name: TEXTOS_DE_LAS_DESCARGAS.guardar[formato] }));
 
       expect(
-        await screen.findByText(`Se guardó el archivo .${formato} de Pedidos totales en la carpeta Descargas.`),
+        await screen.findByText(seGuardoDe(formato, 'Pedidos totales', 'Descargas')),
       ).toBeOnTheScreen();
       expect(pedidasDelArchivo()).toEqual([
         `GET ${RUTA_DE_LAS_DESCARGAS}/${LISTA}/${formato} Bearer ${TOKEN_DE_LA_ADMINISTRACION}`,
@@ -138,15 +139,15 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
         );
       const tarjeta = await abrirLasDescargas(plataforma);
 
-      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .csv' }));
+      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para otros programas' }));
 
-      await waitFor(() => expect(tarjeta.getByRole('button', { name: 'Guardar .csv' })).toBeEnabled());
+      await waitFor(() => expect(tarjeta.getByRole('button', { name: 'Guardar para otros programas' })).toBeEnabled());
       expect(bajar).toHaveBeenCalledTimes(1);
       expect(carpeta.list()).toEqual([]);
       expect(screen.queryByText(/^Se guardó/)).not.toBeOnTheScreen();
       expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
       expect(screen.getByTestId(`descarga-${LISTA}`)).toBeOnTheScreen();
-      expect(tarjeta.getByRole('button', { name: 'Guardar .xlsx' })).toBeOnTheScreen();
+      expect(tarjeta.getByRole('button', { name: 'Guardar para Excel' })).toBeOnTheScreen();
       noAbrioNingunaPagina();
     },
   );
@@ -161,13 +162,13 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
         .mockResolvedValueOnce(carpeta);
       const tarjeta = await abrirLasDescargas(plataforma);
 
-      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .csv' }));
+      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para otros programas' }));
       await waitFor(() => expect(bajar).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(tarjeta.getByRole('button', { name: 'Guardar .csv' })).toBeEnabled());
-      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .csv' }));
+      await waitFor(() => expect(tarjeta.getByRole('button', { name: 'Guardar para otros programas' })).toBeEnabled());
+      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para otros programas' }));
 
       expect(
-        await screen.findByText('Se guardó el archivo .csv de Pedidos totales en la carpeta Descargas.'),
+        await screen.findByText('Se guardó el archivo para otros programas de Pedidos totales en la carpeta Descargas.'),
       ).toBeOnTheScreen();
       expect(carpeta.list().map((archivo) => archivo.name)).toEqual([descargas.de(LISTA).archivos.csv]);
     },
@@ -185,8 +186,8 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
           }),
       );
       const tarjeta = await abrirLasDescargas(plataforma);
-      const csv = () => tarjeta.getByRole('button', { name: 'Guardar .csv' });
-      const xlsx = () => tarjeta.getByRole('button', { name: 'Guardar .xlsx' });
+      const csv = () => tarjeta.getByRole('button', { name: 'Guardar para otros programas' });
+      const xlsx = () => tarjeta.getByRole('button', { name: 'Guardar para Excel' });
 
       await fireEvent.press(csv());
 
@@ -208,12 +209,12 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
     jest.spyOn(guardar, 'guardarElArchivo').mockRejectedValue(new Error('El teléfono cortó el guardado.'));
     const tarjeta = await abrirLasDescargas('android');
 
-    await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .csv' }));
+    await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para otros programas' }));
 
     expect(await tarjeta.findByText(MENSAJES.servidor)).toBeOnTheScreen();
-    expect(tarjeta.getByRole('button', { name: 'Guardar .csv' })).not.toBeBusy();
-    expect(tarjeta.getByRole('button', { name: 'Guardar .csv' })).toBeEnabled();
-    expect(tarjeta.getByRole('button', { name: 'Guardar .xlsx' })).toBeEnabled();
+    expect(tarjeta.getByRole('button', { name: 'Guardar para otros programas' })).not.toBeBusy();
+    expect(tarjeta.getByRole('button', { name: 'Guardar para otros programas' })).toBeEnabled();
+    expect(tarjeta.getByRole('button', { name: 'Guardar para Excel' })).toBeEnabled();
     expect(screen.queryByText(/^Se guardó/)).not.toBeOnTheScreen();
   });
 
@@ -225,10 +226,10 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
       const tarjeta = await abrirLasDescargas(plataforma);
       const nombre = descargas.de(LISTA).archivos.csv;
 
-      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .csv' }));
+      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para otros programas' }));
       await waitFor(() => expect(carpeta.list()).toHaveLength(1));
-      await waitFor(() => expect(tarjeta.getByRole('button', { name: 'Guardar .csv' })).toBeEnabled());
-      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .csv' }));
+      await waitFor(() => expect(tarjeta.getByRole('button', { name: 'Guardar para otros programas' })).toBeEnabled());
+      await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para otros programas' }));
 
       // Cada archivo se busca por su nombre: la simulación de expo-file-system lista dos veces el que lleva un espacio,
       // una con la dirección sin codificar que da createFile, con el tipo, y otra con la codificada que escribe write(),
@@ -240,7 +241,7 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
         expect([...guardado.bytesSync()]).toEqual(bytesDe(descargas.de(LISTA).contenido.csv));
       }
       expect(
-        await screen.findByText('Se guardó el archivo .csv de Pedidos totales en la carpeta Descargas.'),
+        await screen.findByText('Se guardó el archivo para otros programas de Pedidos totales en la carpeta Descargas.'),
       ).toBeOnTheScreen();
       expect(screen.queryByText(MENSAJES.servidor)).not.toBeOnTheScreen();
     },
@@ -263,20 +264,20 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
     const tarjeta = await abrirLasDescargas('android');
     const otra = within(screen.getByTestId(`descarga-${OTRA}`));
 
-    await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .csv' }));
+    await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para otros programas' }));
 
     await waitFor(() => expect(bajar).toHaveBeenCalledTimes(1));
-    expect(tarjeta.getByRole('button', { name: 'Guardar .xlsx' })).toBeDisabled();
-    expect(otra.getByRole('button', { name: 'Guardar .csv' })).toBeDisabled();
-    expect(otra.getByRole('button', { name: 'Guardar .xlsx' })).toBeDisabled();
+    expect(tarjeta.getByRole('button', { name: 'Guardar para Excel' })).toBeDisabled();
+    expect(otra.getByRole('button', { name: 'Guardar para otros programas' })).toBeDisabled();
+    expect(otra.getByRole('button', { name: 'Guardar para Excel' })).toBeDisabled();
 
     soltar();
 
     expect(
-      await screen.findByText('Se guardó el archivo .csv de Pedidos totales en la carpeta Descargas.'),
+      await screen.findByText('Se guardó el archivo para otros programas de Pedidos totales en la carpeta Descargas.'),
     ).toBeOnTheScreen();
-    expect(otra.getByRole('button', { name: 'Guardar .csv' })).toBeEnabled();
-    expect(tarjeta.getByRole('button', { name: 'Guardar .xlsx' })).toBeEnabled();
+    expect(otra.getByRole('button', { name: 'Guardar para otros programas' })).toBeEnabled();
+    expect(tarjeta.getByRole('button', { name: 'Guardar para Excel' })).toBeEnabled();
     expect(bajar).toHaveBeenCalledTimes(1);
   });
 
@@ -287,7 +288,7 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
     // Pasó sus días de vida mientras la pantalla estaba abierta.
     descargas.de(LISTA).viva = false;
 
-    await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .csv' }));
+    await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para otros programas' }));
 
     expect(await tarjeta.findByText(NO_EXISTE_LA_DESCARGA)).toBeOnTheScreen();
     expect(selector).not.toHaveBeenCalled();
@@ -301,7 +302,7 @@ describe('administracion-app-E58: guardar el archivo en el teléfono', () => {
     jest.spyOn(Directory, 'pickDirectoryAsync').mockResolvedValue(carpeta);
     const tarjeta = await abrirLasDescargas('ios');
 
-    await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar .xlsx' }));
+    await fireEvent.press(tarjeta.getByRole('button', { name: 'Guardar para Excel' }));
 
     expect(await tarjeta.findByText(MENSAJES.servidor)).toBeOnTheScreen();
     expect(screen.queryByText(/^Se guardó/)).not.toBeOnTheScreen();
