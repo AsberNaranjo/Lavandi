@@ -233,7 +233,7 @@ describe('administracion-app-E03: la entrada a Descargas', () => {
         `GET ${RUTA_DE_LAS_DESCARGAS}`,
       ]);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
     },
   );

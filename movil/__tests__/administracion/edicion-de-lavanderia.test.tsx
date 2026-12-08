@@ -115,7 +115,7 @@ describe('administracion-app-E03: la edición se abre dentro de la app', () => {
         `GET ${rutaDe(ACTIVA)}`,
       ]);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(rutaDe(ACTIVA)));
       expect(await screen.findByRole('header', { name: ACTIVA.datos.nombre })).toBeOnTheScreen();
     },

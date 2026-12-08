@@ -129,13 +129,13 @@ describe('administracion-app-E03: cada entrada abre su pantalla dentro de la app
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_AVISO_NUEVO));
       expect(await screen.findByRole('header', { name: 'Escribir aviso' })).toBeOnTheScreen();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_LISTA));
       // La lista se pide de nuevo al volver a verse.
       await waitFor(() => expect(consultasDeLaLista(servidor())).toBe(2));
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
     },
@@ -261,7 +261,7 @@ describe('administracion-app-E42: mandar un aviso global', () => {
       expect(screen.queryAllByRole('radio')).toHaveLength(0);
       expect(screen.queryAllByRole('switch')).toHaveLength(0);
       expect(screen.getAllByRole('button')).toHaveLength(2);
-      expect(screen.getByRole('button', { name: 'Regresar' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Atrás' })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Mandar aviso' })).toBeOnTheScreen();
       // Escribir no manda nada.
       expect(avisosMandados(servidor())).toEqual([]);
@@ -462,7 +462,7 @@ describe('administracion-app-E42: mandar un aviso global', () => {
       await escribir(TITULO, TEXTO);
       await mandarY('Mandar');
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_LISTA));
       await act(async () => {
         soltar();

@@ -198,7 +198,7 @@ describe('administracion-app-E03: cada entrada abre su pantalla dentro de la app
       expect(await screen.findByTestId(`pedido-${EN_PROCESO.id_publico}`)).toBeOnTheScreen();
       expect(consultas()).toBe(2);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       expect(await screen.findByRole('header', { name: 'Administración' })).toBeOnTheScreen();
@@ -443,7 +443,7 @@ describe('administracion-app-E29: el monitoreo se pone al día solo', () => {
       await screen.findByTestId(`pedido-${RECOLECTADO.id_publico}`);
       expect(consultas()).toBe(2);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       // De vuelta a la vista, el tablero del inicio lo pide de inmediato y cada 30 s (administracion-app-E72 y E73): tres
       // más en 90 s. El monitoreo cerrado, ninguna.

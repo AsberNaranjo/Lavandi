@@ -404,7 +404,7 @@ describe('agenda-E08: el usuario elige una ventana', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/pedido/direccion'));
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
     expect(await screen.findByRole('radio', { name: '10:00 – 11:00' })).toBeChecked();

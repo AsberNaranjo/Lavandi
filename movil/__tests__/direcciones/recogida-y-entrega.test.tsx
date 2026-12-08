@@ -433,7 +433,7 @@ describe('direcciones-E09: entrega en la misma dirección', () => {
     await continuar();
     await waitFor(() => expect(screen).toHavePathname('/pedido/resumen'));
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/pedido/direccion'));
     expect(await recogida().findByRole('radio', { name: /^Casa,/ })).toBeChecked();

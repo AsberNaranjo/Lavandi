@@ -120,7 +120,7 @@ describe('repartidor-E28: entregas del día y de la semana', () => {
   test('repartidor-E28 — "Regresar" vuelve a sus pedidos', async () => {
     await abrirLasEstadisticas('ios');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
   });

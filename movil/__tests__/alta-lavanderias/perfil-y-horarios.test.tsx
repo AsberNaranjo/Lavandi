@@ -184,7 +184,7 @@ describe('alta-lavanderias-E19: la pantalla de perfil y horarios', () => {
     test('alta-lavanderias-E19 — "Regresar" vuelve a los pedidos', async () => {
       await abrirElPerfil('ios');
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
     });

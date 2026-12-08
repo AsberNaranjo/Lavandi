@@ -470,7 +470,7 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
     await aceptarElResumen();
     await waitFor(() => expect(screen).toHavePathname(`/pedido/pago/${ID_DEL_PEDIDO}`));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     await waitFor(() => expect(screen).toHavePathname('/pedido/resumen'));
     await aceptarElResumen();
 

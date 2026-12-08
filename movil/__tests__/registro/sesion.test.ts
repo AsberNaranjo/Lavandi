@@ -369,7 +369,7 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     await esperarElInicioDeSesion();
     await waitFor(() => expect(router.canGoBack()).toBe(false));
     expect(screen).toHavePathname('/inicio-de-sesion');
-    expect(screen.queryByRole('button', { name: 'Regresar' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeOnTheScreen();
     await expect(leerToken()).resolves.toBeNull();
   });
 });

@@ -74,7 +74,7 @@ describe('registro-E04 y registro-E09 (tarea 2.3): el encabezado con regreso y t
     const usuario = userEvent.setup();
     await render(<Encabezado titulo="Crear cuenta" alRegresar={alRegresar} />);
 
-    const regresar = screen.getByRole('button', { name: 'Regresar' });
+    const regresar = screen.getByRole('button', { name: 'Atrás' });
     await usuario.press(regresar);
 
     expect(alRegresar).toHaveBeenCalledTimes(1);
@@ -82,12 +82,22 @@ describe('registro-E04 y registro-E09 (tarea 2.3): el encabezado con regreso y t
     expect(estiloPlano(regresar).minHeight).toBeGreaterThanOrEqual(accesibilidad.area_tactil_minima_dp);
   });
 
+  // M16 de la auditoría del 2026-12-07: la flecha sola no dice qué hace.
+  test('M16 — el regreso dice "‹ Atrás", con la palabra, y el lector de pantalla dice lo mismo', async () => {
+    await render(<Encabezado titulo="Crear cuenta" alRegresar={() => {}} />);
+
+    const regresar = screen.getByTestId('regresar');
+    expect(within(regresar).getByText('‹', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(within(regresar).getByText('Atrás', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(regresar).toHaveProp('accessibilityLabel', 'Atrás');
+  });
+
   // El inicio de sesión abierto como primera pantalla es la raíz sin sesión (bienvenida-E04, C-237): no regresa a ningún
   // lado. El título queda donde está en las demás pantallas.
   test('registro-E09 — sin a dónde regresar, no hay "Regresar" y el lado izquierdo queda vacío, del mismo ancho', async () => {
     await render(<Encabezado titulo="Iniciar sesión" />);
 
-    expect(screen.queryByRole('button', { name: 'Regresar' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeOnTheScreen();
     expect(screen.getByTestId('sin-regreso')).toHaveStyle({ minWidth: accesibilidad.area_tactil_minima_dp });
   });
@@ -104,7 +114,7 @@ describe('registro-E04 y registro-E09 (tarea 2.3): el encabezado con regreso y t
       'Iniciar sesión',
       '#contenido-de-prueba',
     ]);
-    expect(screen.queryByRole('button', { name: 'Regresar' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeOnTheScreen();
   });
 
   test('registro-E04 — la pantalla con encabezado lo pone arriba del contenido, que lleva el margen del mock', async () => {

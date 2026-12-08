@@ -264,7 +264,7 @@ describe('cercanas-E15: "Pedido nuevo" lleva a elegir lavandería', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Pedido nuevo' }));
     await waitFor(() => expect(screen).toHavePathname('/lavanderias'));
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/inicio'));
   });

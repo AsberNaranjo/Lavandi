@@ -123,7 +123,7 @@ describe('pedidos-lavanderia-E12: la lavandería rechaza con motivo', () => {
     await abrirElRechazo('ios');
     await escribirElMotivo(MOTIVO);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
     expect(servidor().acciones()).toEqual([]);
@@ -192,7 +192,7 @@ describe('pedidos-lavanderia-E08 (en la app): rechazar un pedido ya respondido',
     expect(servidor().estadoDe(NUEVO)).toBe('aceptado');
 
     // De vuelta en la lista, la consulta lo muestra como está.
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
     const tarjeta = within(screen.getByTestId(`pedido-${NUEVO.id_publico}`));
     const estado = () => within(tarjeta.getByTestId('estado-del-pedido'));

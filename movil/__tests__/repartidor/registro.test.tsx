@@ -202,7 +202,7 @@ describe('repartidor-E01: el repartidor se registra y queda pendiente', () => {
   test('repartidor-E01 — "Regresar" lleva al inicio de sesión sin mandar nada', async () => {
     await abrirElRegistro('ios');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
     expect(servidor().registros()).toEqual([]);

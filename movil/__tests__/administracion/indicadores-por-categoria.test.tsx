@@ -470,7 +470,7 @@ describe('administracion-app-E49: los ingresos brutos', () => {
       ]);
 
       // La pantalla Ingresos, con el mismo rango.
-      await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       await fireEvent.press(await screen.findByRole('link', { name: 'Ingresos' }));
       await screen.findByTestId('cada-periodo');

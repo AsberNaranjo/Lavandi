@@ -201,7 +201,7 @@ describe('perfil-lavanderia-E12: la elección queda en el pedido en curso', () =
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/pedido/servicio'));
     expect(await screen.findByRole('radio', { name: /^Lavado con planchado/ })).toBeChecked();

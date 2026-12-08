@@ -457,7 +457,7 @@ describe('historial-E06 a E08: la pantalla de calificación', () => {
   test('"Regresar" vuelve a "Mis pedidos" sin mandar nada', async () => {
     await abrirLaCalificacion('ios');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname('/pedidos'));
     expect(calificacionesMandadas()).toEqual([]);

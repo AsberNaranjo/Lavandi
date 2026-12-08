@@ -258,7 +258,7 @@ describe('repartidor-E16: el repartidor rechaza un pedido con motivo', () => {
     await abrirElRechazo('ios');
     await escribirElMotivo(MOTIVO);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
     expect(servidor().acciones()).toEqual([]);

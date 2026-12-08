@@ -189,7 +189,7 @@ describe('historial-lavanderia-E01: la lavandería ve sus pedidos completados', 
     dosEntregadosYUnoEnProceso();
     await abrirElHistorial('android');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Regresar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
 
     await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
     expect(await screen.findByRole('header', { name: 'Pedidos activos' })).toBeOnTheScreen();

@@ -124,7 +124,7 @@ describe('bienvenida: la bienvenida y las tres informativas', () => {
 
     await waitFor(() => expect(router.canGoBack()).toBe(false));
     expect(screen.queryByTestId('informativa-3', { includeHiddenElements: true })).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Regresar' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeOnTheScreen();
   });
 
   test.each([['/bienvenida'], ['/informativa/1'], ['/informativa/2'], ['/informativa/3']])(
