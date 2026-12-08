@@ -214,7 +214,7 @@ class GoogleTest extends TestCase
     {
         $this->postJson('/api/sesion/google', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['id_token' => 'Falta el token de Google.']);
+            ->assertJsonValidationErrors(['id_token' => self::NO_VALIDO]);
 
         $this->postJson('/api/sesion/google', ['id_token' => ['no', 'es', 'texto']])
             ->assertUnprocessable()

@@ -25,12 +25,13 @@ export const FIN_ANTERIOR = 'La fecha de fin no puede ser anterior a la de inici
 export const SIN_PASARELA = 'No se pudo leer la pasarela';
 
 /**
- * Los mensajes del validador de Laravel para una fecha de la conciliación que falta o que no es fecha, en inglés: el
- * servidor no trae lang/es y RangoDeFechas solo trae el del rango al revés (el contrato de ConciliacionesController).
+ * Los mensajes del validador de Laravel para una fecha de la conciliación que falta o que no es fecha, en español, los de
+ * servidor/lang/es (B7 de la auditoría del 2026-12-07; C-263): RangoDeFechas solo trae el del rango al revés (el
+ * contrato de ConciliacionesController).
  */
 export const MENSAJES_DEL_VALIDADOR = {
-  falta: (campo: string) => `The ${campo} field is required.`,
-  noEsFecha: (campo: string) => `The ${campo} field must be a valid date.`,
+  falta: (campo: string) => `Falta ${campo}.`,
+  noEsFecha: (campo: string) => `${campo} no es una fecha válida.`,
 } as const;
 
 type Granularidad = 'dia' | 'semana' | 'mes';
@@ -377,7 +378,7 @@ function sinFecha(periodo: { desde: unknown; hasta: unknown }) {
   }
   const mensajes = Object.values(errores).flat();
   const mas = mensajes.length - 1;
-  const message = mas > 0 ? `${mensajes[0]} (and ${mas} more error${mas > 1 ? 's' : ''})` : mensajes[0];
+  const message = mas > 0 ? `${mensajes[0]} (y ${mas} ${mas > 1 ? 'errores' : 'error'} más)` : mensajes[0];
   return respuesta(422, { message, errors: errores });
 }
 

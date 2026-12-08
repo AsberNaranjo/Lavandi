@@ -56,7 +56,7 @@ const FOTO_ANTERIOR = {
 
 // Los mensajes de la API para un archivo inválido (design.md, "La foto de perfil").
 const NO_ES_IMAGEN = 'La foto debe ser una imagen: jpg, jpeg, png, webp.';
-const PESA_DE_MAS = 'La foto pesa más de 5120 KB.';
+const PESA_DE_MAS = 'La foto es muy pesada. Toma otra.';
 
 // Las simulaciones de __mocks__/, la misma instancia que importa la app.
 const almacen = SecureStore as unknown as { __vaciar(): void };

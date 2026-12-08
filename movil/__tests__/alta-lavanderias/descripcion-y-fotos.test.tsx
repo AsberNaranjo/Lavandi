@@ -231,7 +231,7 @@ describe('alta-lavanderias-E27: agregar una foto', () => {
     await abrirElPerfil('ios');
     servidor().interceptar = ({ metodo, ruta }) =>
       metodo !== 'GET' && ruta === API_DE_LA_LAVANDERIA
-        ? respuesta(422, { message: 'La foto pesa más de 5120 KB.', errors: { 'fotos.1': ['La foto pesa más de 5120 KB.'] } })
+        ? respuesta(422, { message: 'La foto es muy pesada. Toma otra.', errors: { 'fotos.1': ['La foto es muy pesada. Toma otra.'] } })
         : undefined;
     camara.__fotoDeLaGaleria(FOTO_DE_LA_GALERIA);
 
@@ -240,7 +240,7 @@ describe('alta-lavanderias-E27: agregar una foto', () => {
     await guardar();
 
     expect(await within(screen.getByTestId('campo-fotos')).findByRole('alert')).toHaveTextContent(
-      'La foto pesa más de 5120 KB.',
+      'La foto es muy pesada. Toma otra.',
     );
     // Lo elegido se queda para corregirlo.
     expect(fotosEnLaPantalla()).toHaveLength(2);

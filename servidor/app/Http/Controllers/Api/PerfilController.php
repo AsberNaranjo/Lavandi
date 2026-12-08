@@ -75,7 +75,7 @@ use Illuminate\Http\Request;
  *     422  { "message": "Elige una foto.", "errors": { "foto": ["Elige una foto."] } }
  *          No viene la foto. Los otros motivos, en el mismo campo:
  *            "La foto debe ser una imagen: jpg, jpeg, png, webp."   no es un archivo, no es una imagen o es de otro tipo
- *            "La foto pesa más de 5120 KB."                         pasa el peso máximo de la configuración
+ *            "La foto es muy pesada. Toma otra."                    pasa el peso máximo de la configuración
  *          En ningún error cambia la foto que había, ni se guarda un archivo (perfil-usuario-E04).
  */
 class PerfilController extends Controller
