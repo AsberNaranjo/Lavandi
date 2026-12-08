@@ -23,6 +23,11 @@
 | - vigencia_minutos: cuánto dura la URL firmada con que la app ve la foto.
 | - maximo_por_lavanderia: cuántas fotos puede tener el perfil de una lavandería (alta-lavanderias-E30). Es un valor
 |   técnico de configuración, que cambia sin tocar el código; la app lo recibe del servidor.
+| - maximo_por_recoleccion: cuántas fotos de evidencia puede mandar la lavandería o el repartidor al marcar
+|   Recolectado; el mínimo es una (C-257 y C-263; estados-E25, repartidor-E33 y E35). Cada una lleva las reglas de toda
+|   foto, como la evidencia de entrega. 5 por omisión, el mismo tope que el perfil de una lavandería: alcanza para las
+|   bolsas y un acercamiento, y con la compresión de la app son unos cientos de KB cada una. Es un valor técnico, que
+|   cambia sin tocar el código; la app lo recibe del servidor, en el paso siguiente del pedido.
 |
 */
 
@@ -42,5 +47,7 @@ return [
     'vigencia_minutos' => (int) env('FOTOS_VIGENCIA_MINUTOS', 60),
 
     'maximo_por_lavanderia' => (int) env('FOTOS_MAXIMO_POR_LAVANDERIA', 5),
+
+    'maximo_por_recoleccion' => (int) env('FOTOS_MAXIMO_POR_RECOLECCION', 5),
 
 ];

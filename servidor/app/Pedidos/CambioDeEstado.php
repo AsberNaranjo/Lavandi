@@ -3,6 +3,7 @@
 namespace App\Pedidos;
 
 use App\Models\EstadoPedido;
+use App\Models\Evidencia;
 use App\Models\Pedido;
 use App\Models\PedidoAsignacion;
 use App\Models\PedidoEvento;
@@ -10,6 +11,7 @@ use App\Models\Repartidor;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * El único componente que mueve el estado del pedido por mano de un socio (ADR-0021, decisión 4): la tabla de lo que la
@@ -20,6 +22,11 @@ use Illuminate\Support\Facades\DB;
  * en la misma transacción (ADR-0016, segunda excepción). Ya guardado, publica EstadoDelPedidoCambiado, que se entrega al
  * confirmarse la transacción (avisos). Un cambio fuera de la tabla se rechaza con CambioDeEstadoNoPermitido y el pedido
  * no cambia.
+ *
+ * Recolectado, de la lavandería o del repartidor, y Entregado, del repartidor, solo se marcan con sus fotos de evidencia
+ * (C-257 y C-263, que cierran DD-110): las rutas de las fotos ya guardadas (App\Pedidos\FotosDeEvidencia) entran aquí, y
+ * sus filas de evidencias se crean en la misma transacción que el cambio. Sin fotos, el cambio se rechaza con 422 y el
+ * pedido no cambia, venga de donde venga.
  *
  * No decide quién ve el pedido: lo recibe ya leído por App\Autorizacion\Autorizacion. La confirmación por el pago es de
  * App\Pedidos\ConfirmacionDePedido.
@@ -53,6 +60,17 @@ final class CambioDeEstado
     private const SIN_ACEPTAR = 'Primero acepta el pedido.';
 
     private const NO_ES_EL_SIGUIENTE = 'Ese no es el paso siguiente del pedido.';
+
+    /**
+     * Los pasos que solo se marcan con fotos de evidencia, con el tipo con que se guardan y el mensaje sin ellas
+     * (C-257 y C-263; estados-E25, repartidor-E24 y repartidor-E35).
+     *
+     * @var array<string, array{tipo: string, sin_fotos: string}>
+     */
+    private const CON_FOTOS = [
+        EstadoPedido::RECOLECTADO => ['tipo' => Evidencia::RECOLECCION, 'sin_fotos' => FotosDeEvidencia::SIN_FOTOS_AL_RECOLECTAR],
+        EstadoPedido::ENTREGADO => ['tipo' => Evidencia::ENTREGA, 'sin_fotos' => FotosDeEvidencia::SIN_FOTO_AL_ENTREGAR],
+    ];
 
     /**
      * Lo que la lavandería puede hacer desde cada estado: el estado al que llega (ADR-0021, decisión 2, y su adenda
@@ -110,18 +128,29 @@ final class CambioDeEstado
     }
 
     /**
+     * Si el paso a ese estado solo se marca con fotos de evidencia: Recolectado y Entregado.
+     */
+    public static function pideFotos(string $estado): bool
+    {
+        return isset(self::CON_FOTOS[$estado]);
+    }
+
+    /**
      * El repartidor toca un botón en el pedido que aceptó: el pedido pasa al estado de ese botón si es el paso siguiente
      * (repartidor-E19). Un salto, un regreso, el mismo botón otra vez, o un botón en un pedido que no aceptó, no cambian
      * nada (repartidor-E20). El evento queda con la cuenta del repartidor y su hora.
      *
      * Que el pedido sea suyo lo decide antes App\Autorizacion\Autorizacion::pedidosDelRepartidor(): uno de otro
      * repartidor no llega aquí (repartidor-E21). Aquí se revisa además, con el pedido bloqueado, que lo haya aceptado.
+     * Recolectado y Entregado van con las rutas de sus fotos (repartidor-E24 y E34).
      *
      * @param  string  $estado  Uno de BOTONES_DEL_REPARTIDOR.
+     * @param  list<string>  $fotos  Las rutas de las fotos de evidencia, ya guardadas.
      *
      * @throws CambioDeEstadoNoPermitido
+     * @throws ValidationException sin fotos en Recolectado o Entregado, o con fotos en otro paso
      */
-    public function marcarComoRepartidor(Pedido $pedido, Repartidor $repartidor, string $estado): Pedido
+    public function marcarComoRepartidor(Pedido $pedido, Repartidor $repartidor, string $estado, array $fotos = []): Pedido
     {
         if (! in_array($estado, self::BOTONES_DEL_REPARTIDOR, true)) {
             throw new CambioDeEstadoNoPermitido($pedido, self::NO_ES_EL_SIGUIENTE, $repartidor);
@@ -134,6 +163,7 @@ final class CambioDeEstado
             self::NO_ES_EL_SIGUIENTE,
             tabla: self::DEL_REPARTIDOR,
             repartidor: $repartidor,
+            fotos: $fotos,
             antes: function (Pedido $bloqueado) use ($repartidor): void {
                 if (! $this->loAcepto($bloqueado, $repartidor)) {
                     throw new CambioDeEstadoNoPermitido($bloqueado, self::SIN_ACEPTAR, $repartidor);
@@ -168,18 +198,21 @@ final class CambioDeEstado
     /**
      * La lavandería toca un botón: el pedido pasa al estado de ese botón si es el paso siguiente (estados-E03 y E04). Un
      * salto, un regreso o un botón en un pedido que no aceptó o que rechazó no cambian nada (estados-E05 y E09).
+     * Recolectado va con las rutas de sus fotos (C-263; estados-E25).
      *
      * @param  string  $estado  Uno de BOTONES.
+     * @param  list<string>  $fotos  Las rutas de las fotos de evidencia, ya guardadas.
      *
      * @throws CambioDeEstadoNoPermitido
+     * @throws ValidationException sin fotos en Recolectado, o con fotos en otro paso
      */
-    public function marcar(Pedido $pedido, Usuario $lavanderia, string $estado): Pedido
+    public function marcar(Pedido $pedido, Usuario $lavanderia, string $estado, array $fotos = []): Pedido
     {
         if (! in_array($estado, self::BOTONES, true)) {
             throw new CambioDeEstadoNoPermitido($pedido, self::NO_ES_EL_SIGUIENTE);
         }
 
-        return $this->cambiar($pedido, $lavanderia, $estado, self::NO_ES_EL_SIGUIENTE);
+        return $this->cambiar($pedido, $lavanderia, $estado, self::NO_ES_EL_SIGUIENTE, fotos: $fotos);
     }
 
     /**
@@ -199,8 +232,10 @@ final class CambioDeEstado
      * @param  array<string, list<string>>  $tabla  Lo que puede hacer quien mueve el pedido, desde cada estado.
      * @param  Repartidor|null  $repartidor  Si lo mueve un repartidor, para responderle con su forma del pedido.
      * @param  (callable(Pedido): void)|null  $antes  Lo que se revisa con el pedido ya bloqueado, antes de la tabla.
+     * @param  list<string>  $fotos  Las rutas de las fotos de evidencia del paso, ya guardadas.
      *
      * @throws CambioDeEstadoNoPermitido
+     * @throws ValidationException
      */
     private function cambiar(
         Pedido $pedido,
@@ -211,8 +246,9 @@ final class CambioDeEstado
         array $tabla = self::DE_LA_LAVANDERIA,
         ?Repartidor $repartidor = null,
         ?callable $antes = null,
+        array $fotos = [],
     ): Pedido {
-        return DB::transaction(function () use ($pedido, $quien, $nuevo, $siNoSePuede, $motivo, $tabla, $repartidor, $antes): Pedido {
+        return DB::transaction(function () use ($pedido, $quien, $nuevo, $siNoSePuede, $motivo, $tabla, $repartidor, $antes, $fotos): Pedido {
             // Bloquea el pedido: dos toques a la vez no lo mueven dos veces.
             $bloqueado = Pedido::query()->whereKey($pedido->getKey())->lockForUpdate()->with('estado')->sole();
 
@@ -224,17 +260,36 @@ final class CambioDeEstado
                 throw new CambioDeEstadoNoPermitido($bloqueado, $siNoSePuede, $repartidor);
             }
 
+            $conFotos = self::CON_FOTOS[$nuevo] ?? null;
+            if ($conFotos !== null && $fotos === []) {
+                throw ValidationException::withMessages(['fotos' => $conFotos['sin_fotos']]);
+            }
+            if ($conFotos === null && $fotos !== []) {
+                throw ValidationException::withMessages(['fotos' => FotosDeEvidencia::FOTOS_EN_OTRO_PASO]);
+            }
+
             $estado = EstadoPedido::query()->where('codigo', $nuevo)->sole();
             $bloqueado->forceFill(['id_estados_pedido' => $estado->getKey()])->save();
+            // En UTC, como toda fecha que se guarda (App\Agenda\Ventana); la misma para el evento y sus fotos.
+            $ahora = CarbonImmutable::now()->utc();
 
             /** @var PedidoEvento $evento */
             $evento = $bloqueado->eventos()->create([
                 'id_estados_pedido' => $estado->getKey(),
                 'id_usuarios' => $quien->getKey(),
                 'motivo' => $motivo,
-                // En UTC, como toda fecha que se guarda (App\Agenda\Ventana).
-                'ocurrido_en' => CarbonImmutable::now()->utc(),
+                'ocurrido_en' => $ahora,
             ]);
+
+            // Las fotos quedan ligadas al pedido, con quién las tomó y cuándo; en la base, solo su ruta (ADR-0006).
+            foreach ($fotos as $ruta) {
+                $bloqueado->evidencias()->create([
+                    'tipo' => $conFotos['tipo'],
+                    'ruta' => $ruta,
+                    'id_usuarios' => $quien->getKey(),
+                    'tomada_en' => $ahora,
+                ]);
+            }
 
             EstadoDelPedidoCambiado::dispatch($bloqueado->setRelation('estado', $estado), $evento->setRelation('estado', $estado));
 

@@ -6,6 +6,7 @@ use App\Models\EstadoPedido;
 use App\Models\Pedido;
 use App\Models\PedidoServicio;
 use App\Pedidos\CambioDeEstado;
+use App\Pedidos\FotosDeEvidencia;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -40,15 +41,23 @@ class PedidoDeLaLavanderiaResource extends JsonResource
     ];
 
     /**
-     * El botón del paso siguiente, con su nombre, o null si la lavandería no tiene ninguno que tocar.
+     * El botón del paso siguiente, con su nombre, o null si la lavandería no tiene ninguno que tocar. Recolectado lleva
+     * además cuántas fotos de lo que recolecta pide, de config/fotos.php (C-263; estados-E25).
      *
-     * @return array{estado: string, boton: string}|null
+     * @return array{estado: string, boton: string, fotos?: array{minimo: int, maximo: int}}|null
      */
     private function siguiente(string $codigo): ?array
     {
         $siguiente = CambioDeEstado::botonSiguiente($codigo);
 
-        return $siguiente === null ? null : ['estado' => $siguiente, 'boton' => self::NOMBRES[$siguiente]];
+        if ($siguiente === null) {
+            return null;
+        }
+
+        $fotos = FotosDeEvidencia::quePide($siguiente);
+        $paso = ['estado' => $siguiente, 'boton' => self::NOMBRES[$siguiente]];
+
+        return $fotos === null ? $paso : [...$paso, 'fotos' => $fotos];
     }
 
     /**

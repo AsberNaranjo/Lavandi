@@ -35,7 +35,9 @@ use Tests\TestCase;
  * - Entregado, desde en_entrega.
  *
  * Entre Recolectado y En tránsito, el pedido pasa por los botones de la lavandería, En proceso y Listo (Módulo B #3).
- * Cómo ve el usuario cada estado del repartidor espera DD-022 y DD-140 (repartidor-E22).
+ * Cómo ve el usuario cada estado del repartidor espera DD-022 y DD-140 (repartidor-E22). Recolectado va siempre con las
+ * fotos de lo que recolecta y Entregado con la de la entrega (C-257 y C-263): sus reglas las prueban
+ * EvidenciaDeRecoleccionTest (repartidor-E32 a E36) y EvidenciaDeEntregaTest (repartidor-E23 y E24).
  *
  * Escenarios: repartidor-E19, repartidor-E20 y repartidor-E21; y los botones que se habilitan al aceptar (repartidor-E15)
  * · Spec: openspec/changes/repartidor/specs/repartidor/spec.md · Tarea 1.5
@@ -69,9 +71,14 @@ class EstadosDelRepartidorTest extends TestCase
 
         $this->pedidoComoRepartidor($this->repartidor, $pedido->id_publico)->assertOk()->assertJsonPath('pedido.siguiente', null);
 
+        // Con cuántas fotos de lo que recolecta (repartidor-E33), de config/fotos.php.
         $this->comoRepartidor($this->repartidor)->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/aceptar")
             ->assertOk()
-            ->assertJsonPath('pedido.siguiente', ['estado' => EstadoPedido::RECOLECTADO, 'boton' => 'Recolectado']);
+            ->assertJsonPath('pedido.siguiente', [
+                'estado' => EstadoPedido::RECOLECTADO,
+                'boton' => 'Recolectado',
+                'fotos' => ['minimo' => 1, 'maximo' => 5],
+            ]);
     }
 
     #[TestDox('repartidor-E19: el repartidor marca Recolectado, luego En tránsito y luego Entregado; el pedido pasa por los tres en ese orden, con los botones de la lavandería entre el primero y el segundo, y cada cambio queda con su hora y su cuenta')]
@@ -260,12 +267,20 @@ class EstadosDelRepartidorTest extends TestCase
         return $this->marcarComo($this->repartidor, $pedido, $estado);
     }
 
+    /**
+     * El botón, como lo manda la app: Recolectado, con una foto de lo que recolecta (repartidor-E34); Entregado, con la
+     * foto de la entrega (repartidor-E24).
+     */
     private function marcarComo(Repartidor $repartidor, Pedido $pedido, mixed $estado): TestResponse
     {
-        return $this->comoRepartidor($repartidor)->postJson(
-            "/api/repartidor/pedidos/{$pedido->id_publico}/estado",
-            $estado === null ? [] : ['estado' => $estado],
-        );
+        $datos = match ($estado) {
+            null => [],
+            EstadoPedido::RECOLECTADO => ['estado' => $estado, 'fotos' => $this->fotosDeLaRecoleccion()],
+            EstadoPedido::ENTREGADO => ['estado' => $estado, 'foto' => $this->fotoDePrueba('entrega.jpg')],
+            default => ['estado' => $estado],
+        };
+
+        return $this->comoRepartidor($repartidor)->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/estado", $datos);
     }
 
     /**
