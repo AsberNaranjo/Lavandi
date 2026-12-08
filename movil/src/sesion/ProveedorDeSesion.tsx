@@ -10,6 +10,10 @@
 // servidor. La de administración se guarda igual que las demás (administracion-app-E02). Una cuenta sin ningún rol de la
 // app no se queda con la sesión: al iniciarla, o al abrir la app si el servidor dice que no tiene acceso (403), la app la
 // cierra como en "Cerrar sesión" y deja un aviso que la pantalla de entrada muestra.
+//
+// Con la app abierta, un 401 de cualquier pantalla cierra la sesión con cerrarVencida(): solo si llegó con el token de
+// la sesión abierta, y una vez, aunque lo reciban dos consultas a la vez o llegue tarde, cuando ya es otra sesión (A12
+// de la auditoría del 2026-12-07; C-263). Lo usan src/sesion/VigilanteDeLaSesion.tsx y el cliente de la administración.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { cerrarSesionEnServidor, consultarCuentaConEstado } from '../acceso/api';
@@ -108,6 +112,11 @@ export interface Sesion {
    * promesa falla con ese error.
    */
   cerrar(): Promise<void>;
+  /**
+   * Cierra la sesión como cerrar() porque el servidor ya no reconoce ese token (un 401), solo si sigue siendo el de la
+   * sesión abierta y nadie la ha cerrado por lo mismo. Devuelve si la cerró. Nunca falla.
+   */
+  cerrarVencida(token: string): Promise<boolean>;
   /** Quita el aviso, cuando la persona vuelve a intentar entrar. */
   olvidarAviso(): void;
 }
@@ -120,6 +129,8 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
   const [aviso, setAviso] = useState<string | null>(null);
   // Si la persona inicia o cierra la sesión antes de que termine la lectura, manda lo que hizo.
   const cambiada = useRef(false);
+  // El token que un 401 todavía puede cerrar: el de la sesión abierta, hasta que se cierre o se abra otra.
+  const vencible = useRef<string | null>(null);
 
   useEffect(() => {
     let montado = true;
@@ -129,6 +140,7 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
       .catch((): Lectura => 'sin-sesion')
       .then((lectura) => {
         if (montado && !cambiada.current) {
+          vencible.current = typeof lectura === 'string' ? null : lectura.token;
           setAbierta(typeof lectura === 'string' ? null : lectura);
           if (lectura === 'sin-acceso') {
             setAviso(MENSAJES.sinAccesoALaApp);
@@ -156,12 +168,14 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
     await guardarRol(rol);
     await guardarToken(token);
     setAviso(null);
+    vencible.current = token;
     setAbierta({ token, modulo });
     return modulo;
   }, []);
 
   const cerrar = useCallback(async () => {
     cambiada.current = true;
+    vencible.current = null;
     const guardado = abierta?.token ?? null;
     try {
       // Primero el teléfono: el cierre no espera al servidor (registro-E13).
@@ -173,6 +187,22 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
     }
   }, [abierta]);
 
+  const cerrarVencida = useCallback(
+    async (token: string) => {
+      if (vencible.current !== token) {
+        return false;
+      }
+      vencible.current = null;
+      try {
+        await cerrar();
+      } catch {
+        // El teléfono no pudo borrar el token, pero la app ya quedó sin sesión: se sale igual, como en "Cerrar sesión".
+      }
+      return true;
+    },
+    [cerrar],
+  );
+
   const olvidarAviso = useCallback(() => setAviso(null), []);
 
   const sesion = useMemo<Sesion>(
@@ -183,9 +213,10 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
       aviso,
       iniciar,
       cerrar,
+      cerrarVencida,
       olvidarAviso,
     }),
-    [cargando, abierta, aviso, iniciar, cerrar, olvidarAviso],
+    [cargando, abierta, aviso, iniciar, cerrar, cerrarVencida, olvidarAviso],
   );
 
   return <ContextoDeSesion.Provider value={sesion}>{children}</ContextoDeSesion.Provider>;

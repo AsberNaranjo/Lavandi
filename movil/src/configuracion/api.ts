@@ -1,6 +1,11 @@
 // Cliente mínimo de la API: toda consulta sale de la dirección base del entorno (base-E07) y tiene un plazo. pedir()
 // arma la petición en JSON y lee la respuesta sin lanzar: cada cliente (acceso, cercanas) devuelve un Resultado que la
 // pantalla lee.
+//
+// Un 401 de una petición con token quiere decir que el servidor ya no reconoce la sesión: se revocó o venció. Además de
+// devolverlo como "sin-sesion", lo avisa a quien escucha (alVencerLaSesion()): src/sesion/VigilanteDeLaSesion.tsx
+// cierra la sesión y abre el inicio de sesión en cualquier módulo, como ya lo hacía la administración (A12 de la
+// auditoría del 2026-12-07; C-263).
 import { direccionDeLaApi, plazoDeLaApi } from './entorno';
 
 /** Los errores de validación de Laravel: el campo y sus mensajes. */
@@ -36,6 +41,19 @@ export interface Peticion {
    */
   formulario?: FormData;
   token?: string;
+}
+
+/** Lo que escucha cada 401 de una petición con token, con el token que mandó. */
+export type EscuchaDeSesionVencida = (token: string) => void;
+
+const escuchasDeSesionVencida = new Set<EscuchaDeSesionVencida>();
+
+/** Avisa a la escucha cada 401 de una petición con token. Devuelve lo que la deja de escuchar. */
+export function alVencerLaSesion(escucha: EscuchaDeSesionVencida): () => void {
+  escuchasDeSesionVencida.add(escucha);
+  return () => {
+    escuchasDeSesionVencida.delete(escucha);
+  };
 }
 
 /** La dirección completa de una ruta de la API, sin barras dobles ni faltantes entre la base y la ruta. */
@@ -101,7 +119,13 @@ export async function pedirConEstado<T>(
     return { resultado: { ok: false, motivo: 'sin-conexion' }, estado: null };
   }
 
-  return { resultado: await leerResultado<T>(respuesta), estado: respuesta.status };
+  const resultado = await leerResultado<T>(respuesta);
+  if (token && respuesta.status === 401) {
+    for (const escucha of escuchasDeSesionVencida) {
+      escucha(token);
+    }
+  }
+  return { resultado, estado: respuesta.status };
 }
 
 // La respuesta del servidor en un Resultado: los datos, o la falla según su código.
