@@ -282,6 +282,9 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #6` ("venta
 - **DADO** una lavandería registrada
 - **CUANDO** marca para los jueves las ventanas de 10:00 a 11:00 y de 11:00 a 12:00, y guarda
 - **ENTONCES** el servidor guarda esas dos ventanas para los jueves
+- **Y** en la app no las marca hora por hora: elige el jueves entre los siete días, que hay recolección y el rango
+  "Desde 10:00" "Hasta 12:00", con "Copiar a todos los días" para repetirlo; la app lo manda en esas dos ventanas de una
+  hora, como antes (C-263; hallazgo M15 de la auditoría del 2026-12-07)
 
 Criterio: A43-6
 

@@ -43,12 +43,28 @@ export const TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO = {
   quitar: 'Quitar',
   moverAntes: 'Mover antes',
   serviciosYPrecios: 'Servicios y precios',
-  ventanas: 'Ventanas de disponibilidad',
-  // Las ventanas son de una hora (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #7), en la hora de la plaza.
-  instruccionDeLasVentanas: 'Marca, día por día, las horas en que puedes recolectar. Cada ventana dura una hora.',
-  dia: 'Día',
-  buscarDia: 'Buscar día',
+  // El horario se captura como un rango por día, no hora por hora, y sin la palabra "ventana" (M15 y B11 de la auditoría
+  // del 2026-12-07; C-263). Por dentro sigue en ventanas de una hora (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3,
+  // Módulo A #7), en la hora de la plaza.
+  ventanas: 'Horario de recolección',
+  instruccionDeLasVentanas: 'Elige cada día y marca de qué hora a qué hora puedes recolectar.',
+  dias: 'Días de la semana',
+  hayRecoleccion: 'Hay recolección este día',
+  desde: 'Desde',
+  hasta: 'Hasta',
+  buscarHora: 'Buscar hora',
+  copiarATodosLosDias: 'Copiar a todos los días',
 } as const;
+
+/** "Lunes, de 09:00 a 18:00" o "Lunes, sin servicio": cada botón de los días, para el lector de pantalla. */
+export function diaConSuHorario(nombre: string, rango: { desde: string; hasta: string } | null): string {
+  return rango ? `${nombre}, de ${rango.desde} a ${rango.hasta}` : `${nombre}, sin servicio`;
+}
+
+/** Lo que dice un día guardado con horas separadas: al cambiar el rango, queda uno solo. */
+export function horasSeparadas(tramos: string): string {
+  return `Este día tiene horas separadas: ${tramos}. Al cambiar el rango, queda uno solo.`;
+}
 
 /** "Precio por kilo de lavado estándar": el precio de cada servicio, que el contrato pide por kilo (Módulo A #5). */
 export function precioPorKiloDe(nombreDelServicio: string): string {
@@ -75,12 +91,12 @@ export function instruccionDeLasFotos(maximo: number): string {
   return `La primera es la principal. Puedes tener hasta ${maximo}.`;
 }
 
-/** "Sin ventanas", "1 ventana", "3 ventanas": lo que tiene cada día, en la lista de días. */
+/** "Sin horario", "1 hora", "3 horas": cuántas horas de recolección tiene un día, sin decir "ventana" (B11). */
 export function cuantasVentanas(cuantas: number): string {
   if (cuantas === 0) {
-    return 'Sin ventanas';
+    return 'Sin horario';
   }
-  return cuantas === 1 ? '1 ventana' : `${cuantas} ventanas`;
+  return cuantas === 1 ? '1 hora' : `${cuantas} horas`;
 }
 
 // El aviso de la dirección por el motivo que da el servidor (alta-lavanderias-E10; design.md del cambio, "El contrato
