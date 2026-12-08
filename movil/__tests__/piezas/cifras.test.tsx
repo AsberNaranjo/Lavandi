@@ -522,9 +522,10 @@ describe('administracion-app-E71 (tarea 24.2): si falla, la tarjeta lo dice en s
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo cargar esta cifra.');
+    // El error, al tamaño del cuerpo, como todos (M18 de la auditoría del 2026-12-07).
     expect(screen.getByText('No se pudo cargar esta cifra.')).toHaveStyle({
       color: color.estado.error,
-      fontSize: tipografia.escala.menor,
+      fontSize: tipografia.escala.cuerpo,
     });
     expect(screen.getByText('Pedidos activos')).toBeOnTheScreen();
     expect(screen.queryByTestId('tarjeta-de-cifra-cifra')).not.toBeOnTheScreen();
