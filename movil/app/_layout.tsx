@@ -24,12 +24,16 @@
 //
 // Con la sesión de una cuenta de usuario, el teléfono queda registrado para los avisos (avisos-E03;
 // src/avisos/AvisosDelTelefono.tsx).
+//
+// Con la sesión abierta, un 401 de cualquier pantalla de cualquier módulo cierra la sesión y abre el inicio de sesión,
+// como ya lo hacía la administración (src/sesion/VigilanteDeLaSesion.tsx; A12 de la auditoría del 2026-12-07).
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 
 import { AvisosDelTelefono } from '../src/avisos/AvisosDelTelefono';
 import { ProveedorDeSesion, useSesion } from '../src/sesion/ProveedorDeSesion';
+import { VigilanteDeLaSesion } from '../src/sesion/VigilanteDeLaSesion';
 import { useLetraLista } from '../src/tema/letra';
 import { color } from '../src/tema/theme';
 
@@ -59,41 +63,44 @@ function Pantallas({ letraLista }: { letraLista: boolean }) {
   const conSesion = estado === 'con-sesion';
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: estilos.fondo }}>
-      <Stack.Protected guard={modulo === 'usuario'} redirectTo="/">
-        <Stack.Screen name="inicio" />
-        <Stack.Screen name="lavanderias/index" />
-        <Stack.Screen name="lavanderias/[id]" />
-        <Stack.Screen name="pedido/servicio" />
-        <Stack.Screen name="pedido/fecha-y-hora" />
-        <Stack.Screen name="pedido/direccion" />
-        <Stack.Screen name="pedido/direccion-nueva" />
-        <Stack.Screen name="pedido/resumen" />
-        <Stack.Screen name="pedido/pago/[id]" />
-        <Stack.Screen name="pedido/pago/procesando/[cobro]" />
-        <Stack.Screen name="pedido/confirmacion/[id]" />
-        <Stack.Screen name="pedido/seguimiento/[id]" />
-        <Stack.Screen name="perfil/index" />
-        <Stack.Screen name="ayuda" />
-        <Stack.Screen name="pedidos/index" />
-        <Stack.Screen name="pedido/calificacion/[id]" />
-      </Stack.Protected>
-      <Stack.Protected guard={modulo === 'lavanderia'} redirectTo="/">
-        <Stack.Screen name="lavanderia" />
-      </Stack.Protected>
-      <Stack.Protected guard={modulo === 'repartidor'} redirectTo="/">
-        <Stack.Screen name="repartidor" />
-      </Stack.Protected>
-      <Stack.Protected guard={modulo === 'administracion'} redirectTo="/">
-        <Stack.Screen name="administracion" />
-      </Stack.Protected>
-      <Stack.Protected guard={!conSesion} redirectTo="/">
-        <Stack.Screen name="registro" />
-        <Stack.Screen name="inicio-de-sesion" />
-        <Stack.Screen name="recuperar-contrasena" />
-        <Stack.Screen name="registro-de-repartidor" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <VigilanteDeLaSesion />
+      <Stack screenOptions={{ headerShown: false, contentStyle: estilos.fondo }}>
+        <Stack.Protected guard={modulo === 'usuario'} redirectTo="/">
+          <Stack.Screen name="inicio" />
+          <Stack.Screen name="lavanderias/index" />
+          <Stack.Screen name="lavanderias/[id]" />
+          <Stack.Screen name="pedido/servicio" />
+          <Stack.Screen name="pedido/fecha-y-hora" />
+          <Stack.Screen name="pedido/direccion" />
+          <Stack.Screen name="pedido/direccion-nueva" />
+          <Stack.Screen name="pedido/resumen" />
+          <Stack.Screen name="pedido/pago/[id]" />
+          <Stack.Screen name="pedido/pago/procesando/[cobro]" />
+          <Stack.Screen name="pedido/confirmacion/[id]" />
+          <Stack.Screen name="pedido/seguimiento/[id]" />
+          <Stack.Screen name="perfil/index" />
+          <Stack.Screen name="ayuda" />
+          <Stack.Screen name="pedidos/index" />
+          <Stack.Screen name="pedido/calificacion/[id]" />
+        </Stack.Protected>
+        <Stack.Protected guard={modulo === 'lavanderia'} redirectTo="/">
+          <Stack.Screen name="lavanderia" />
+        </Stack.Protected>
+        <Stack.Protected guard={modulo === 'repartidor'} redirectTo="/">
+          <Stack.Screen name="repartidor" />
+        </Stack.Protected>
+        <Stack.Protected guard={modulo === 'administracion'} redirectTo="/">
+          <Stack.Screen name="administracion" />
+        </Stack.Protected>
+        <Stack.Protected guard={!conSesion} redirectTo="/">
+          <Stack.Screen name="registro" />
+          <Stack.Screen name="inicio-de-sesion" />
+          <Stack.Screen name="recuperar-contrasena" />
+          <Stack.Screen name="registro-de-repartidor" />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
 

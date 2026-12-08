@@ -111,6 +111,9 @@ Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Control de acceso); 
 - **CUANDO** vuelve a abrirla
 - **ENTONCES** entra con su sesión, sin que se le pida el correo ni la contraseña
 - **Y** si el servidor ya no reconoce el token, la app lo borra y la lleva a la entrada
+- **Y** con la app abierta, si cualquier pantalla del usuario, de la lavandería o del repartidor recibe un 401 con el
+  token de la sesión, la app también lo borra y abre el inicio de sesión como primera pantalla, como la administración
+  (administracion-app-E05; C-263, hallazgo A12 de la auditoría del 2026-12-07)
 
 #### Scenario: registro-E32 — Al reinstalar la app, la sesión no sobrevive
 
