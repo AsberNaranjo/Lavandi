@@ -99,3 +99,33 @@ en cinco frentes:
   - A3 (si la foto de la entrega también es obligatoria);
   - A4, A9, A10, A11, M5, M7 a M9, M11, M13 y M14;
   - B1 a B5.
+
+## Estado de los arreglos (2026-12-08)
+
+Con C-263 ("si fixea") se trabajaron dos ramas desde `feat/h5-tablero-admin` (265a1e7). Ninguna está subida todavía.
+
+- **`feat/repartidor-fotos-de-recoleccion`** (3 commits): A1, A2, A3 y M2.
+  - Las fotos son obligatorias al recolectar (repartidor y lavandería) y al entregar, solo con la cámara.
+  - El máximo de 5 fotos lo fija el servidor (`servidor/config/fotos.php`).
+  - Los botones de estado llevan verbo y piden confirmar con el folio.
+- **`fix/auditoria-de-la-app`** (17 commits): A9, A12, M1, M3, M4, M6, M10, M15 a M17 y B7 a B11 quedaron hechos.
+  Quedaron a medias:
+  - M12: el usuario todavía no califica al repartidor, así que el repartidor ve "Sin calificar".
+  - M18: faltan las notas de 12 pt de las tarjetas de pedido, que tocaba la otra rama.
+  - B6: `MarcarPedidoDelRepartidorRequest.php` sigue diciendo "KB".
+  - A9: se construyó el alta de la lavandería pendiente, no la invitación por correo (DD-053).
+
+**Decisiones técnicas de los agentes,** que se pueden revertir:
+- M10: el 20 % global de fábrica rige desde el 2026-09-07. Desde cuándo aplica un cambio sigue en DD-020.
+- M15: un día nuevo con recolección empieza de 09:00 a 18:00.
+- M6: antes de aceptar, el repartidor ve la colonia y el municipio.
+- B11: "Guardar para Excel" y "Guardar para otros programas".
+
+**Antes de unirlas:**
+- Las dos ramas chocan en tres archivos: `movil/src/administracion/confirmar.ts`, `movil/src/repartidor/api.ts` y
+  `movil/__tests__/apoyo/repartidor.ts`.
+- Las pruebas de la rama de las fotos que buscan "Regresar" tienen que buscar "Atrás" (M16).
+- `expo-doctor` falla en las dos ramas y en la base: Expo publicó parches de `expo`, `expo-file-system`,
+  `expo-location` y `expo-router`.
+
+**Sigue abierto:** A4 a A8, A10, A11, M5, M7 a M9, M11, M13, M14 y B1 a B5.
