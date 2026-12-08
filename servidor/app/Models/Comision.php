@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * vigencia que ya rigió. Quién fija, cambia y quita un porcentaje, y cuál le aplica a cada lavandería, lo dice
  * App\Comisiones\PorcentajesDeComision. La propia toma la plaza de su lavandería al crearse.
  *
- * El porcentaje va de 0 a 100, con dos decimales; lo revisa la base con su CHECK (administracion-E13). Ninguno viene de
- * fábrica: los captura EL CLIENTE (administracion-E11).
+ * El porcentaje va de 0 a 100, con dos decimales; lo revisa la base con su CHECK (administracion-E13). El global de
+ * fábrica es 20 %, que siembra una migración y se cambia como cualquier otro (C-258; administracion-E11).
  */
 class Comision extends Modelo
 {

@@ -172,10 +172,18 @@ async function tocar(botones: AlertButton[], texto: string) {
   });
 }
 
-/** Escribe el porcentaje en el campo abierto y toca "Guardar". */
+/**
+ * Escribe el porcentaje en el campo abierto y toca "Guardar". El global, además, confirma el cambio con "Cambiar" (M4 de
+ * la auditoría del 2026-12-07; C-263).
+ */
 async function escribirYGuardar(etiqueta: string, porcentaje: string) {
   await fireEvent.changeText(screen.getByLabelText(etiqueta), porcentaje);
   await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+  if (etiqueta === 'Porcentaje') {
+    const { titulo, botones } = ultimoDialogo();
+    expect(titulo).toBe('¿Cambiar el porcentaje global?');
+    await tocar(botones, 'Cambiar');
+  }
 }
 
 describe('administracion-app-E03: cada entrada abre su pantalla dentro de la app', () => {
@@ -564,6 +572,57 @@ describe('administracion-app-E33: fijar el porcentaje global y el propio, y quit
       expect(tarjetaDelGlobal().getByText('12.50 %')).toBeOnTheScreen();
     },
   );
+});
+
+describe('M4: el cambio del global pide confirmación con el anterior y el nuevo', () => {
+  test.each(PLATAFORMAS)(
+    'M4 — (%s) al guardar el global, la app pregunta "De 12.50 % a 15 %." y, con "Cancelar", no manda nada',
+    async (plataforma) => {
+      await abrirLasComisiones(plataforma);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Fijar porcentaje' }));
+      await fireEvent.changeText(screen.getByLabelText('Porcentaje'), ' 15 ');
+      await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+      const { titulo, texto, botones } = ultimoDialogo();
+      expect(titulo).toBe('¿Cambiar el porcentaje global?');
+      expect(texto).toBe('De 12.50 % a 15 %. Aplica a toda lavandería, de cualquier plaza, que no tenga porcentaje propio.');
+      expect(botones.map(({ text, style }) => [text, style])).toEqual([
+        ['Cancelar', 'cancel'],
+        ['Cambiar', undefined],
+      ]);
+      await tocar(botones, 'Cancelar');
+
+      expect(cambiosMandados(servidor())).toEqual([]);
+      expect(tarjetaDelGlobal().getByText('12.50 %')).toBeOnTheScreen();
+      // El campo sigue abierto con lo escrito.
+      expect(screen.getByLabelText('Porcentaje').props.value).toBe(' 15 ');
+    },
+  );
+
+  test('M4 — sin global, la confirmación dice en cuánto queda', async () => {
+    guardarEnElServidor(SIN_GLOBAL);
+    await abrirLasComisiones('android');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Fijar porcentaje' }));
+    await fireEvent.changeText(screen.getByLabelText('Porcentaje'), '20');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(ultimoDialogo().texto).toBe(
+      'Queda en 20 %. Aplica a toda lavandería, de cualquier plaza, que no tenga porcentaje propio.',
+    );
+  });
+
+  test('M4 — el porcentaje propio no pide confirmación', async () => {
+    await abrirLasComisiones('android');
+    dialogo.mockClear();
+
+    await fireEvent.press(enlace('Fijar porcentaje propio', DURANGO_CENTRO));
+    await escribirYGuardar('Porcentaje propio', '8.5');
+
+    await waitFor(() => expect(cambiosMandados(servidor())).toHaveLength(1));
+    expect(dialogo).not.toHaveBeenCalled();
+  });
 });
 
 describe('administracion-app-E34: un porcentaje fuera de rango', () => {

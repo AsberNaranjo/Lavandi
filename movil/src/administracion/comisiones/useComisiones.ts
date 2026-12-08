@@ -4,11 +4,14 @@
 // periódica: el Módulo D #5 no la pide (ADR-0007).
 //
 // El porcentaje se escribe en un formulario dentro de la tarjeta del global o de la lavandería, uno a la vez (imágenes 29
-// y 30 de la Propuesta 06): se abre vacío, sin ningún número propuesto, porque los porcentajes los captura EL CLIENTE. Se
+// y 30 de la Propuesta 06): se abre vacío, sin ningún número propuesto: el global de fábrica, 20 %, lo siembra el servidor
+// (C-258), y los demás los captura EL CLIENTE. Se
 // manda lo que se escribió, solo sin los espacios de los lados, como los quita el servidor: la regla (de 0 a 100, con a
 // lo más dos decimales) la aplica él. Con un 422, el error de "porcentaje" va junto al campo, el formulario sigue abierto
 // con lo escrito y las comisiones siguen como estaban, porque el vigente no cambió (administracion-app-E34). Quitar el
-// propio pide confirmarlo antes (imagen 68).
+// propio pide confirmarlo antes (imagen 68), y cambiar el global también, con el anterior y el nuevo: "De 20.00 % a
+// 15 %." (M4 de la auditoría del 2026-12-07; C-263). Si lo escrito no es un número, el global va sin confirmación: el
+// servidor responde con su error junto al campo.
 //
 // La respuesta de una consulta que ya no es la última (porque la pantalla puso lo que devolvió una acción, o porque dejó
 // de verse) no se pinta. Con dos acciones en camino, las respuestas pueden llegar en otro orden: la pantalla se queda con
@@ -39,7 +42,13 @@ import {
   type Comisiones,
 } from './api';
 import { lavanderiasSinComision } from './sinComision';
-import { errorDelCampo, mensajeDeLasComisiones, TEXTOS_DE_LAS_COMISIONES as TEXTOS } from './textos';
+import {
+  cambioDelGlobal,
+  errorDelCampo,
+  esUnNumero,
+  mensajeDeLasComisiones,
+  TEXTOS_DE_LAS_COMISIONES as TEXTOS,
+} from './textos';
 
 /** Las lavanderías de la pantalla en sus dos grupos (administracion-app-E81). */
 export interface GruposDeLasLavanderias {
@@ -195,43 +204,61 @@ export function useComisiones(): ComisionesDeLaPantalla {
     setFormulario((actual) => (actual ? { ...actual, texto } : actual));
   }, []);
 
+  // Manda el porcentaje del formulario, ya confirmado si es el global.
+  const mandar = useCallback(
+    (enviado: FormularioDelPorcentaje) => {
+      const este = abierto.current;
+      const accion = ++mandada.current;
+      const { destino, texto } = enviado;
+      setFormulario({ ...enviado, guardando: true, error: undefined, mensaje: undefined });
+      const porcentaje = texto.trim();
+      const peticion =
+        destino.tipo === 'global'
+          ? fijarElGlobal(pedir, porcentaje)
+          : fijarElPropio(pedir, destino.idPublico, porcentaje);
+      void peticion.then((resultado: ResultadoDeLaAdministracion<Comisiones>) => {
+        if (resultado.ok) {
+          poner(resultado.datos, accion);
+        }
+        if (este !== abierto.current) {
+          return;
+        }
+        if (resultado.ok) {
+          abierto.current++;
+          setFormulario(null);
+          return;
+        }
+        setFormulario((actual) =>
+          actual
+            ? {
+                ...actual,
+                guardando: false,
+                error: errorDelCampo(resultado, CONTRATO_DE_LAS_COMISIONES.porcentaje),
+                mensaje: mensajeDeLasComisiones(resultado, CAMPOS_VISIBLES),
+              }
+            : actual,
+        );
+      });
+    },
+    [pedir, poner],
+  );
+
   const guardar = useCallback(() => {
     if (!formulario || formulario.guardando) {
       return;
     }
-    const este = abierto.current;
-    const accion = ++mandada.current;
-    const { destino, texto } = formulario;
-    setFormulario({ ...formulario, guardando: true, error: undefined, mensaje: undefined });
-    const porcentaje = texto.trim();
-    const peticion =
-      destino.tipo === 'global'
-        ? fijarElGlobal(pedir, porcentaje)
-        : fijarElPropio(pedir, destino.idPublico, porcentaje);
-    void peticion.then((resultado: ResultadoDeLaAdministracion<Comisiones>) => {
-      if (resultado.ok) {
-        poner(resultado.datos, accion);
-      }
-      if (este !== abierto.current) {
-        return;
-      }
-      if (resultado.ok) {
-        abierto.current++;
-        setFormulario(null);
-        return;
-      }
-      setFormulario((actual) =>
-        actual
-          ? {
-              ...actual,
-              guardando: false,
-              error: errorDelCampo(resultado, CONTRATO_DE_LAS_COMISIONES.porcentaje),
-              mensaje: mensajeDeLasComisiones(resultado, CAMPOS_VISIBLES),
-            }
-          : actual,
-      );
-    });
-  }, [formulario, pedir, poner]);
+    const porcentaje = formulario.texto.trim();
+    if (formulario.destino.tipo === 'global' && esUnNumero(porcentaje)) {
+      confirmar({
+        titulo: TEXTOS.confirmarElGlobal,
+        texto: cambioDelGlobal(comisiones?.global ?? null, porcentaje),
+        accion: TEXTOS.cambiar,
+        alConfirmar: () => mandar(formulario),
+      });
+      return;
+    }
+    mandar(formulario);
+  }, [formulario, comisiones, mandar]);
 
   const quitar = useCallback(
     (lavanderia: ComisionDeLaLavanderia) => {

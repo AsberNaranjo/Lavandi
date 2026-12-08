@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\TestDox;
+use Tests\Feature\Administracion\Soporte\SinLaComisionDeFabrica;
 use Tests\Feature\AltaLavanderias\Soporte\PanelDePrueba;
 use Tests\Feature\Plazas\Soporte\PlazasDePrueba;
 use Tests\TestCase;
@@ -42,6 +43,7 @@ class ConfiguracionDeComisionesTest extends TestCase
     use PanelDePrueba;
     use PlazasDePrueba;
     use RefreshDatabase;
+    use SinLaComisionDeFabrica;
 
     private const FUERA_DE_RANGO = 'El porcentaje va de 0 a 100.';
 
@@ -55,6 +57,7 @@ class ConfiguracionDeComisionesTest extends TestCase
     {
         parent::setUp();
 
+        $this->quitarLaComisionDeFabrica();
         $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00', 'UTC'));
         $this->plaza = $this->plazaDePrueba('Plaza de prueba 1');
         $this->primera = Lavanderia::factory()->en($this->plaza)->create(['nombre' => 'Lavandería de prueba A']);
@@ -84,6 +87,9 @@ class ConfiguracionDeComisionesTest extends TestCase
 
         Livewire::test(ComisionGlobal::class)
             ->callAction('fijarPorcentaje', data: ['porcentaje' => '12.5'])
+            // Se guarda al confirmar el cambio (M4).
+            ->assertActionMounted('confirmarPorcentaje')
+            ->callMountedAction()
             ->assertHasNoActionErrors()
             ->assertSeeText('12.50 %');
 
@@ -167,7 +173,7 @@ class ConfiguracionDeComisionesTest extends TestCase
 
         $this->travelTo(CarbonImmutable::parse('2026-12-05 12:00:00', 'UTC'));
         $this->comoAdministracion();
-        Livewire::test(ComisionGlobal::class)->callAction('fijarPorcentaje', data: ['porcentaje' => '11']);
+        Livewire::test(ComisionGlobal::class)->callAction('fijarPorcentaje', data: ['porcentaje' => '11'])->callMountedAction();
         Livewire::test(ComisionesPorLavanderia::class)->callTableAction('fijarPropio', $this->primera, data: ['porcentaje' => '9']);
 
         $this->assertSame(4, Comision::count());
@@ -186,6 +192,44 @@ class ConfiguracionDeComisionesTest extends TestCase
         $this->porcentajes()->fijarGlobal('12');
         $this->assertSame(4, Comision::count());
         $this->assertSame('12.00', $this->porcentajes()->globalVigente()?->porcentaje);
+    }
+
+    #[TestDox('M4: el cambio del global pide confirmación con el anterior y el nuevo; con "Cancelar" no cambia nada')]
+    public function test_m4_el_cambio_del_global_pide_confirmacion_con_el_anterior_y_el_nuevo(): void
+    {
+        $this->porcentajes()->fijarGlobal('10');
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 12:00:00', 'UTC'));
+        $this->comoAdministracion();
+        $aplica = 'Aplica a toda lavandería, de cualquier plaza, que no tenga porcentaje propio.';
+
+        Livewire::test(ComisionGlobal::class)
+            ->callAction('fijarPorcentaje', data: ['porcentaje' => '15'])
+            ->assertActionMounted('confirmarPorcentaje')
+            ->assertMountedActionModalSee(['¿Cambiar el porcentaje global?', "De 10.00 % a 15 %. {$aplica}", 'Cambiar'])
+            ->unmountAction();
+
+        $this->assertSame('10.00', $this->porcentajes()->globalVigente()?->porcentaje);
+        $this->assertSame(1, Comision::count());
+
+        Livewire::test(ComisionGlobal::class)
+            ->callAction('fijarPorcentaje', data: ['porcentaje' => '15'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertSeeText('15.00 %');
+
+        $this->assertSame('15.00', $this->porcentajes()->globalVigente()?->porcentaje);
+    }
+
+    #[TestDox('M4: sin global, la confirmación dice en cuánto queda')]
+    public function test_m4_sin_global_la_confirmacion_dice_en_cuanto_queda(): void
+    {
+        $this->comoAdministracion();
+
+        Livewire::test(ComisionGlobal::class)
+            ->callAction('fijarPorcentaje', data: ['porcentaje' => '20'])
+            ->assertMountedActionModalSee('Queda en 20 %.');
+
+        $this->assertNull($this->porcentajes()->globalVigente());
     }
 
     #[TestDox('administracion-E13: con un porcentaje vigente, el panel rechaza con un mensaje uno menor que 0 o mayor que 100, en el global y en el propio, y el vigente no cambia')]

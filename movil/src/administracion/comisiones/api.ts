@@ -6,8 +6,8 @@
 // aquí. Las reglas (de 0 a 100, con a lo más dos decimales; cuál le aplica a cada lavandería; qué queda como historial)
 // las aplica el servidor, con la misma clase que el panel, App\Comisiones\PorcentajesDeComision (ADR-0022, decisión 9):
 // la app no valida ni calcula ninguna. Manda el porcentaje que se escribió, solo sin los espacios de los lados, y muestra
-// lo que el servidor responde, con el error 422 de "porcentaje" junto a su campo. Ningún porcentaje viene de fábrica: los
-// captura EL CLIENTE.
+// lo que el servidor responde, con el error 422 de "porcentaje" junto a su campo. El global de fábrica es 20 %, que siembra
+// el servidor (C-258); los propios los captura EL CLIENTE.
 //
 //     GET    comisiones                              El global y el de cada lavandería (administracion-app-E32)
 //     PUT    comisiones/global                       Fija el global: { porcentaje } (administracion-app-E33 y E34)

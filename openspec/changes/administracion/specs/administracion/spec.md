@@ -108,7 +108,7 @@ Criterio: A43-6
 
 ### Requirement: Porcentaje de comisión global y por socio
 
-El panel DEBE (MUST) permitir a la administración fijar un porcentaje de comisión global, uno solo para todas las plazas, y un porcentaje propio para cada socio. Al socio con porcentaje propio le aplica el suyo; a los demás, de cualquier plaza, el global. El sistema no trae ningún porcentaje de fábrica: los valores los captura EL CLIENTE.
+El panel DEBE (MUST) permitir a la administración fijar un porcentaje de comisión global, uno solo para todas las plazas, y un porcentaje propio para cada socio. Al socio con porcentaje propio le aplica el suyo; a los demás, de cualquier plaza, el global. El global de fábrica es 20 % y la administración lo cambia como cualquier otro (C-258; hallazgo M10 de la auditoría del 2026-12-07, C-263); los propios los captura EL CLIENTE. Sobre qué base se calcula la comisión de un pedido sigue en DD-020.
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #5)
 
@@ -117,6 +117,10 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #5)
 - **DADO** que no hay porcentaje global guardado
 - **CUANDO** la administración guarda un porcentaje global
 - **ENTONCES** ese porcentaje aplica a toda lavandería sin porcentaje propio, de cualquier plaza
+- **Y** recién instalado el sistema, el global ya es 20 %, el de fábrica, que se cambia como cualquier otro (C-258;
+  hallazgo M10 de la auditoría del 2026-12-07, C-263)
+- **Y** antes de guardar un global nuevo, el panel y la app piden confirmación con el anterior y el nuevo ("De 20.00 % a
+  15 %."); con "Cancelar" no cambia nada (C-263; hallazgo M4)
 
 Criterio: A43-6
 

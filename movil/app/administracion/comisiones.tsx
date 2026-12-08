@@ -15,7 +15,8 @@
 //   los grupos por estado de Lavanderías y Repartidores (design.md, sección 5, «Lo que se decide aquí», 8, y para
 //   Comisiones, 20 y 21); sin ninguna lavandería, "Por lavandería" dice que no hay, como antes. La pantalla se pinta
 //   cuando llegan las dos consultas, e "Intentar de nuevo" pide las dos (la misma sección, 22).
-// - El porcentaje se escribe dentro de su tarjeta, vacío: la app no propone ninguno, porque los captura EL CLIENTE. Al
+// - El porcentaje se escribe dentro de su tarjeta, vacío: la app no propone ninguno; el global de fábrica, 20 %, lo
+//   siembra el servidor (C-258). Al
 //   guardar, la pantalla pone las comisiones que responde el servidor (administracion-app-E33); con un 422, su mensaje
 //   va junto al campo y el porcentaje vigente sigue a la vista, sin cambio (administracion-app-E34).
 // - Al final, la comisión de los socios repartidores, que espera DD-019 (administracion-app-E35): solo su lugar, en

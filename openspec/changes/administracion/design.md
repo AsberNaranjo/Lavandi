@@ -267,7 +267,10 @@ vigencia viven en `App\Comisiones\PorcentajesDeComision`, no en las páginas:
   (`Autorizacion::lavanderiasDelPanel()`), con su porcentaje propio ("Sin porcentaje propio") y el que le aplica, con
   de dónde sale: "7.25 % (propio)", "10.00 % (global)" o "Sin porcentaje". Los botones "Fijar porcentaje
   propio" y "Quitar porcentaje propio" (solo si tiene uno; al quitarlo le vuelve a aplicar el global).
-- **Sin valores de fábrica** (E11): la tabla nace vacía; sin porcentaje guardado no aplica ninguno.
+- **Sin valores de fábrica** (E11): la tabla nace vacía; sin porcentaje guardado no aplica ninguno. Adenda del
+  2026-12-07: el global de fábrica es 20 % (C-258), sembrado por la migración
+  `2026_12_07_100000_sembrar_la_comision_global_de_fabrica`, vigente desde el inicio del calendario del contrato y
+  modificable; los propios siguen sin valor de fábrica (hallazgo M10 de la auditoría, C-263).
 - **El rango** (E13): de 0 a 100, con a lo más dos decimales. El formulario lo rechaza con su mensaje ("El porcentaje va
   de 0 a 100.") y el vigente no cambia; `PorcentajesDeComision` valida lo mismo, y la base tiene su `CHECK`.
 - **La vigencia:** fijar un porcentaje cierra el vigente en ese instante (`vigente_hasta`) y abre una fila nueva; el
