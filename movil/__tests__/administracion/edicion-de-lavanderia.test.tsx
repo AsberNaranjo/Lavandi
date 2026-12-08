@@ -162,7 +162,7 @@ describe('administracion-app-E14: editar una lavandería', () => {
       // El lavado en seco, en su lugar al final de los servicios, sin interruptor.
       const lavadoEnSeco = within(screen.getByTestId('lavado-en-seco'));
       expect(lavadoEnSeco.getByText('Lavado en seco')).toBeOnTheScreen();
-      expect(lavadoEnSeco.getByText('Por confirmar · DD-010')).toBeOnTheScreen();
+      expect(lavadoEnSeco.getByText('Todavía no está definido')).toBeOnTheScreen();
       expect(lavadoEnSeco.getByText('La app no lo ofrece mientras no se fije su unidad.')).toBeOnTheScreen();
       expect(screen.queryByRole('switch', { name: 'Lavado en seco' })).not.toBeOnTheScreen();
 

@@ -177,7 +177,7 @@ describe('administracion-app-E24: la lista de usuarios, con búsqueda y en pági
 
       const enEspera = await screen.findByTestId('activos-de-un-periodo');
       expect(within(enEspera).getByText('Solo los usuarios activos de un periodo')).toBeOnTheScreen();
-      expect(within(enEspera).getByText('Por confirmar · DD-111')).toBeOnTheScreen();
+      expect(within(enEspera).getByText('Todavía no está definido')).toBeOnTheScreen();
       expect(within(enEspera).queryByRole('button')).not.toBeOnTheScreen();
       expect(within(enEspera).queryByRole('switch')).not.toBeOnTheScreen();
       sinAltaEdicionNiBorrado();
@@ -353,7 +353,7 @@ describe('administracion-app-E25: bloquear a un usuario y levantar el bloqueo', 
       // Lo que pasa con un pedido en curso al bloquear espera DD-016 (administracion-app-E27): la ficha lo marca.
       const enEspera = screen.getByTestId('bloqueo-con-pedido-en-curso');
       expect(within(enEspera).getByText('Un pedido en curso al bloquear')).toBeOnTheScreen();
-      expect(within(enEspera).getByText('Por confirmar · DD-016')).toBeOnTheScreen();
+      expect(within(enEspera).getByText('Todavía no está definido')).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Bloquear' }));
       const { titulo, texto, botones } = ultimoDialogo();

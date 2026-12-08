@@ -67,6 +67,17 @@ class PanelSuspensionTest extends TestCase
         $this->assertSame(0, Pedido::count());
     }
 
+    #[TestDox('M17: la confirmación de suspender dice que lo de los pedidos en curso no está definido, sin el número de la decisión')]
+    public function test_m17_la_confirmacion_de_suspender_no_dice_el_numero_de_la_decision(): void
+    {
+        $this->comoAdministracion();
+
+        Livewire::test(EditLavanderia::class, ['record' => $this->lavanderia->getRouteKey()])
+            ->mountAction('suspender')
+            ->assertMountedActionModalSee('Lo que pasa con sus pedidos en curso todavía no está definido.')
+            ->assertMountedActionModalDontSee('DD-');
+    }
+
     #[TestDox('alta-lavanderias-E14: la suspensión también se hace desde la página de la lavandería, y no borra nada')]
     public function test_alta_lavanderias_e14_la_suspension_se_hace_desde_la_pagina_de_la_lavanderia(): void
     {

@@ -157,7 +157,7 @@ describe('administracion-app-E46: los indicadores de operaciones', () => {
       expect(textosDe(within(dona))).toEqual(['20', 'pedidos', 'Activos', '3', 'Completados', '17']);
       // Los cancelados esperan DD-016 (administracion-app-E55): su lugar, sin cifra.
       expect(tarjeta.getByTestId('espera-cancelados').props.accessibilityLabel).toBe(
-        'Cancelados: Por confirmar · DD-016',
+        'Cancelados: Todavía no está definido',
       );
     },
   );
@@ -194,7 +194,7 @@ describe('administracion-app-E47: los indicadores de usuarios', () => {
       expect(within(linea).getAllByTestId(/^segmento-/)).toHaveLength(4);
       // Qué actividad cuenta espera DD-111 (administracion-app-E55).
       expect(tarjeta.getByTestId('espera-que-actividad-cuenta').props.accessibilityLabel).toBe(
-        'Qué actividad cuenta: Por confirmar · DD-111',
+        'Qué actividad cuenta: Todavía no está definido',
       );
     },
   );
@@ -225,7 +225,7 @@ describe('administracion-app-E47: los indicadores de usuarios', () => {
       expect(monto.getByTestId('tendencia-flecha')).toHaveTextContent('↓');
       // Qué monto cuenta espera DD-012 (administracion-app-E55).
       expect(monto.getByTestId('espera-que-monto-cuenta').props.accessibilityLabel).toBe(
-        'Qué monto cuenta: Por confirmar · DD-012',
+        'Qué monto cuenta: Todavía no está definido',
       );
     },
   );
@@ -316,7 +316,7 @@ describe('administracion-app-E48: los indicadores de socios', () => {
       expect(ranking.queryByTestId(`semaforo-${LAVANDERIA_SIN_CALIFICACIONES}`)).not.toBeOnTheScreen();
       // Los cortes de EL CLIENTE esperan DD-114 (administracion-app-E55).
       expect(ranking.getByTestId('espera-cortes-del-semaforo').props.accessibilityLabel).toBe(
-        'Cortes del semáforo: Por confirmar · DD-114',
+        'Cortes del semáforo: Todavía no está definido',
       );
     },
   );
@@ -402,7 +402,7 @@ describe('administracion-app-E49: los ingresos brutos', () => {
       expect(altoDe(tarjeta, 'barra-2026-10-05')).toBeCloseTo((altoDe(tarjeta, 'barra-2026-10-12') * 3) / 4);
       // Cómo se agrupan las barras espera DD-115 (administracion-app-E55).
       expect(tarjeta.getByTestId('espera-como-se-agrupan-las-barras').props.accessibilityLabel).toBe(
-        'Cómo se agrupan las barras: Por confirmar · DD-115',
+        'Cómo se agrupan las barras: Todavía no está definido',
       );
     },
   );
@@ -502,7 +502,7 @@ describe('administracion-app-E53: un indicador que espera una respuesta', () => 
       expect(textosDe(tarjeta)).toEqual([
         'Lavanderías activas frente a registradas',
         'Sin cifra mientras espera una respuesta.',
-        'Por confirmar · DD-083',
+        'Todavía no está definido',
       ]);
       expect(tarjeta.queryByText('Descargar')).not.toBeOnTheScreen();
       // Va primero en Socios, como en la imagen 46.
@@ -523,7 +523,7 @@ describe('administracion-app-E53: un indicador que espera una respuesta', () => 
       expect(textosDe(tarjeta)).toEqual([
         'Comisiones por socio y en total',
         'Sin cifra mientras espera una respuesta.',
-        'Por confirmar · DD-020, DD-013',
+        'Todavía no está definido',
       ]);
       expect(tarjeta.queryByText('Descargar')).not.toBeOnTheScreen();
       expect(screen.getAllByTestId(/^indicador-/).map((indicador) => indicador.props.testID)).toEqual([

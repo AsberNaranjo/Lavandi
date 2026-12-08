@@ -210,7 +210,7 @@ describe('administracion-app-E38: conciliar un periodo', () => {
         'Monto que no coincide: 1',
         'Movimiento sin pedido: 1',
         'Pedido pagado sin movimiento: 1',
-        'Comisión de la pasarela: Por confirmar · DD-013',
+        'Comisión de la pasarela: Todavía no está definido',
       ]);
       // Cada diferencia con su tipo, de la más antigua a la más nueva; después, las conciliadas.
       expect(screen.getByRole('header', { name: 'Diferencias' })).toBeOnTheScreen();
@@ -283,7 +283,7 @@ describe('administracion-app-E38: conciliar un periodo', () => {
         'Monto que no coincide: 0',
         'Movimiento sin pedido: 0',
         'Pedido pagado sin movimiento: 0',
-        'Comisión de la pasarela: Por confirmar · DD-013',
+        'Comisión de la pasarela: Todavía no está definido',
       ]);
       expect(screen.queryByRole('header', { name: 'Diferencias' })).not.toBeOnTheScreen();
     },

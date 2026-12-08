@@ -3,8 +3,8 @@
 // de la Propuesta 06 de los mocks, que toman los del panel de respaldo para que la app y el panel digan lo mismo: los
 // estados y los vacíos de servidor/app/Filament/Resources/Usuarios/Tables/UsuariosTable.php y
 // Schemas/UsuarioInfolist.php, y los botones y las confirmaciones de Actions/AccionesDeBloqueo.php. El diálogo de
-// bloquear dice la frase del panel sin el número de la DD, que queda en ámbar en la ficha (design.md del cambio,
-// sección 5; imágenes 22 y 23).
+// bloquear dice la frase del panel; lo que espera la DD queda en ámbar en la ficha, sin su número, como en el panel
+// (design.md del cambio, sección 5; imágenes 22 y 23; M17 de la auditoría del 2026-12-07).
 import { MENSAJES, mensajeGeneral } from '../../acceso/mensajes';
 import { pedidoConFolio } from '../../estados/textos';
 import { TEXTOS_DEL_RESUMEN } from '../../pedido/textos';
@@ -65,7 +65,8 @@ const TEXTOS = TEXTOS_DE_LOS_USUARIOS;
  * número (design.md del cambio, sección 5).
  */
 export function porConfirmar(dd: string): string {
-  return `${TEXTOS_DEL_RESUMEN.porConfirmar} · ${dd}`;
+  // Sin el número de la decisión: se queda en el código (M17 de la auditoría del 2026-12-07; C-263).
+  return TEXTOS_DEL_RESUMEN.todaviaNoEstaDefinido;
 }
 
 /** El nombre de la cuenta, o que todavía no lo escribe, como el panel. */

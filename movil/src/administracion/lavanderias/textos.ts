@@ -4,8 +4,8 @@
 // el panel digan lo mismo: los nombres de los estados (servidor/app/Filament/Resources/Lavanderias/Tables/
 // LavanderiasTable.php, ESTADOS) y las confirmaciones (servidor/app/Filament/Resources/Lavanderias/Actions/
 // AccionesDeEstado.php). La app adapta solo lo que dice design.md, sección 5: "desde la app" en lugar de "desde el
-// panel" al dar de baja, la confirmación de suspender sin el número de DD-104, que queda en la ficha, y las
-// instrucciones de las fotos y de las ventanas de la edición, que hablan de la lavandería y no de tú.
+// panel" al dar de baja, y las instrucciones de las fotos y de las ventanas de la edición, que hablan de la lavandería y
+// no de tú. Ni la app ni el panel dicen el número de una DD: se queda en el código (M17 de la auditoría del 2026-12-07).
 //
 // Los errores de cada dato al editar son los del servidor (ReglasDeLaLavanderia); el 409 de un cambio de estado trae el
 // mensaje de EstadoDeLaLavanderia tal cual (administracion-app-E12), y el 404, el del servidor. Los que la app ya dice
@@ -120,9 +120,12 @@ export const DECISIONES = {
   lavadoEnSeco: 'DD-010',
 } as const;
 
-/** "Por confirmar · DD-104": la marca del resumen del pedido, seguida del número de la decisión que espera. */
+/**
+ * "Todavía no está definido": la marca de lo que espera esa decisión. Su número se queda en el código, no en la pantalla
+ * (M17 de la auditoría del 2026-12-07; C-263).
+ */
 export function porConfirmar(dd: string): string {
-  return `${TEXTOS_DEL_RESUMEN.porConfirmar} · ${dd}`;
+  return TEXTOS_DEL_RESUMEN.todaviaNoEstaDefinido;
 }
 
 /** Cómo se lee cada estado, como en el panel (LavanderiasTable::ESTADOS). */
@@ -228,7 +231,7 @@ export function comisionDeLaFicha({ aplica }: Pick<ComisionDeLaLavanderia, 'apli
  * El botón de cada transición y su confirmación con el diálogo del sistema (src/administracion/confirmar.ts): el
  * título, lo que pasa en palabras del dueño y el botón que la hace (imágenes 08, 57 y 59). La de suspender dice, como
  * el panel, que lo que pasa con los pedidos en curso todavía no está definido, sin decir qué pasa ni el número de la
- * DD, que queda en la ficha: eso espera DD-104 (administracion-app-E18). Suspender y dar de baja van en rojo (B9).
+ * DD: eso espera DD-104 (administracion-app-E18). Suspender y dar de baja van en rojo (B9).
  */
 export const ACCIONES_DE_ESTADO: Record<
   Transicion,

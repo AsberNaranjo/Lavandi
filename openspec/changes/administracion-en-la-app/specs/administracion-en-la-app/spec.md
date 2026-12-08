@@ -1042,7 +1042,10 @@ El inicio de la administración DEBE (MUST) ser un tablero que diga, sin ir a ot
 necesita atención (administracion-app-E03). Sus cifras DEBEN (MUST) salir de las rutas que ya tiene la administración
 (`monitoreo`, `ingresos`, `indicadores/operaciones`, `repartidores`, `lavanderias` y `comisiones`): el tablero NO DEBE
 (MUST NOT) pedir una ruta nueva ni calcular una cifra, ni mostrar una métrica fuera de las del A.5 y del Módulo D. Lo
-que espera una DD DEBE (MUST) ir sin cifra y con "Por confirmar · DD-NNN". Cada parte DEBE (MUST) cargar y fallar por
+que espera una DD DEBE (MUST) ir sin cifra y con "Todavía no está definido", sin el número de la DD, que se queda en el
+código (adenda del 2026-12-07: C-263, hallazgo M17 de la auditoría; antes, "Por confirmar · DD-NNN"). En los escenarios
+de abajo, cada "Todavía no está definido" lleva entre paréntesis la DD que espera, solo para leerlos. Cada parte DEBE
+(MUST) cargar y fallar por
 su cuenta, sin detener a las demás. Solo `GET monitoreo` DEBE (MUST) consultarse cada 30 segundos, mientras el tablero
 está a la vista y la app al frente; lo demás se pide al abrir el tablero, al volver a él y con "Actualizar".
 
@@ -1070,7 +1073,7 @@ composición es la de la Propuesta 7, P7-01 a P7-05, que es diseño, no contrato
   y `total.pagos` de `GET /api/administracion/ingresos` sin parámetros, el mes en curso hasta hoy, que es el rango con
   que abre Ingresos (administracion-app-E37 y E79), así que las dos dan el mismo total. La cifra va en un renglón que se
   encoge si no cabe
-- **Y** la cuarta, ancha, "Usuarios activos", va sin cifra, con "Por confirmar · DD-111" y "Sin cifra hasta que se
+- **Y** la cuarta, ancha, "Usuarios activos", va sin cifra, con "Todavía no está definido" (DD-111) y "Sin cifra hasta que se
   defina qué actividad cuenta.", y el tablero no consulta `indicadores/usuarios` (administracion-app-E74)
 - **Y** el mes de cada tarjeta sale de la respuesta, no del teléfono: de `periodo` y `periodo_anterior` en la de
   Pedidos, y de `rango.desde` en la de Ingresos; con un solo pago, "1 pago confirmado"
@@ -1123,11 +1126,10 @@ adenda del 2026-11-26; `design.md`, sección 5 (el cruce de las comisiones con l
   activo, B3V7N1QS, de Plaza de prueba Durango
 - **CUANDO** la administración abre el inicio
 - **ENTONCES** debajo de lo que se resuelve, bajo "Esperan una decisión", va "Lavandería pendiente de alta", con 1 en un
-  cuadro con borde ámbar, "Lavandería de prueba Durango Norte" y "Por confirmar · DD-053": las de
+  cuadro con borde ámbar, "Lavandería de prueba Durango Norte" y "Todavía no está definido" (DD-053): las de
   `estado = "pendiente"` de `GET /api/administracion/lavanderias`, cuyo alta espera DD-053 (administracion-app-E17); al
   tocarlo, abre su ficha, y con más de una, Lavanderías
-- **Y** "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Por confirmar · DD-103,
-  DD-016": los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
+- **Y** "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Todavía no está definido" (DD-103, DD-016): los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
   `plaza`; al tocarlo, abre el monitoreo
 - **Y** cada renglón nombra hasta dos, como los de "Para atender", y su título concuerda con la cuenta: "Lavanderías
   pendientes de alta"; "Pedidos rechazados que siguen activos"
@@ -1304,7 +1306,7 @@ cambian, las de la Propuesta 6); D → ADR-0022, decisión 9, y su adenda del 20
 - **ENTONCES** arriba ve "5 lavanderías" y "en 2 plazas", y la cuenta de cada estado, en su insignia: "Pendiente 1",
   "Suspendida 1", "Activa 2" y "Dada de baja 1": cuántas trae la respuesta, cuántos `plaza.nombre` distintos y cuántas
   de cada `estado`. Son conteos de su campo, no las lavanderías activas frente a registradas (F-I06, DD-083)
-- **Y** dentro del resumen va el alta en espera: "Dar de alta una lavandería", "Por confirmar · DD-053" y "La lista y
+- **Y** dentro del resumen va el alta en espera: "Dar de alta una lavandería", "Todavía no está definido" (DD-053) y "La lista y
   las fichas no ofrecen el alta." (administracion-app-E17)
 - **Y** debajo, "Buscar por nombre" y la lista en grupos, cada uno con su cuenta: "Pendientes", "Suspendidas",
   "Activas" y "Dadas de baja", en ese orden; dentro de cada grupo, por nombre, en el orden de la ruta
@@ -1347,7 +1349,7 @@ rango, de toda lavandería que no se borró); C → C-249 (P7-06); D → ADR-002
   los indicadores en Socios; y "Comisión", con "Propio" y el porcentaje que le aplica con "· le aplica el propio", de
   su fila de `GET /api/administracion/comisiones` (`aplica`), que abre Comisiones. Con el global, "Global" y "· le
   aplica el global"; sin ninguno, "Ninguno" y "no le aplica ninguno: falta el global"
-- **Y** con calificaciones, bajo las dos tarjetas va "Cortes del semáforo", con "Por confirmar · DD-114"
+- **Y** con calificaciones, bajo las dos tarjetas va "Cortes del semáforo", con "Todavía no está definido" (DD-114)
 - **Y** cada dato va en su tarjeta: "Dirección", "Servicios y precios", "Ventanas de disponibilidad", con los siete días
   dibujados (los que tienen ventanas, llenos; los que no, con borde) y su texto, y "Descripción y fotos"
 - **Y** las acciones no cambian: "Editar" y solo las de su estado, fijas abajo, con lo que espera DD-104 en ámbar sobre
@@ -1399,8 +1401,8 @@ de la Propuesta 6, sin pendientes); D → ADR-0022, adenda del 2026-11-26
   las HH:MM. Esta pantalla no se pone al día sola."
 - **Y** "Ingresos del periodo", con el total en grande, $7,750.00, y "31 pagos confirmados por la pasarela"
   (`total.ingresos_texto` y `total.pagos`): el mismo total de la tarjeta del tablero (administracion-app-E64)
-- **Y** "Lo que todavía no entra en estas cifras", con "Reembolsos y ajustes" y "Por confirmar · DD-012, DD-016", y
-  "Comisiones del periodo" y "Por confirmar · DD-020", sin cifra (administracion-app-E39 y E40)
+- **Y** "Lo que todavía no entra en estas cifras", con "Reembolsos y ajustes" y "Todavía no está definido" (DD-012, DD-016), y
+  "Comisiones del periodo" y "Todavía no está definido" (DD-020), sin cifra (administracion-app-E39 y E40)
 - **Y** "Cada día", del más reciente al más antiguo, con "Periodo", "Pagos" e "Ingresos": cada periodo de `periodos`,
   con su barra, del largo de sus `ingresos`, sus `pagos` y su `ingresos_texto`, también los días sin pagos, con su raya
   y "$0.00"; el de hoy dice "hoy, en curso" y su barra va sin relleno
@@ -1429,7 +1431,7 @@ decisión 9, y su adenda del 2026-11-26
 - **Y** la línea "Ahora · HH:MM", con la hora del teléfono, va entre el último pedido cuya recolección ya empezó
   (`ventana.inicio`) y el primero cuya recolección no ha empezado; si ya empezaron todas, al final, y si ninguna, al
   principio
-- **Y** el pedido rechazado lleva "Qué pasa con él:" y "Por confirmar · DD-103, DD-016"
+- **Y** el pedido rechazado lleva "Qué pasa con él:" y "Todavía no está definido" (DD-103, DD-016)
 - **Y** sin la llave del mapa de Android, el aviso va donde estaría el mapa, y el resumen y el horario siguen (imagen
   26 de la Propuesta 6); sin pedidos activos, "0 pedidos activos", sin barras ni horario, y "No hay pedidos activos."
   (imagen 27)

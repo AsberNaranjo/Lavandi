@@ -591,7 +591,7 @@ const TONO_DE_P7_10: Record<string, string> = {
   aceptado: color.pedido.confirmado,
 };
 const DEL_JUEVES_DESDE_LAS_12 = [
-  '12:00 · a 13:00 · B3V7N1QS · Rechazado · Plaza de prueba Durango · Qué pasa con él: · Por confirmar · DD-103, DD-016',
+  '12:00 · a 13:00 · B3V7N1QS · Rechazado · Plaza de prueba Durango · Qué pasa con él: · Todavía no está definido',
   '13:00 · a 14:00 · H5M2X8WC · Aceptado · Plaza de prueba Torreón',
   '16:00 · a 17:00 · T7Q4K9ZE · Confirmado · Plaza de prueba Durango',
 ];
@@ -723,19 +723,19 @@ describe('administracion-app-E80: el monitoreo con el resumen por estado y por p
     },
   );
 
-  test('administracion-app-E80 — el pedido rechazado lleva "Qué pasa con él:" y "Por confirmar · DD-103, DD-016", y ningún otro', async () => {
+  test('administracion-app-E80 — el pedido rechazado lleva "Qué pasa con él:" y "Todavía no está definido", y ningún otro', async () => {
     elTelefonoALas('2026-11-26T10:42:00');
     await abrirElMonitoreoDeP7_10('ios');
 
     const rechazado = RECOLECCIONES_DE_P7_10.find(({ estado }) => estado === 'rechazado');
     const fila = within(screen.getByTestId(`pedido-${rechazado?.id_publico}`));
     expect(fila.getByText('Qué pasa con él:')).toBeOnTheScreen();
-    expect(fila.getByText('Por confirmar · DD-103, DD-016')).toBeOnTheScreen();
+    expect(fila.getByText('Todavía no está definido')).toBeOnTheScreen();
     expect(screen.getAllByText('Qué pasa con él:')).toHaveLength(1);
-    expect(screen.getAllByText('Por confirmar · DD-103, DD-016')).toHaveLength(1);
+    expect(screen.getAllByText('Todavía no está definido')).toHaveLength(1);
     expect(
       screen.getByLabelText(
-        'Recolección de 12:00 a 13:00. Pedido B3V7N1QS, Rechazado, Plaza de prueba Durango. Qué pasa con él: Por confirmar · DD-103, DD-016',
+        'Recolección de 12:00 a 13:00. Pedido B3V7N1QS, Rechazado, Plaza de prueba Durango. Qué pasa con él: Todavía no está definido',
       ),
     ).toBeOnTheScreen();
   });

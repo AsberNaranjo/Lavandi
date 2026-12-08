@@ -35,6 +35,8 @@ export const TEXTOS_DEL_RESUMEN = {
   precioEstimado: 'Precio estimado',
   politicaDeCancelacion: 'Política de cancelación',
   porConfirmar: 'Por confirmar',
+  // Lo que espera una decisión, sin su número: las DD se quedan en el código (M17 de la auditoría del 2026-12-07).
+  todaviaNoEstaDefinido: 'Todavía no está definido',
   // El botón lleva al pago (confirmacion-E07). Con C-188 y C-197 se cobra al estimar, antes de recolectar: es la
   // variante "al pedir" del componente 6 (DD-012, parcial).
   confirmarYPagar: 'Confirmar y pagar',
