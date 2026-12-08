@@ -948,8 +948,9 @@ ADR-0022, decisión 15
 - **ENTONCES** dice que el archivo se está generando y consulta su estado cada 5 segundos
   (`GET /api/administracion/descargas/{descarga}`), solo mientras está visible y la app al frente
 - **Y** la descarga está lista cuando la cola la dio por terminada y sus dos archivos CSV, el encabezado y el de las
-  filas, están en su disco; entonces ofrece "Guardar .csv" y "Guardar .xlsx", porque el Excel se arma de esos CSV
-  (ADR-0022, decisión 15)
+  filas, están en su disco; entonces ofrece "Guardar para otros programas" (CSV) y "Guardar para Excel" (XLSX),
+  porque el Excel se arma de esos CSV (ADR-0022, decisión 15). Los botones decían "Guardar .csv" y "Guardar .xlsx"
+  hasta C-263 (hallazgo B11 de la auditoría del 2026-12-07): la extensión es jerga
 - **Y** si la cola la dio por terminada sin alguno de esos archivos, porque el trabajo que los escribe falló, el estado
   dice que no se pudo generar, la pantalla lo dice y ofrece pedirla otra vez
 - **Y** en la app esto toma el lugar del aviso del panel de exportacion-E10
@@ -962,7 +963,8 @@ ADR-0010, adenda del 2026-11-22 (la consulta cada 5 segundos de "Procesando pago
 #### Scenario: administracion-app-E58 — Guardar el archivo en el teléfono
 
 - **DADO** una descarga lista, en iPhone y en Android
-- **CUANDO** la administración toca "Guardar .csv" o "Guardar .xlsx" y elige una carpeta en el selector del sistema
+- **CUANDO** la administración toca "Guardar para otros programas" o "Guardar para Excel" (C-263, B11) y elige una
+  carpeta en el selector del sistema
 - **ENTONCES** la app baja el archivo con su token (`GET /api/administracion/descargas/{descarga}/{formato}`, con
   `csv` o `xlsx`), lo crea en esa carpeta con su nombre y su tipo, y dice dónde quedó
 - **Y** el archivo guardado es el mismo que entregó el servidor

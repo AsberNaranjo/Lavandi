@@ -287,9 +287,9 @@ class ValidarVentanaTest extends TestCase
         $plaza = $this->plazaConAgenda(zonaHoraria: self::ZONA, anticipacionMinutos: 0, diasHaciaAdelante: 3);
         $lavanderia = $this->lavanderiaConHorario($plaza, [[self::JUEVES, '09:00', '13:00']]);
 
-        $this->assertRechazada($lavanderia, '2026-12-03T14:00:00-06:00', '2026-12-03T15:00:00-06:00', 'La lavandería no ofrece esa ventana en su horario.');
-        $this->assertRechazada($lavanderia, '2026-12-03T11:00:00-06:00', '2026-12-03T11:30:00-06:00', 'La ventana debe durar exactamente una hora.');
-        $this->assertRechazada($lavanderia, '2026-12-03T09:00:00-06:00', '2026-12-03T10:00:00-06:00', 'La ventana ya terminó.');
+        $this->assertRechazada($lavanderia, '2026-12-03T14:00:00-06:00', '2026-12-03T15:00:00-06:00', 'La lavandería no recolecta a esa hora. Elige otra.');
+        $this->assertRechazada($lavanderia, '2026-12-03T11:00:00-06:00', '2026-12-03T11:30:00-06:00', 'La hora de recolección debe durar exactamente una hora.');
+        $this->assertRechazada($lavanderia, '2026-12-03T09:00:00-06:00', '2026-12-03T10:00:00-06:00', 'Esa hora de recolección ya terminó. Elige otra.');
 
         // Una que sí ofrece se acepta, y sale como instante absoluto.
         $aceptada = app(Agenda::class)->validar($lavanderia, '2026-12-03T11:00:00-06:00', '2026-12-03T12:00:00-06:00');
@@ -306,10 +306,10 @@ class ValidarVentanaTest extends TestCase
         $plaza = $this->plazaConAgenda(zonaHoraria: self::ZONA, anticipacionMinutos: 90, diasHaciaAdelante: 3);
         $lavanderia = $this->lavanderiaConHorario($plaza, $this->todaLaSemanaDe9A13());
 
-        $this->assertRechazada($lavanderia, '2026-12-03T10:00:00-06:00', '2026-12-03T11:00:00-06:00', 'La ventana ya empezó.');
-        $this->assertRechazada($lavanderia, '2026-12-03T11:00:00-06:00', '2026-12-03T12:00:00-06:00', 'La ventana empieza antes de la anticipación mínima de la plaza.');
-        $this->assertRechazada($lavanderia, '2026-12-07T10:00:00-06:00', '2026-12-07T11:00:00-06:00', 'La ventana está después de los días que se pueden agendar.');
-        $this->assertRechazada($lavanderia, '2026-12-04T09:30:00-06:00', '2026-12-04T10:30:00-06:00', 'La lavandería no ofrece esa ventana en su horario.');
+        $this->assertRechazada($lavanderia, '2026-12-03T10:00:00-06:00', '2026-12-03T11:00:00-06:00', 'Esa hora de recolección ya empezó. Elige otra.');
+        $this->assertRechazada($lavanderia, '2026-12-03T11:00:00-06:00', '2026-12-03T12:00:00-06:00', 'Esa hora de recolección es muy pronto. Elige una más tarde.');
+        $this->assertRechazada($lavanderia, '2026-12-07T10:00:00-06:00', '2026-12-07T11:00:00-06:00', 'Esa hora de recolección todavía no se puede agendar. Elige una más cercana.');
+        $this->assertRechazada($lavanderia, '2026-12-04T09:30:00-06:00', '2026-12-04T10:30:00-06:00', 'La lavandería no recolecta a esa hora. Elige otra.');
 
         $malEscrita = 'La ventana va con su inicio y su fin en ISO 8601, con su desfase, como los da la agenda.';
         foreach ([
@@ -372,7 +372,7 @@ class ValidarVentanaTest extends TestCase
         $this->assertTrue(app(Agenda::class)
             ->validar($tardes, '2026-12-03T14:00:00-06:00', '2026-12-03T15:00:00-06:00')
             ->inicio->eq('2026-12-03 20:00:00+00'));
-        $this->assertRechazada($mananas, '2026-12-03T14:00:00-06:00', '2026-12-03T15:00:00-06:00', 'La lavandería no ofrece esa ventana en su horario.');
+        $this->assertRechazada($mananas, '2026-12-03T14:00:00-06:00', '2026-12-03T15:00:00-06:00', 'La lavandería no recolecta a esa hora. Elige otra.');
     }
 
     #[TestDox('agenda-E09: el rechazo llega a la app como un error de validación 422 que nombra el motivo en errors.ventana')]
@@ -389,7 +389,7 @@ class ValidarVentanaTest extends TestCase
 
         $this->postJson('/prueba/ventana', ['inicio' => '2026-12-03T09:00:00-06:00', 'fin' => '2026-12-03T10:00:00-06:00'])
             ->assertUnprocessable()
-            ->assertJsonPath('errors', ['ventana' => ['La ventana ya terminó.']]);
+            ->assertJsonPath('errors', ['ventana' => ['Esa hora de recolección ya terminó. Elige otra.']]);
 
         $this->postJson('/prueba/ventana', ['inicio' => '2026-12-03T11:00:00-06:00', 'fin' => '2026-12-03T12:00:00-06:00'])
             ->assertOk()

@@ -75,7 +75,8 @@ class Conciliacion extends Page implements HasTable
             Action::make('conciliar')
                 ->label('Conciliar un periodo')
                 ->icon(Heroicon::OutlinedArrowPath)
-                ->modalHeading('Conciliar con la pasarela')
+                // Sin "conciliar con la pasarela", que es jerga (B11 de la auditoría del 2026-12-07; C-263).
+                ->modalHeading('Revisar los pagos')
                 ->modalDescription('Se leen de la pasarela los pagos que acreditó en el periodo, con sus dos fechas, y se comparan con los que registró la plataforma.')
                 ->modalSubmitActionLabel('Conciliar')
                 ->fillForm(fn (): array => $this->filters ?? [

@@ -40,7 +40,8 @@ export const TEXTOS_DE_LAS_DESCARGAS = {
     lista: 'Lista',
     no_se_pudo: 'No se pudo generar',
   } satisfies Record<EstadoDeLaDescarga, string>,
-  guardar: { csv: 'Guardar .csv', xlsx: 'Guardar .xlsx' } satisfies Record<Formato, string>,
+  // Sin ".csv" ni ".xlsx", que son jerga: para qué sirve cada archivo (B11 de la auditoría del 2026-12-07; C-263).
+  guardar: { csv: 'Guardar para otros programas', xlsx: 'Guardar para Excel' } satisfies Record<Formato, string>,
 } as const;
 
 /**
@@ -77,14 +78,20 @@ export function mensajeDeLaFalla(falla: FallaDeLaAdministracion): string {
   }
 }
 
-/** "Se guardó el archivo .csv en la carpeta Descargas.", debajo de los botones de la pieza (imagen 53). */
+/** Para qué sirve cada archivo, en lugar de su extensión: "para Excel" o "para otros programas". */
+const PARA_QUE: Record<Formato, string> = { csv: 'para otros programas', xlsx: 'para Excel' };
+
+/** "Se guardó el archivo para Excel en la carpeta Descargas.", debajo de los botones de la pieza (imagen 53). */
 export function seGuardo(formato: Formato, carpeta: string): string {
-  return `Se guardó el archivo .${formato} en la carpeta ${carpeta}.`;
+  return `Se guardó el archivo ${PARA_QUE[formato]} en la carpeta ${carpeta}.`;
 }
 
-/** "Se guardó el archivo .csv de Pedidos totales en la carpeta Descargas.", arriba de la pantalla Descargas (imagen 54). */
+/**
+ * "Se guardó el archivo para Excel de Pedidos totales en la carpeta Descargas.", arriba de la pantalla Descargas
+ * (imagen 54).
+ */
 export function seGuardoDe(formato: Formato, titulo: string, carpeta: string): string {
-  return `Se guardó el archivo .${formato} de ${titulo} en la carpeta ${carpeta}.`;
+  return `Se guardó el archivo ${PARA_QUE[formato]} de ${titulo} en la carpeta ${carpeta}.`;
 }
 
 /**

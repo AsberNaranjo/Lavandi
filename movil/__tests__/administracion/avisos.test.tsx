@@ -253,9 +253,9 @@ describe('administracion-app-E42: mandar un aviso global', () => {
         screen.getByText('A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas.'),
       ).toBeOnTheScreen();
       const segmento = screen.getByTestId('aviso-a-un-segmento');
-      expect(within(segmento).getByText('Aviso a un segmento')).toBeOnTheScreen();
+      expect(within(segmento).getByText('Aviso a un grupo')).toBeOnTheScreen();
       expect(within(segmento).getByText('Todavía no está definido')).toBeOnTheScreen();
-      expect(within(segmento).getByText('La app no ofrece segmentos.')).toBeOnTheScreen();
+      expect(within(segmento).getByText('La app no ofrece grupos.')).toBeOnTheScreen();
       // Sin segmentos que elegir (administracion-app-E44 espera DD-113): ni opciones, ni interruptores, ni más botones
       // que "Regresar" y "Mandar aviso".
       expect(screen.queryAllByRole('radio')).toHaveLength(0);

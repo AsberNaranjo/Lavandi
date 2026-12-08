@@ -71,8 +71,8 @@ export const TEXTOS_DE_LA_CONCILIACION = {
   // Junto al campo vacío, a medias o con una fecha que no existe, el de "Mis pedidos": no se concilia.
   fechaInvalida: TEXTOS_DEL_HISTORIAL.fechaInvalida,
   conciliarUnPeriodo: 'Conciliar un periodo',
-  // La confirmación, con el diálogo del sistema y los textos del panel.
-  confirmarTitulo: 'Conciliar con la pasarela',
+  // La confirmación, con el diálogo del sistema y los textos del panel; el título, sin "pasarela" (B11 de la auditoría del 2026-12-07; C-263).
+  confirmarTitulo: 'Revisar los pagos',
   confirmarTexto:
     'Se leen de la pasarela los pagos que acreditó en el periodo, con sus dos fechas, y se comparan con los que registró la plataforma.',
   confirmarAccion: 'Conciliar',

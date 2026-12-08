@@ -546,7 +546,7 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
 });
 
 describe('confirmacion-E08: la ventana dejó de estar disponible', () => {
-  const YA_EMPEZO = 'La ventana ya empezó.';
+  const YA_EMPEZO = 'Esa hora de recolección ya empezó. Elige otra.';
 
   function rechazarLaVentanaDeLasOnce(cuerpo: Cuerpo): Respuesta {
     return cuerpo.ventana.inicio === ONCE.inicio
@@ -569,7 +569,7 @@ describe('confirmacion-E08: la ventana dejó de estar disponible', () => {
       expect(await screen.findByText(YA_EMPEZO)).toBeOnTheScreen();
       expect(await screen.findByRole('radio', { name: '12:00 – 13:00' })).not.toBeChecked();
       expect(screen.queryByRole('radio', { name: '11:00 – 12:00' })).not.toBeOnTheScreen();
-      expect(within(screen.getByTestId('acciones')).getByRole('button', { name: 'Elige una ventana' })).toBeDisabled();
+      expect(within(screen.getByTestId('acciones')).getByRole('button', { name: 'Elige una hora de recolección' })).toBeDisabled();
       expect(peticionesA('/pedidos')).toHaveLength(1);
       const pedido = leerPedidoEnCurso();
       expect(pedido?.lavanderia.id_publico).toBe(LAVANDERIA.id_publico);

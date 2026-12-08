@@ -38,7 +38,7 @@ export const contenidoDeBienvenida: ContenidoDeBienvenida = {
     },
     {
       titulo: 'Recogemos, lavamos y entregamos',
-      texto: 'Pasamos a tu domicilio en la ventana de una hora que elegiste y te regresamos tu ropa lista.',
+      texto: 'Pasamos a tu domicilio a la hora de recolección que elegiste y te regresamos tu ropa lista.',
       ilustracion: ILUSTRACION_PROVISIONAL,
     },
     {

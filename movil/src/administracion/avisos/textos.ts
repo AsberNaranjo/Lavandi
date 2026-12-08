@@ -30,10 +30,11 @@ export const TEXTOS_DE_LOS_AVISOS = {
   aQuienLeLlega: 'A quién le llega',
   destinatarios: 'A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas.',
   // El aviso a un segmento espera DD-113 (administracion-app-E44): en ámbar, sin ofrecerlo.
-  avisoAUnSegmento: 'Aviso a un segmento',
+  // "Grupo" y no "segmento", que es jerga (B11 de la auditoría del 2026-12-07; C-263).
+  avisoAUnSegmento: 'Aviso a un grupo',
   // Sin el número de la decisión (M17 de la auditoría del 2026-12-07).
   porConfirmarSegmento: TEXTOS_DEL_RESUMEN.todaviaNoEstaDefinido,
-  sinSegmentos: 'La app no ofrece segmentos.',
+  sinSegmentos: 'La app no ofrece grupos.',
   mandarAviso: 'Mandar aviso',
   // La confirmación, con el diálogo del sistema (imagen 39).
   confirmarElAviso: '¿Mandar el aviso?',

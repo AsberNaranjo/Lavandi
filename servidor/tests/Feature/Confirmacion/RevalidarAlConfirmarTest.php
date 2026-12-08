@@ -64,8 +64,8 @@ class RevalidarAlConfirmarTest extends TestCase
         $this->aceptarResumen($cuenta, $resumen)
             ->assertUnprocessable()
             ->assertExactJson([
-                'message' => 'La ventana ya empezó.',
-                'errors' => ['ventana' => ['La ventana ya empezó.']],
+                'message' => 'Esa hora de recolección ya empezó. Elige otra.',
+                'errors' => ['ventana' => ['Esa hora de recolección ya empezó. Elige otra.']],
             ]);
 
         $this->assertSame(0, Pedido::count());
@@ -79,9 +79,9 @@ class RevalidarAlConfirmarTest extends TestCase
         $casa = $this->direccionDe($cuenta);
 
         $rechazos = [
-            'La lavandería no ofrece esa ventana en su horario.' => ['2026-12-03T14:00:00-06:00', '2026-12-03T15:00:00-06:00'],
-            'La ventana debe durar exactamente una hora.' => ['2026-12-03T11:00:00-06:00', '2026-12-03T13:00:00-06:00'],
-            'La ventana está después de los días que se pueden agendar.' => ['2026-12-10T11:00:00-06:00', '2026-12-10T12:00:00-06:00'],
+            'La lavandería no recolecta a esa hora. Elige otra.' => ['2026-12-03T14:00:00-06:00', '2026-12-03T15:00:00-06:00'],
+            'La hora de recolección debe durar exactamente una hora.' => ['2026-12-03T11:00:00-06:00', '2026-12-03T13:00:00-06:00'],
+            'Esa hora de recolección todavía no se puede agendar. Elige una más cercana.' => ['2026-12-10T11:00:00-06:00', '2026-12-10T12:00:00-06:00'],
             'La ventana va con su inicio y su fin en ISO 8601, con su desfase, como los da la agenda.' => ['mañana', 'pasado'],
         ];
 
