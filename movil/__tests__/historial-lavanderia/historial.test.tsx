@@ -56,6 +56,33 @@ function consultasDelHistorial() {
     .filter(({ metodo, ruta }) => metodo === 'GET' && ruta === '/lavanderia/historial');
 }
 
+// La calificación recibida: el usuario califica a la lavandería (C-200; M12 de la auditoría del 2026-12-07).
+describe('historial-lavanderia-E04: la calificación que recibió cada pedido', () => {
+  test.each(PLATAFORMAS)(
+    'historial-lavanderia-E04 — (%s) el pedido calificado muestra sus estrellas y el comentario; el otro, "Sin calificar"',
+    async (plataforma) => {
+      servidor().entregar(NUEVO, {
+        entregado_en: '2026-12-04T01:30:00Z',
+        fecha: '2026-12-03',
+        calificacion: { estrellas: 4, comentario: 'La ropa llegó limpia.' },
+      });
+      servidor().entregar(OTRO, { entregado_en: '2026-12-02T17:00:00Z', fecha: '2026-12-02' });
+
+      await abrirElHistorial(plataforma);
+
+      const nuevo = within(await screen.findByTestId(`entregado-${NUEVO.id_publico}`));
+      expect(nuevo.getByText('Calificación: 4 de 5')).toBeOnTheScreen();
+      expect(nuevo.getByText('La ropa llegó limpia.')).toBeOnTheScreen();
+      expect(screen.getByTestId(`entregado-${NUEVO.id_publico}`)).toHaveProp(
+        'accessibilityLabel',
+        'Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre. Calificación: 4 de 5. La ropa llegó limpia.',
+      );
+      const otro = within(screen.getByTestId(`entregado-${OTRO.id_publico}`));
+      expect(otro.getByText('Sin calificar')).toBeOnTheScreen();
+    },
+  );
+});
+
 describe('historial-lavanderia-E01: la lavandería ve sus pedidos completados', () => {
   test.each(PLATAFORMAS)(
     'historial-lavanderia-E01 — (%s) desde sus pedidos abre el historial y ve los dos Entregados, cada uno con su folio y la fecha en que se entregó',
@@ -95,15 +122,14 @@ describe('historial-lavanderia-E01: la lavandería ve sus pedidos completados', 
     expect(folios).toEqual(['Pedido 7KQ2M9XA', 'Pedido 3HT8W2QZ']);
   });
 
-  // Lo que todavía no hay: el monto (DD-013, DD-020 y DD-012) y la calificación recibida (DD-052).
-  test('historial-lavanderia-E01 — el pedido no muestra monto ni calificación, que esperan su respuesta', async () => {
+  // Lo que todavía no hay: el monto (DD-013, DD-020 y DD-012). La calificación recibida ya va (historial-lavanderia-E04).
+  test('historial-lavanderia-E01 — el pedido no muestra monto, que espera su respuesta', async () => {
     dosEntregadosYUnoEnProceso();
 
     await abrirElHistorial('ios');
 
     const nuevo = within(await screen.findByTestId(`entregado-${NUEVO.id_publico}`));
     expect(nuevo.queryByText(/monto|\$/i)).not.toBeOnTheScreen();
-    expect(nuevo.queryByText(/calificaci/i)).not.toBeOnTheScreen();
   });
 
   test('historial-lavanderia-E01 — el lector de pantalla lee cada pedido completo, con su folio y su fecha', async () => {
@@ -113,7 +139,7 @@ describe('historial-lavanderia-E01: la lavandería ve sus pedidos completados', 
 
     expect(await screen.findByTestId(`entregado-${NUEVO.id_publico}`)).toHaveProp(
       'accessibilityLabel',
-      'Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre',
+      'Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre. Sin calificar.',
     );
   });
 

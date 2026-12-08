@@ -3,7 +3,9 @@
 namespace App\Repartidores;
 
 use App\Autorizacion\Autorizacion;
+use App\Models\Calificacion;
 use App\Models\Repartidor;
+use App\Pedidos\EstadisticasDeLaLavanderia;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +20,9 @@ use Illuminate\Support\Facades\DB;
  *   domingo (date_trunc('week') de PostgreSQL empieza en lunes), como las de la lavandería
  *   (App\Pedidos\EstadisticasDeLaLavanderia).
  *
+ * - La calificación promedio es la de las calificaciones que recibió él (C-200; M12 de la auditoría del 2026-12-07,
+ *   C-263), con la cuenta de App\Pedidos\EstadisticasDeLaLavanderia::promedio().
+ *
  * El ingreso total acumulado espera DD-019 y DD-013 (repartidor-E29).
  */
 final class EstadisticasDelRepartidor
@@ -27,7 +32,7 @@ final class EstadisticasDelRepartidor
     /**
      * Los conteos del repartidor en ese instante; sin instante, ahora.
      *
-     * @return array{entregas_del_dia: int, entregas_de_la_semana: int}
+     * @return array{entregas_del_dia: int, entregas_de_la_semana: int, calificacion_promedio: float|null, numero_de_calificaciones: int}
      */
     public function de(Repartidor $repartidor, ?CarbonImmutable $ahora = null): array
     {
@@ -56,6 +61,9 @@ final class EstadisticasDelRepartidor
         return [
             'entregas_del_dia' => (int) $conteos->entregas_del_dia,
             'entregas_de_la_semana' => (int) $conteos->entregas_de_la_semana,
+            ...EstadisticasDeLaLavanderia::promedio(
+                Calificacion::query()->where('id_repartidores', $repartidor->getKey()),
+            ),
         ];
     }
 }

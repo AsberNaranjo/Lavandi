@@ -42,6 +42,22 @@ async function abrirElHistorial(plataforma: Plataforma) {
   await screen.findByRole('header', { name: 'Historial de entregas' });
 }
 
+// La calificación que recibió él: el usuario califica al repartidor (C-200; M12 de la auditoría del 2026-12-07).
+describe('repartidor-E27: la calificación que recibió', () => {
+  test.each(PLATAFORMAS)(
+    'repartidor-E27 — (%s) la entrega calificada muestra sus estrellas; la otra, "Sin calificar"',
+    async (plataforma) => {
+      servidor().historial = [{ ...ENTREGAS[0], calificacion: { estrellas: 5, comentario: null } }, ENTREGAS[1]];
+
+      await abrirElHistorial(plataforma);
+
+      const segundo = within(await screen.findByTestId(`entregado-${SEGUNDO.id_publico}`));
+      expect(segundo.getByText('Calificación: 5 de 5')).toBeOnTheScreen();
+      expect(within(screen.getByTestId(`entregado-${PRIMERO.id_publico}`)).getByText('Sin calificar')).toBeOnTheScreen();
+    },
+  );
+});
+
 describe('repartidor-E25: el repartidor ve sus entregas completadas', () => {
   test.each(PLATAFORMAS)(
     'repartidor-E25 — (%s) desde sus pedidos abre su historial y ve sus dos entregas, cada una con su folio y la fecha en que la entregó',
@@ -81,7 +97,9 @@ describe('repartidor-E25: el repartidor ve sus entregas completadas', () => {
 
     await abrirElHistorial('ios');
 
-    expect(await screen.findByLabelText('Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre')).toBeOnTheScreen();
+    expect(
+      await screen.findByLabelText('Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre. Sin calificar.'),
+    ).toBeOnTheScreen();
   });
 
   // Sin escenario propio: el historial vacío, con un mensaje neutro.

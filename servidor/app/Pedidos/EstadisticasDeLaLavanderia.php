@@ -3,8 +3,10 @@
 namespace App\Pedidos;
 
 use App\Autorizacion\Autorizacion;
+use App\Models\Calificacion;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +19,11 @@ use Illuminate\Support\Facades\DB;
  *   (date_trunc('week') de PostgreSQL empieza en lunes).
  * - Qué pedidos son de la cuenta lo dice el componente de autorización (Autorizacion::pedidosDeLaLavanderia()).
  *
- * El ingreso total y la calificación promedio esperan DD-013, DD-020, DD-012 y DD-052 (historial-lavanderia-E07 y E08).
+ * - La calificación promedio es la de todas las calificaciones de las lavanderías de la cuenta, como la de su perfil
+ *   (historial-lavanderia-E08; C-200; M12 de la auditoría del 2026-12-07, C-263): de 1 a 5 con dos decimales, y null
+ *   sin ninguna.
+ *
+ * El ingreso total espera DD-013, DD-020 y DD-012 (historial-lavanderia-E07).
  */
 final class EstadisticasDeLaLavanderia
 {
@@ -26,7 +32,7 @@ final class EstadisticasDeLaLavanderia
     /**
      * Los conteos de la cuenta en ese instante; sin instante, ahora.
      *
-     * @return array{pedidos_del_dia: int, pedidos_de_la_semana: int}
+     * @return array{pedidos_del_dia: int, pedidos_de_la_semana: int, calificacion_promedio: float|null, numero_de_calificaciones: int}
      */
     public function de(Usuario $cuenta, ?CarbonImmutable $ahora = null): array
     {
@@ -52,9 +58,31 @@ final class EstadisticasDeLaLavanderia
             )
             ->sole();
 
+        $calificaciones = Calificacion::query()->whereIn(
+            'id_lavanderias',
+            $this->autorizacion->lavanderiasDeLaCuenta($cuenta)->select('id_lavanderias'),
+        );
+
         return [
             'pedidos_del_dia' => (int) $conteos->pedidos_del_dia,
             'pedidos_de_la_semana' => (int) $conteos->pedidos_de_la_semana,
+            ...self::promedio($calificaciones),
+        ];
+    }
+
+    /**
+     * El promedio de esas calificaciones, de 1 a 5 con dos decimales, y cuántas son; sin ninguna, null y 0.
+     *
+     * @param  Builder<Calificacion>  $calificaciones
+     * @return array{calificacion_promedio: float|null, numero_de_calificaciones: int}
+     */
+    public static function promedio(Builder $calificaciones): array
+    {
+        $resumen = $calificaciones->toBase()->selectRaw('avg(estrellas) as promedio, count(*) as cuantas')->sole();
+
+        return [
+            'calificacion_promedio' => $resumen->promedio === null ? null : round((float) $resumen->promedio, 2),
+            'numero_de_calificaciones' => (int) $resumen->cuantas,
         ];
     }
 }

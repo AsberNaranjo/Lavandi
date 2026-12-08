@@ -118,7 +118,7 @@ class LavanderiaAisladaTest extends TestCase
         $historial = $this->withToken($token)->getJson('/api/lavanderia/historial')->assertOk()->assertExactJson(['pedidos' => []]);
         $estadisticas = $this->withToken($token)->getJson('/api/lavanderia/estadisticas')
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
 
         $this->assertSinDatosDeLaSegunda($historial->getContent());
         $this->assertSinDatosDeLaSegunda($estadisticas->getContent());
@@ -129,7 +129,7 @@ class LavanderiaAisladaTest extends TestCase
         $this->assertCount(2, $this->withToken($deLaSegunda)->getJson('/api/lavanderia/historial')->assertOk()->json('pedidos'));
         $this->withToken($deLaSegunda)->getJson('/api/lavanderia/estadisticas')
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 2]);
+            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
     #[TestDox('autorizacion-E09: la primera lavandería no pide el perfil ni las ventanas de la segunda por las rutas del Módulo A: responden 403 sin datos')]

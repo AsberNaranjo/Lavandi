@@ -43,6 +43,35 @@ function cifra(fila: 'del-dia' | 'de-la-semana') {
   return within(screen.getByTestId(`pedidos-${fila}`));
 }
 
+// La calificación promedio: el usuario califica a la lavandería (C-200; M12 de la auditoría del 2026-12-07).
+describe('historial-lavanderia-E08: la calificación promedio', () => {
+  test.each(PLATAFORMAS)(
+    'historial-lavanderia-E08 — (%s) ve el promedio que da el servidor; sin calificaciones, lo dice',
+    async (plataforma) => {
+      servidor().estadisticas = {
+        pedidos_del_dia: 2,
+        pedidos_de_la_semana: 5,
+        calificacion_promedio: 4.33,
+        numero_de_calificaciones: 3,
+      };
+
+      await abrirLasEstadisticas(plataforma);
+
+      const promedio = await screen.findByTestId('calificacion-promedio');
+      expect(within(promedio).getByText('Calificación promedio')).toBeOnTheScreen();
+      expect(within(promedio).getByText('4.33 de 5')).toBeOnTheScreen();
+    },
+  );
+
+  test('historial-lavanderia-E08 — sin calificaciones, "Sin calificaciones"', async () => {
+    servidor().estadisticas = { pedidos_del_dia: 0, pedidos_de_la_semana: 0 };
+
+    await abrirLasEstadisticas('android');
+
+    expect(within(await screen.findByTestId('calificacion-promedio')).getByText('Sin calificaciones')).toBeOnTheScreen();
+  });
+});
+
 describe('historial-lavanderia-E05: pedidos del día y de la semana', () => {
   test.each(PLATAFORMAS)(
     'historial-lavanderia-E05 — (%s) con 2 pedidos entregados hoy y 3 más en la semana, ve 2 del día y 5 de la semana',
@@ -101,14 +130,14 @@ describe('historial-lavanderia-E05: pedidos del día y de la semana', () => {
   });
 
   // Lo que todavía no hay: el ingreso total (DD-013, DD-020 y DD-012) y la calificación promedio (DD-052).
-  test('historial-lavanderia-E05 — no muestra ingreso ni calificación promedio, que esperan su respuesta', async () => {
+  // La calificación promedio ya va (historial-lavanderia-E08); el ingreso espera DD-013, DD-020 y DD-012.
+  test('historial-lavanderia-E05 — no muestra ingreso, que espera su respuesta', async () => {
     servidor().estadisticas = { pedidos_del_dia: 2, pedidos_de_la_semana: 5 };
 
     await abrirLasEstadisticas('ios');
 
     await waitFor(() => expect(cifra('del-dia').getByText('2')).toBeOnTheScreen());
     expect(screen.queryByText(/ingreso|\$/i)).not.toBeOnTheScreen();
-    expect(screen.queryByText(/calificaci/i)).not.toBeOnTheScreen();
   });
 
   // Sin escenario propio: si no llegan, los mensajes generales de la app.

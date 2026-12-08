@@ -78,12 +78,14 @@ class HistorialDeEntregasTest extends TestCase
                     'folio' => $jueves->folio,
                     'entregado_en' => '2026-12-04T01:30:00Z',
                     'fecha' => '2026-12-03',
+                    'calificacion' => null,
                 ],
                 [
                     'id_publico' => $martes->id_publico,
                     'folio' => $martes->folio,
                     'entregado_en' => '2026-12-01T19:00:00Z',
                     'fecha' => '2026-12-01',
+                    'calificacion' => null,
                 ],
             ]]);
 

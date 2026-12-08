@@ -10,11 +10,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
 
-/** Una cifra de la tarjeta: lo que cuenta, su valor y su testID. */
+/** Una cifra de la tarjeta: lo que cuenta, su valor y su testID. El valor puede ir ya escrito, como "4.5 de 5". */
 export interface Cifra {
   testID: string;
   etiqueta: string;
-  valor: number;
+  valor: number | string;
 }
 
 export function TarjetaDeCifras({ cifras }: { cifras: readonly Cifra[] }) {

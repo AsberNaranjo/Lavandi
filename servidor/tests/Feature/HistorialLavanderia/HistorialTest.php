@@ -66,8 +66,8 @@ class HistorialTest extends TestCase
 
         // 12:45 y 13:00 en la hora de la plaza (UTC-6) son 18:45 y 19:00 en UTC.
         $respuesta->assertExactJson(['pedidos' => [
-            ['id_publico' => $segundo->id_publico, 'folio' => $segundo->folio, 'entregado_en' => '2026-12-02T18:45:00Z', 'fecha' => '2026-12-02'],
-            ['id_publico' => $primero->id_publico, 'folio' => $primero->folio, 'entregado_en' => '2026-12-01T19:00:00Z', 'fecha' => '2026-12-01'],
+            ['id_publico' => $segundo->id_publico, 'folio' => $segundo->folio, 'entregado_en' => '2026-12-02T18:45:00Z', 'fecha' => '2026-12-02', 'calificacion' => null],
+            ['id_publico' => $primero->id_publico, 'folio' => $primero->folio, 'entregado_en' => '2026-12-01T19:00:00Z', 'fecha' => '2026-12-01', 'calificacion' => null],
         ]]);
 
         $this->assertNotNull($primero->folio);

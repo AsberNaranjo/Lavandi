@@ -43,8 +43,8 @@ fábrica.
 - [ ] 3.8 repartidor-E24 (bloqueada: BR-29, DD-110): evidencia obligatoria y sus momentos — test: `servidor/tests/Feature/Repartidor/EvidenciaObligatoriaTest.php` — tamaño S
 - [ ] 3.9 repartidor-E26 y repartidor-E29 (bloqueadas: DD-019 y DD-013): monto por entrega e ingreso total acumulado — test: `servidor/tests/Feature/Repartidor/MontosTest.php` — tamaño S
 - [ ] 3.10 repartidor-E26 y repartidor-E29 (bloqueadas: DD-019 y DD-013): mostrar el monto y el ingreso — test: `movil/__tests__/repartidor/montos.test.tsx` — tamaño S
-- [ ] 3.11 repartidor-E27 (bloqueada: DD-052): calificación recibida por entrega — test: `servidor/tests/Feature/Repartidor/CalificacionRecibidaTest.php` — tamaño S
-- [ ] 3.12 repartidor-E27 (bloqueada: DD-052): mostrar la calificación recibida — test: `movil/__tests__/repartidor/calificacion-recibida.test.tsx` — tamaño S
+- [x] 3.11 repartidor-E27 (desbloqueada el 2026-12-07: C-200; M12 de la auditoría, C-263): calificación recibida por entrega y su promedio — test: `servidor/tests/Feature/HistorialLavanderia/CalificacionRecibidaTest.php` — tamaño S. Falta que el usuario califique al repartidor (historial-E11 y E14)
+- [x] 3.12 repartidor-E27 (desbloqueada el 2026-12-07: C-200; M12 de la auditoría, C-263): mostrar la calificación recibida y el promedio — test: `movil/__tests__/repartidor/historial.test.tsx` y `estadisticas.test.tsx` — tamaño S
 
 ## Horas
 

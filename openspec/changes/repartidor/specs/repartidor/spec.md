@@ -245,9 +245,12 @@ SIN RESPUESTA — bloquea: repartidor-E26 (DD-019 y DD-013: cuánto recibe el re
 #### Scenario: repartidor-E27 — La calificación que recibió
 - **DADO** una entrega completada y calificada por el usuario
 - **CUANDO** el repartidor abre su historial
-- **ENTONCES** ve la calificación que le corresponda según la respuesta pendiente
+- **ENTONCES** ve la calificación que le dio el usuario a él por esa entrega, sin quién la dio; la de la lavandería no es
+  suya
+- **Y** en sus estadísticas ve el promedio de las que recibió; sin ninguna, "Sin calificaciones"
 
-SIN RESPUESTA — bloquea: repartidor-E27 (DD-052)
+Desbloqueado el 2026-12-07: DD-052 se respondió con C-200, y se construye con el hallazgo M12 de la auditoría (C-263).
+Falta que la app del usuario califique al repartidor (historial-E11 y E14): mientras tanto no recibe ninguna.
 
 ### Requirement: Estadísticas básicas del repartidor
 La app DEBE (MUST) mostrar al repartidor cuántas entregas completó en el día y en la semana, y su ingreso total acumulado, contando solo las suyas.

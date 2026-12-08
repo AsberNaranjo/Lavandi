@@ -73,7 +73,7 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 5]);
+            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 5, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
     #[TestDox('historial-lavanderia-E05: la semana va de lunes a domingo en la hora de la plaza: el domingo cuenta en su semana, y el lunes a las 00:30 empieza otra')]
@@ -88,13 +88,13 @@ class EstadisticasTest extends TestCase
         $this->elRelojEn('2026-12-06 23:30');
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 2]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
 
         // El lunes a las 00:30 de la plaza (06:30 en UTC) empieza la semana: ninguno es de ella.
         $this->elRelojEn('2026-12-07 00:30');
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
     #[TestDox('historial-lavanderia-E05: el día se cuenta en la zona horaria de la plaza de la lavandería, aunque sea otra que la de la plaza de prueba')]
@@ -117,7 +117,7 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDeLaLavanderia($lejana->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
     #[TestDox('historial-lavanderia-E05: solo cuentan los entregados: no el que va en camino, el rechazado ni el que espera su pago')]
@@ -138,7 +138,7 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
     #[TestDox('historial-lavanderia-E05: la lavandería sin pedidos entregados ve ceros')]
@@ -146,7 +146,7 @@ class EstadisticasTest extends TestCase
     {
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
     #[TestDox('historial-lavanderia-E06: los conteos de la lavandería no incluyen ningún pedido de otra lavandería de su plaza ni de otra plaza entregado hoy; las otras sí ven los suyos')]
@@ -170,13 +170,13 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
         $this->estadisticasDeLaLavanderia($vecina->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 2]);
+            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
         $this->estadisticasDeLaLavanderia($lejana->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
     #[TestDox('historial-lavanderia-E06: sin sesión, o con la cuenta de un usuario, las estadísticas no se entregan')]
