@@ -31,7 +31,7 @@ const mockContenido: ContenidoDeBienvenida = {
     { titulo: 'Título de prueba 2', texto: 'Texto de prueba 2', ilustracion: { uri: 'prueba://informativa-2' } },
     { titulo: 'Título de prueba 3', texto: 'Texto de prueba 3', ilustracion: { uri: 'prueba://informativa-3' } },
   ],
-  botones: { comenzar: 'Comenzar de prueba', siguiente: 'Siguiente de prueba' },
+  botones: { comenzar: 'Comenzar de prueba', continuar: 'Continuar de prueba' },
 };
 
 // Con un getter: las pantallas se importan arriba, antes de que exista mockContenido, y lo leen al dibujarse.
@@ -149,7 +149,7 @@ describe('bienvenida-E01 (tarea 1.3): la bienvenida con el aspecto de la Propues
 
 describe('bienvenida-E03 (tarea 1.3): las informativas con el aspecto de la Propuesta 04', () => {
   test.each([1, 2, 3])(
-    'bienvenida-E03 — la informativa %i: la ilustración, el título y el texto, y abajo los puntos de avance y "Siguiente"',
+    'bienvenida-E03 — la informativa %i: la ilustración, el título y el texto, y abajo los puntos de avance, "Atrás" y "Continuar"',
     async (numero) => {
       await abrir(`/informativa/${numero}`);
 
@@ -160,14 +160,14 @@ describe('bienvenida-E03 (tarea 1.3): las informativas con el aspecto de la Prop
         `Texto de prueba ${numero}`,
         '#acciones',
         '#puntos-de-avance',
-        'Siguiente de prueba',
+        'Continuar de prueba',
       ];
       expect(enOrden(marcas)).toEqual(marcas);
       expect(screen.getByRole('header', { name: `Título de prueba ${numero}` })).toHaveStyle({
         fontSize: tipografia.escala.titulo,
         textAlign: 'center',
       });
-      expect(estiloPlano(screen.getByRole('button', { name: 'Siguiente de prueba' }))).toMatchObject({
+      expect(estiloPlano(screen.getByRole('button', { name: 'Continuar de prueba' }))).toMatchObject({
         alignSelf: 'stretch',
         backgroundColor: color.semantico.accion,
       });
