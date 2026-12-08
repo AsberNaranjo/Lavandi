@@ -23,7 +23,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { userEvent } from '@testing-library/react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
@@ -252,7 +252,17 @@ describe('avisos-E03: la app registra el token del teléfono', () => {
   });
 });
 
+
+// "Cerrar sesión" pide confirmarlo con el diálogo del sistema (M1 de la auditoría del 2026-12-07): aquí se confirma.
+function confirmarElCierreDeSesion() {
+  jest.spyOn(Alert, 'alert').mockImplementation((_titulo, _texto, botones) => {
+    botones?.find(({ text }) => text === 'Cerrar sesión')?.onPress?.();
+  });
+}
+
 describe('avisos-E05: al cerrar la sesión, la app manda el token del teléfono para que la api lo borre', () => {
+  beforeEach(confirmarElCierreDeSesion);
+
   test('avisos-E05 — "Cerrar sesión" manda a DELETE /sesion el token del teléfono que registró', async () => {
     await conSesionGuardada();
     await renderRouter(APP, { initialUrl: '/inicio' });

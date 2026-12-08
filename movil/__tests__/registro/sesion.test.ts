@@ -8,6 +8,7 @@ import * as SecureStore from 'expo-secure-store';
 import { act, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
@@ -179,7 +180,17 @@ describe('registro-E11: al volver a abrir la app, sigue dentro', () => {
   });
 });
 
+
+// "Cerrar sesión" pide confirmarlo con el diálogo del sistema (M1 de la auditoría del 2026-12-07): aquí se confirma.
+function confirmarElCierreDeSesion() {
+  jest.spyOn(Alert, 'alert').mockImplementation((_titulo, _texto, botones) => {
+    botones?.find(({ text }) => text === 'Cerrar sesión')?.onPress?.();
+  });
+}
+
 describe('registro-E13: cerrar la sesión la borra del teléfono', () => {
+  beforeEach(confirmarElCierreDeSesion);
+
   test('registro-E13 — pide al servidor revocar el token, lo borra del teléfono y lleva al inicio de sesión', async () => {
     await conSesionGuardada('token-guardado');
     servidor({ 'GET /cuenta': respuesta(200, { usuario: USUARIO }), 'DELETE /sesion': respuesta(204) });

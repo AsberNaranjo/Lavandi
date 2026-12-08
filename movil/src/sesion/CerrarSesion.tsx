@@ -4,8 +4,8 @@
 //
 // Al confirmar, borra la sesión del teléfono, pide al servidor revocar el token sin esperarlo y abre el inicio de
 // sesión como primera pantalla (C-237; DD-131, punto 3). Lo usan los módulos de la lavandería, del repartidor y de la
-// administración (administracion-app-E04); el inicio del usuario conserva el suyo, sin la confirmación, mientras su
-// perfil no lo tenga (app/inicio.tsx).
+// administración (administracion-app-E04), y el inicio del usuario (app/inicio.tsx; M1 de la auditoría del 2026-12-07,
+// C-263).
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
