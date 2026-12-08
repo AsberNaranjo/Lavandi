@@ -17,7 +17,9 @@ use Illuminate\Validation\ValidationException;
  *
  * - El global es uno solo para todo el sistema: la comisión sin plaza ni lavandería (design.md, Open Questions 4). Le
  *   aplica a toda lavandería sin porcentaje propio, de cualquier plaza. El propio lleva su lavandería y su plaza.
- * - Ninguno viene de fábrica: sin porcentaje guardado no aplica ninguno, y queAplica() da null (administracion-E11).
+ * - El global de fábrica es 20 %, que siembra la migración 2026_12_07_100000_sembrar_la_comision_global_de_fabrica y
+ *   se cambia como cualquier otro (C-258; M10 de la auditoría del 2026-12-07). Sin porcentaje guardado no aplica
+ *   ninguno, y queAplica() da null (administracion-E11).
  * - Un porcentaje va de 0 a 100, con a lo más dos decimales. La regla vive aquí, además del CHECK de la base: el panel
  *   valida con las mismas reglas (administracion-E13).
  * - Fijar un porcentaje cierra el vigente en este instante y abre uno nuevo; el anterior queda como historial

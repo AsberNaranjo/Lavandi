@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\TestDox;
+use Tests\Feature\Administracion\Soporte\SinLaComisionDeFabrica;
 use Tests\Feature\AdministracionEnLaApp\Soporte\ContratosDeLaApp;
 use Tests\Feature\AdministracionEnLaApp\Soporte\SesionesDeLaApp;
 use Tests\Feature\Plazas\Soporte\PlazasDePrueba;
@@ -42,6 +43,7 @@ class ComisionesTest extends TestCase
     use PlazasDePrueba;
     use RefreshDatabase;
     use SesionesDeLaApp;
+    use SinLaComisionDeFabrica;
 
     private const COMISIONES = '/api/administracion/comisiones';
 
@@ -71,6 +73,7 @@ class ComisionesTest extends TestCase
     {
         parent::setUp();
 
+        $this->quitarLaComisionDeFabrica();
         $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00', 'UTC'));
         $this->plazaUno = $this->plazaDePrueba('Plaza de prueba Uno');
         $this->plazaDos = $this->plazaDePrueba('Plaza de prueba Dos');

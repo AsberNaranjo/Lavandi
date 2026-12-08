@@ -20,8 +20,8 @@ use Illuminate\Support\Str;
  * No valida ni calcula nada por su cuenta: llama a la misma clase de dominio que las páginas ComisionGlobal y
  * ComisionesPorLavanderia del panel, App\Comisiones\PorcentajesDeComision, que valida con sus reglas() y sus mensajes()
  * (administracion-E13) y dice cuál le aplica a cada lavandería; y las lavanderías salen de
- * Autorizacion::lavanderiasDelPanel() (ADR-0022, decisión 9; administracion-app-E11). Ningún porcentaje viene de
- * fábrica: los captura EL CLIENTE.
+ * Autorizacion::lavanderiasDelPanel() (ADR-0022, decisión 9; administracion-app-E11). El global de fábrica es 20 %,
+ * que siembra una migración y se cambia como cualquier otro (C-258); los propios los captura EL CLIENTE.
  *
  * Todas las rutas llevan sesión y pasan por el componente de autorización con el rol de administración y la habilidad
  * de su token (routes/api.php, el grupo de /api/administracion):
@@ -38,7 +38,8 @@ use Illuminate\Support\Str;
  *       "global": {                                      el porcentaje global vigente, uno para todas las plazas
  *         "porcentaje": "12.50",                         de 0 a 100, con dos decimales
  *         "vigente_desde": "2026-12-01T12:00:00Z"        desde cuándo rige, en UTC: el global no es de ninguna plaza
- *       } | null,                                        null mientras no se guarde ninguno: sin ningún número
+ *       } | null,                                        null si no hay ninguno, como antes de sembrar el de fábrica:
+ *                                                        sin ningún número
  *       "lavanderias": [                                 todas, de todas las plazas y en cualquier estado, por nombre
  *         {
  *           "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1z",  el ULID de la lavandería; la API nunca usa otro

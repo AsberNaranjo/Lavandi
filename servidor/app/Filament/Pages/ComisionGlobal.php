@@ -21,8 +21,12 @@ use UnitEnum;
  *
  * Es uno solo para todo el sistema: aplica a toda lavandería sin porcentaje propio, de cualquier plaza (página
  * ComisionesPorLavanderia; design.md, Open Questions 4). La página muestra el vigente, o "Sin porcentaje", desde cuándo
- * rige y el botón para fijarlo. Ninguno viene de fábrica: los captura EL CLIENTE. Quién lo fija lo dice el componente de
- * autorización; las reglas y la vigencia, App\Comisiones\PorcentajesDeComision.
+ * rige y el botón para fijarlo. El de fábrica es 20 %, que siembra una migración y se cambia como cualquier otro (C-258;
+ * M10 de la auditoría del 2026-12-07). Quién lo fija lo dice el componente de autorización; las reglas y la vigencia,
+ * App\Comisiones\PorcentajesDeComision.
+ *
+ * Antes de guardar, el cambio pide confirmación con el anterior y el nuevo: "De 20.00 % a 15 %." (M4 de la misma
+ * auditoría; C-263). El formulario valida el porcentaje y abre la confirmación en su lugar, que es la que lo guarda.
  */
 class ComisionGlobal extends Page
 {
@@ -58,12 +62,45 @@ class ComisionGlobal extends Page
                 ->fillForm(fn (): array => ['porcentaje' => self::porcentajes()->globalVigente()?->porcentaje])
                 ->schema([self::campoDelPorcentaje()])
                 ->authorize(fn (): bool => self::canAccess())
-                ->action(function (array $data, Action $action): void {
-                    self::porcentajes()->fijarGlobal($data['porcentaje']);
-                    $action->success();
-                })
-                ->successNotificationTitle('Se guardó el porcentaje global.'),
+                ->action(fn (array $data) => $this->replaceMountedAction(
+                    'confirmarPorcentaje',
+                    ['porcentaje' => $data['porcentaje']],
+                )),
         ];
+    }
+
+    /**
+     * La confirmación del cambio, que abre "Fijar porcentaje" con lo que se escribió: "¿Cambiar el porcentaje global?",
+     * "De 20.00 % a 15 %." y "Cambiar". Con "Cancelar" no cambia nada.
+     */
+    public function confirmarPorcentajeAction(): Action
+    {
+        return Action::make('confirmarPorcentaje')
+            ->requiresConfirmation()
+            ->modalHeading('¿Cambiar el porcentaje global?')
+            ->modalDescription(fn (array $arguments): string => self::cambio($arguments['porcentaje'] ?? null))
+            ->modalSubmitActionLabel('Cambiar')
+            ->authorize(fn (): bool => self::canAccess())
+            ->action(function (array $arguments, Action $action): void {
+                self::porcentajes()->fijarGlobal($arguments['porcentaje'] ?? null);
+                $action->success();
+            })
+            ->successNotificationTitle('Se guardó el porcentaje global.');
+    }
+
+    /**
+     * "De 20.00 % a 15 %. Aplica a toda lavandería, de cualquier plaza, que no tenga porcentaje propio.", o "Queda en
+     * 15 %. …" si no había global. El nuevo va como se escribió.
+     */
+    public static function cambio(mixed $nuevo): string
+    {
+        $anterior = self::porcentajes()->globalVigente()?->porcentaje;
+        $aplica = 'Aplica a toda lavandería, de cualquier plaza, que no tenga porcentaje propio.';
+        $escrito = trim((string) (is_scalar($nuevo) ? $nuevo : ''));
+
+        return $anterior === null
+            ? "Queda en {$escrito} %. {$aplica}"
+            : "De {$anterior} % a {$escrito} %. {$aplica}";
     }
 
     public function content(Schema $schema): Schema

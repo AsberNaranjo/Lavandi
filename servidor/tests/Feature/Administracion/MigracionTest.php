@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\TestDox;
+use Tests\Feature\Administracion\Soporte\SinLaComisionDeFabrica;
 use Tests\Feature\Plazas\Soporte\PlazasDePrueba;
 use Tests\TestCase;
 
@@ -28,7 +29,8 @@ use Tests\TestCase;
  *
  * - comisiones: el porcentaje global, uno solo para todo el sistema (sin plaza ni lavandería), y el propio de cada
  *   lavandería, con su plaza, cada uno con su vigencia. La llave hacia la lavandería es compuesta con la plaza, el
- *   porcentaje va de 0 a 100 y la migración no siembra ninguno: los captura EL CLIENTE (administracion-E11 a E13). La
+ *   porcentaje va de 0 a 100. La migración que crea la tabla no siembra ninguno; el global de fábrica, 20 %, lo siembra
+ *   otra (C-258), y estas pruebas parten de la tabla vacía (SinLaComisionDeFabrica; administracion-E11 a E13). La
  *   global era de cada plaza hasta la migración 2026_11_26_100000_hacer_global_la_comision_global, que convierte lo que
  *   hubiera (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #5, "por socio o global").
  * - avisos_masivos: el aviso al celular con su título, su texto, quién lo envió y a cuántos teléfonos salió. La plaza es
@@ -46,6 +48,7 @@ class MigracionTest extends TestCase
 {
     use PlazasDePrueba;
     use RefreshDatabase;
+    use SinLaComisionDeFabrica;
 
     /** SQLSTATE de PostgreSQL cuando una columna no nula queda vacía. */
     private const VALOR_VACIO = '23502';
@@ -60,6 +63,13 @@ class MigracionTest extends TestCase
     private const CHECK_INCUMPLIDO = '23514';
 
     private const INSTANTE = 'timestamp(0) with time zone';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->quitarLaComisionDeFabrica();
+    }
 
     #[TestDox('modelo-E01 a modelo-E17: las tablas comisiones y avisos_masivos existen y cumplen la prueba de esquema, y sus modelos también')]
     public function test_modelo_e01_a_e17_las_dos_tablas_existen_y_cumplen_la_prueba_de_esquema(): void
@@ -190,12 +200,6 @@ class MigracionTest extends TestCase
             fn () => $this->insertarComision(['id_plazas' => $plazaA->getKey(), 'vigente_hasta' => '2026-01-02 00:00:00+00']),
             self::CHECK_INCUMPLIDO,
         );
-    }
-
-    #[TestDox('administracion-E11: la migración no siembra ningún porcentaje: comisiones nace vacía')]
-    public function test_administracion_e11_la_migracion_no_siembra_ningun_porcentaje(): void
-    {
-        $this->assertSame(0, DB::table('comisiones')->count());
     }
 
     #[TestDox('administracion-E13: la base rechaza un porcentaje menor que 0 o mayor que 100, y acepta 0 y 100')]

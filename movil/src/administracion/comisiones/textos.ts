@@ -4,7 +4,8 @@
 // ComisionesPorLavanderia.php): "Sin porcentaje", "Vigente desde" en UTC, "Fijar porcentaje", "Fijar porcentaje propio",
 // "Quitar porcentaje propio" y su confirmación. Los mensajes de cada error (422 y 404) los da el servidor; aquí viven los
 // que pasan en el teléfono. Ninguno trae el nombre del producto ni el dominio (CLAUDE.md §5; administracion-app-E03), y
-// ninguno trae un porcentaje: los captura EL CLIENTE.
+// ninguno trae un porcentaje: el global de fábrica, 20 %, lo siembra el servidor (C-258), y los demás los captura EL
+// CLIENTE.
 //
 // Con la Propuesta 7 (administracion-app-E81; design.md, sección 4, F-D05): el global va en una TarjetaDeCifra, con
 // desde cuándo rige en su detalle ("Vigente desde 01/12/2026 12:00 UTC"), y arriba de "Por lavandería" va el grupo "Sin
@@ -45,6 +46,11 @@ export const TEXTOS_DE_LAS_COMISIONES = {
   guardar: 'Guardar',
   cancelar: TEXTOS_DE_LA_ADMINISTRACION.cancelar,
 
+  // La confirmación de cambiar el global, como la del panel (M4 de la auditoría del 2026-12-07; C-263).
+  confirmarElGlobal: '¿Cambiar el porcentaje global?',
+  cambiar: 'Cambiar',
+  aplicaElGlobal: 'Aplica a toda lavandería, de cualquier plaza, que no tenga porcentaje propio.',
+
   // La confirmación de quitar el propio, con el diálogo del sistema (imagen 68).
   confirmarQuitar: 'Quitar el porcentaje propio',
   queHaceQuitar: 'A la lavandería le vuelve a aplicar el porcentaje global. El propio queda como historial.',
@@ -64,6 +70,23 @@ const TEXTOS = TEXTOS_DE_LAS_COMISIONES;
 /** Un porcentaje como lo da el servidor, con su signo, como el panel: "12.50 %". */
 export function porcentajeEnTexto(porcentaje: string): string {
   return `${porcentaje} %`;
+}
+
+/**
+ * Lo que dice la confirmación del global, como el panel (ComisionGlobal::cambio()): "De 20.00 % a 15 %. Aplica a toda
+ * lavandería, de cualquier plaza, que no tenga porcentaje propio.", o "Queda en 15 %. …" si no había global. El nuevo va
+ * como se escribió.
+ */
+export function cambioDelGlobal(anterior: PorcentajeGlobal | null, nuevo: string): string {
+  const cambio = anterior
+    ? `De ${porcentajeEnTexto(anterior.porcentaje)} a ${porcentajeEnTexto(nuevo)}.`
+    : `Queda en ${porcentajeEnTexto(nuevo)}.`;
+  return `${cambio} ${TEXTOS.aplicaElGlobal}`;
+}
+
+/** Si lo escrito se lee como un número, como "15", "12.5" o "-1": solo así el global pide confirmación. */
+export function esUnNumero(texto: string): boolean {
+  return /^-?\d+(\.\d+)?$/.test(texto);
 }
 
 /** El global de la tarjeta: su porcentaje, o "Sin porcentaje" mientras no haya, sin ningún número. */

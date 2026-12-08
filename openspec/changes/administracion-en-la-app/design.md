@@ -342,7 +342,8 @@ Resumen. El detalle de cada fila va después.
   `fijarPropio()`, `quitarPropio()`, `globalVigente()`, `propioVigente()` y `queAplica()`);
   `Autorizacion::puedeFijarLaComisionGlobal()` y `lavanderiasDelPanel()`.
 - **Pantalla:** el global arriba, con "Fijar porcentaje", y la lista de lavanderías, cada una con "Fijar porcentaje
-  propio" y, si tiene uno, "Quitar porcentaje propio". Sin valores de fábrica.
+  propio" y, si tiene uno, "Quitar porcentaje propio". Sin valores de fábrica en el formulario; el global de fábrica,
+  20 %, lo siembra el servidor (C-258). Cambiar el global pide confirmación con el anterior y el nuevo (C-263, M4).
 - **Con la Propuesta 7 (C-249; administracion-app-E81).** La Propuesta 7 no la dibuja otra vez: le da piezas nuevas
   («Las pantallas de la Propuesta 6 que siguen igual», Comisiones). El global va en una `TarjetaDeCifra` ancha, sin
   "›", con "Fijar porcentaje" debajo, y se fija dentro de esa tarjeta, como la imagen 29. Arriba de "Por lavandería",
