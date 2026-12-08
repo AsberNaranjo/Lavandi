@@ -23,6 +23,31 @@ Continúa la numeración de [[acta-2026-12-03-preparacion-de-la-reunion]], que l
 - C-256. Sobre la propuesta de Claude para DD-053: "al momento del registro debemos preguntar que quieres hacer,
   cliente, repartidor?". Las lavanderías se unen desde la administración ("ya teniamos la gestion desde el
   administrador"), no desde el registro. Pregunta "como abriran sesion, se les dara una cuenta o como sera?".
+- C-257. "Hay que auditar la app, aun sigue pendiente mejorarla". Uno de los temas: hoy el repartidor "solo presiona el
+  boton y ya dice que la recolecto". Hay que pedirle fotos de lo que recolecta, "sin que pueda acceder a la galeria
+  solo a la camara", y "al terminar de manera automatica guarde esa evidencia y ahora si cambie a recolectado".
+  Responde DD-110 para la recolección, como ya proponía C-241. El contrato guarda "las evidencias de entrega"
+  (`NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3`; BR-29).
+- C-258. "De lo que vimos con el cliente la comision queda colocada en un 20% definido (obviamente mutable pero
+  inicial ya predeterminado sera el 20%)". Responde en parte DD-020: falta sobre qué se calcula (solo el lavado o
+  también el envío) y desde cuándo aplica un cambio.
+- C-259. Cancelaciones: se puede cancelar hasta 30 minutos antes de la recolección, y "se reembolsa el dinero
+  (transferencia SPEI)"; pasados esos 30 minutos "ya no se recupera el dinero y se pierde ese servicio". Arthur lo
+  liga a que la app fija los tiempos de recolección según el trayecto. El contrato pide elegir la recolección en
+  ventanas de 1 hora (`NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3`, Módulo A #8). Claude lo lee como 30 minutos
+  antes de que empiece la ventana elegida; falta que Arthur lo confirme. Responde DD-016.
+- C-260. Sobre quién asigna el repartidor: "pueden ser ambos". Si la lavandería ofrece servicio a domicilio con sus
+  repartidores directos, "lavanderia asigna". Si son externos, gente que quiere trabajar un rato "como digamos uber o
+  didi", se mete y recolecta. Responde DD-014 y toca DD-022. El contrato excluye la "asignación automática"
+  (`NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`, Módulo C) y describe "pedidos asignados" que el repartidor acepta
+  o rechaza con motivo. La parte de los externos se revisa contra `CLAUDE.md` §2-bis antes de construirla.
+- C-261. Sobre el envío: "hay que usar geocercas para determinar desde la zona y el tiempo u hora pico", más caro en
+  las horas de más trabajo, o gratis después de cierto peso o monto, "pero eso ya hay que analizarlo con el
+  cliente". Es una propuesta de Arthur, no una decisión del cliente. DD-019 y DD-025 siguen abiertas.
+- C-262. "Esto es extra": diapositivas para que el cliente se acerque a las lavanderías y les ofrezca unirse. Una
+  normal, otra para lavanderías de barrio, "con poca experiencia o nocion sobre un negocio digital", y otra a
+  criterio de Claude. El kit de prospección (C-116) tenía un límite escrito de 12 piezas y una ronda de cambios;
+  estas van por encima de ese límite, como dice Arthur.
 
 ## Preguntas abiertas
 
