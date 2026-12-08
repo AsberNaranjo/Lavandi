@@ -170,8 +170,9 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espaciado[3] - CRECE_CON_EL_FOCO,
     paddingVertical: espaciado[2] - CRECE_CON_EL_FOCO,
   },
+  // El error del campo, al tamaño del cuerpo (M18 de la auditoría del 2026-12-07).
   error: {
     color: color.estado.error,
-    fontSize: tipografia.escala.menor,
+    fontSize: tipografia.escala.cuerpo,
   },
 });

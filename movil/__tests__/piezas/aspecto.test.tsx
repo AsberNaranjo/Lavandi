@@ -4,9 +4,11 @@
 import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
+import { CampoDeTexto } from '../../src/piezas/CampoDeTexto';
 import { Encabezado } from '../../src/piezas/Encabezado';
 import { Enlace } from '../../src/piezas/Enlace';
 import { Logotipo } from '../../src/piezas/Logotipo';
+import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Presentacion } from '../../src/piezas/Presentacion';
 import { Separador } from '../../src/piezas/Separador';
@@ -238,5 +240,20 @@ describe('registro-E04, registro-E09 y bienvenida-E03 (tareas 2.3 y 1.3): el tí
       lineHeight: tipografia.escala.cuerpo * tipografia.interlineado.normal,
       textAlign: 'left',
     });
+  });
+});
+
+// M18 de la auditoría del 2026-12-07: los errores se leen al tamaño del cuerpo, no en letra chica.
+describe('M18: los errores al tamaño del cuerpo', () => {
+  test('M18 — el mensaje general de error y el error de un campo van al tamaño del cuerpo', async () => {
+    await render(
+      <>
+        <MensajeDeError texto="No se pudo guardar." />
+        <CampoDeTexto nombre="correo" etiqueta="Correo" valor="" alCambiar={() => {}} error="Escribe tu correo." />
+      </>,
+    );
+
+    expect(screen.getByText('No se pudo guardar.')).toHaveStyle({ fontSize: tema.tipografia.escala.cuerpo });
+    expect(screen.getByText('Escribe tu correo.')).toHaveStyle({ fontSize: tema.tipografia.escala.cuerpo });
   });
 });
