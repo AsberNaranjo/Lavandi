@@ -30,7 +30,8 @@
 - Ubicación del teléfono, en primer o en segundo plano: ninguna función del Módulo C la usa.
 - Modelar documentos del repartidor. Si un día entran por Orden de Cambio, van en una entidad aparte, como deja
   previsto `vault/arquitectura/c3-api.md`.
-- Lo que bloquean DD-014, DD-053, DD-054, DD-022, DD-140, DD-019, DD-013, DD-052 y BR-29.
+- Lo que bloquean DD-014, DD-053, DD-054, DD-022, DD-140, DD-019, DD-013 y DD-052. BR-29 (DD-110) lo cerraron C-257 y
+  C-263: ver "Las fotos de evidencia".
 
 ## Decisions
 
@@ -98,9 +99,10 @@ solo de `pedidos`, `pedido_eventos`, `pagos` y `reembolsos`. Todas las llaves fo
    - Llaves foráneas: `(id_pedidos, id_plazas)` → `pedidos(id_pedidos, id_plazas)`; `id_usuarios` →
      `usuarios.id_usuarios`, quien la tomó.
    - `CHECK` de `tipo`: nació con `recoleccion` y `entrega`; la migración `2026_11_26_300000_quitar_del_esquema_lo_que_no_tiene_respaldo`, hacia adelante, deja solo
-     `entrega` (E23): la foto al recolectar es la propuesta de DD-110, sin respuesta (E24). `tomada_en` es
-     `timestamptz`.
-   - En la base solo va `ruta`; la foto vive en S3 (ADR-0006). Si es obligatoria y en qué momentos: DD-110 (E24).
+     `entrega`, porque la foto al recolectar no tenía respuesta; y `2026_12_07_100000_admitir_evidencia_de_recoleccion`,
+     también hacia adelante, vuelve a admitir `recoleccion` cuando C-257 la pide (E34). `tomada_en` es `timestamptz`.
+   - En la base solo va `ruta`; la foto vive en S3 (ADR-0006). Las dos son obligatorias (C-257 y C-263): ver "Las fotos
+     de evidencia".
 
 **Agrega dos llaves foráneas a tablas que nacen antes**, cuando `repartidores` todavía no existe. Las dos son
 compuestas, `(id_repartidores, id_plazas)` → `repartidores(id_repartidores, id_plazas)`, con `ON DELETE RESTRICT` y su
@@ -309,9 +311,55 @@ escenario no hay código): la fila del modelo de datos, la migración, el escena
 - **Sin URL pública:** ninguna respuesta trae la ruta ni una URL; el pedido del repartidor solo dice que tiene evidencia
   (`evidencias`, con su tipo y su hora). El disco de fotos no sirve un archivo sin URL firmada. Quién puede ver la foto, y
   desde dónde, no lo fija la spec.
-- **Opcional y solo al entregar:** sin foto, Entregado pasa igual; con Recolectado o En tránsito, la foto se rechaza con
-  422. Si es obligatoria, si también se toma al recolectar y si es foto o firma espera BR-29 y DD-110 (E24). La tabla
-  solo admite `tipo = 'entrega'`: si DD-110 pide la de recolección, el valor entra con su migración.
+- **Obligatoria desde C-263 y solo al entregar:** así nació, opcional, mientras BR-29 seguía abierta; C-263 la hizo
+  obligatoria (E24). Con Recolectado o En tránsito, la foto se rechaza con 422. Cómo quedó, con la recolección: "Las
+  fotos de evidencia", abajo. `App\Repartidores\EvidenciaDeEntrega` ya no existe: la reemplazó
+  `App\Pedidos\FotosDeEvidencia`.
+
+### Las fotos de evidencia (tareas 1.10, 1.11, 2.9, 2.10 y 2.11)
+
+Arthur pidió el 2026-12-07 fotos al recolectar, solo con la cámara, guardadas antes de que el pedido pase a Recolectado
+(C-257), y luego que la lavandería también las tome al marcar Recolectado y que la foto al entregar sea obligatoria
+(C-263, que con C-257 cierra DD-110; hallazgos A1 y A3 de la auditoría de la app,
+`vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md`, en la rama `reporte-cliente/lavandi`). El contrato guarda
+"las evidencias de entrega" (`NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3`) y no dice nada de la recolección: la regla
+es grado C. Lo que se decidió al construirlo, por delegación de Arthur:
+
+- **El cambio de estado las exige.** `App\Pedidos\CambioDeEstado` recibe las rutas de las fotos ya guardadas y crea sus
+  filas de `evidencias` en la misma transacción que el cambio y su evento, con la misma hora. Recolectado (de la
+  lavandería o del repartidor) y Entregado (del repartidor) sin fotos se rechazan con 422, venga de donde venga: la
+  petición, el sembrado o una prueba. Así guardar la evidencia y cambiar el estado es una sola operación.
+- **Quién guarda los archivos:** `App\Pedidos\FotosDeEvidencia` los sube al almacenamiento privado, en
+  `evidencias/<id_publico>/`, y llama al cambio con sus rutas; si el cambio no pasa (409, 422 o cualquier falla), borra
+  los archivos. La usan el botón del repartidor y el de la lavandería.
+- **La petición:** el mismo `POST …/estado`, en multipart. Recolectado lleva `fotos[0]`, `fotos[1]`…, de una al máximo;
+  Entregado, `foto`, una. Las reglas de las fotos de Recolectado viven en `FotosDeEvidencia::reglasAlRecolectar()` y las
+  comparten las dos peticiones. Todo se valida antes de buscar el pedido, como el estado.
+- **El máximo, 5:** `FOTOS_MAXIMO_POR_RECOLECCION` (`config/fotos.php`, `maximo_por_recoleccion`). Es el mismo tope que
+  el perfil de una lavandería; alcanza para las bolsas y un acercamiento, y con la compresión de la app
+  (`COMPRESION_DE_FOTOS`, 1600 px y calidad 0.7, ADR-0006) cada foto sale de unos cientos de KB. El servidor lo da a la
+  app en el paso siguiente, `siguiente.fotos: { minimo: 1, maximo: 5 }`, solo en Recolectado: cambiarlo no toca el
+  código ni pide una versión nueva de la app. El mínimo es 1. El `post_max_size` de PHP en el entorno debe dejar pasar
+  cinco fotos: con la compresión de la app son unos pocos MB.
+- **La app:** "Marcar como recolectado" abre `/repartidor/pedidos/recoleccion/[id]` (y `/lavanderia/pedidos/recoleccion/[id]`
+  en la lavandería), con la tarjeta del pedido y `src/piezas/RecoleccionConFotos.tsx`: la pieza `CampoDeFotos`, solo con
+  la cámara, con miniaturas, "Quitar" y "Tomar otra foto" hasta el máximo; y "Terminar", apagado sin el mínimo y con el
+  texto de lo que falta. El envío y sus errores los lleva `src/estados/useRecoleccionConFotos.ts`. Si algo falla, las
+  fotos se quedan en la pantalla para intentarlo otra vez; al salir de la pantalla se pierden, y el pedido no cambió.
+- **La entrega:** "Marcar entregado" se apaga sin foto y dice "Toma la foto para entregar". La foto sigue siendo una,
+  solo de la cámara.
+- **Lo que no ve nadie todavía:** ninguna respuesta trae la ruta ni una URL de las fotos, y la administración no tiene
+  dónde verlas: el panel y la app de la administración no muestran evidencias. Quién las ve, y desde dónde, no lo fija
+  la spec.
+
+### Los botones dicen la acción y piden confirmación (tarea 2.11)
+
+Hallazgo M2 de la auditoría de la app: "Aceptar" y "En tránsito" cambiaban el pedido al primer toque. Arthur pidió
+arreglarlo (C-263, "3. si fixea"). Los botones de paso dicen la acción, con el nombre que da el servidor ("Marcar como en
+tránsito"), y Aceptar y En tránsito pasan por el diálogo del sistema (`src/piezas/confirmar.ts`, el que ya usaba la
+administración) con el folio: "¿Aceptar el pedido 7KQ2M9XA?" y "¿Marcar el pedido 7KQ2M9XA como en tránsito?", con
+"Este cambio no se puede deshacer.". "Marcar como recolectado" y "Marcar como entregado" no preguntan: abren la pantalla
+de sus fotos, que ya es su confirmación. La lavandería tiene lo mismo (estados-E27 y pedidos-lavanderia-E19).
 
 ### El historial (tarea 1.7)
 
@@ -534,10 +582,17 @@ caracteres (`pedidos.motivo_de_rechazo_maximo`).
 pedido que aceptó: Recolectado desde `aceptado` (la lavandería ya lo aceptó), En tránsito desde `listo` y Entregado
 desde `en_entrega`.
 
-**Con la foto de evidencia (E23):** solo con `entregado`, en multipart, `estado=entregado` y `foto` (opcional; imagen de
-los tipos y del peso de `config/fotos.php`). La respuesta trae `evidencias: [{ "tipo": "entrega", "tomada_en": "…Z" }]`,
-sin ruta ni URL. Los 422 de la foto: "La foto de evidencia se toma al marcar Entregado." (con otro botón), "La foto debe
-ser una imagen: jpg, jpeg, png, webp." y "La foto pesa más de 5120 KB.". Con cualquier error no se guarda nada.
+**Con la foto de la entrega (E23 y E24):** obligatoria con `entregado` y solo con él, en multipart, `estado=entregado` y
+`foto` (imagen de los tipos y del peso de `config/fotos.php`). La respuesta trae `evidencias`, con su tipo y su hora, sin
+ruta ni URL. Los 422 de la foto: "Toma la foto de la entrega." (sin foto), "La foto de evidencia se toma al marcar
+Entregado." (con otro botón), "La foto debe ser una imagen: jpg, jpeg, png, webp." y "La foto pesa más de 5120 KB.". Con
+cualquier error no se guarda nada.
+
+**Con las fotos de la recolección (E34 y E35):** obligatorias con `recolectado` y solo con él, en multipart,
+`estado=recolectado` y `fotos[0]`, `fotos[1]`…, de `siguiente.fotos.minimo` a `siguiente.fotos.maximo`. Los 422, en
+`fotos` o en `fotos.N`: "Toma al menos una foto de lo que recolectas.", "Puedes mandar hasta 5 fotos de lo que
+recolectas.", "Las fotos de la recolección se toman al marcar Recolectado." (con otro botón) y los de la foto. Con
+cualquier error no se guarda nada y el pedido no cambia (E36).
 
 - **200** `{ "pedido": { … } }`, en su estado nuevo y con su `siguiente`. Se guarda el evento con su hora y la cuenta
   del repartidor.
@@ -582,7 +637,6 @@ entregas, los dos en 0. Sin ingreso total acumulado (E29, DD-019 y DD-013).
 | La entrada al registro en la app y los roles de la cuenta | E04 | DD-053 |
 | El aviso al teléfono de un pedido asignado con la app cerrada | E14 | DD-054 |
 | Cómo ve el usuario Recolectado, En tránsito y Entregado del repartidor; uno o dos viajes | E22 | DD-022, DD-140 |
-| Si la evidencia es obligatoria, en qué momentos, y si es foto o firma | E24 | BR-29, DD-110 |
 | El monto por entrega y el ingreso total acumulado | E26, E29 | DD-019, DD-013 |
 | La calificación recibida por entrega | E27 | DD-052 |
 
@@ -653,8 +707,8 @@ Android, con la app real y el servidor simulado con este contrato (`movil/__test
 - **"Entregado" abre la entrega** en lugar de mandarse desde la tarjeta: el pedido, la foto de evidencia y "Marcar
   entregado", que manda el botón y la foto juntos, en multipart, como pide el contrato de arriba.
 - **Solo la cámara:** la evidencia es de lo que pasó en la entrega, no una foto de la galería.
-- **Sin foto se marca igual, en JSON:** si la evidencia es obligatoria espera BR-29 y DD-110 (E24); la app hace lo que hoy
-  acepta el servidor.
+- **Sin foto no se marca** (C-263, tarea 2.10): el botón se apaga y dice "Toma la foto para entregar"; antes se mandaba
+  en JSON, sin foto, mientras BR-29 seguía abierta.
 
 ### El historial y las estadísticas (tareas 2.6 y 2.7)
 
@@ -715,8 +769,9 @@ Con el servidor sembrado como dice "Cómo se prueba en local", la app apuntando 
 ## Risks / Trade-offs
 
 - [El contrato guarda "evidencias de entrega" (p. 20), pero ninguna pantalla del Módulo C las captura, y su alcance es
-  "el expresamente descrito" (p. 18)] → ADR-0006 ya ubica las evidencias en el Módulo C. Aquí entra lo mínimo: una foto
-  opcional al marcar Entregado. Si es obligatoria, o si también va al recolectar, es BR-29 (E24).
+  "el expresamente descrito" (p. 18)] → ADR-0006 ya ubica las evidencias en el Módulo C. La foto obligatoria al
+  recolectar y al entregar es de Arthur (C-257 y C-263), grado C, no del contrato: si EL CLIENTE la quiere distinta, es
+  un cambio de configuración (el máximo) o de la regla en `App\Pedidos\CambioDeEstado`.
 - [DD-014 sigue abierta en el sprint 19] → la lista, la aceptación y los estados se construyen con asignaciones
   sembradas, pero el recorrido real no corre, y A43-2 tampoco: su fila en la trazabilidad ya marca DD-014 como bloqueo.
 - [DD-022 cierra con "la lavandería entrega con su gente"] → el repartidor solo participa en algunos pedidos. No
@@ -729,7 +784,8 @@ Con el servidor sembrado como dice "Cómo se prueba en local", la app apuntando 
   DD-053, de Nadir.
 - **Dónde se asigna el repartidor** (DD-014). Si es en el panel, es una acción nueva del Módulo D, que no la lista. Si
   es la lavandería desde su módulo, es una acción nueva del Módulo B. Las dos necesitan su cita al cerrarse DD-014.
-- **BR-29 es DD-110.**
+- **BR-29 es DD-110: cerrada** por C-257 y C-263 (fotos obligatorias al recolectar y al entregar, solo con la cámara).
+  Quién toma la foto si la lavandería entrega con su gente sigue en DD-022.
 - **DD-053, DD-054, DD-022, DD-140, DD-019, DD-013 y DD-052.**
 - **La plaza de un registro pendiente: respondida con la salida (a).** La lectura 2 fija la plaza al dar de alta, así
   que un registro `pendiente` no la tiene; plazas-E09 y el modelo piden `id_plazas` no nula. Dos salidas: (a) que
