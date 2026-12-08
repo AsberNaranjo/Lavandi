@@ -2,9 +2,13 @@
 // (alta-lavanderias-E19), con los cinco datos del Módulo B #1 (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3): el nombre;
 // la dirección, con el municipio de la lista del territorio (GET /api/catalogos/municipios, con la pieza Selector, como
 // la dirección del pedido, direcciones-E17); la foto, tomada o elegida y comprimida (src/alta-lavanderias/foto.ts); los
-// servicios, cada uno con su precio por kilo; y las ventanas de una hora de cada día de la semana. Cada error del
-// servidor va junto a su campo; los de la dirección, de los servicios y de las ventanas que no son de un solo campo, al
+// servicios, cada uno con su precio por kilo; y el horario de recolección de cada día de la semana. Cada error del
+// servidor va junto a su campo; los de la dirección, de los servicios y del horario que no son de un solo campo, al
 // final de su sección.
+//
+// El horario se captura por día, como un rango: los siete días como botones, si ese día hay recolección y, si la hay,
+// "Desde" y "Hasta", con "Copiar a todos los días". Lo manda en ventanas de una hora, como antes (M15 de la auditoría
+// del 2026-12-07; C-263): eran 24 interruptores por día.
 //
 // En el perfil y horarios (con `edicion`) suma la descripción del perfil, opcional, y en lugar de la foto única muestra
 // la lista de fotos del perfil en su orden (alta-lavanderias-E26 a E30; acta-2026-11-20-modelo-y-pasarela.md,
@@ -21,9 +25,8 @@
 // tokens (ADR-0013), como las demás pantallas. Del mock no entran el cupo por ventana ("Sin cupo", DD-099 y
 // alta-lavanderias-E23) ni el horario de atención aparte de las ventanas (DD-078 y alta-lavanderias-E24).
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ventanaEnTexto } from '../agenda/textos';
 import { municipioEnTexto } from '../direcciones/textos';
 import { LARGO_DEL_CODIGO_POSTAL } from '../direcciones/useColonias';
 import { useMunicipios } from '../direcciones/useMunicipios';
@@ -34,26 +37,29 @@ import { Parrafo } from '../piezas/Parrafo';
 import { Selector } from '../piezas/Selector';
 import { TituloDeSeccion } from '../piezas/TituloDeSeccion';
 import { letra } from '../tema/letra';
-import { color, espaciado, radio, tipografia } from '../tema/theme';
+import { accesibilidad, color, espaciado, grosor, radio, tipografia } from '../tema/theme';
 import { elegirFoto, tomarFoto, type ResultadoDeLaFoto } from './foto';
 import {
   campoDelPrecio,
-  cambiarVentana,
-  claveDeVentana,
   conFotoNueva,
   conLaFotoAntes,
+  conRango,
+  copiarATodosLosDias,
   DIAS_DE_LA_SEMANA,
-  HORAS_DEL_DIA,
+  HORAS_DE_FIN,
+  HORAS_DE_INICIO,
   nombreDelDia,
   primerDiaConVentanas,
+  RANGO_AL_ABRIR_UN_DIA,
+  rangoDelDia,
   SERVICIOS_QUE_SE_REGISTRAN,
   sinLaFoto,
-  ventanasDelDia,
   type Formulario,
 } from './formulario';
 import {
-  cuantasVentanas,
+  diaConSuHorario,
   fotoDeLaLista,
+  horasSeparadas,
   instruccionDeLasFotos,
   moverAntesLaFoto,
   precioPorKiloDe,
@@ -328,33 +334,12 @@ export function FormularioDeLaLavanderia({
       <View style={estilos.seccion}>
         <TituloDeSeccion>{TEXTOS.ventanas}</TituloDeSeccion>
         <Parrafo alineacion="inicio">{textos.ventanas}</Parrafo>
-        <Selector
-          nombre="dia"
-          etiqueta={TEXTOS.dia}
-          valor={nombreDelDia(dia)}
-          marcador={TEXTOS.dia}
-          etiquetaDeLaBusqueda={TEXTOS.buscarDia}
-          opciones={DIAS_DE_LA_SEMANA.map((uno) => ({
-            clave: String(uno.dia),
-            texto: uno.nombre,
-            detalle: cuantasVentanas(ventanasDelDia(formulario.ventanas, uno.dia)),
-          }))}
-          elegida={String(dia)}
-          alElegir={({ clave }) => setDia(Number(clave))}
+        <HorarioDeRecoleccion
+          ventanas={formulario.ventanas}
+          dia={dia}
+          alElegirDia={setDia}
+          alCambiar={(cambio) => alCambiar((anterior) => ({ ...anterior, ventanas: cambio(anterior.ventanas) }))}
         />
-        {HORAS_DEL_DIA.map((hora) => {
-          const clave = claveDeVentana(dia, hora.hora_inicio);
-          return (
-            <Interruptor
-              key={clave}
-              etiqueta={ventanaEnTexto(hora)}
-              valor={formulario.ventanas.includes(clave)}
-              alCambiar={(marcada) =>
-                alCambiar((anterior) => ({ ...anterior, ventanas: cambiarVentana(anterior.ventanas, clave, marcada) }))
-              }
-            />
-          );
-        })}
         <AvisoDeLaSeccion testID="campo-ventanas" texto={errores.ventanas} />
       </View>
     </View>
@@ -382,6 +367,119 @@ const TEXTOS_DEL_SOCIO: TextosDeQuienEdita = {
   fotos: instruccionDeLasFotos,
   ventanas: TEXTOS.instruccionDeLasVentanas,
 };
+
+interface PropiedadesDelHorario {
+  ventanas: readonly string[];
+  dia: number;
+  alElegirDia: (dia: number) => void;
+  /** Cambia las ventanas a partir de las de ese momento. */
+  alCambiar: (cambio: (ventanas: readonly string[]) => string[]) => void;
+}
+
+// El horario de recolección (M15): los siete días como botones; del elegido, si hay recolección y, si la hay, de qué
+// hora a qué hora, con "Copiar a todos los días". Un día con horas separadas las dice hasta que se le cambie el rango.
+function HorarioDeRecoleccion({ ventanas, dia, alElegirDia, alCambiar }: PropiedadesDelHorario) {
+  const rango = rangoDelDia(ventanas, dia);
+  const ponerRango = (nuevo: { desde: string; hasta: string } | null) =>
+    alCambiar((anteriores) => conRango(anteriores, dia, nuevo));
+
+  return (
+    <>
+      <View style={estilos.dias} accessibilityLabel={TEXTOS.dias} testID="horario-dias">
+        {DIAS_DE_LA_SEMANA.map((uno) => {
+          const elegido = uno.dia === dia;
+          const conServicio = rangoDelDia(ventanas, uno.dia) !== null;
+          return (
+            <Pressable
+              key={uno.dia}
+              accessibilityRole="button"
+              accessibilityLabel={diaConSuHorario(uno.nombre, rangoDelDia(ventanas, uno.dia))}
+              accessibilityState={{ selected: elegido }}
+              onPress={() => alElegirDia(uno.dia)}
+              testID={`dia-${uno.dia}`}
+              style={[estilos.dia, conServicio && estilos.diaConServicio, elegido && estilos.diaElegido]}
+            >
+              <Text
+                style={[
+                  estilos.textoDelDia,
+                  elegido && estilos.textoDelDiaElegido,
+                  letra('cuerpo', elegido ? 'semifuerte' : 'regular'),
+                ]}
+              >
+                {uno.nombre.slice(0, 3)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Interruptor
+        etiqueta={`${TEXTOS.hayRecoleccion}: ${nombreDelDia(dia).toLocaleLowerCase('es')}`}
+        valor={rango !== null}
+        alCambiar={(hay) => ponerRango(hay ? RANGO_AL_ABRIR_UN_DIA : null)}
+      />
+      {rango ? (
+        <>
+          {rango.continuo ? null : (
+            <Parrafo alineacion="inicio">{horasSeparadas(tramosDelDia(ventanas, dia))}</Parrafo>
+          )}
+          <View style={estilos.rango}>
+            <View style={estilos.crece}>
+              <Selector
+                nombre="desde"
+                etiqueta={TEXTOS.desde}
+                valor={rango.desde}
+                marcador={TEXTOS.desde}
+                etiquetaDeLaBusqueda={TEXTOS.buscarHora}
+                opciones={HORAS_DE_INICIO.map((hora) => ({ clave: hora, texto: hora }))}
+                elegida={rango.desde}
+                // Si el nuevo inicio no deja una hora antes del fin, el fin se corre una hora después de él.
+                alElegir={({ clave }) =>
+                  ponerRango({
+                    desde: clave,
+                    hasta: clave < rango.hasta ? rango.hasta : HORAS_DE_FIN[HORAS_DE_INICIO.indexOf(clave)],
+                  })
+                }
+              />
+            </View>
+            <View style={estilos.crece}>
+              <Selector
+                nombre="hasta"
+                etiqueta={TEXTOS.hasta}
+                valor={rango.hasta}
+                marcador={TEXTOS.hasta}
+                etiquetaDeLaBusqueda={TEXTOS.buscarHora}
+                opciones={HORAS_DE_FIN.filter((hora) => hora > rango.desde).map((hora) => ({ clave: hora, texto: hora }))}
+                elegida={rango.hasta}
+                alElegir={({ clave }) => ponerRango({ desde: rango.desde, hasta: clave })}
+              />
+            </View>
+          </View>
+          <Boton variante="secundario" onPress={() => alCambiar((anteriores) => copiarATodosLosDias(anteriores, dia))}>
+            {TEXTOS.copiarATodosLosDias}
+          </Boton>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+// Las horas de un día, en sus tramos seguidos: "de 10:00 a 12:00 y de 16:00 a 18:00".
+function tramosDelDia(ventanas: readonly string[], dia: number): string {
+  const tramos: { desde: string; hasta: string }[] = [];
+  for (const hora of HORAS_DE_INICIO) {
+    if (!ventanas.includes(`${dia}-${hora}`)) {
+      continue;
+    }
+    const fin = HORAS_DE_FIN[HORAS_DE_INICIO.indexOf(hora)];
+    const ultimo = tramos[tramos.length - 1];
+    if (ultimo && ultimo.hasta === hora) {
+      ultimo.hasta = fin;
+    } else {
+      tramos.push({ desde: hora, hasta: fin });
+    }
+  }
+  return tramos.map(({ desde, hasta }) => `de ${desde} a ${hasta}`).join(' y ');
+}
 
 // El aviso de una sección, al final de ella: lo que no es de un solo campo. Sin texto, no ocupa lugar.
 function AvisoDeLaSeccion({ testID, texto }: { testID?: string; texto?: string }) {
@@ -429,6 +527,43 @@ const estilos = StyleSheet.create({
   },
   aviso: {
     color: color.estado.error,
+    fontSize: tipografia.escala.cuerpo,
+  },
+  // Los siete días en una fila, cada uno del mismo ancho y con el área táctil mínima de alto.
+  dias: {
+    flexDirection: 'row',
+    gap: espaciado[1],
+  },
+  dia: {
+    flex: 1,
+    minHeight: accesibilidad.area_tactil_minima_dp,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: grosor.control,
+    borderColor: color.semantico.borde,
+    borderRadius: radio.medio,
+    backgroundColor: color.semantico.superficie,
+  },
+  // Un día con recolección lleva el borde más marcado; el elegido, el color de acción.
+  diaConServicio: {
+    borderColor: color.semantico.accion,
+  },
+  diaElegido: {
+    borderColor: color.semantico.accion,
+    backgroundColor: color.semantico.accion,
+  },
+  textoDelDia: {
+    color: color.semantico.texto,
     fontSize: tipografia.escala.menor,
+  },
+  textoDelDiaElegido: {
+    color: color.semantico.accion_texto,
+  },
+  rango: {
+    flexDirection: 'row',
+    gap: espaciado[3],
+  },
+  crece: {
+    flex: 1,
   },
 });

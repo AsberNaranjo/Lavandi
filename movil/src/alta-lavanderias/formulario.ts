@@ -8,7 +8,9 @@
 // - Las ventanas son de una hora, por día de la semana (alta-lavanderias-E21 y E22), en punto: las 24 de cada día, de
 //   00:00 – 01:00 a 23:00 – 24:00. Una ventana más larga que llega del servidor, como las franjas de las lavanderías de
 //   prueba, se ve como sus horas; si la persona cambia el horario, se manda en ventanas de una hora (design.md,
-//   pregunta abierta 11).
+//   pregunta abierta 11). La persona no las marca una por una: elige de qué hora a qué hora recolecta cada día, y el
+//   formulario lo vuelve sus ventanas de una hora, que es lo que espera el servidor (M15 de la auditoría del
+//   2026-12-07; C-263). Un día guardado con horas separadas se ve con ellas hasta que se le cambie el rango.
 // - La descripción y la lista de fotos solo son del perfil y horarios (alta-lavanderias-E26 a E30): el registro no las
 //   pide y conserva su foto única (Módulo B #1). Cada foto de la lista es una que ya tiene, por su lugar en la lectura,
 //   o una nueva; la primera es la principal.
@@ -207,6 +209,63 @@ export function cambiarVentana(ventanas: readonly string[], clave: string, marca
 /** Cuántas ventanas tiene marcadas un día. */
 export function ventanasDelDia(ventanas: readonly string[], dia: number): number {
   return ventanas.filter((clave) => clave.startsWith(`${dia}-`)).length;
+}
+
+/** Las horas en que puede empezar un rango, de 00:00 a 23:00, y en las que puede terminar, de 01:00 a 24:00. */
+export const HORAS_DE_INICIO: readonly string[] = HORAS_DEL_DIA.map(({ hora_inicio }) => hora_inicio);
+export const HORAS_DE_FIN: readonly string[] = HORAS_DEL_DIA.map(({ hora_fin }) => hora_fin);
+
+/** El rango con que empieza un día al marcar que recolecta, el del ejemplo de la auditoría: de 9:00 a 18:00. */
+export const RANGO_AL_ABRIR_UN_DIA = { desde: '09:00', hasta: '18:00' } as const;
+
+/** El horario de un día: de qué hora a qué hora, y si sus ventanas forman un solo rango sin huecos. */
+export interface RangoDelDia {
+  desde: string;
+  hasta: string;
+  /** false si el día trae horas separadas, como de 10:00 a 12:00 y de 16:00 a 18:00. */
+  continuo: boolean;
+}
+
+// Las ventanas de un día, en orden, por su hora de inicio.
+function horasDelDia(ventanas: readonly string[], dia: number): string[] {
+  return ventanas
+    .filter((clave) => clave.startsWith(`${dia}-`))
+    .map((clave) => clave.slice(clave.indexOf('-') + 1))
+    .sort();
+}
+
+/** El rango de un día: de su primera ventana a la última; sin ventanas, null (no recolecta ese día). */
+export function rangoDelDia(ventanas: readonly string[], dia: number): RangoDelDia | null {
+  const horas = horasDelDia(ventanas, dia);
+  if (horas.length === 0) {
+    return null;
+  }
+  const desde = horas[0];
+  const hasta = HORAS_DEL_DIA.find(({ hora_inicio }) => hora_inicio === horas[horas.length - 1])?.hora_fin ?? desde;
+  const continuo = horas.length * MINUTOS_POR_HORA === minutos(hasta) - minutos(desde);
+  return { desde, hasta, continuo };
+}
+
+/** Las ventanas con ese día de desde a hasta, en ventanas de una hora; sin rango (null), el día queda sin ventanas. */
+export function conRango(
+  ventanas: readonly string[],
+  dia: number,
+  rango: { desde: string; hasta: string } | null,
+): string[] {
+  const deLosDemas = ventanas.filter((clave) => !clave.startsWith(`${dia}-`));
+  if (!rango) {
+    return deLosDemas;
+  }
+  const delDia = HORAS_DEL_DIA.filter(
+    (hora) => minutos(hora.hora_inicio) >= minutos(rango.desde) && minutos(hora.hora_fin) <= minutos(rango.hasta),
+  ).map((hora) => claveDeVentana(dia, hora.hora_inicio));
+  return ordenadas([...deLosDemas, ...delDia]);
+}
+
+/** "Copiar a todos los días": los siete días con las mismas horas que ese día. */
+export function copiarATodosLosDias(ventanas: readonly string[], dia: number): string[] {
+  const horas = horasDelDia(ventanas, dia);
+  return ordenadas(DIAS_DE_LA_SEMANA.flatMap((uno) => horas.map((hora) => claveDeVentana(uno.dia, hora))));
 }
 
 /** El primer día con ventanas, o el lunes: el día que muestra el horario al abrirse. */

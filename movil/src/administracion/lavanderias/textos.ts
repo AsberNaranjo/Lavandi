@@ -58,9 +58,10 @@ export const TEXTOS_DE_LAS_LAVANDERIAS = {
   fotoPrincipal: 'Foto principal de la lavandería',
   direccion: TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.direccion,
   serviciosYPrecios: TEXTOS_DEL_PERFIL.servicios,
-  ventanas: 'Ventanas de disponibilidad',
-  // Lo que dice el lector de pantalla tras el nombre de un día sin ventanas: "domingo: sin ventanas" (P7-07).
-  sinVentanasEnElDia: 'sin ventanas',
+  // Sin la palabra "ventana", que es jerga (B11 de la auditoría del 2026-12-07), como el formulario del socio.
+  ventanas: TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.ventanas,
+  // Lo que dice el lector de pantalla tras el nombre de un día sin horario: "domingo: sin servicio" (P7-07).
+  sinVentanasEnElDia: 'sin servicio',
   descripcionYFotos: 'Descripción y fotos',
   // Las dos tarjetas de cifra de la ficha (administracion-app-E77; P7-07).
   calificacion: 'Calificación',
@@ -265,7 +266,7 @@ export const ACCIONES_DE_ESTADO: Record<
 export const TEXTOS_DEL_FORMULARIO: TextosDeQuienEdita = {
   datos: 'Datos de la lavandería',
   fotos: (maximo: number) => `La primera es la principal. Puede tener hasta ${maximo}.`,
-  ventanas: 'Marca, día por día, las horas en que la lavandería puede recolectar. Cada ventana dura una hora.',
+  ventanas: 'Elige cada día y marca de qué hora a qué hora puede recolectar la lavandería.',
 };
 
 /** El mensaje de una falla del módulo: el del servidor en el 409 y el 404; los generales de la app en lo demás. */

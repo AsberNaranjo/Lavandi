@@ -344,7 +344,7 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
       expect(screen.getByTestId('dato-servicios')).toHaveTextContent(
         'Servicios y precios' + 'Lavado estándar' + '$18.50 por kilo',
       );
-      expect(within(screen.getByTestId('dato-ventanas')).getByText('Ventanas de disponibilidad')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('dato-ventanas')).getByText('Horario de recolección')).toBeOnTheScreen();
       expect(within(screen.getByTestId('dato-ventanas')).getByText('Lunes, de 09:00 a 11:00')).toBeOnTheScreen();
       expect(screen.getByTestId('dato-descripcion-y-fotos')).toHaveTextContent('Descripción y fotos' + 'Texto de prueba.');
       expect(screen.getByLabelText('2 fotos')).toBeOnTheScreen();
@@ -999,7 +999,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
       const ventanas = screen.getByTestId('dato-ventanas');
       expect(within(ventanas).getByTestId('dias-de-la-semana-dia-1').props.accessibilityLabel).toBe('lunes');
       expect(within(ventanas).getByTestId('dias-de-la-semana-dia-7').props.accessibilityLabel).toBe(
-        'domingo: sin ventanas',
+        'domingo: sin servicio',
       );
       expect(within(ventanas).getByText('Lunes, de 09:00 a 11:00')).toBeOnTheScreen();
       const descripcion = screen.getByTestId('dato-descripcion-y-fotos');

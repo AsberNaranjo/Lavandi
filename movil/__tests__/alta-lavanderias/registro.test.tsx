@@ -77,10 +77,24 @@ async function elegirMunicipio(texto: string) {
   await fireEvent.press(within(screen.getByTestId('hoja-direccion.municipio')).getByRole('radio', { name: texto }));
 }
 
-/** Elige el día de la semana cuyas ventanas se marcan. */
+/** Elige el día de la semana cuyo horario se ve: su botón, que se anuncia con su horario (M15). */
 async function elegirDia(dia: string) {
-  await fireEvent.press(screen.getByRole('button', { name: 'Día' }));
-  await fireEvent.press(within(screen.getByTestId('hoja-dia')).getByRole('radio', { name: new RegExp(`^${dia}`) }));
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${dia},`) }));
+}
+
+/** Del día elegido: que hay recolección, de desde a hasta, con los dos selectores de hora (M15). */
+async function ponerHorario(desde: string, hasta: string) {
+  await fireEvent(screen.getByRole('switch', { name: /^Hay recolección este día/ }), 'valueChange', true);
+  await elegirHora('desde', desde);
+  await elegirHora('hasta', hasta);
+}
+
+/** Abre el selector de una hora, la busca (la lista de 24 no se dibuja entera) y la elige. */
+async function elegirHora(campo: 'desde' | 'hasta', hora: string) {
+  await fireEvent.press(screen.getByRole('button', { name: campo === 'desde' ? 'Desde' : 'Hasta' }));
+  const hoja = within(screen.getByTestId(`hoja-${campo}`));
+  await fireEvent.changeText(hoja.getByLabelText('Buscar hora'), hora);
+  await fireEvent.press(hoja.getByRole('radio', { name: hora }));
 }
 
 /** Todo menos la foto: nombre, dirección, los dos servicios con su precio y dos ventanas de los jueves. */
@@ -96,8 +110,7 @@ async function llenarLosDatos() {
   await marcar('Lavado con planchado');
   await escribir('Precio por kilo de lavado con planchado', '22');
   await elegirDia('Jueves');
-  await marcar('10:00 – 11:00');
-  await marcar('11:00 – 12:00');
+  await ponerHorario('10:00', '12:00');
 }
 
 async function tomarLaFoto() {
@@ -359,19 +372,44 @@ describe('alta-lavanderias-E03: el registro en la app', () => {
       expect(screen.getByLabelText('Precio por kilo de lavado estándar')).toBeOnTheScreen();
     });
 
-    test('alta-lavanderias-E03 — las ventanas son de una hora, las 24 de cada día de la semana, y cada día guarda las suyas', async () => {
+    // M15 de la auditoría del 2026-12-07 (C-263): un rango por día, no 24 interruptores.
+    test('alta-lavanderias-E03 y M15 — el horario es un rango por día: los siete días como botones, de qué hora a qué hora, y cada día guarda el suyo', async () => {
       await abrirElRegistro('android');
 
-      expect(screen.getByRole('button', { name: 'Día' })).toHaveAccessibilityValue({ text: 'Lunes' });
-      expect(screen.getAllByRole('switch', { name: /^\d\d:00 – \d\d:00$/ })).toHaveLength(24);
-      expect(screen.getByRole('switch', { name: '00:00 – 01:00' })).toBeOnTheScreen();
-      expect(screen.getByRole('switch', { name: '23:00 – 24:00' })).toBeOnTheScreen();
+      expect(within(screen.getByTestId('horario-dias')).getAllByRole('button')).toHaveLength(7);
+      expect(screen.getByRole('button', { name: 'Lunes, sin servicio' })).toBeOnTheScreen();
+      expect(screen.queryByRole('switch', { name: /^\d\d:00 – \d\d:00$/ })).not.toBeOnTheScreen();
+      expect(screen.getByRole('switch', { name: 'Hay recolección este día: lunes' })).not.toBeChecked();
 
-      await marcar('09:00 – 10:00');
+      // Al marcar que hay recolección, empieza de 09:00 a 18:00.
+      await fireEvent(screen.getByRole('switch', { name: 'Hay recolección este día: lunes' }), 'valueChange', true);
+      expect(screen.getByRole('button', { name: 'Desde' })).toHaveAccessibilityValue({ text: '09:00' });
+      expect(screen.getByRole('button', { name: 'Hasta' })).toHaveAccessibilityValue({ text: '18:00' });
+      expect(screen.getByRole('button', { name: 'Lunes, de 09:00 a 18:00' })).toBeOnTheScreen();
+
       await elegirDia('Jueves');
-      expect(screen.getByRole('switch', { name: '09:00 – 10:00' })).not.toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Hay recolección este día: jueves' })).not.toBeChecked();
       await elegirDia('Lunes');
-      expect(screen.getByRole('switch', { name: '09:00 – 10:00' })).toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Hay recolección este día: lunes' })).toBeChecked();
+    });
+
+    test('M15 — "Copiar a todos los días" pone el mismo horario en los siete días, y se manda en ventanas de una hora', async () => {
+      await abrirElRegistro('ios');
+      await llenarLosDatos();
+      await tomarLaFoto();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Copiar a todos los días' }));
+
+      for (const dia of ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']) {
+        expect(screen.getByRole('button', { name: `${dia}, de 10:00 a 12:00` })).toBeOnTheScreen();
+      }
+      await enviar();
+      await waitFor(() => expect(registros()).toHaveLength(1));
+      // Dos ventanas de una hora por día, las de 10:00 a 12:00: catorce, como las espera el servidor.
+      const { ventanas } = registros()[0].cuerpo as { ventanas: { dia_semana: string; hora_inicio: string }[] };
+      expect(ventanas).toHaveLength(14);
+      expect(new Set(ventanas.map(({ dia_semana: dia }) => dia))).toEqual(new Set(['1', '2', '3', '4', '5', '6', '7']));
+      expect(new Set(ventanas.map(({ hora_inicio: inicio }) => inicio))).toEqual(new Set(['10:00', '11:00']));
     });
 
     test.each(PLATAFORMAS)(

@@ -85,6 +85,14 @@ async function marcar(etiqueta: string, valor = true) {
   await fireEvent(screen.getByRole('switch', { name: etiqueta }), 'valueChange', valor);
 }
 
+/** Abre el selector de una hora del horario, la busca y la elige (M15 de la auditoría del 2026-12-07). */
+async function elegirHora(campo: 'desde' | 'hasta', hora: string) {
+  await fireEvent.press(screen.getByRole('button', { name: campo === 'desde' ? 'Desde' : 'Hasta' }));
+  const hoja = within(screen.getByTestId(`hoja-${campo}`));
+  await fireEvent.changeText(hoja.getByLabelText('Buscar hora'), hora);
+  await fireEvent.press(hoja.getByRole('radio', { name: hora }));
+}
+
 async function guardar() {
   await fireEvent.press(within(screen.getByTestId('acciones')).getByRole('button', { name: 'Guardar cambios' }));
 }
@@ -135,7 +143,7 @@ describe('administracion-app-E14: editar una lavandería', () => {
         'Dirección',
         'Fotos',
         'Servicios y precios',
-        'Ventanas de disponibilidad',
+        'Horario de recolección',
       ]);
       expect(screen.getByLabelText('Nombre')).toHaveDisplayValue(ACTIVA.datos.nombre);
       expect(screen.getByLabelText('Descripción')).toHaveDisplayValue('Texto de prueba.');
@@ -148,14 +156,15 @@ describe('administracion-app-E14: editar una lavandería', () => {
       expect(screen.getByRole('switch', { name: 'Lavado estándar' })).toBeChecked();
       expect(screen.getByLabelText('Precio por kilo de lavado estándar')).toHaveDisplayValue('18.50');
       expect(screen.getByRole('switch', { name: 'Lavado con planchado' })).not.toBeChecked();
-      expect(screen.getByRole('switch', { name: '09:00 – 10:00' })).toBeChecked();
-      expect(screen.getByRole('switch', { name: '10:00 – 11:00' })).toBeChecked();
-      expect(screen.getByRole('switch', { name: '11:00 – 12:00' })).not.toBeChecked();
+      // El horario como rango por día (M15 de la auditoría del 2026-12-07).
+      expect(screen.getByRole('button', { name: 'Lunes, de 09:00 a 11:00', selected: true })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Desde' })).toHaveAccessibilityValue({ text: '09:00' });
+      expect(screen.getByRole('button', { name: 'Hasta' })).toHaveAccessibilityValue({ text: '11:00' });
 
       // Las instrucciones hablan de la lavandería, no de tú, con el máximo de fotos que da el servidor.
       expect(screen.getByText('La primera es la principal. Puede tener hasta 5.')).toBeOnTheScreen();
       expect(
-        screen.getByText('Marca, día por día, las horas en que la lavandería puede recolectar. Cada ventana dura una hora.'),
+        screen.getByText('Elige cada día y marca de qué hora a qué hora puede recolectar la lavandería.'),
       ).toBeOnTheScreen();
       expect(screen.queryByText(/Puedes tener hasta|puedes recolectar|Tu lavandería/)).not.toBeOnTheScreen();
 
@@ -182,7 +191,7 @@ describe('administracion-app-E14: editar una lavandería', () => {
       await escribir('Precio por kilo de lavado estándar', '20');
       await marcar('Lavado con planchado');
       await escribir('Precio por kilo de lavado con planchado', '25.50');
-      await marcar('11:00 – 12:00');
+      await elegirHora('hasta', '12:00');
       await guardar();
 
       // "Guardar cambios" lleva a la ficha (imágenes 12, 60 y 61 de la Propuesta 06), que vuelve a pedir la lavandería.

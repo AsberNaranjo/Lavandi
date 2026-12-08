@@ -63,9 +63,17 @@ async function marcar(etiqueta: string, valor = true) {
   await fireEvent(screen.getByRole('switch', { name: etiqueta }), 'valueChange', valor);
 }
 
+/** Elige el día de la semana cuyo horario se ve: su botón, que se anuncia con su horario (M15). */
 async function elegirDia(dia: string) {
-  await fireEvent.press(screen.getByRole('button', { name: 'Día' }));
-  await fireEvent.press(within(screen.getByTestId('hoja-dia')).getByRole('radio', { name: new RegExp(`^${dia}`) }));
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${dia},`) }));
+}
+
+/** Abre el selector de una hora, la busca (la lista de 24 no se dibuja entera) y la elige (M15). */
+async function elegirHora(campo: 'desde' | 'hasta', hora: string) {
+  await fireEvent.press(screen.getByRole('button', { name: campo === 'desde' ? 'Desde' : 'Hasta' }));
+  const hoja = within(screen.getByTestId(`hoja-${campo}`));
+  await fireEvent.changeText(hoja.getByLabelText('Buscar hora'), hora);
+  await fireEvent.press(hoja.getByRole('radio', { name: hora }));
 }
 
 async function guardar() {
@@ -118,11 +126,14 @@ describe('alta-lavanderias-E19: la pantalla de perfil y horarios', () => {
       async (plataforma) => {
         await abrirElPerfil(plataforma);
 
-        expect(screen.getByRole('button', { name: 'Día' })).toHaveAccessibilityValue({ text: 'Jueves' });
-        expect(screen.getByRole('switch', { name: '10:00 – 11:00' })).toBeChecked();
-        expect(screen.getByRole('switch', { name: '11:00 – 12:00' })).not.toBeChecked();
+        // El horario como rango por día (M15 de la auditoría del 2026-12-07).
+        expect(screen.getByRole('button', { name: 'Jueves, de 10:00 a 11:00', selected: true })).toBeOnTheScreen();
+        expect(screen.getByRole('switch', { name: 'Hay recolección este día: jueves' })).toBeChecked();
+        expect(screen.getByRole('button', { name: 'Desde' })).toHaveAccessibilityValue({ text: '10:00' });
+        expect(screen.getByRole('button', { name: 'Hasta' })).toHaveAccessibilityValue({ text: '11:00' });
         await elegirDia('Lunes');
-        expect(screen.getByRole('switch', { name: '10:00 – 11:00' })).not.toBeChecked();
+        expect(screen.getByRole('switch', { name: 'Hay recolección este día: lunes' })).not.toBeChecked();
+        expect(screen.queryByRole('button', { name: 'Desde' })).not.toBeOnTheScreen();
       },
     );
 
@@ -141,17 +152,32 @@ describe('alta-lavanderias-E19: la pantalla de perfil y horarios', () => {
       expect(lecturas.map(({ autorizacion }) => autorizacion)).toEqual([`Bearer ${TOKEN}`]);
     });
 
-    test('alta-lavanderias-E19 — una franja larga guardada, de 09:00 a 14:00, se ve como sus cinco ventanas de una hora', async () => {
+    test('alta-lavanderias-E19 — una franja larga guardada, de 09:00 a 14:00, se ve como su rango', async () => {
       lavanderia().ventanas = [{ dia_semana: 1, hora_inicio: '09:00', hora_fin: '14:00' }];
 
       await abrirElPerfil('android');
 
-      expect(screen.getByRole('button', { name: 'Día' })).toHaveAccessibilityValue({ text: 'Lunes' });
-      for (const ventana of ['09:00 – 10:00', '10:00 – 11:00', '11:00 – 12:00', '12:00 – 13:00', '13:00 – 14:00']) {
-        expect(screen.getByRole('switch', { name: ventana })).toBeChecked();
-      }
-      expect(screen.getByRole('switch', { name: '08:00 – 09:00' })).not.toBeChecked();
-      expect(screen.getByRole('switch', { name: '14:00 – 15:00' })).not.toBeChecked();
+      expect(screen.getByRole('button', { name: 'Lunes, de 09:00 a 14:00', selected: true })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Desde' })).toHaveAccessibilityValue({ text: '09:00' });
+      expect(screen.getByRole('button', { name: 'Hasta' })).toHaveAccessibilityValue({ text: '14:00' });
+    });
+
+    test('M15 — un día guardado con horas separadas las dice, y al cambiar el rango queda uno solo', async () => {
+      lavanderia().ventanas = [
+        { dia_semana: 1, hora_inicio: '10:00', hora_fin: '12:00' },
+        { dia_semana: 1, hora_inicio: '16:00', hora_fin: '18:00' },
+      ];
+
+      await abrirElPerfil('ios');
+
+      expect(
+        screen.getByText(
+          'Este día tiene horas separadas: de 10:00 a 12:00 y de 16:00 a 18:00. Al cambiar el rango, queda uno solo.',
+        ),
+      ).toBeOnTheScreen();
+      await elegirHora('hasta', '13:00');
+      expect(screen.queryByText(/horas separadas/)).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Lunes, de 10:00 a 13:00' })).toBeOnTheScreen();
     });
 
     test('alta-lavanderias-E19 — una lavandería de prueba sin municipio lo pide en el campo, sin elegir uno', async () => {
@@ -197,7 +223,8 @@ describe('alta-lavanderias-E19: la pantalla de perfil y horarios', () => {
         await abrirElPerfil(plataforma);
 
         await escribir('Nombre', 'Lavandería renovada');
-        await marcar('11:00 – 12:00');
+        // El jueves pasa a ser de 10:00 a 12:00 (M15).
+        await elegirHora('hasta', '12:00');
         await guardar();
 
         await waitFor(() => expect(ediciones()).toHaveLength(1));
@@ -339,7 +366,7 @@ describe('alta-lavanderias-E19: la pantalla de perfil y horarios', () => {
 
         await escribir('Nombre', '');
         await escribir('Precio por kilo de lavado estándar', '$20');
-        await marcar('11:00 – 12:00');
+        await elegirHora('hasta', '12:00');
         await guardar();
 
         expect(await errorDe('nombre')).toHaveTextContent('Falta el nombre de la lavandería.');
