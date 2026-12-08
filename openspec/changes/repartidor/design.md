@@ -482,6 +482,7 @@ Como sale en la lista, en el pedido y en las respuestas de aceptar, rechazar y l
     "referencias": "Portón verde", "latitud": 24.042, "longitud": -104.655
   },
   "entrega": { "…": "la misma forma que recogida" },
+  "entrega_en_la_recogida": false,
   "lavanderia": {
     "id_publico": "01jd…", "nombre": "Lavandería …", "calle": "…", "numero": "…", "colonia": "…", "codigo_postal": "…"
   },
@@ -494,7 +495,11 @@ Como sale en la lista, en el pedido y en las respuestas de aceptar, rechazar y l
   app del repartidor: el del usuario, salvo `en_entrega`, que es **"En tránsito"**.
 - `asignacion` es la oferta de este repartidor: `ofrecido` mientras no responde, `aceptado` cuando la aceptó.
   `por_responder` es `true` solo en `ofrecido`: la app ofrece Aceptar y Rechazar.
-- `recogida` y `entrega` son la copia del pedido; sin entrega distinta, las dos son la misma dirección.
+- `recogida` y `entrega` son la copia del pedido; sin entrega distinta, las dos son la misma dirección. Adenda del
+  2026-12-07 (C-263, hallazgo M6 de la auditoría): mientras la oferta no está `aceptado`, de cada una solo vienen
+  `colonia` y `municipio`, con las demás llaves en `null` (calle, números, código postal, referencias y coordenadas);
+  la dirección completa viene en el pedido que aceptó. `entrega_en_la_recogida` dice si las dos completas son la misma,
+  para que la app no lo deduzca de dos direcciones reducidas a su colonia.
 - No lleva datos de la cuenta que hizo el pedido, llaves internas ni montos (E26 espera DD-019 y DD-013).
 
 ### `GET /api/repartidor/pedidos` (E10 a E12 y E30)

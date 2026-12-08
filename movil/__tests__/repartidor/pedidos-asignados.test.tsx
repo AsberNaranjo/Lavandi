@@ -118,17 +118,20 @@ describe('repartidor-E10: el repartidor ve sus pedidos asignados', () => {
       // La ventana en la hora de la plaza, como la da el servidor, sin pasarla a la del teléfono.
       expect(dato(PRIMERO, 'recoleccion').getByText('Recolección')).toBeOnTheScreen();
       expect(dato(PRIMERO, 'recoleccion').getByText('Jueves 3 de diciembre · 11:00 – 12:00')).toBeOnTheScreen();
+      // Mientras no lo acepta, de cada dirección solo la colonia y el municipio (M6 de la auditoría del 2026-12-07).
       expect(dato(PRIMERO, 'recogida').getByText('Recoger en')).toBeOnTheScreen();
-      expect(dato(PRIMERO, 'recogida').getByText('Calle de prueba 123, int. 4, Colonia de prueba')).toBeOnTheScreen();
-      expect(dato(PRIMERO, 'recogida').getByText('Durango · Portón verde')).toBeOnTheScreen();
+      expect(dato(PRIMERO, 'recogida').getByText('Colonia de prueba')).toBeOnTheScreen();
+      expect(dato(PRIMERO, 'recogida').getByText('Durango')).toBeOnTheScreen();
+      expect(dato(PRIMERO, 'recogida').queryByText(/Calle de prueba|Portón verde/)).not.toBeOnTheScreen();
       expect(dato(PRIMERO, 'entrega').getByText('Entregar en')).toBeOnTheScreen();
-      expect(dato(PRIMERO, 'entrega').getByText('Avenida de prueba 900, Zona Centro')).toBeOnTheScreen();
+      expect(dato(PRIMERO, 'entrega').getByText('Zona Centro')).toBeOnTheScreen();
       expect(dato(PRIMERO, 'lavanderia').getByText('Lavandería')).toBeOnTheScreen();
       expect(dato(PRIMERO, 'lavanderia').getByText('Lavandería de prueba Durango Norte')).toBeOnTheScreen();
       expect(dato(PRIMERO, 'lavanderia').getByText('Calle de la lavandería 45, Del Norte')).toBeOnTheScreen();
 
       expect(tarjeta(SEGUNDO).getByText('Pedido 3HT8W2QZ')).toBeOnTheScreen();
       expect(dato(SEGUNDO, 'recoleccion').getByText('Viernes 4 de diciembre · 09:00 – 10:00')).toBeOnTheScreen();
+      // Aceptado, con la dirección completa.
       expect(dato(SEGUNDO, 'recogida').getByText('Avenida de prueba 900, Zona Centro')).toBeOnTheScreen();
       // Sin entrega distinta, el servidor manda la misma: no se repite.
       expect(dato(SEGUNDO, 'entrega').getByText('La misma de la recogida')).toBeOnTheScreen();

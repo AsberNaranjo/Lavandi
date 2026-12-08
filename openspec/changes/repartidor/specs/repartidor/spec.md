@@ -91,6 +91,9 @@ Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #2) y `NSV
 - **CUANDO** abre su lista de pedidos asignados
 - **ENTONCES** ve los dos
 - **Y** cada uno muestra su folio, su ventana, su dirección de recogida y entrega y su lavandería
+- **Y** mientras no acepta un pedido, de su recogida y su entrega solo ve la colonia y el municipio; la dirección
+  completa, con número interior, referencias y coordenadas, la ve al aceptarlo (C-263; hallazgo M6 de la auditoría del
+  2026-12-07)
 
 Criterio: A43-6
 
