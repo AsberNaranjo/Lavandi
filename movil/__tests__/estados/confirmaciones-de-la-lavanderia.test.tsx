@@ -6,7 +6,7 @@
 // es su confirmación (estados-E25).
 //
 // Es el hallazgo A2 de la auditoría de la app del 2026-12-07 (vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md,
-// rama reporte-cliente/lavandi), que Arthur pidió arreglar (C-263). Se abre la app real con la sesión de una cuenta de
+// rama del reporte al cliente), que Arthur pidió arreglar (C-263). Se abre la app real con la sesión de una cuenta de
 // socio lavandería, en iPhone y en Android, con el servidor simulado (__tests__/apoyo/lavanderia.ts) y el diálogo del
 // sistema simulado (__tests__/apoyo/dialogos.ts).
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
