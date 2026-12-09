@@ -86,9 +86,10 @@ class BotonesDeLaLavanderiaTest extends TestCase
     #[TestDox('estados-E03: el pedido aceptado ofrece Recolectado como paso siguiente; la lavandería lo marca y la api lo guarda en Recolectado')]
     public function test_estados_e03_la_lavanderia_marca_recolectado(): void
     {
+        // Con cuántas fotos de lo que recolecta pide (C-263; estados-E25).
         $this->aceptacion->assertJsonPath(
             'pedido.siguiente',
-            ['estado' => EstadoPedido::RECOLECTADO, 'boton' => 'Recolectado'],
+            ['estado' => EstadoPedido::RECOLECTADO, 'boton' => 'Recolectado', 'fotos' => ['minimo' => 1, 'maximo' => 5]],
         );
 
         $this->marcarPedido($this->lavanderiaDelPedido, $this->pedido->id_publico, EstadoPedido::RECOLECTADO)

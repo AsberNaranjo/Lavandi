@@ -60,7 +60,11 @@ class SinPagoTest extends TestCase
             ->assertJsonPath('pedido.id_publico', $pedido->id_publico)
             ->assertJsonPath('pedido.folio', $pedido->folio)
             ->assertJsonPath('pedido.estado', ['codigo' => EstadoPedido::ACEPTADO, 'nombre' => 'Aceptado'])
-            ->assertJsonPath('pedido.siguiente', ['estado' => EstadoPedido::RECOLECTADO, 'boton' => 'Recolectado']);
+            ->assertJsonPath('pedido.siguiente', [
+                'estado' => EstadoPedido::RECOLECTADO,
+                'boton' => 'Recolectado',
+                'fotos' => ['minimo' => 1, 'maximo' => 5],
+            ]);
     }
 
     #[TestDox('estados-E23: un pedido hecho a la lavandería cuyo pago la pasarela todavía no confirma no se le devuelve al consultarlo, ni en su lista: la api responde que no existe, sin datos')]

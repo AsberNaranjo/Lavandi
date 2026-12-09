@@ -1,12 +1,14 @@
 // estados-E17: la lavandería marca Recolectado por la API, con su token, y se anota la hora (cambio-en-60-segundos.yaml).
-// Corre dentro de Maestro (runScript): http, json y output son de Maestro, y API_URL, PEDIDO, LAVANDERIA_CORREO y
-// LAVANDERIA_CONTRASENA llegan como variables del flujo.
+// Corre dentro de Maestro (runScript): http, json y output son de Maestro, y API_URL, PEDIDO, LAVANDERIA_CORREO,
+// LAVANDERIA_CONTRASENA y FOTO llegan como variables del flujo.
 //
 // Primero abre la sesión de la lavandería, para que el inicio de sesión no cuente en el tiempo. Luego anota la hora
 // justo antes de mandar el botón (POST /api/lavanderia/pedidos/{id_publico}/estado, estados-E03): se cuenta desde que
 // sale la petición, así que el tiempo medido incluye lo que tarda el servidor en guardar el cambio y nunca se queda
-// corto. El cuerpo va en un bloque para que sus nombres no choquen con los de otro script del flujo.
-/* global http, json, output, API_URL, PEDIDO, LAVANDERIA_CORREO, LAVANDERIA_CONTRASENA */
+// corto. Recolectado va con una foto de lo que se recolecta, en multipart, como lo manda la app (C-263, estados-E25):
+// FOTO es la ruta de pasos/recoleccion.jpg, que pone correr-cambio-en-60-segundos.ps1. El cuerpo va en un bloque para
+// que sus nombres no choquen con los de otro script del flujo.
+/* global http, json, output, API_URL, PEDIDO, LAVANDERIA_CORREO, LAVANDERIA_CONTRASENA, FOTO */
 {
   const sesion = http.post(API_URL + '/sesion', {
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -21,10 +23,12 @@
   const respuesta = http.post(API_URL + '/lavanderia/pedidos/' + PEDIDO + '/estado', {
     headers: {
       Accept: 'application/json',
-      'Content-Type': 'application/json',
       Authorization: 'Bearer ' + output.tokenDeLaLavanderia,
     },
-    body: JSON.stringify({ estado: 'recolectado' }),
+    multipartForm: {
+      estado: 'recolectado',
+      'fotos[0]': { filePath: FOTO, mediaType: 'image/jpeg' },
+    },
   });
   const respondioEn = Date.now();
 

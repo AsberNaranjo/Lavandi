@@ -1,14 +1,17 @@
 // Spec: openspec/changes/estados-del-pedido/specs/estados/spec.md, estados-E06 (tarea 5.1). La tarjeta de pedido de
 // socio lavandería (componente 4 del design system) ofrece solo el botón del paso siguiente: el que da la API en
-// "siguiente", con su texto, de los cuatro del contrato, Recolectado, En proceso, Listo y En proceso de entrega
-// (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #3). Nunca se ven botones de saltos ni de regresos. Al
-// tocarlo, la app manda el paso (POST /api/lavanderia/pedidos/{id_publico}/estado con { estado }) y la tarjeta pasa al
-// estado nuevo; mientras manda, el botón se bloquea. Si el servidor dice que ese no es el paso siguiente (409,
-// estados-E05 y E09), la app muestra su mensaje y vuelve a consultar la lista.
+// "siguiente", con la acción, de los cuatro del contrato, Recolectado, En proceso, Listo y En proceso de entrega
+// (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #3): "Marcar como listo" (estados-E27). Nunca se ven botones
+// de saltos ni de regresos. Al tocarlo y confirmarlo (el diálogo lo simula __tests__/apoyo/dialogos.ts), la app manda el
+// paso (POST /api/lavanderia/pedidos/{id_publico}/estado con { estado }) y la tarjeta pasa al estado nuevo; mientras
+// manda, el botón se bloquea. Si el servidor dice que ese no es el paso siguiente (409, estados-E05 y E09), la app
+// muestra su mensaje y vuelve a consultar la lista. Recolectado abre la recolección, con sus fotos (estados-E25):
+// se prueba en recoleccion-de-la-lavanderia.test.tsx.
 //
 // Entregado no es un botón de la lavandería mientras DD-022 siga abierta (estados-E13): desde En proceso de entrega no
 // hay botón. Se abre la app real con la sesión de una cuenta de socio lavandería, en iPhone y en Android, con el
 // servidor simulado (__tests__/apoyo/lavanderia.ts), que mueve el pedido como el real (ADR-0021 y su adenda).
+import * as ImagePicker from 'expo-image-picker';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
@@ -28,6 +31,9 @@ import {
 jest.setTimeout(60_000);
 
 const servidor = usarElServidorDeLaLavanderia('estados-botones');
+
+// La simulación de __mocks__/, la misma instancia que importa la app.
+const camara = ImagePicker as unknown as typeof import('../../__mocks__/expo-image-picker');
 
 const ESTADO_DE_NUEVO = `/lavanderia/pedidos/${NUEVO.id_publico}/estado`;
 
@@ -59,16 +65,16 @@ describe('estados-E06: la app de la lavandería ofrece solo el paso siguiente', 
       await abrirElPedidoEn('en_proceso', plataforma);
 
       expect(estadoEnLaTarjeta().getByText('En proceso')).toBeOnTheScreen();
-      expect(botonesDeLaTarjeta()).toEqual(['Listo']);
-      expect(tarjeta().getByRole('button', { name: 'Listo' })).toBeEnabled();
+      expect(botonesDeLaTarjeta()).toEqual(['Marcar como listo']);
+      expect(tarjeta().getByRole('button', { name: 'Marcar como listo' })).toBeEnabled();
     },
   );
 
   test.each([
-    ['aceptado', 'Aceptado', ['Recolectado']],
-    ['recolectado', 'Recolectado', ['En proceso']],
-    ['en_proceso', 'En proceso', ['Listo']],
-    ['listo', 'Listo', ['En proceso de entrega']],
+    ['aceptado', 'Aceptado', ['Marcar como recolectado']],
+    ['recolectado', 'Recolectado', ['Marcar como en proceso']],
+    ['en_proceso', 'En proceso', ['Marcar como listo']],
+    ['listo', 'Listo', ['Marcar como en proceso de entrega']],
     // Entregado espera DD-022 (estados-E13): la lavandería no tiene botón que tocar.
     ['en_entrega', 'En proceso de entrega', []],
     // Sin aceptar no hay botones de estado: solo la respuesta (estados-E09).
@@ -80,7 +86,7 @@ describe('estados-E06: la app de la lavandería ofrece solo el paso siguiente', 
     expect(botonesDeLaTarjeta()).toEqual(botones);
   });
 
-  test('estados-E06 — el botón lleva el texto que da la API, no uno de la app', async () => {
+  test('estados-E06 — el botón lleva el nombre del paso que da la API, no uno de la app, con la acción', async () => {
     servidor().interceptar = ({ metodo, ruta }) => {
       if (metodo !== 'GET' || ruta !== '/lavanderia/pedidos') {
         return undefined;
@@ -91,7 +97,7 @@ describe('estados-E06: la app de la lavandería ofrece solo el paso siguiente', 
 
     await abrirElPedidoEn('en_proceso');
 
-    expect(botonesDeLaTarjeta()).toEqual(['Texto del servidor']);
+    expect(botonesDeLaTarjeta()).toEqual(['Marcar como texto del servidor']);
   });
 
   test.each(PLATAFORMAS)(
@@ -99,23 +105,32 @@ describe('estados-E06: la app de la lavandería ofrece solo el paso siguiente', 
     async (plataforma) => {
       await abrirElPedidoEn('en_proceso', plataforma);
 
-      await fireEvent.press(tarjeta().getByRole('button', { name: 'Listo' }));
+      await fireEvent.press(tarjeta().getByRole('button', { name: 'Marcar como listo' }));
 
       await waitFor(() => expect(estadoEnLaTarjeta().getByText('Listo')).toBeOnTheScreen());
       expect(servidor().acciones()).toEqual([{ ruta: ESTADO_DE_NUEVO, cuerpo: { estado: 'listo' } }]);
       expect(servidor().estadoDe(NUEVO)).toBe('listo');
-      expect(botonesDeLaTarjeta()).toEqual(['En proceso de entrega']);
+      expect(botonesDeLaTarjeta()).toEqual(['Marcar como en proceso de entrega']);
     },
   );
 
   test('estados-E06 — de aceptado a En proceso de entrega, siempre con un solo botón, el del paso siguiente', async () => {
     await abrirElPedidoEn('aceptado', 'ios');
 
+    // Recolectado, con su foto (estados-E25).
+    expect(botonesDeLaTarjeta()).toEqual(['Marcar como recolectado']);
+    await fireEvent.press(tarjeta().getByRole('button', { name: 'Marcar como recolectado' }));
+    await waitFor(() => expect(screen).toHavePathname(`${RUTA_DE_LOS_PEDIDOS}/recoleccion/${NUEVO.id_publico}`));
+    camara.__fotoDeLaCamara({ uri: 'file:///camara/recoleccion.jpg', width: 3024, height: 4032 });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tomar foto' }));
+    await screen.findByLabelText('Foto 1 de lo que recolectas');
+    await fireEvent.press(screen.getByRole('button', { name: 'Terminar' }));
+    await waitFor(() => expect(estadoEnLaTarjeta().getByText('Recolectado')).toBeOnTheScreen());
+
     for (const [boton, nombre] of [
-      ['Recolectado', 'Recolectado'],
-      ['En proceso', 'En proceso'],
-      ['Listo', 'Listo'],
-      ['En proceso de entrega', 'En proceso de entrega'],
+      ['Marcar como en proceso', 'En proceso'],
+      ['Marcar como listo', 'Listo'],
+      ['Marcar como en proceso de entrega', 'En proceso de entrega'],
     ] as const) {
       expect(botonesDeLaTarjeta()).toEqual([boton]);
       await fireEvent.press(tarjeta().getByRole('button', { name: boton }));
@@ -123,11 +138,11 @@ describe('estados-E06: la app de la lavandería ofrece solo el paso siguiente', 
     }
 
     expect(botonesDeLaTarjeta()).toEqual([]);
-    expect(servidor().acciones().map(({ cuerpo }) => cuerpo)).toEqual([
-      { estado: 'recolectado' },
-      { estado: 'en_proceso' },
-      { estado: 'listo' },
-      { estado: 'en_entrega' },
+    expect(servidor().acciones().map(({ cuerpo }) => (cuerpo as { estado: string }).estado)).toEqual([
+      'recolectado',
+      'en_proceso',
+      'listo',
+      'en_entrega',
     ]);
   });
 
@@ -148,11 +163,11 @@ describe('estados-E06: la app de la lavandería ofrece solo el paso siguiente', 
         });
       };
 
-      await fireEvent.press(tarjeta().getByRole('button', { name: 'Listo' }));
-      await fireEvent.press(tarjeta().getByRole('button', { name: 'Listo' }));
+      await fireEvent.press(tarjeta().getByRole('button', { name: 'Marcar como listo' }));
+      await fireEvent.press(tarjeta().getByRole('button', { name: 'Marcar como listo' }));
 
       expect(servidor().acciones()).toHaveLength(1);
-      expect(tarjeta().getByRole('button', { name: 'Listo' })).toBeDisabled();
+      expect(tarjeta().getByRole('button', { name: 'Marcar como listo' })).toBeDisabled();
 
       soltar();
 
@@ -170,11 +185,11 @@ describe('estados-E05 y estados-E09 (en la app): el servidor dice que ese no es 
       // Mientras tanto, otro teléfono de la lavandería marcó Listo.
       servidor().poner('listo', NUEVO);
 
-      await fireEvent.press(tarjeta().getByRole('button', { name: 'Listo' }));
+      await fireEvent.press(tarjeta().getByRole('button', { name: 'Marcar como listo' }));
 
       expect(await screen.findByText('Ese no es el paso siguiente del pedido.')).toBeOnTheScreen();
       await waitFor(() => expect(servidor().consultasDeLaLista()).toBe(2));
-      await waitFor(() => expect(botonesDeLaTarjeta()).toEqual(['En proceso de entrega']));
+      await waitFor(() => expect(botonesDeLaTarjeta()).toEqual(['Marcar como en proceso de entrega']));
       expect(estadoEnLaTarjeta().getByText('Listo')).toBeOnTheScreen();
       expect(servidor().estadoDe(NUEVO)).toBe('listo');
     },
@@ -190,10 +205,10 @@ describe('estados-E05 y estados-E09 (en la app): el servidor dice que ese no es 
       return undefined;
     };
 
-    await fireEvent.press(tarjeta().getByRole('button', { name: 'En proceso' }));
+    await fireEvent.press(tarjeta().getByRole('button', { name: 'Marcar como en proceso' }));
 
     expect(await screen.findByText(MENSAJES.sinConexion)).toBeOnTheScreen();
-    expect(tarjeta().getByRole('button', { name: 'En proceso' })).toBeEnabled();
+    expect(tarjeta().getByRole('button', { name: 'Marcar como en proceso' })).toBeEnabled();
     expect(servidor().estadoDe(NUEVO)).toBe('recolectado');
   });
 });

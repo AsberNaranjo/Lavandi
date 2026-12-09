@@ -67,8 +67,7 @@ class HistorialDeEntregasTest extends TestCase
         $this->aceptarComoLaLavanderia($enCurso);
         $this->ofrecerA($enCurso, $repartidor);
         app(RespuestaDelRepartidor::class)->aceptar($enCurso, $repartidor);
-        $this->comoRepartidor($repartidor)->postJson("/api/repartidor/pedidos/{$enCurso->id_publico}/estado", ['estado' => EstadoPedido::RECOLECTADO])
-            ->assertOk();
+        $this->recolectarComoRepartidor($repartidor, $enCurso)->assertOk();
 
         $this->historialDelRepartidor($repartidor)
             ->assertOk()

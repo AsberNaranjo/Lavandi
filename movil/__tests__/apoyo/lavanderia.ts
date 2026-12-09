@@ -27,6 +27,7 @@ import {
   type ArchivoDelFormulario,
   type ParteDelFormulario,
 } from './formulario';
+import { usarLosDialogosDeLosPedidos } from './dialogos';
 
 export const APP = path.resolve(__dirname, '..', '..', 'app');
 export const PLATAFORMAS = ['ios', 'android'] as const;
@@ -96,6 +97,12 @@ const SIGUIENTE: Partial<Record<CodigoOperativo, CodigoOperativo>> = {
 /** Los cuatro botones de la lavandería (Módulo B #3): lo demás responde 422. */
 const BOTONES: CodigoOperativo[] = ['recolectado', 'en_proceso', 'listo', 'en_entrega'];
 
+/**
+ * Cuántas fotos de lo que recolecta pide Recolectado, como las da el servidor con su configuración por omisión
+ * (servidor/config/fotos.php; estados-E25).
+ */
+export const FOTOS_DE_LA_RECOLECCION = { minimo: 1, maximo: 5 } as const;
+
 /** Los estados de la lista: el que espera respuesta y los aceptados que aún no llegan a Entregado. */
 const ACTIVOS: CodigoOperativo[] = ['confirmado', 'aceptado', 'recolectado', 'en_proceso', 'listo', 'en_entrega'];
 
@@ -140,16 +147,24 @@ export const TERCERO: DatosDelPedido = {
   servicio: { codigo: 'seco', nombre: 'Lavado en seco' },
 };
 
-/** El pedido en ese estado, como sale en todas las respuestas de la API de la lavandería. Sin datos del usuario. */
-export function pedidoEn(codigo: CodigoOperativo, datos: DatosDelPedido) {
+/**
+ * El pedido en ese estado, como sale en todas las respuestas de la API de la lavandería. Sin datos del usuario.
+ * Recolectado lleva cuántas fotos pide (estados-E25).
+ */
+export function pedidoEn(
+  codigo: CodigoOperativo,
+  datos: DatosDelPedido,
+  fotosDeLaRecoleccion: { minimo: number; maximo: number } = FOTOS_DE_LA_RECOLECCION,
+) {
   const siguiente = SIGUIENTE[codigo];
+  const fotos = siguiente === 'recolectado' ? { fotos: { ...fotosDeLaRecoleccion } } : {};
   return {
     id_publico: datos.id_publico,
     folio: datos.folio,
     confirmado_en: '2026-12-01T15:30:00Z',
     estado: { codigo, nombre: NOMBRES[codigo] },
     por_responder: codigo === 'confirmado',
-    siguiente: siguiente ? { estado: siguiente, boton: NOMBRES[siguiente] } : null,
+    siguiente: siguiente ? { estado: siguiente, boton: NOMBRES[siguiente], ...fotos } : null,
     servicios: [{ ...datos.servicio, unidad: { codigo: 'kg', nombre: 'kilo' } }],
     zona_horaria: 'America/Mexico_City',
     ventana: {
@@ -310,6 +325,8 @@ export class ServidorDeLaLavanderia {
   readonly fetch: jest.Mock;
   private readonly estados = new Map<string, { codigo: CodigoOperativo; datos: DatosDelPedido }>();
   private readonly entregas = new Map<string, Entrega>();
+  /** Cuántas fotos de la recolección guardó el servidor de cada pedido (estados-E25). */
+  private readonly fotos = new Map<string, number>();
 
   constructor(private readonly base: string) {
     this.fetch = jest.fn((url: string, opciones: RequestInit = {}) => this.contestar(url, opciones));
@@ -329,6 +346,11 @@ export class ServidorDeLaLavanderia {
   /** El estado del pedido en el servidor. */
   estadoDe(datos: DatosDelPedido): CodigoOperativo | undefined {
     return this.estados.get(datos.id_publico)?.codigo;
+  }
+
+  /** Cuántas fotos de la recolección guardó el servidor del pedido: 0 si ninguna. */
+  fotosDe(datos: DatosDelPedido): number {
+    return this.fotos.get(datos.id_publico) ?? 0;
   }
 
   /** Lo que la app pidió, en orden. */
@@ -455,10 +477,26 @@ export class ServidorDeLaLavanderia {
           errors: { estado: ['Ese no es un botón de la lavandería.'] },
         });
       }
+      // Las fotos de la recolección, de una al máximo, siempre con Recolectado y solo con él
+      // (servidor/app/Http/Requests/MarcarPedidoRequest.php; estados-E26). Se validan antes de buscar el pedido.
+      const fotos = esObjeto(cuerpo) ? cuerpo.fotos : undefined;
+      if (fotos !== undefined && estado !== 'recolectado') {
+        return error422('fotos', 'Las fotos de la recolección se toman al marcar Recolectado.');
+      }
+      if (estado === 'recolectado' && (!Array.isArray(fotos) || fotos.length === 0 || !fotos.every(esObjeto))) {
+        return error422('fotos', 'Toma al menos una foto de lo que recolectas.');
+      }
+      if (Array.isArray(fotos) && fotos.length > FOTOS_DE_LA_RECOLECCION.maximo) {
+        return error422('fotos', `Puedes mandar hasta ${FOTOS_DE_LA_RECOLECCION.maximo} fotos de lo que recolectas.`);
+      }
       if (estado !== SIGUIENTE[guardado.codigo]) {
         return respuesta(409, { message: 'Ese no es el paso siguiente del pedido.', pedido: comoEsta });
       }
       guardado.codigo = estado as CodigoOperativo;
+      // Una evidencia por foto, en el mismo cambio (estados-E25). La respuesta de la lavandería no las trae.
+      if (Array.isArray(fotos)) {
+        this.fotos.set(guardado.datos.id_publico, fotos.length);
+      }
       return respuesta(200, { pedido: pedidoEn(guardado.codigo, guardado.datos) });
     }
     if (guardado.codigo !== 'confirmado') {
@@ -568,6 +606,11 @@ function aplicar(lavanderia: LavanderiaDelSocio, cuerpo: Record<string, unknown>
       .map(({ dia_semana, hora_inicio, hora_fin }) => ({ dia_semana: Number(dia_semana), hora_inicio, hora_fin }))
       .sort((una, otra) => una.dia_semana - otra.dia_semana || una.hora_inicio.localeCompare(otra.hora_inicio));
   }
+}
+
+// Un 422 de un campo, como los de Laravel.
+function error422(campo: string, mensaje: string) {
+  return respuesta(422, { message: mensaje, errors: { [campo]: [mensaje] } });
 }
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
@@ -701,7 +744,11 @@ export function usarElServidorSimulado<Servidor extends ServidorSimulado>(
  * en la dirección base. Devuelve el servidor de la prueba en curso.
  */
 export function usarElServidorDeLaLavanderia(nombre: string): () => ServidorDeLaLavanderia {
-  return usarElServidorSimulado(nombre, (base) => new ServidorDeLaLavanderia(base));
+  const servidor = usarElServidorSimulado(nombre, (base) => new ServidorDeLaLavanderia(base));
+  // Aceptar y los botones piden su confirmación (estados-E27 y pedidos-lavanderia-E19): la persona confirma, salvo que
+  // la prueba diga otra cosa.
+  usarLosDialogosDeLosPedidos();
+  return servidor;
 }
 
 /**
