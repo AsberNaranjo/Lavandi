@@ -6,9 +6,10 @@
 //
 // El pedido que espera su respuesta ofrece Rechazar y Aceptar, con la nota de que el rechazo pide el motivo
 // (repartidor-E15 y E16). El que aceptó dice que lo aceptó y ofrece solo el botón de su paso siguiente, el que da el
-// servidor en "siguiente", con su texto: Recolectado, En tránsito o Entregado (Módulo C #3; repartidor-E19). Nunca un
-// botón de un salto ni de un regreso, ni uno antes de aceptar; entre Recolectado y Listo, que le tocan a la lavandería,
-// ninguno (repartidor-E20). Sin las acciones, como en el rechazo y en la entrega, la tarjeta solo muestra el pedido.
+// servidor en "siguiente", con la acción: "Marcar como recolectado", "Marcar como en tránsito" o "Marcar como
+// entregado" (Módulo C #3; repartidor-E19 y E37). Nunca un botón de un salto ni de un regreso, ni uno antes de aceptar;
+// entre Recolectado y Listo, que le tocan a la lavandería, ninguno (repartidor-E20). Sin las acciones, como en el
+// rechazo y en la entrega, la tarjeta solo muestra el pedido.
 //
 // Del canvas no entran: el pin de la dirección (la app no tiene librería de íconos ni de SVG, y agregarla es una
 // dependencia nueva), la distancia (sin ubicación del teléfono: el Módulo C no la usa) ni el acumulado del día (DD-019 y
@@ -17,7 +18,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { complementoEnTexto, senasEnTexto } from '../direcciones/textos';
-import { pedidoConFolio } from '../estados/textos';
+import { marcarComo, pedidoConFolio } from '../estados/textos';
 import type { DireccionDelPedido } from '../pedido/api';
 import type { PedidoDelRepartidor } from '../repartidor/api';
 import {
@@ -106,7 +107,7 @@ export function TarjetaDePedidoDeRepartidor({ pedido, alAceptar, alRechazar, alA
       ) : null}
       {siguiente && alAvanzar ? (
         <Boton ocupado={enviando} onPress={alAvanzar}>
-          {siguiente.boton}
+          {marcarComo(siguiente.boton)}
         </Boton>
       ) : null}
       {pedido.oferta === OFERTA_ACEPTADA && alAvanzar ? (

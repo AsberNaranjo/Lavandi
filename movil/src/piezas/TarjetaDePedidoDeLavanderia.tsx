@@ -3,17 +3,17 @@
 // Módulo B #2): arriba, "Pedido <folio>" y la insignia cuadrada de su estado operativo, con el nombre que le da el
 // servidor; debajo, la fecha y la ventana de recolección en la hora de la plaza y el servicio (pedidos-lavanderia-E03).
 // El pedido que espera respuesta ofrece Rechazar y Aceptar, con la nota de que el rechazo pide el motivo. El aceptado
-// ofrece solo el botón del paso siguiente, el que da el servidor en "siguiente", con su texto: Recolectado, En proceso,
-// Listo o En proceso de entrega (Módulo B #3; estados-E06). Nunca un botón de un salto ni de un regreso; sin paso
-// siguiente, como en En proceso de entrega, ninguno. Sin las acciones, como en la pantalla del rechazo, la tarjeta solo
-// muestra el pedido.
+// ofrece solo el botón del paso siguiente, el que da el servidor en "siguiente", con la acción: "Marcar como
+// recolectado", "Marcar como en proceso", "Marcar como listo" o "Marcar como en proceso de entrega" (Módulo B #3;
+// estados-E06 y E27). Nunca un botón de un salto ni de un regreso; sin paso siguiente, como en En proceso de entrega,
+// ninguno. Sin las acciones, como en la pantalla del rechazo, la tarjeta solo muestra el pedido.
 //
 // Del componente no entran: el monto y la calificación del pedido cerrado (historial-de-la-lavanderia, F-B04), ni el
 // peso (sin escenario). La tarjeta no tiene datos del usuario: la API no los manda (pedidos-lavanderia-E04, DD-022 y
 // DD-014). Colores y medidas de theme.ts (ADR-0013).
 import { StyleSheet, Text, View } from 'react-native';
 
-import { pedidoConFolio } from '../estados/textos';
+import { marcarComo, pedidoConFolio } from '../estados/textos';
 import type { PedidoDeLaLavanderia } from '../pedidos-lavanderia/api';
 import { recoleccionYServicio, TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA as TEXTOS } from '../pedidos-lavanderia/textos';
 import { letra } from '../tema/letra';
@@ -89,7 +89,7 @@ export function TarjetaDePedidoDeLavanderia({
       ) : null}
       {siguiente && alAvanzar ? (
         <Boton ocupado={enviando} onPress={alAvanzar}>
-          {siguiente.boton}
+          {marcarComo(siguiente.boton)}
         </Boton>
       ) : null}
     </View>

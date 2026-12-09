@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Repartidor\Soporte;
 
+use App\Models\EstadoPedido;
 use App\Models\Lavanderia;
 use App\Models\Pedido;
 use App\Models\PedidoAsignacion;
@@ -73,6 +74,28 @@ trait RepartidorDePrueba
     protected function fotoDePrueba(string $nombre = 'foto.jpg', int $kilobytes = 120): UploadedFile
     {
         return UploadedFile::fake()->image($nombre, 800, 600)->size($kilobytes);
+    }
+
+    /**
+     * Las fotos de lo que recolecta, como las manda la app ya comprimidas (repartidor-E34).
+     *
+     * @return list<UploadedFile>
+     */
+    protected function fotosDeLaRecoleccion(int $cuantas = 1): array
+    {
+        return array_map(fn (int $lugar): UploadedFile => $this->fotoDePrueba("recoleccion-{$lugar}.jpg"), range(1, $cuantas));
+    }
+
+    /**
+     * El repartidor marca Recolectado con las fotos de lo que recolecta, en multipart, como la app: sin ellas, el
+     * servidor no lo acepta (C-257; repartidor-E34 y E35).
+     */
+    protected function recolectarComoRepartidor(Repartidor $repartidor, Pedido $pedido, int $fotos = 1): TestResponse
+    {
+        return $this->comoRepartidor($repartidor)->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/estado", [
+            'estado' => EstadoPedido::RECOLECTADO,
+            'fotos' => $this->fotosDeLaRecoleccion($fotos),
+        ]);
     }
 
     /**

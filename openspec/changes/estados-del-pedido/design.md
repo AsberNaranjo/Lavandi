@@ -114,10 +114,12 @@ este cambio:
 ```
 POST /api/lavanderia/pedidos/{id_publico}/estado
 { "estado": "recolectado" }          uno de: "recolectado", "en_proceso", "listo", "en_entrega"
+fotos[0], fotos[1]…                  obligatorias con "recolectado", y solo con él, en multipart (estados-E25 y E26)
 
 200  { "pedido": { ...el pedido de la lavandería, en su estado nuevo, con su "siguiente"... } }
 409  { "message": "Ese no es el paso siguiente del pedido.", "pedido": { ...el pedido como está... } }
 422  { "message": "Ese no es un botón de la lavandería.", "errors": { "estado": ["Ese no es un botón de la lavandería."] } }
+422  { "message": "Toma al menos una foto de lo que recolectas.", "errors": { "fotos": ["…"] } }   o en "fotos.N"
 404  { "message": "No existe el pedido." }
 
 GET /api/lavanderia/pedidos/{id_publico}
@@ -127,7 +129,7 @@ GET /api/lavanderia/pedidos/{id_publico}
 
 | Botón (Módulo B #3) | `estado` | Desde | El usuario lo ve como |
 |---|---|---|---|
-| Recolectado | `recolectado` | `aceptado` | Recolectado (estados-E11) |
+| Recolectado, con sus fotos | `recolectado` | `aceptado` | Recolectado (estados-E11) |
 | En proceso | `en_proceso` | `recolectado` | En proceso (estados-E11) |
 | Listo | `listo` | `en_proceso` | Listo (estados-E11) |
 | En proceso de entrega | `en_entrega` | `listo` | Listo (ADR-0021) |
@@ -140,6 +142,26 @@ GET /api/lavanderia/pedidos/{id_publico}
 - **El historial.** Cada botón agrega un evento a `pedido_eventos` con el estado nuevo, `ocurrido_en` y la cuenta de la
   lavandería en `id_usuarios`, en la misma transacción que `pedidos.id_estados_pedido`, y publica
   `App\Pedidos\EstadoDelPedidoCambiado` ya guardado (estados-E14; avisos-E14).
+
+### Las fotos al recolectar y la confirmación de los botones (tareas 2.2 y 5.2)
+
+Arthur lo decidió el 2026-12-07 (C-263, `acta-2026-12-07-stripe-y-papeles.md`), sobre la auditoría de la app
+(`vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md`, rama `reporte-cliente/lavandi`): la lavandería también
+toma fotos al marcar Recolectado (hallazgo A1), y los botones dicen la acción y piden confirmación (A2). El botón es del
+contrato (Módulo B #3); la foto, no: la regla es grado C. Es lo mismo que el repartidor (`openspec/changes/repartidor/design.md`,
+"Las fotos de evidencia" y "Los botones dicen la acción y piden confirmación"):
+
+- **Recolectado solo con fotos.** `App\Pedidos\CambioDeEstado` exige las rutas de las fotos en Recolectado y crea sus filas
+  de `evidencias` (`tipo = 'recoleccion'`, con la cuenta de la lavandería) en la misma transacción que el cambio;
+  `App\Pedidos\FotosDeEvidencia` sube los archivos y los borra si el cambio no pasa. De una al máximo de
+  `config/fotos.php` (5); el pedido de la lavandería dice cuántas en `siguiente.fotos`, solo en Recolectado.
+- **Lo que también cambia:** el sembrado de desarrollo de repartidor marca Recolectado con una foto de prueba, y el
+  flujo de Maestro de estados-E17 la manda en multipart (`movil/.maestro/estados/pasos/recoleccion.jpg`, con la variable
+  `FOTO`).
+- **La app:** "Marcar como recolectado" abre `/lavanderia/pedidos/recoleccion/[id]`, la misma recolección del
+  repartidor (`src/piezas/RecoleccionConFotos.tsx`). Los demás botones dicen "Marcar como en proceso", "Marcar como
+  listo" y "Marcar como en proceso de entrega", y con Aceptar piden confirmación con el folio
+  (`src/piezas/confirmar.ts`); con "Cancelar" no pasa nada.
 
 ## Risks / Trade-offs
 

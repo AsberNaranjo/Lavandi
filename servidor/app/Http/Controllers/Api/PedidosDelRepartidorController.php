@@ -11,8 +11,8 @@ use App\Http\Resources\PedidoDelRepartidorResource;
 use App\Models\Pedido;
 use App\Models\Repartidor;
 use App\Pedidos\CambioDeEstado;
+use App\Pedidos\FotosDeEvidencia;
 use App\Pedidos\PedidoNoVisible;
-use App\Repartidores\EvidenciaDeEntrega;
 use App\Repartidores\RespuestaDelRepartidor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,18 +68,26 @@ use Illuminate\Support\Str;
  *                                                             "recolectado"   Recolectado
  *                                                             "en_entrega"    En tránsito
  *                                                             "entregado"     Entregado
- *     foto                                                  opcional, solo con "entregado" y en multipart: la foto de
- *                                                           evidencia, con las reglas de config/fotos.php (repartidor-E23)
+ *     foto                                                  obligatoria con "entregado", y solo con él, en multipart: la
+ *                                                           foto de la entrega, con las reglas de config/fotos.php
+ *                                                           (C-263; repartidor-E23 y E24)
+ *     fotos[0], fotos[1]…                                   obligatorias con "recolectado", y solo con él, en multipart:
+ *                                                           las fotos de lo que recolecta, de "siguiente.fotos.minimo" a
+ *                                                           "siguiente.fotos.maximo", cada una con las reglas de
+ *                                                           config/fotos.php (C-257; repartidor-E34 y E35)
  *
  *     Solo se puede marcar el paso siguiente, el de "siguiente", en un pedido que aceptó: Recolectado desde "aceptado"
- *     (la lavandería ya lo aceptó); En tránsito desde "listo"; Entregado desde "en_entrega".
+ *     (la lavandería ya lo aceptó); En tránsito desde "listo"; Entregado desde "en_entrega". Recolectado y Entregado se
+ *     guardan junto con sus fotos: si el pedido no pasa, no queda ninguna foto (repartidor-E36).
  *
  *     200  { "pedido": { ...el pedido en su estado nuevo, con su "siguiente"... } }
- *          Se guarda el evento con su hora y la cuenta del repartidor.
+ *          Se guarda el evento con su hora y la cuenta del repartidor; con las fotos, sus evidencias, sin ruta ni URL.
  *     422  { "message": "Ese no es un botón del repartidor.", "errors": { "estado": ["Ese no es un botón del repartidor."] } }
- *          Sin estado, o uno que no es de los tres. Se valida antes de buscar el pedido. Con la foto: "La foto de
- *          evidencia se toma al marcar Entregado.", "La foto debe ser una imagen: jpg, jpeg, png, webp." o "La foto pesa
- *          más de 5120 KB.", sin guardar nada.
+ *          Sin estado, o uno que no es de los tres. Se valida antes de buscar el pedido. Con la foto: "Toma la foto de la
+ *          entrega.", "La foto de evidencia se toma al marcar Entregado.", "La foto debe ser una imagen: jpg, jpeg, png,
+ *          webp." o "La foto pesa más de 5120 KB.", sin guardar nada. Con las fotos, en "fotos" o en "fotos.N": "Toma
+ *          al menos una foto de lo que recolectas.", "Puedes mandar hasta 5 fotos de lo que recolectas.", "Las fotos de
+ *          la recolección se toman al marcar Recolectado." o los de la foto, sin guardar nada ni mover el pedido.
  *     409  { "message": "Ese no es el paso siguiente del pedido." | "Primero acepta el pedido.", "pedido": { ... } }
  *          Un salto, un regreso, el mismo botón otra vez, o un pedido que no ha aceptado. No cambia.
  */
@@ -137,21 +145,24 @@ class PedidosDelRepartidorController extends Controller
     }
 
     /**
-     * Un botón; con Entregado, la foto de evidencia si la mandó (repartidor-E23).
+     * Un botón, con sus fotos de evidencia: las de lo que recolecta con Recolectado (repartidor-E34), la de la entrega
+     * con Entregado (repartidor-E23).
      */
     public function marcar(
         MarcarPedidoDelRepartidorRequest $peticion,
         string $pedido,
         CambioDeEstado $cambio,
-        EvidenciaDeEntrega $evidencia,
+        FotosDeEvidencia $fotos,
     ): JsonResponse {
         $repartidor = RepartidorQueOpera::de($peticion);
         $visible = $this->pedidoVisible($repartidor, $pedido);
-        $foto = $peticion->foto();
+        $estado = (string) $peticion->validated('estado');
 
-        $marcado = $foto === null
-            ? $cambio->marcarComoRepartidor($visible, $repartidor, $peticion->validated('estado'))
-            : $evidencia->entregar($visible, $repartidor, $foto);
+        $marcado = $fotos->marcarCon(
+            $visible,
+            $peticion->fotosDeEvidencia(),
+            fn (array $rutas): Pedido => $cambio->marcarComoRepartidor($visible, $repartidor, $estado, $rutas),
+        );
 
         return $this->respuesta($marcado, $repartidor);
     }

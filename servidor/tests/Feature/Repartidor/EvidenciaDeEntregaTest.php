@@ -6,11 +6,14 @@ use App\Models\EstadoPedido;
 use App\Models\Evidencia;
 use App\Models\Pedido;
 use App\Models\Repartidor;
+use App\Pedidos\CambioDeEstado;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Filesystem\Filesystem as Disco;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Feature\Agenda\Soporte\AgendaDePrueba;
 use Tests\Feature\Confirmacion\Soporte\PedidosDePrueba;
@@ -28,11 +31,11 @@ use Tests\TestCase;
  * pública (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3, Almacenamiento de imágenes, "las evidencias de entrega";
  * ADR-0006).
  *
- * Hoy es opcional y solo al entregar: si es obligatoria, si también se toma al recolectar y si es foto o firma espera
- * BR-29 y DD-110 (repartidor-E24). Usa el disco local privado de desarrollo, que solo sirve un archivo con URL firmada,
- * como el de producción.
+ * Es obligatoria y solo al entregar: Arthur lo decidió el 2026-12-07 (C-263, que con C-257 cierra DD-110). Usa el disco
+ * local privado de desarrollo, que solo sirve un archivo con URL firmada, como el de producción.
  *
- * Escenario: repartidor-E23 · Spec: openspec/changes/repartidor/specs/repartidor/spec.md · Tarea 1.6
+ * Escenarios: repartidor-E23 y repartidor-E24 · Spec: openspec/changes/repartidor/specs/repartidor/spec.md · Tareas 1.6
+ * y 1.11
  */
 class EvidenciaDeEntregaTest extends TestCase
 {
@@ -69,10 +72,12 @@ class EvidenciaDeEntregaTest extends TestCase
         $respuesta = $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'foto' => $foto])
             ->assertOk()
             ->assertJsonPath('pedido.estado.codigo', EstadoPedido::ENTREGADO)
-            ->assertJsonPath('pedido.evidencias', [['tipo' => Evidencia::ENTREGA, 'tomada_en' => '2026-12-03T22:45:00Z']]);
+            // Después de la de la recolección, que la lavandería tomó al marcar Recolectado (estados-E25).
+            ->assertJsonCount(2, 'pedido.evidencias')
+            ->assertJsonPath('pedido.evidencias.1', ['tipo' => Evidencia::ENTREGA, 'tomada_en' => '2026-12-03T22:45:00Z']);
 
         // Ligada al pedido, con quién la tomó y cuándo; en la base, solo la ruta.
-        $evidencia = Evidencia::query()->sole();
+        $evidencia = $this->deEntrega()->sole();
         $this->assertTrue($pedido->is($evidencia->pedido));
         $this->assertSame($pedido->id_plazas, $evidencia->id_plazas);
         $this->assertSame(Evidencia::ENTREGA, $evidencia->tipo);
@@ -81,7 +86,7 @@ class EvidenciaDeEntregaTest extends TestCase
         $this->assertStringStartsWith("evidencias/{$pedido->id_publico}/", $evidencia->ruta);
 
         // En el almacenamiento privado, tal como la mandó la app.
-        $this->assertSame([$evidencia->ruta], $this->disco->allFiles());
+        $this->assertSame([$evidencia->ruta], $this->fotosDeEntrega());
         $this->assertSame($foto->getContent(), $this->disco->get($evidencia->ruta));
 
         // Sin URL pública: la respuesta no trae la ruta ni ninguna URL, y el archivo no se sirve sin firma.
@@ -92,21 +97,39 @@ class EvidenciaDeEntregaTest extends TestCase
 
         // El pedido trae su evidencia también después.
         $this->pedidoComoRepartidor($this->repartidor, $pedido->id_publico)
-            ->assertJsonPath('pedido.evidencias.0.tipo', Evidencia::ENTREGA);
+            ->assertJsonPath('pedido.evidencias.1.tipo', Evidencia::ENTREGA);
     }
 
-    #[TestDox('repartidor-E23: la foto es opcional mientras BR-29 siga abierta: sin foto, el pedido también pasa a Entregado y no queda evidencia')]
-    public function test_repartidor_e23_sin_foto_tambien_se_entrega(): void
+    #[TestDox('repartidor-E24: sin foto no hay Entregado: la API lo rechaza con 422, el pedido sigue En tránsito, sin evento nuevo, y no queda evidencia')]
+    public function test_repartidor_e24_sin_foto_no_se_entrega(): void
     {
         $pedido = $this->pedidoEnTransito();
+        $eventos = $this->eventosDe($pedido);
 
         $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO])
-            ->assertOk()
-            ->assertJsonPath('pedido.estado.codigo', EstadoPedido::ENTREGADO)
-            ->assertJsonPath('pedido.evidencias', []);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['foto' => 'Toma la foto de la entrega.']);
 
-        $this->assertSame(0, Evidencia::count());
-        $this->assertSame([], $this->disco->allFiles());
+        $this->assertPedidoSinCambio($pedido, EstadoPedido::EN_ENTREGA, $eventos);
+        $this->assertSame(0, $this->deEntrega()->count());
+        $this->assertSame([], $this->fotosDeEntrega());
+    }
+
+    #[TestDox('repartidor-E24: el cambio mismo pide la foto: Entregado sin la ruta de su foto se rechaza en App\Pedidos\CambioDeEstado, venga de donde venga, y el pedido no cambia')]
+    public function test_repartidor_e24_el_cambio_de_estado_pide_la_foto(): void
+    {
+        $pedido = $this->pedidoEnTransito();
+        $eventos = $this->eventosDe($pedido);
+
+        try {
+            app(CambioDeEstado::class)->marcarComoRepartidor($pedido, $this->repartidor, EstadoPedido::ENTREGADO);
+            $this->fail('Entregado sin foto debió rechazarse.');
+        } catch (ValidationException $rechazo) {
+            $this->assertSame(['fotos' => ['Toma la foto de la entrega.']], $rechazo->errors());
+        }
+
+        $this->assertPedidoSinCambio($pedido, EstadoPedido::EN_ENTREGA, $eventos);
+        $this->assertSame(0, $this->deEntrega()->count());
     }
 
     #[TestDox('repartidor-E23: la foto solo se toma al marcar Entregado; con Recolectado o En tránsito se rechaza con 422, sin guardar nada ni mover el pedido')]
@@ -121,8 +144,8 @@ class EvidenciaDeEntregaTest extends TestCase
             ->assertJsonValidationErrors(['foto' => 'La foto de evidencia se toma al marcar Entregado.']);
 
         $this->assertPedidoSinCambio($pedido, EstadoPedido::ACEPTADO, $eventos);
-        $this->assertSame(0, Evidencia::count());
-        $this->assertSame([], $this->disco->allFiles());
+        $this->assertSame(0, $this->deEntrega()->count());
+        $this->assertSame([], $this->fotosDeEntrega());
     }
 
     #[TestDox('repartidor-E23: un archivo que no es imagen, o más pesado que el máximo, se rechaza con 422; el pedido sigue En tránsito y no se guarda nada')]
@@ -140,8 +163,8 @@ class EvidenciaDeEntregaTest extends TestCase
             ->assertJsonValidationErrors(['foto' => 'La foto pesa más de 100 KB.']);
 
         $this->assertPedidoSinCambio($pedido, EstadoPedido::EN_ENTREGA, $eventos);
-        $this->assertSame(0, Evidencia::count());
-        $this->assertSame([], $this->disco->allFiles());
+        $this->assertSame(0, $this->deEntrega()->count());
+        $this->assertSame([], $this->fotosDeEntrega());
     }
 
     #[TestDox('repartidor-E23: si Entregado no es el paso siguiente, el 409 no deja la foto en el almacenamiento ni la evidencia en la base')]
@@ -158,8 +181,8 @@ class EvidenciaDeEntregaTest extends TestCase
             ->assertJsonPath('message', 'Ese no es el paso siguiente del pedido.');
 
         $this->assertSame(EstadoPedido::LISTO, $pedido->fresh()->estado->codigo);
-        $this->assertSame(0, Evidencia::count());
-        $this->assertSame([], $this->disco->allFiles());
+        $this->assertSame(0, $this->deEntrega()->count());
+        $this->assertSame([], $this->fotosDeEntrega());
     }
 
     #[TestDox('repartidor-E23: otro repartidor no deja una evidencia en un pedido que no es suyo: 404 y nada se guarda')]
@@ -172,8 +195,31 @@ class EvidenciaDeEntregaTest extends TestCase
             ->assertNotFound();
 
         $this->assertSame(EstadoPedido::EN_ENTREGA, $pedido->fresh()->estado->codigo);
-        $this->assertSame(0, Evidencia::count());
-        $this->assertSame([], $this->disco->allFiles());
+        $this->assertSame(0, $this->deEntrega()->count());
+        $this->assertSame([], $this->fotosDeEntrega());
+    }
+
+    /**
+     * Las evidencias de entrega: las de recolección son de la lavandería, que las toma al marcar Recolectado
+     * (estados-E25).
+     *
+     * @return Builder<Evidencia>
+     */
+    private function deEntrega(): Builder
+    {
+        return Evidencia::query()->where('tipo', Evidencia::ENTREGA);
+    }
+
+    /**
+     * Los archivos del almacenamiento que no son fotos de la recolección.
+     *
+     * @return list<string>
+     */
+    private function fotosDeEntrega(): array
+    {
+        $deLaRecoleccion = Evidencia::query()->where('tipo', Evidencia::RECOLECCION)->pluck('ruta')->all();
+
+        return array_values(array_diff($this->disco->allFiles(), $deLaRecoleccion));
     }
 
     /**

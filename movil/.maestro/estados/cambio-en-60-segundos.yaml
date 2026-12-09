@@ -17,8 +17,9 @@
 # lavandería. correr-cambio-en-60-segundos.ps1 prepara un pedido por corrida, corre este flujo y junta los tiempos.
 #
 # Variables, todas por -e: APP_ID (el paquete, APP_IDENTIFIER de movil/.env), API_URL (la API como la ve esta máquina),
-# PEDIDO (el id_publico), USUARIO_CORREO, USUARIO_CONTRASENA, LAVANDERIA_CORREO y LAVANDERIA_CONTRASENA. Ni la marca ni
-# el dominio se escriben aquí (CLAUDE.md §5).
+# PEDIDO (el id_publico), USUARIO_CORREO, USUARIO_CONTRASENA, LAVANDERIA_CORREO, LAVANDERIA_CONTRASENA y FOTO (la ruta
+# de pasos/recoleccion.jpg: Recolectado va con su foto, C-263). Ni la marca ni el dominio se escriben aquí
+# (CLAUDE.md §5).
 appId: ${APP_ID}
 # El nombre, en kebab-case y sin dos puntos: Maestro lo usa como carpeta de la salida, que va al vault, y Windows no
 # acepta los dos puntos en una carpeta.

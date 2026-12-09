@@ -11,6 +11,7 @@ import { leerVentana, type Ventana } from '../agenda/api';
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { agregarFoto } from '../configuracion/foto-del-formulario';
 import { esObjeto, fotoFirmada, type FotoFirmada } from '../configuracion/lectura';
+import { formularioDeLaRecoleccion, leerFotosDelPaso, type FotosDelPaso } from '../estados/fotosDeEvidencia';
 import {
   leerPedidoEntregado,
   leerPromedioDeCalificaciones,
@@ -36,7 +37,10 @@ export const CONTRATO_DEL_REPARTIDOR = {
   /** POST pedidos/<id_publico>/<rechazar>, con { "<motivo>": "…" }; 422 con errors.<motivo> (E16 y E17). */
   rechazar: 'rechazar',
   motivo: 'motivo',
-  /** POST pedidos/<id_publico>/<estado>, con { "<estado>": siguiente.estado }; con Entregado, la <foto> (E19 y E23). */
+  /**
+   * POST pedidos/<id_publico>/<estado>, con { "<estado>": siguiente.estado }; con Entregado, siempre la <foto> (C-263;
+   * E23 y E24); con Recolectado, siempre las fotos, como "fotos[0]", "fotos[1]"… (C-257; E34).
+   */
   estado: 'estado',
   foto: 'foto',
   /** GET: { "<lista>": PedidoEntregado[] }, sus entregas completadas, de la más reciente a la más antigua (E25). */
@@ -184,6 +188,8 @@ export interface EstadoOperativo {
 export interface PasoSiguiente {
   estado: string;
   boton: string;
+  /** Solo en Recolectado: las fotos que pide; null en los demás. */
+  fotos: FotosDelPaso | null;
 }
 
 /** La lavandería del pedido, con su dirección; las partes pueden venir vacías en una lavandería de prueba. */
@@ -288,7 +294,8 @@ export async function rechazarPedidoDelRepartidor(
 /**
  * POST del botón del paso siguiente, con el estado al que lleva, tal como lo dio el servidor en "siguiente"
  * (repartidor-E19). Si ese ya no es el paso siguiente, o la oferta sigue sin aceptar, el servidor responde 409 y el
- * pedido no cambia (repartidor-E20).
+ * pedido no cambia (repartidor-E20). Recolectado y Entregado no salen de aquí: llevan sus fotos
+ * (recolectarPedidoDelRepartidor() y entregarPedidoDelRepartidor()).
  */
 export function marcarPasoDelRepartidor(
   token: string,
@@ -353,23 +360,39 @@ function esConteo(valor: unknown): valor is number {
   return typeof valor === 'number' && Number.isInteger(valor) && valor >= 0;
 }
 
-/** El estado del botón Entregado, el único que lleva la foto de evidencia (repartidor-E23). */
+/** El estado del botón Entregado, que siempre lleva la foto de la entrega (C-263; repartidor-E23 y E24). */
 export const ESTADO_ENTREGADO = 'entregado';
 
 /**
- * POST de Entregado con la foto de evidencia, si la hay (repartidor-E23): con foto, en multipart, estado y foto juntos,
- * y el servidor la guarda en el almacenamiento privado, ligada al pedido y sin URL pública; sin foto, en JSON, como los
- * demás botones. Si la evidencia es obligatoria espera BR-29 y DD-110 (repartidor-E24). Lo que el servidor no acepta de
- * la foto lo dice con 422 en el campo, y entonces no guarda nada.
+ * POST de Recolectado con las fotos de lo que recolecta (C-257; repartidor-E34): en multipart, el estado y cada foto en
+ * su lugar, "fotos[0]", "fotos[1]"…, ya comprimidas. El servidor guarda las fotos en el almacenamiento privado, ligadas
+ * al pedido y sin URL pública, y marca Recolectado en la misma operación; sin fotos, con más que el máximo o con una
+ * que no vale, responde 422 en "fotos" o en "fotos.N" y no guarda nada (repartidor-E35). Con el 409 o sin conexión,
+ * el pedido tampoco cambia (repartidor-E36).
+ */
+export function recolectarPedidoDelRepartidor(
+  token: string,
+  idPublico: string,
+  fotos: { uri: string }[],
+): Promise<ResultadoDelRepartidor<PedidoDelRepartidor>> {
+  const { estado } = CONTRATO_DEL_REPARTIDOR;
+  return mandarAccion(rutaDeLaAccion(idPublico, estado), {
+    metodo: 'POST',
+    token,
+    formulario: formularioDeLaRecoleccion(estado, fotos),
+  });
+}
+
+/**
+ * POST de Entregado con la foto de la entrega, obligatoria (C-263; repartidor-E23 y E24): en multipart, estado y foto
+ * juntos, y el servidor la guarda en el almacenamiento privado, ligada al pedido y sin URL pública, en la misma
+ * operación que el cambio. Sin foto, o con una que no acepta, lo dice con 422 en el campo, y entonces no guarda nada.
  */
 export function entregarPedidoDelRepartidor(
   token: string,
   idPublico: string,
-  foto: { uri: string } | null,
+  foto: { uri: string },
 ): Promise<ResultadoDelRepartidor<PedidoDelRepartidor>> {
-  if (!foto) {
-    return marcarPasoDelRepartidor(token, idPublico, { estado: ESTADO_ENTREGADO });
-  }
   const { estado, foto: campoDeLaFoto } = CONTRATO_DEL_REPARTIDOR;
   const formulario = new FormData();
   formulario.append(estado, ESTADO_ENTREGADO);
@@ -477,12 +500,17 @@ function leerOferta(datos: unknown): string | undefined {
   return esObjeto(datos) && typeof datos.estado === 'string' ? datos.estado : undefined;
 }
 
-// El paso siguiente, o undefined si no es del contrato (null ya se leyó antes: no hay botón).
+// El paso siguiente, o undefined si no es del contrato (null ya se leyó antes: no hay botón). Sin "fotos", el paso
+// no las pide.
 function leerPaso(datos: unknown): PasoSiguiente | undefined {
   if (!esObjeto(datos) || typeof datos.estado !== 'string' || typeof datos.boton !== 'string') {
     return undefined;
   }
-  return { estado: datos.estado, boton: datos.boton };
+  const fotos = leerFotosDelPaso(datos.fotos);
+  if (fotos === undefined) {
+    return undefined;
+  }
+  return { estado: datos.estado, boton: datos.boton, fotos };
 }
 
 // Texto, o null si viene vacío; cualquier otra cosa no es del contrato (undefined).

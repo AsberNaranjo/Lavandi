@@ -1,15 +1,15 @@
-// Spec: openspec/changes/repartidor/specs/repartidor/spec.md, repartidor-E23 (tarea 2.5). Al marcar Entregado, la app
-// deja al repartidor tomar una foto como evidencia de entrega (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3,
-// Almacenamiento de imágenes: "las evidencias de entrega"; ADR-0006): "Entregado" abre la entrega, con el pedido, la
-// foto de evidencia, que se toma con la cámara y se comprime con los parámetros de configuración, y "Marcar entregado",
-// que manda el botón y la foto juntos, en multipart (POST /api/repartidor/pedidos/{id_publico}/estado con
-// estado=entregado y foto). El servidor la guarda en el almacenamiento privado, ligada al pedido y sin URL pública: la
-// respuesta solo dice que el pedido tiene evidencia.
+// Spec: openspec/changes/repartidor/specs/repartidor/spec.md, repartidor-E23 y E24 (tareas 2.5 y 2.10). Al marcar
+// Entregado, el repartidor toma una foto como evidencia de entrega (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3,
+// Almacenamiento de imágenes: "las evidencias de entrega"; ADR-0006): "Marcar como entregado" abre la entrega, con el
+// pedido, la foto de evidencia, que se toma solo con la cámara y se comprime con los parámetros de configuración, y
+// "Marcar entregado", que manda el botón y la foto juntos, en multipart (POST /api/repartidor/pedidos/{id_publico}/estado
+// con estado=entregado y foto). El servidor la guarda en el almacenamiento privado, ligada al pedido y sin URL pública:
+// la respuesta solo dice que el pedido tiene evidencia.
 //
-// Si la evidencia es obligatoria, en qué momentos y si es foto o firma espera BR-29 y DD-110 (repartidor-E24): hoy el
-// servidor la acepta opcional, y la app también deja marcar Entregado sin foto. Se abre la app real con la sesión de una
-// cuenta de repartidor activo, en iPhone y en Android, con el servidor simulado (__tests__/apoyo/repartidor.ts) y la
-// cámara y la compresión simuladas (__mocks__/). La cámara real y el peso de la foto se prueban en un teléfono real.
+// La foto es obligatoria (C-263, que con C-257 cierra DD-110): sin ella, "Marcar entregado" no se puede tocar. Se abre la
+// app real con la sesión de una cuenta de repartidor activo, en iPhone y en Android, con el servidor simulado
+// (__tests__/apoyo/repartidor.ts) y la cámara y la compresión simuladas (__mocks__/). La cámara real y el peso de la foto
+// se prueban en un teléfono real.
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
@@ -51,7 +51,7 @@ async function abrirLaEntrega(plataforma: Plataforma) {
   servidor().poner('listo', SEGUNDO);
   await abrirLaAppConSesion(plataforma, RUTA_DE_LOS_PEDIDOS);
   const tarjeta = within(await screen.findByTestId(`pedido-${PRIMERO.id_publico}`));
-  await fireEvent.press(tarjeta.getByRole('button', { name: 'Entregado' }));
+  await fireEvent.press(tarjeta.getByRole('button', { name: 'Marcar como entregado' }));
   await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_ENTREGA));
   await screen.findByRole('header', { name: 'Entregar pedido' });
 }
@@ -74,7 +74,7 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
       // El pedido que se entrega, con la tarjeta del componente 5, sin sus botones.
       const pedido = within(screen.getByTestId(`pedido-${PRIMERO.id_publico}`));
       expect(pedido.getByText('Pedido 7KQ2M9XA')).toBeOnTheScreen();
-      expect(pedido.queryByRole('button', { name: 'Entregado' })).not.toBeOnTheScreen();
+      expect(pedido.queryByRole('button', { name: 'Marcar como entregado' })).not.toBeOnTheScreen();
 
       await tomarLaFoto();
       await marcarEntregado();
@@ -125,22 +125,26 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
     expect(screen.queryByRole('button', { name: 'Elegir de la galería' })).not.toBeOnTheScreen();
   });
 
-  // repartidor-E24 espera BR-29 y DD-110: mientras, como el servidor, la app no la exige.
-  test('repartidor-E23 — sin foto, marca Entregado igual, sin multipart y sin evidencia', async () => {
-    await abrirLaEntrega('android');
+  test.each(PLATAFORMAS)(
+    'repartidor-E24 — (%s) sin foto no se entrega: el botón no se puede tocar, dice qué falta y no manda nada',
+    async (plataforma) => {
+      await abrirLaEntrega(plataforma);
 
-    await marcarEntregado();
+      const boton = screen.getByRole('button', { name: 'Toma la foto para entregar' });
+      expect(boton).toBeDisabled();
+      await fireEvent.press(boton);
 
-    await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
-    expect(servidor().acciones()).toEqual([
-      { ruta: ESTADO_DEL_PRIMERO, multipart: false, cuerpo: { estado: 'entregado' } },
-    ]);
-    expect(servidor().estadoDe(PRIMERO)).toBe('entregado');
-    expect(servidor().evidenciasDe(PRIMERO)).toEqual([]);
-  });
+      expect(servidor().acciones()).toEqual([]);
+      expect(servidor().estadoDe(PRIMERO)).toBe('en_entrega');
 
-  // Sin escenario propio: sin permiso de la cámara, lo dice; la entrega se puede marcar igual (repartidor-E24).
-  test('repartidor-E23 — sin permiso de la cámara, lo dice y "Marcar entregado" sigue a la mano', async () => {
+      await tomarLaFoto();
+
+      expect(screen.getByRole('button', { name: 'Marcar entregado' })).toBeEnabled();
+    },
+  );
+
+  // Sin escenario propio: sin permiso de la cámara no hay foto, y sin foto no se entrega (repartidor-E24).
+  test('repartidor-E24 — sin permiso de la cámara, lo dice y no deja marcar Entregado', async () => {
     camara.__respuestaAlPedirLaCamara(camara.PermissionStatus.DENIED);
     await abrirLaEntrega('ios');
 
@@ -149,7 +153,7 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
     expect(await within(screen.getByTestId('campo-foto')).findByRole('alert')).toHaveTextContent(
       'Sin permiso de la cámara no podemos tomar la foto. Puedes darlo en los ajustes del teléfono.',
     );
-    expect(screen.getByRole('button', { name: 'Marcar entregado' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Toma la foto para entregar' })).toBeDisabled();
   });
 
   test.each(PLATAFORMAS)(

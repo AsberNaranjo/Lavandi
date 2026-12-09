@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Repartidor;
 
-use App\Models\EstadoPedido;
 use App\Models\Repartidor;
 use App\Repartidores\RespuestaDelRepartidor;
 use Carbon\CarbonImmutable;
@@ -88,8 +87,7 @@ class EstadisticasTest extends TestCase
         $this->aceptarComoLaLavanderia($enCurso);
         $this->ofrecerA($enCurso, $repartidor);
         app(RespuestaDelRepartidor::class)->aceptar($enCurso, $repartidor);
-        $this->comoRepartidor($repartidor)->postJson("/api/repartidor/pedidos/{$enCurso->id_publico}/estado", ['estado' => EstadoPedido::RECOLECTADO])
-            ->assertOk();
+        $this->recolectarComoRepartidor($repartidor, $enCurso)->assertOk();
 
         $this->elRelojEn('2026-12-03 20:00');
 

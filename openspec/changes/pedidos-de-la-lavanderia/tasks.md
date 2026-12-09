@@ -16,6 +16,7 @@ M = 5 h, L = 12 h.
 - [x] 2.2 pedidos-lavanderia-E05, pedidos-lavanderia-E06: consulta cada 30 segundos con la pantalla visible y pausa con la pantalla oculta, con temporizadores simulados — test: `movil/__tests__/pedidos-lavanderia/consulta-periodica.test.tsx` — tamaño M
 - [x] 2.3 pedidos-lavanderia-E07: aceptar desde la tarjeta y verla como aceptada — test: `movil/__tests__/pedidos-lavanderia/aceptar.test.tsx` — tamaño S
 - [x] 2.4 pedidos-lavanderia-E12, pedidos-lavanderia-E13: pantalla de rechazo con motivo obligatorio — test: `movil/__tests__/pedidos-lavanderia/rechazar.test.tsx` — tamaño S
+- [x] 2.5 pedidos-lavanderia-E19: "Aceptar" pide confirmación con el folio (`src/piezas/confirmar.ts`); con "Cancelar" no pasa nada (C-263, hallazgo A2 de la auditoría de la app) — test: `movil/__tests__/estados/confirmaciones-de-la-lavanderia.test.tsx` — tamaño S
 
 ## 3. Bloqueadas: no entran al sprint mientras su fila siga abierta
 
@@ -30,8 +31,8 @@ M = 5 h, L = 12 h.
 ## Horas
 
 - **Sin migración:** este cambio no crea tablas ni columnas (`design.md`, "Tablas y migración").
-- **Listas para el sprint** (grupos 1 y 2): 3 tareas M y 6 tareas S, **27 h**. Antes de alinear con el modelo eran
-  25 h; la tarea 1.5, de C-188, suma 2 h.
+- **Listas para el sprint** (grupos 1 y 2): 3 tareas M y 7 tareas S, **29 h**. La tarea 2.5, de C-263 (la
+  confirmación de Aceptar), suma 2 h. Antes de alinear con el modelo eran 25 h; la tarea 1.5, de C-188, suma 2 h.
 - **Bloqueadas** (grupo 3), tamaño tentativo: 3 M y 4 S, **23 h**, sin cambio.
-- **Contra el plan:** el plan de sprints le da **12 h** a este cambio (F-B02, una L). Las listas pasan el plan por 15 h
-  (antes, por 13 h); con las bloqueadas, por 38 h (antes, por 36 h).
+- **Contra el plan:** el plan de sprints le da **12 h** a este cambio (F-B02, una L). Las listas pasan el plan por 17 h
+  (antes, por 15 h); con las bloqueadas, por 40 h (antes, por 38 h).

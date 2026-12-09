@@ -9,6 +9,7 @@ use App\Models\PedidoAsignacion;
 use App\Models\PedidoDireccion;
 use App\Models\Repartidor;
 use App\Pedidos\CambioDeEstado;
+use App\Pedidos\FotosDeEvidencia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
@@ -112,9 +113,10 @@ class PedidoDelRepartidorResource extends JsonResource
 
     /**
      * El botón del paso siguiente, con su nombre, o null si el repartidor no aceptó el pedido o no le toca nada: mientras
-     * la lavandería no lo acepta, entre Recolectado y Listo, y después de Entregado.
+     * la lavandería no lo acepta, entre Recolectado y Listo, y después de Entregado. Recolectado lleva además cuántas
+     * fotos de lo que recolecta pide, de config/fotos.php (C-257; repartidor-E33).
      *
-     * @return array{estado: string, boton: string}|null
+     * @return array{estado: string, boton: string, fotos?: array{minimo: int, maximo: int}}|null
      */
     private function siguiente(string $codigo): ?array
     {
@@ -122,7 +124,14 @@ class PedidoDelRepartidorResource extends JsonResource
             ? CambioDeEstado::botonSiguienteDelRepartidor($codigo)
             : null;
 
-        return $siguiente === null ? null : ['estado' => $siguiente, 'boton' => self::BOTONES[$siguiente]];
+        if ($siguiente === null) {
+            return null;
+        }
+
+        $fotos = FotosDeEvidencia::quePide($siguiente);
+        $paso = ['estado' => $siguiente, 'boton' => self::BOTONES[$siguiente]];
+
+        return $fotos === null ? $paso : [...$paso, 'fotos' => $fotos];
     }
 
     /**
@@ -191,7 +200,8 @@ class PedidoDelRepartidorResource extends JsonResource
                 'colonia' => $this->lavanderia->colonia,
                 'codigo_postal' => $this->lavanderia->codigo_postal,
             ],
-            // Las fotos de evidencia del pedido, sin su ruta ni ninguna URL: la foto no es pública (repartidor-E23).
+            // Las fotos de evidencia del pedido, de recolección y de entrega, sin su ruta ni ninguna URL: la foto no es
+            // pública (repartidor-E23 y E34).
             'evidencias' => $this->evidencias->map(fn (Evidencia $evidencia): array => [
                 'tipo' => $evidencia->tipo,
                 'tomada_en' => $evidencia->tomada_en->utc()->toIso8601ZuluString(),

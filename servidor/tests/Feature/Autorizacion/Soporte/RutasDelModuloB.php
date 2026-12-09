@@ -13,12 +13,12 @@ use Illuminate\Testing\TestResponse;
  * entra sola a las pruebas de autorizacion-por-rol que la usan (autorizacion-E09, E10 y E12).
  *
  * Cada petición lleva un cuerpo válido para cualquier acción, para que la respuesta salga de la autorización y no de la
- * validación: un motivo para rechazar y un botón para el estado.
+ * validación: un motivo para rechazar y un botón para el estado, uno que no lleva fotos (Recolectado las pide, C-263).
  */
 trait RutasDelModuloB
 {
     /** Un cuerpo que pasa la validación de cualquier acción del Módulo B. */
-    private const CUERPO_VALIDO = ['motivo' => 'Motivo de prueba.', 'estado' => 'recolectado'];
+    private const CUERPO_VALIDO = ['motivo' => 'Motivo de prueba.', 'estado' => 'en_proceso'];
 
     /**
      * Las rutas de la API de la lavandería que reciben un pedido por su id_publico, por "MÉTODO uri", sin HEAD.
