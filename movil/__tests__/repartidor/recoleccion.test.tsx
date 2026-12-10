@@ -288,15 +288,15 @@ describe('repartidor-E36: si algo falla, el pedido no cambia y las fotos no se p
       servidor().interceptar = ({ metodo, ruta }) =>
         metodo === 'POST' && ruta === ESTADO_DEL_PRIMERO
           ? respuesta(422, {
-              message: 'La foto pesa más de 5120 KB.',
-              errors: { 'fotos.1': ['La foto pesa más de 5120 KB.'] },
+              message: 'La foto es muy pesada. Toma otra.',
+              errors: { 'fotos.1': ['La foto es muy pesada. Toma otra.'] },
             })
           : undefined;
 
       await terminar();
 
       expect(await within(screen.getByTestId('campo-fotos')).findByRole('alert')).toHaveTextContent(
-        'La foto pesa más de 5120 KB.',
+        'La foto es muy pesada. Toma otra.',
       );
       expect(screen).toHavePathname(RUTA_DE_LA_RECOLECCION);
       expect(servidor().estadoDe(PRIMERO)).toBe('aceptado');

@@ -163,13 +163,13 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
       await tomarLaFoto();
       servidor().interceptar = ({ metodo, ruta }) =>
         metodo === 'POST' && ruta === ESTADO_DEL_PRIMERO
-          ? respuesta(422, { message: 'La foto pesa más de 5120 KB.', errors: { foto: ['La foto pesa más de 5120 KB.'] } })
+          ? respuesta(422, { message: 'La foto es muy pesada. Toma otra.', errors: { foto: ['La foto es muy pesada. Toma otra.'] } })
           : undefined;
 
       await marcarEntregado();
 
       expect(await within(screen.getByTestId('campo-foto')).findByRole('alert')).toHaveTextContent(
-        'La foto pesa más de 5120 KB.',
+        'La foto es muy pesada. Toma otra.',
       );
       expect(screen).toHavePathname(RUTA_DE_LA_ENTREGA);
       expect(servidor().estadoDe(PRIMERO)).toBe('en_entrega');

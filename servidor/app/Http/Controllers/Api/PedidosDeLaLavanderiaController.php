@@ -142,7 +142,7 @@ use Illuminate\Support\Str;
  *          cambia. Se valida antes de buscar el pedido. Con las fotos, en "fotos" o en "fotos.N": "Toma al menos una
  *          foto de lo que recolectas.", "Puedes mandar hasta 5 fotos de lo que recolectas.", "Las fotos de la
  *          recolección se toman al marcar Recolectado.", "La foto debe ser una imagen: jpg, jpeg, png, webp." o "La
- *          foto pesa más de 5120 KB.", sin guardar nada ni mover el pedido.
+ *          foto es muy pesada. Toma otra.", sin guardar nada ni mover el pedido.
  *     409  { "message": "Ese no es el paso siguiente del pedido.", "pedido": { ...el pedido como está... } }
  *          Un salto, un regreso, el mismo botón otra vez, o un pedido que no se ha aceptado, que se rechazó o que ya
  *          está en "en_entrega" (estados-E05 y E09). No cambia.

@@ -144,15 +144,15 @@ describe('estados-E25: la lavandería toma fotos y el pedido pasa a Recolectado'
     servidor().interceptar = ({ metodo, ruta }) =>
       metodo === 'POST' && ruta === ESTADO_DE_NUEVO
         ? respuesta(422, {
-            message: 'La foto pesa más de 5120 KB.',
-            errors: { 'fotos.0': ['La foto pesa más de 5120 KB.'] },
+            message: 'La foto es muy pesada. Toma otra.',
+            errors: { 'fotos.0': ['La foto es muy pesada. Toma otra.'] },
           })
         : undefined;
 
     await fireEvent.press(screen.getByRole('button', { name: 'Terminar' }));
 
     expect(await within(screen.getByTestId('campo-fotos')).findByRole('alert')).toHaveTextContent(
-      'La foto pesa más de 5120 KB.',
+      'La foto es muy pesada. Toma otra.',
     );
     expect(servidor().estadoDe(NUEVO)).toBe('aceptado');
     expect(screen.getByLabelText('Foto 1 de lo que recolectas')).toBeOnTheScreen();

@@ -495,8 +495,8 @@ app) y `tipo_vehiculo` (texto libre, hasta 100). Cualquier otro campo, como un e
 - **422** `{ "message": "…", "errors": { "<campo>": ["…"] } }`. No se crea ninguna cuenta ni se guarda la foto. Los
   mensajes: "Escribe tu nombre.", "Escribe tu teléfono.", "El teléfono no es válido.", "Escribe tu correo.", "El correo
   no es válido.", "Ese correo ya tiene una cuenta.", "Escribe una contraseña.", "La contraseña debe tener al menos 8
-  caracteres.", "Toma o elige tu foto de perfil.", "La foto debe ser una imagen: jpg, jpeg, png, webp.", "La foto pesa
-  más de 5120 KB." y "Escribe tu tipo de vehículo.".
+  caracteres.", "Toma o elige tu foto de perfil.", "La foto debe ser una imagen: jpg, jpeg, png, webp.", "La foto es
+  muy pesada. Toma otra." (B6 de la auditoría del 2026-12-07, C-263) y "Escribe tu tipo de vehículo.".
 
 ### `GET /api/repartidor/perfil` (E01 y E08)
 
@@ -590,8 +590,8 @@ desde `en_entrega`.
 **Con la foto de la entrega (E23 y E24):** obligatoria con `entregado` y solo con él, en multipart, `estado=entregado` y
 `foto` (imagen de los tipos y del peso de `config/fotos.php`). La respuesta trae `evidencias`, con su tipo y su hora, sin
 ruta ni URL. Los 422 de la foto: "Toma la foto de la entrega." (sin foto), "La foto de evidencia se toma al marcar
-Entregado." (con otro botón), "La foto debe ser una imagen: jpg, jpeg, png, webp." y "La foto pesa más de 5120 KB.". Con
-cualquier error no se guarda nada.
+Entregado." (con otro botón), "La foto debe ser una imagen: jpg, jpeg, png, webp." y "La foto es muy pesada. Toma otra." (B6
+de la auditoría del 2026-12-07, C-263). Con cualquier error no se guarda nada.
 
 **Con las fotos de la recolección (E34 y E35):** obligatorias con `recolectado` y solo con él, en multipart,
 `estado=recolectado` y `fotos[0]`, `fotos[1]`…, de `siguiente.fotos.minimo` a `siguiente.fotos.maximo`. Los 422, en
