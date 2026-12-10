@@ -27,18 +27,32 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
   - la landing no lleva inicio de sesión ni registro;
   - sus formularios tienen que servir para que la gente se ponga en contacto, que es DD-119;
   - los botones de las tiendas se dejan para cuando la app esté publicada.
+- C-267 (Arthur Naranjo). Con una captura de `github.com/unclebob/ub-mode`: "añade esta skill a este proyecto".
+- C-268 (Arthur Naranjo). A la pregunta de si la landing sale con textos provisionales o espera los del cliente:
+  "provisionales inicialmente despues comentarios que si dejen las personas." Se lee así: sale con los textos
+  provisionales, y los testimonios serán después comentarios reales de la gente, que la administración carga en el
+  panel como hoy (landing-E15). Lo que vea el público lo sigue aprobando Nadir.
+- C-269 (Arthur Naranjo). A la pregunta de si los envíos de los formularios, además del correo, se guardan para
+  consultarlos: "panel supongo." Se guardan y se ven en el panel.
+- C-270 (Arthur Naranjo). A la pregunta de si aprueba ADR-0023: "ok ahorita los probamos." Aprueba
+  [[ADR-0023-proteccion-de-los-formularios]] y va a probar los formularios.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
 |---|---|---|---|---|
 | 1 | Las ramas `feat/repartidor-fotos-de-recoleccion` y `fix/auditoria-de-la-app` se unen en una sola, `fix/auditoria-y-fotos`, para un solo PR | Una rama unida; dos PR por separado | Claude, por la recomendación que dejó a Arthur; se revierte si Arthur pide dos PR | [[auditoria-de-la-app-2026-12-07]] |
-| 2 | Los formularios de la landing se construyen con la recomendación de DD-119: cada envío sale por correo a una dirección que se configura, sin guardarse ni verse en el panel | Correo a una dirección configurable; además guardarlos; dejarlos sin destino | Claude, por C-266; la dirección es de EL CLIENTE | DD-119 |
+| 2 | Los formularios de la landing se construyen con la recomendación de DD-119: cada envío sale por correo a una dirección que se configura, sin guardarse ni verse en el panel | Correo a una dirección configurable; además guardarlos; dejarlos sin destino | Claude, por C-266; la dirección es de EL CLIENTE. **La decisión 3 la cambia en parte** | DD-119 |
+| 3 | Cada envío entregado, además del correo, se guarda y se ve en el panel. Lo que el campo trampa o el tope detienen no se guarda | Solo correo; correo y guardarlo | Arthur (C-269) | DD-119; spec `openspec/changes/landing/` en `feat/landing-marketing` |
+| 4 | ADR-0023 pasa a vigente | Aprobarla; dejarla en borrador | Arthur (C-270) | [[ADR-0023-proteccion-de-los-formularios]] |
+| 5 | `ub-mode` entra al proyecto en `.claude/skills/ub-mode/`, copia fiel del original más una sección "En Lavandi" que manda donde choca con el proyecto (push y herramientas). Va en la rama `chore/skill-ub-mode` | Copiarla tal cual; traducirla; copiarla con la sección | Claude, por C-267 | `vault/formas-de-trabajo/equipo-de-agentes.md`, en esa rama |
 
 ## Preguntas abiertas que salieron de la sesión
 | # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
 |---|---|---|---|
 | 1 | ¿A qué correo llega cada formulario de la landing y quién lo atiende? | Que los formularios entreguen en producción (landing-E22) | DD-119 |
-| 2 | ¿Además del correo, los envíos se guardan para consultarlos después? | Nada por ahora; si se guardan, hace falta una vista en el panel | DD-119 |
+| 2 | ¿Además del correo, los envíos se guardan para consultarlos después? | Respondida: sí, en el panel (C-269) | DD-119 |
+| 3 | ¿Cuánto tiempo se guardan los envíos y qué dice de ellos el aviso de privacidad? | Que el guardado salga a producción sin aviso | DD-119 |
+| 4 | "Comentarios que sí dejen las personas" (C-268): ¿la administración los carga en el panel, como hoy, o se quiere un formulario en la landing para que la gente deje su comentario? | Nada si es lo primero; lo segundo es trabajo nuevo | — |
 
 ## Datos grado E que Nadir confirmó (suben a C)
 | Dato | Fuente original (E) | Confirmación |

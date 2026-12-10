@@ -109,7 +109,7 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 - [[ADR-0021-maquina-de-estados-del-pedido]] — el estado operativo se guarda y el del usuario se deriva (C-236). Vigente
 - [[ADR-0022-administracion-en-la-app]] — **todo el Módulo D vive en la app móvil**, con su propio inicio de sesión; el
   panel de Filament queda como respaldo interno (C-247, decisión 69). Vigente
-- [[ADR-0023-proteccion-de-los-formularios]] — los formularios de la landing con **campo trampa y tope de envíos**, sin terceros (borrador, lo aprueba Arthur)
+- [[ADR-0023-proteccion-de-los-formularios]] — los formularios de la landing con **campo trampa y tope de envíos**, sin terceros (vigente, C-270)
 - [[ADR-0015-construir-adaptar-o-comprar]] — **construir sobre piezas probadas**, sin plantilla ni base ajena; Shita descartado (C-139, cierra DD-063)
 - [[ADR-0002-framework-movil]] — **React Native con Expo**, compilando sin Mac con EAS (C-144); 76 puntos contra 74 de Capacitor
 - [[ADR-0003-backend-y-lenguaje]] — **Laravel con Filament** para la API y el panel web (C-145); el hosting queda en DD-070
