@@ -153,27 +153,68 @@ salvo la protección contra envíos automáticos, que la pregunta abierta 6 dice
   `LANDING_FORMULARIO_CONTACTO_CORREO`), con el proveedor de `MAIL_MAILER` (ADR-0014), con el nombre del formulario, cada
   campo con su etiqueta y la dirección de quien escribió como respuesta (`App\Landing\CorreoDelFormulario`). El asunto
   no lleva nada de lo escrito. Quien lo envía ve "Listo, recibimos…". Sin dirección válida, el comportamiento de antes:
-  no se entrega y se dice. Si el correo no se puede poner en la cola, se reporta, se dice y se conserva lo escrito. No
-  se guarda en la base ni se muestra en el panel. El aviso de datos personales de los dos formularios es
+  no se entrega y se dice. Desde C-269, el mismo día, cada envío entregado además queda guardado para verlo en el panel
+  (ver "Envíos guardados y su lista en el panel"). El aviso de datos personales de los dos formularios es
   `LANDING_FORMULARIOS_AVISO`, de EL CLIENTE, seguido del enlace al aviso de privacidad. El evento de medición del
   formulario (medicion-E05) sale con un envío entregado o sin destino, no con uno fallido ni automático.
 - **Contra envíos automáticos (pregunta abierta 6):** un campo trampa oculto en cada formulario
-  (`FormularioDeLaPortadaRequest::TRAMPA`): un envío que lo llena recibe la misma confirmación y no se entrega ni se mide.
-  Y un tope por formulario y por dirección de internet, de 5 envíos por minuto y 20 por hora
+  (`FormularioDeLaPortadaRequest::TRAMPA`): un envío que lo llena recibe la misma confirmación y no se entrega, no se
+  guarda ni se mide. Y un tope por formulario y por dirección de internet, de 5 envíos por minuto y 20 por hora
   (`LANDING_FORMULARIOS_INTENTOS_*`; limitador `formularios-de-la-portada`), porque el plan gratuito de ADR-0014 manda
-  100 correos al día. Pasado el tope, el envío vuelve a su sección con lo escrito y el aviso de que espere.
+  100 correos al día. Pasado el tope, el envío vuelve a su sección con lo escrito y el aviso de que espere, sin
+  entregarse ni guardarse: desde C-269 el tope protege también la base (ADR-0023, "Condiciona").
+
+### Envíos guardados y su lista en el panel (2026-12-09, C-269)
+
+Arthur decidió que los envíos, además de salir por correo, se guardan para verlos en el panel ("panel supongo", C-269,
+que responde la parte de DD-119 que era suya). El Módulo D no enumera esta vista (`NSV-2026-001-v8.pdf:19:ANEXO A,
+Sección A.3`): es una decisión de Arthur, no una obligación del contrato. Sin decisión técnica nueva: una tabla del
+modelo (ADR-0016) y un recurso de Filament (ADR-0003), como los testimonios. Lo hizo Claude por su encargo, en la rama
+`feat/landing-marketing` (tareas 5.4 a 5.6).
+
+- **Qué se guarda (landing-E27):** un envío completo de una persona, con la dirección de su formulario en la
+  configuración, se guarda en `envios_formulario` antes de mandar el correo, con lo que se escribió ya validado. El
+  correo sale igual que antes (landing-E22). Lo guarda `FormularioDeLaPortadaController`, el mismo que manda el correo.
+- **Qué no se guarda:** el envío que llena el campo trampa (landing-E28), el que topa el límite, que el limitador
+  detiene antes de llegar al controlador (landing-E29), y el que no tiene dirección de correo en la configuración, que
+  sigue sin entregarse y lo dice (landing-E22 y E27). Este último es una lectura de Claude, del tipo de la quinta: C-269
+  dice "además" del correo, y guardar un envío mientras se le dice a quien lo mandó que no se entregó no sería cierto.
+  Si Arthur quiere que, sin dirección, el panel sea el único destino y el envío se confirme, cambian landing-E22 y E27.
+- **Si una de las dos vías falla (landing-E30):** el envío llegó si quedó guardado o si su correo quedó en la cola.
+  Si el correo falla y el envío quedó guardado, se reporta la falla y quien lo envió ve la confirmación, porque la
+  administración lo verá en el panel: pedirle que lo mande otra vez lo duplicaría. Si falla el guardado y el correo
+  sale, igual. Solo si fallan los dos, quien lo envió ve que no se entregó y conserva lo que escribió, como antes; ese
+  es el único caso en que no se mide como enviado (medicion-E05).
+- **El panel (landing-E31 a E34):** el recurso `EnviosFormulario`, "Formularios de la portada", de solo lectura: la
+  lista, del más reciente al más antiguo, con el formulario, la fecha en que llegó, el nombre, el correo y si ya está
+  atendido; la ficha de cada envío con cada campo con la etiqueta del formulario (las de
+  `FormularioDeInteresRequest::etiquetas()` y `FormularioDeContactoRequest::etiquetas()`), y el mensaje con sus
+  renglones. "Marcar como atendido" en la lista y en la ficha guarda la fecha y hora en `atendido_en` y no toca lo
+  escrito; no se desmarca, por eso pide confirmación. "Borrar" en la lista y en la ficha. No hay alta ni edición. Solo la
+  administración entra (`Autorizacion::puedeAtenderLosFormulariosDeLaPortada()` y `enviosFormularioDelPanel()`), como
+  en los testimonios. Las fechas se muestran como en las demás listas del panel.
+- **Cuánto se conservan:** hasta que la administración los borra. No hay un plazo de conservación: es pregunta abierta
+  8, de EL CLIENTE con su aviso de privacidad.
 
 ## Tablas y migración
 
-Este cambio crea dos tablas del modelo, que entraron a `vault/arquitectura/modelo-de-datos.md`, sección "Landing", con
-"Nace en" `landing` (ADR-0016):
+Este cambio crea tres tablas del modelo, con "Nace en" `landing` (ADR-0016). Las dos primeras entraron a
+`vault/arquitectura/modelo-de-datos.md`, sección "Landing"; la tercera entra desde la sesión principal, que es la que
+escribe en el vault:
 
 - `testimonios` (tarea 4.0): autor, texto, interruptor de activo (`false` por omisión) y orden.
 - `logos_prensa` (tarea 4.0b, 2026-11-24; `acta-2026-11-20-modelo-y-pasarela.md`, decisión 63): el nombre del medio,
   que es también el texto alternativo, la imagen como ruta en el disco privado de fotos (adenda del 2026-11-24 de
   ADR-0006), interruptor de activo (`false` por omisión) y orden, calcada de `testimonios`.
+- `envios_formulario` (tarea 5.4, 2026-12-09, C-269): `id_envios_formulario`, `formulario` (`interes` o `contacto`,
+  con `CHECK`), `nombre` y `correo` de quien escribió, no nulos ni en blanco (`CHECK`), `lavanderia`, solo y obligatoria
+  en el de interés, y `mensaje` (`text`), solo y obligatorio en el de contacto (un `CHECK` por formulario), y
+  `atendido_en` (`timestamptz`), vacía mientras no se atiende. `created_at` es cuándo llegó, con su índice para la
+  lista del panel. Columnas y no un `jsonb`, porque cada campo es un dato con su regla (ADR-0016, tercera forma normal):
+  si DD-119 cambia los campos de un formulario, entra una columna opcional y se ajusta su `CHECK`. Se borra desde el
+  panel: sin borrado suave.
 
-Sin `id_plazas`, porque la portada es una para todo el sitio: las dos están en la lista `sin_plaza` de
+Sin `id_plazas`, porque la portada es una para todo el sitio: las tres están en la lista `sin_plaza` de
 `servidor/config/modelo.php`, como decisión visible (modelo-E05). Sin el trigger `impedir_cambio()`.
 
 Lee, sin escribir:
@@ -182,12 +223,12 @@ Lee, sin escribir:
 |---|---|---|---|
 | `plazas` | `id_plazas`, `activa` | landing-E14: solo se dibujan las zonas de las plazas activas | `plazas-y-zonas` |
 | `zonas` | `id_zonas`, `id_plazas`, `nombre`, `poligono`, `activa` | landing-E12: el polígono simplificado y el nombre de cada zona activa | `plazas-y-zonas` |
-| `usuarios`, `rol_usuario`, `roles` | `rol_usuario.id_usuarios`, `rol_usuario.id_roles`, `roles.codigo` | landing-E19: solo `administracion` edita, con el componente de `autorizacion-por-rol` | `registro-e-inicio-de-sesion` |
+| `usuarios`, `rol_usuario`, `roles` | `rol_usuario.id_usuarios`, `rol_usuario.id_roles`, `roles.codigo` | landing-E19 y landing-E34: solo `administracion` edita la portada y ve los envíos, con el componente de `autorizacion-por-rol` | `registro-e-inicio-de-sesion` |
 
 Lo que esta spec guarda y el modelo todavía no tiene:
 
-- **Los formularios de interés y de contacto** (landing-E22). Si van por correo, como recomienda DD-119, no guardan
-  nada. Si se guardan para verlos en el panel, la tabla no existe en el modelo (pregunta abierta 5).
+- **Los envíos de los formularios de interés y de contacto** (landing-E27; tarea 5.4): `envios_formulario`, de arriba,
+  hasta que entre a `modelo-de-datos.md`.
 - **Preguntas frecuentes y demás textos.** Salen de la configuración y de un archivo de contenido (pregunta abierta 4).
   Si algún día se vuelven editables en Filament, tampoco tienen tabla en el modelo.
 - **Los enlaces de las tiendas, el correo, el número de WhatsApp Business y el titular del aviso de derechos de autor**
@@ -236,14 +277,21 @@ Lo que esta spec guarda y el modelo todavía no tiene:
    sigue abierto (DD-071). Si se guardan para verlos en el panel, es una vista que el Módulo D no enumera
    (`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`). *Resuelta en parte el 2026-12-09, por encargo de Arthur:* van por
    correo, con el proveedor de ADR-0014 (DD-071 cerró con Resend), a la dirección de la configuración (tarea 5.2). Sigue
-   abierto, de EL CLIENTE vía Nadir, a qué dirección llega cada uno, qué campos lleva y qué aviso lo acompaña (DD-119); y,
-   de Arthur, si además se guardan para verlos en el panel, que no se hizo.
+   abierto, de EL CLIENTE vía Nadir, a qué dirección llega cada uno, qué campos lleva y qué aviso lo acompaña (DD-119).
+   *La parte de Arthur, resuelta el mismo día (C-269):* además se guardan para verlos en el panel (tareas 5.4 a 5.6;
+   ver "Envíos guardados y su lista en el panel").
 6. **Protección contra envíos automáticos en los formularios.** El contrato no la nombra. Si se agrega, **necesita
    ADR**. *Agregada el 2026-12-09, por encargo de Arthur:* campo trampa y tope de envíos por conexión, sin servicios de
-   terceros ni datos guardados (ver "Diseño de marketing…"). **Falta el ADR** que pide esta pregunta: se asienta en
-   `vault/arquitectura/adr/` desde la sesión principal, que es la que escribe en el vault.
+   terceros (ver "Diseño de marketing…"). El ADR que pide esta pregunta es ADR-0023, en borrador, asentado desde la
+   sesión principal. Dice "No se guarda nada": con C-269 los envíos entregados sí se guardan, y el tope protege también
+   la base, como prevé su "Condiciona"; esa línea se ajusta en el vault.
 7. **Las pruebas de navegador.** Playwright desde Pest o desde Node. Las tareas usan `servidor/tests/Browser/Landing/`;
    la ruta se ajusta al confirmarlo (`vault/formas-de-trabajo/ciclo-openspec-tdd.md`, "Herramientas de prueba", que es
    propuesta). *Resuelta el 2026-11-22:* desde Node, con la dependencia de desarrollo `@playwright/test` que ya nombra
    `proposal.md`; las pruebas son `*.spec.js`. *Resuelta del todo el 2026-11-24:* la integración continua las corre en
    el trabajo `landing-navegadores`, en los tres motores.
+8. **Cuánto tiempo se conservan los envíos guardados de los formularios** (C-269). Traen el nombre y el correo de quien
+   escribió, y lo que escribió. El contrato deja el aviso de privacidad y los consentimientos a EL CLIENTE
+   (`NSV-2026-001-v8.pdf:10:Cláusula X`), y qué aviso acompaña a los formularios sigue en DD-119, con DD-118. Mientras no
+   se decida, se guardan hasta que la administración los borra: no se inventa un plazo. Si EL CLIENTE fija uno, se borra
+   lo vencido con una tarea programada.

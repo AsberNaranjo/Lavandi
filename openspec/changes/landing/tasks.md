@@ -1,10 +1,12 @@
 Cada tarea sigue rojo, verde y refactor: primero el test con el identificador del escenario en su nombre, que falla;
 luego el código mínimo que lo pone en verde; luego la limpieza. Todas viven en `servidor/`.
 
-Horas con las bandas de S-006 (S = 2, M = 5): **46 h**, contra **30 h** del plan para F-L01 a F-L12 (10 S y 2 M del
-inventario). La diferencia sale de las pruebas en tres navegadores, de los paneles de testimonios y de logos de prensa,
-de sus dos migraciones y de la acreditación. De las 46 h, 2 h están bloqueadas (tarea 7.1). La 5.2 se hizo el 2026-12-09
-sin la dirección de EL CLIENTE, que entra como configuración (DD-119).
+Horas con las bandas de S-006 (S = 2, M = 5): **55 h**, contra **30 h** del plan para F-L01 a F-L12 (10 S y 2 M del
+inventario). La diferencia sale de las pruebas en tres navegadores, de los paneles de testimonios, de logos de prensa y
+de envíos de los formularios, de sus tres migraciones y de la acreditación. De las 55 h, 2 h están bloqueadas (tarea
+7.1). La 5.2 se hizo el 2026-12-09 sin la dirección de EL CLIENTE, que entra como configuración (DD-119). Las 5.4 a 5.6,
+9 h, las pidió Arthur el mismo día al decidir que los envíos además se guardan para verlos en el panel (C-269); no son
+del plan, porque el Módulo D no enumera esa vista (`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`).
 
 Con el modelo de datos (ADR-0016): la tabla de testimonios entró a `vault/arquitectura/modelo-de-datos.md` el
 2026-11-22, con su tarea de migración, la 4.0, antes de la 4.1 (`design.md`, "Tablas y migración"). La de logos de
@@ -42,6 +44,9 @@ Las pruebas de navegador son de Playwright desde Node (`design.md`, pregunta abi
 - [x] 5.1 landing-E21: validación de los formularios de interés y de contacto — test: `servidor/tests/Feature/Landing/FormulariosTest.php` — tamaño S
 - [x] 5.2 landing-E22: entrega de cada envío completo por correo a la dirección de su formulario en la configuración (`LANDING_FORMULARIO_INTERES_CORREO` y `LANDING_FORMULARIO_CONTACTO_CORREO`), con el proveedor de ADR-0014, y confirmación para quien lo envió; sin dirección, el envío no se entrega y se dice. Con el campo trampa y el tope de envíos por conexión (design.md, pregunta abierta 6). La dirección de cada formulario sigue pendiente de EL CLIENTE (DD-119, BR-41): sin ella, landing-E22 no se acredita en producción — test: `servidor/tests/Feature/Landing/EntregaDeFormulariosTest.php` — tamaño S
 - [x] 5.3 landing-E23: correo y WhatsApp Business tomados de la configuración — test: `servidor/tests/Feature/Landing/ContactoTest.php` — tamaño S
+- [ ] 5.4 Migración de `envios_formulario` (design.md, "Tablas y migración"), en la lista `sin_plaza` de `config/modelo.php`, con su modelo y su fábrica de datos de prueba; base de landing-E27 a landing-E34. Entra a `vault/arquitectura/modelo-de-datos.md` desde la sesión principal (C-269) — test: `servidor/tests/Feature/Landing/MigracionTest.php` (modelo-E01 a modelo-E17 sobre la tabla) — tamaño S
+- [ ] 5.5 landing-E27 a landing-E30: cada envío entregado queda guardado, también si su correo falla; el automático, el que topa el límite y el que no tiene dirección no se guardan — test: `servidor/tests/Feature/Landing/EnviosGuardadosTest.php` y `servidor/tests/Feature/Landing/EntregaDeFormulariosTest.php` — tamaño S
+- [ ] 5.6 landing-E31 a landing-E34: los envíos en Filament, de solo lectura, con "marcar como atendido" y borrado; solo con permiso de administración (`Autorizacion::enviosFormularioDelPanel()`) — test: `servidor/tests/Feature/Landing/EnviosEnElPanelTest.php` — tamaño M
 
 ## 6. Pie legal
 
