@@ -3,7 +3,8 @@ luego el código mínimo que lo pone en verde; luego la limpieza. Todas viven en
 
 Horas con las bandas de S-006 (S = 2, M = 5): **46 h**, contra **30 h** del plan para F-L01 a F-L12 (10 S y 2 M del
 inventario). La diferencia sale de las pruebas en tres navegadores, de los paneles de testimonios y de logos de prensa,
-de sus dos migraciones y de la acreditación. De las 46 h, 4 h están bloqueadas (tareas 5.2 y 7.1).
+de sus dos migraciones y de la acreditación. De las 46 h, 2 h están bloqueadas (tarea 7.1). La 5.2 se hizo el 2026-12-09
+sin la dirección de EL CLIENTE, que entra como configuración (DD-119).
 
 Con el modelo de datos (ADR-0016): la tabla de testimonios entró a `vault/arquitectura/modelo-de-datos.md` el
 2026-11-22, con su tarea de migración, la 4.0, antes de la 4.1 (`design.md`, "Tablas y migración"). La de logos de
@@ -39,7 +40,7 @@ Las pruebas de navegador son de Playwright desde Node (`design.md`, pregunta abi
 ## 5. Formularios y contacto
 
 - [x] 5.1 landing-E21: validación de los formularios de interés y de contacto — test: `servidor/tests/Feature/Landing/FormulariosTest.php` — tamaño S
-- [ ] 5.2 landing-E22: entrega de cada formulario a su destino y confirmación (bloqueada: DD-119, BR-41) — test: `servidor/tests/Feature/Landing/FormulariosTest.php` — tamaño S
+- [x] 5.2 landing-E22: entrega de cada envío completo por correo a la dirección de su formulario en la configuración (`LANDING_FORMULARIO_INTERES_CORREO` y `LANDING_FORMULARIO_CONTACTO_CORREO`), con el proveedor de ADR-0014, y confirmación para quien lo envió; sin dirección, el envío no se entrega y se dice. Con el campo trampa y el tope de envíos por conexión (design.md, pregunta abierta 6). La dirección de cada formulario sigue pendiente de EL CLIENTE (DD-119, BR-41): sin ella, landing-E22 no se acredita en producción — test: `servidor/tests/Feature/Landing/EntregaDeFormulariosTest.php` — tamaño S
 - [x] 5.3 landing-E23: correo y WhatsApp Business tomados de la configuración — test: `servidor/tests/Feature/Landing/ContactoTest.php` — tamaño S
 
 ## 6. Pie legal
