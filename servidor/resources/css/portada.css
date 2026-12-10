@@ -335,6 +335,14 @@
         display: none;
     }
 
+    /*
+     * Cerrado, el panel no ocupa lugar: algunos navegadores esconden el contenido de un <details> cerrado sin quitarle su
+     * caja, y el panel, fijo, quedaría fuera de la pantalla (landing-E02).
+     */
+    .menu:not([open]) .menu__panel {
+        display: none;
+    }
+
     .menu__panel {
         position: fixed;
         top: calc(var(--portada-alto-barra) + var(--ds-espaciado-2));
