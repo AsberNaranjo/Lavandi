@@ -4,6 +4,7 @@ namespace Tests\Feature\Autorizacion;
 
 use App\Autorizacion\Autorizacion;
 use App\Filament\Auth\IniciarSesion;
+use App\Models\EnvioFormulario;
 use App\Models\Lavanderia;
 use App\Models\LogoPrensa;
 use App\Models\Repartidor;
@@ -91,6 +92,7 @@ class PanelSoloAdministracionTest extends TestCase
         Repartidor::factory()->create();
         Testimonio::factory()->create();
         LogoPrensa::factory()->create();
+        EnvioFormulario::factory()->create();
         Usuario::factory()->conRol(Rol::USUARIO)->create();
 
         $rutas = $this->rutasDelPanel();
