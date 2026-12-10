@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
-use RuntimeException;
 use Tests\Feature\Landing\Soporte\Portada;
 use Tests\TestCase;
 
@@ -23,6 +22,9 @@ use Tests\TestCase;
  * direcciones de aquí son inventadas.
  *
  * También el campo trampa contra envíos automáticos y el tope de envíos por conexión, que no pide el contrato.
+ *
+ * Qué pasa si el correo falla cambió con C-269: el envío además queda guardado para el panel, así que no se pierde y
+ * quien lo envió ve la confirmación. Lo prueba EnviosGuardadosTest (landing-E30), con lo demás del guardado.
  *
  * Escenario: landing-E22 · Spec: openspec/changes/landing/specs/landing/spec.md · Tarea 5.2
  */
@@ -178,20 +180,6 @@ class EntregaDeFormulariosTest extends TestCase
         }
 
         Mail::assertNothingOutgoing();
-    }
-
-    #[TestDox('landing-E22: si el correo no se puede mandar, quien lo envió lo sabe, lo que escribió se conserva y no se mide como enviado')]
-    public function test_landing_e22_si_el_correo_falla_quien_lo_envio_lo_sabe(): void
-    {
-        Mail::shouldReceive('to')->andThrow(new RuntimeException('El servicio de correo de prueba no responde.'));
-
-        $this->enviar('contacto', self::COMPLETOS['contacto'])
-            ->assertRedirect(route('portada').'#contacto')
-            ->assertSessionMissing('formulario_enviado')
-            ->assertSessionHasInput('contacto.nombre', 'Persona de prueba');
-
-        $portada = $this->documento((string) $this->get(route('portada'))->getContent());
-        $this->assertSame(1, $portada->query('.//*[@data-envio-no-entregado][@role="status"]', $this->formulario($portada, 'contacto'))->length);
     }
 
     #[TestDox('landing-E21: un envío incompleto no se entrega aunque el formulario tenga destino')]
