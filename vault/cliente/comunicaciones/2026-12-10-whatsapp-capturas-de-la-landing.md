@@ -1,0 +1,50 @@
+---
+estado: borrador
+grado: B
+fuente: pedido de Arthur Naranjo en sesión del 2026-12-10; la landing de feat/landing-marketing (PR #10), con textos de prueba (LANDING_TEXTOS_PROVISIONALES), contacto en recuadros "Contenido de prueba" y tiendas en "Próximamente"; capturas en notas-locales/landing-capturas/, que no se versiona
+fecha: 2026-12-10
+dueño: Arthur Naranjo
+---
+# WhatsApp al cliente: las capturas de la página web para que la comente
+
+**Para qué.** Arthur va a mandar al grupo de WhatsApp donde está EL CLIENTE las capturas de la landing de la
+rama `feat/landing-marketing` (PR #10), para que dé sus comentarios o diga si le gusta.
+
+**Antes de mandarlo.** Lo que se envía a EL CLIENTE lo aprueba Nadir en sesión (`CLAUDE.md` §5).
+
+**Capturas sugeridas,** de `notas-locales/landing-capturas/`, en este orden: `computadora-1-portada.png` y las del
+teléfono del 1 al 11, sin la 2 (el menú abierto).
+
+**El texto,** con un tono profesional sin ser rígido (Arthur lo pidió en 3 de 5). Arthur quitó el punto de las
+fotografías propias; Claude ajustó lo que no cuadraba con las capturas:
+
+> Buenos días 👋
+>
+> Les compartimos el avance de la página web de Lavandi. Es la que verá la gente que busque Lavandi en internet: ahí
+> conocerá el servicio y, cuando la app esté publicada, podrá descargarla. Las primeras imágenes muestran cómo se ve en
+> computadora y las siguientes, en celular.
+>
+> Para revisarla, tomen en cuenta lo siguiente:
+> • Los textos e ilustraciones son de prueba: sirven para ver la distribución y los sustituiremos por los definitivos.
+> • Los recuadros que dicen "Contenido de prueba" son datos que nos faltan, como su correo y su WhatsApp de contacto.
+> • Los botones de las tiendas dicen "Próximamente" y se activarán cuando la app esté publicada.
+> • La sección de Cobertura aparece vacía porque el servicio todavía no está activo en ninguna zona; se llenará cuando
+> lo esté.
+>
+> Les agradeceríamos sus comentarios sobre:
+> 1. La apariencia general: colores, orden de las secciones y tamaño de la letra.
+> 2. Lo que quieran cambiar, quitar o agregar.
+> 3. Los textos con los que quieren presentar a Lavandi. Pueden enviarlos por escrito o en nota de voz, como les resulte
+> más práctico.
+>
+> Si la página es de su agrado tal como está, avísennos y continuamos con lo siguiente.
+>
+> Quedamos atentos. Saludos.
+
+**Línea opcional,** si Arthur quiere aprovechar para pedir el correo de destino de los formularios, que dejó en espera
+(DD-119, C-275 del [[acta-2026-12-09-landing-y-arreglos|acta del 2026-12-09]]):
+
+> Por último, ¿a qué correo desean que lleguen los mensajes que se envíen desde la página?
+
+**Cuando responda.** Lo que diga EL CLIENTE se guarda en un acta, y lo que pida cambiar va como tarea de la landing o,
+si sale del contrato, como posible Orden de Cambio (`CLAUDE.md` §2-bis).
