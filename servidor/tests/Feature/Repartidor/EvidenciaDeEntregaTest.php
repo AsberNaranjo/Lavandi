@@ -160,7 +160,7 @@ class EvidenciaDeEntregaTest extends TestCase
             ->assertJsonValidationErrors(['foto' => 'La foto debe ser una imagen: jpg, jpeg, png, webp.']);
         $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'foto' => $this->fotoDePrueba(kilobytes: 101)])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'La foto pesa más de 100 KB.']);
+            ->assertJsonValidationErrors(['foto' => 'La foto es muy pesada. Toma otra.']);
 
         $this->assertPedidoSinCambio($pedido, EstadoPedido::EN_ENTREGA, $eventos);
         $this->assertSame(0, $this->deEntrega()->count());

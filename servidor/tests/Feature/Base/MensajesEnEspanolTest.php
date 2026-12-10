@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Base;
 
+use App\Http\Requests\MarcarPedidoDelRepartidorRequest;
+use App\Http\Requests\MarcarPedidoRequest;
 use App\Http\Requests\RegistroDeRepartidorRequest;
 use App\Http\Requests\SesionConGoogleRequest;
 use App\Http\Requests\SubirFotoDePerfilRequest;
@@ -13,8 +15,8 @@ use Tests\TestCase;
 
 /**
  * Ningún mensaje del servidor sale en inglés ni con jerga (hallazgos B6 y B7 de la auditoría del 2026-12-07; C-263): el
- * idioma y el de respaldo son español, cada mensaje de Laravel tiene el suyo en lang/es, y los mensajes de las fotos y de
- * la entrada con Google no dicen "KB" ni "token".
+ * idioma y el de respaldo son español, cada mensaje de Laravel tiene el suyo en lang/es, y los mensajes de las fotos
+ * (también las de evidencia, al recolectar y al entregar) y de la entrada con Google no dicen "KB" ni "token".
  *
  * Auditoría: vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md, B6 y B7
  */
@@ -71,5 +73,19 @@ class MensajesEnEspanolTest extends TestCase
         }
         $this->assertSame('La foto es muy pesada. Toma otra.', ReglasDeLaLavanderia::mensajes()['foto.max']);
         $this->assertSame('La foto es muy pesada. Toma otra.', ReglasDeLaLavanderia::mensajes()['fotos.*.max']);
+    }
+
+    #[TestDox('B6: las fotos de evidencia, al recolectar y al entregar, tampoco dicen "KB"')]
+    public function test_b6_las_fotos_de_evidencia_no_dicen_kb(): void
+    {
+        $delRepartidor = (new MarcarPedidoDelRepartidorRequest)->messages();
+        $deLaLavanderia = (new MarcarPedidoRequest)->messages();
+
+        foreach ([...array_values($delRepartidor), ...array_values($deLaLavanderia)] as $mensaje) {
+            $this->assertDoesNotMatchRegularExpression('/\bKB\b/i', $mensaje);
+        }
+        $this->assertSame('La foto es muy pesada. Toma otra.', $delRepartidor['foto.max']);
+        $this->assertSame('La foto es muy pesada. Toma otra.', $delRepartidor['fotos.*.max']);
+        $this->assertSame('La foto es muy pesada. Toma otra.', $deLaLavanderia['fotos.*.max']);
     }
 }

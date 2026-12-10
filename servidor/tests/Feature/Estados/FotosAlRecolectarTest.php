@@ -137,7 +137,7 @@ class FotosAlRecolectarTest extends TestCase
             ->assertJsonValidationErrors(['fotos.1' => 'La foto debe ser una imagen: jpg, jpeg, png, webp.']);
         $this->recolectar([$this->foto('pesada.jpg', 101)])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['fotos.0' => 'La foto pesa más de 100 KB.']);
+            ->assertJsonValidationErrors(['fotos.0' => 'La foto es muy pesada. Toma otra.']);
 
         $this->assertNadaGuardado($eventos);
     }

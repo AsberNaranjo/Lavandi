@@ -85,7 +85,7 @@ use Illuminate\Support\Str;
  *     422  { "message": "Ese no es un botón del repartidor.", "errors": { "estado": ["Ese no es un botón del repartidor."] } }
  *          Sin estado, o uno que no es de los tres. Se valida antes de buscar el pedido. Con la foto: "Toma la foto de la
  *          entrega.", "La foto de evidencia se toma al marcar Entregado.", "La foto debe ser una imagen: jpg, jpeg, png,
- *          webp." o "La foto pesa más de 5120 KB.", sin guardar nada. Con las fotos, en "fotos" o en "fotos.N": "Toma
+ *          webp." o "La foto es muy pesada. Toma otra.", sin guardar nada. Con las fotos, en "fotos" o en "fotos.N": "Toma
  *          al menos una foto de lo que recolectas.", "Puedes mandar hasta 5 fotos de lo que recolectas.", "Las fotos de
  *          la recolección se toman al marcar Recolectado." o los de la foto, sin guardar nada ni mover el pedido.
  *     409  { "message": "Ese no es el paso siguiente del pedido." | "Primero acepta el pedido.", "pedido": { ... } }

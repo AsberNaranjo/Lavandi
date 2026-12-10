@@ -99,7 +99,7 @@ final class FotosDeEvidencia
             'fotos.*.file' => "La foto debe ser una imagen: {$tipos}.",
             'fotos.*.image' => "La foto debe ser una imagen: {$tipos}.",
             'fotos.*.mimes' => "La foto debe ser una imagen: {$tipos}.",
-            'fotos.*.max' => 'La foto pesa más de :max KB.',
+            'fotos.*.max' => 'La foto es muy pesada. Toma otra.',
         ];
     }
 
