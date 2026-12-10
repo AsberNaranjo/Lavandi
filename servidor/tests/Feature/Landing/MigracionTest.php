@@ -5,6 +5,7 @@ namespace Tests\Feature\Landing;
 use App\Esquema\RevisorDeEsquema;
 use App\Esquema\RevisorDeModelos;
 use App\Esquema\Violacion;
+use App\Models\EnvioFormulario;
 use App\Models\LogoPrensa;
 use App\Models\Testimonio;
 use Illuminate\Database\QueryException;
@@ -24,10 +25,13 @@ use Tests\TestCase;
  * para todo el sitio, y las dos tablas entran a la lista sin_plaza de config/modelo.php (modelo-E05). No llevan el
  * trigger impedir_cambio(): son contenido, no historial.
  *
+ * También la tabla envios_formulario y su modelo EnvioFormulario: cada envío entregado de los formularios de la portada,
+ * guardado para verlo en el panel (C-269; design.md, "Envíos guardados y su lista en el panel"). Tampoco lleva plaza.
+ *
  * Las filas se insertan con el constructor de consultas, sin pasar por el modelo, para probar lo que hace la base.
  *
- * Escenarios: modelo-E01 a modelo-E17 sobre cada tabla, y la base de landing-E15 a E19 · Spec:
- * openspec/changes/landing/specs/landing/spec.md · Tareas 4.0 y 4.0b
+ * Escenarios: modelo-E01 a modelo-E17 sobre cada tabla, y la base de landing-E15 a E19 y de landing-E27 a E34 · Spec:
+ * openspec/changes/landing/specs/landing/spec.md · Tareas 4.0, 4.0b y 5.4
  */
 class MigracionTest extends TestCase
 {
@@ -188,5 +192,95 @@ class MigracionTest extends TestCase
 
         $this->assertNull($this->sqlstate(fn () => DB::table('logos_prensa')->insert($completo)));
         $this->assertSame(1, DB::table('logos_prensa')->count());
+    }
+
+    #[TestDox('modelo-E01 a modelo-E17: la tabla envios_formulario existe y cumple la prueba de esquema, y su modelo también')]
+    public function test_modelo_e01_a_e17_la_tabla_envios_formulario_existe_y_cumple_la_prueba_de_esquema(): void
+    {
+        $this->assertTrue(Schema::hasTable('envios_formulario'));
+
+        $violaciones = array_filter(
+            (new RevisorDeEsquema)->revisar(),
+            fn (Violacion $violacion): bool => $violacion->tabla === 'envios_formulario',
+        );
+
+        $this->assertSame([], array_values(array_map('strval', $violaciones)));
+        $this->assertSame([], array_map('strval', (new RevisorDeModelos)->revisar([EnvioFormulario::class])));
+        $this->assertSame(
+            ['envios_formulario', 'id_envios_formulario'],
+            [(new EnvioFormulario)->getTable(), (new EnvioFormulario)->getKeyName()],
+        );
+    }
+
+    #[TestDox('modelo-E05: envios_formulario no lleva plaza: está en la lista sin_plaza, como decisión visible')]
+    public function test_modelo_e05_envios_formulario_esta_en_la_lista_sin_plaza(): void
+    {
+        $this->assertContains('envios_formulario', config('modelo.sin_plaza'));
+        $this->assertNotContains('envios_formulario', config('modelo.plaza_opcional'));
+        $this->assertFalse(Schema::hasColumn('envios_formulario', 'id_plazas'));
+    }
+
+    #[TestDox('modelo-E01 a modelo-E17: las columnas de envios_formulario son las de design.md, en su orden, con sus tipos')]
+    public function test_modelo_e01_a_e17_las_columnas_de_envios_formulario_son_las_del_diseno(): void
+    {
+        $this->assertSame(
+            ['id_envios_formulario', 'formulario', 'nombre', 'correo', 'lavanderia', 'mensaje', 'atendido_en', 'created_at', 'updated_at'],
+            Schema::getColumnListing('envios_formulario'),
+        );
+
+        $this->assertSame('bigint', $this->tipo('envios_formulario', 'id_envios_formulario'));
+        $this->assertSame('character varying(255)', $this->tipo('envios_formulario', 'formulario'));
+        $this->assertSame('character varying(255)', $this->tipo('envios_formulario', 'nombre'));
+        $this->assertSame('character varying(255)', $this->tipo('envios_formulario', 'correo'));
+        $this->assertSame('character varying(255)', $this->tipo('envios_formulario', 'lavanderia'));
+        $this->assertSame('text', $this->tipo('envios_formulario', 'mensaje'));
+        $this->assertSame(self::INSTANTE, $this->tipo('envios_formulario', 'atendido_en'));
+        $this->assertSame(self::INSTANTE, $this->tipo('envios_formulario', 'created_at'));
+        $this->assertSame(self::INSTANTE, $this->tipo('envios_formulario', 'updated_at'));
+    }
+
+    #[TestDox('landing-E27: un envío guardado nace sin atender')]
+    public function test_landing_e27_un_envio_nace_sin_atender(): void
+    {
+        DB::table('envios_formulario')->insert([
+            'formulario' => 'contacto',
+            'nombre' => 'Persona de prueba',
+            'correo' => 'persona.de.prueba@ejemplo.test',
+            'mensaje' => 'Un mensaje de prueba.',
+        ]);
+
+        $this->assertNull(DB::table('envios_formulario')->sole()->atendido_en);
+    }
+
+    #[TestDox('modelo-E07: la base rechaza un envío de otro formulario, sin nombre o sin correo, o con los campos de otro formulario')]
+    public function test_modelo_e07_la_base_rechaza_un_envio_incompleto_o_cruzado(): void
+    {
+        $interes = ['formulario' => 'interes', 'nombre' => 'Persona de prueba', 'correo' => 'persona.de.prueba@ejemplo.test', 'lavanderia' => 'Lavandería de prueba'];
+        $contacto = ['formulario' => 'contacto', 'nombre' => 'Persona de prueba', 'correo' => 'persona.de.prueba@ejemplo.test', 'mensaje' => 'Un mensaje de prueba.'];
+        $insertar = fn (array $fila) => fn () => DB::table('envios_formulario')->insert($fila);
+
+        // Sin formulario, nombre o correo, o con uno en blanco.
+        foreach (['formulario', 'nombre', 'correo'] as $columna) {
+            $sin = $contacto;
+            unset($sin[$columna]);
+            $this->assertSame(self::VALOR_VACIO, $this->sqlstate($insertar($sin)), $columna);
+        }
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$contacto, 'nombre' => '   '])));
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$contacto, 'correo' => ''])));
+
+        // Un formulario que no existe.
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$contacto, 'formulario' => 'otro'])));
+
+        // El de interés lleva la lavandería y no el mensaje; el de contacto, al revés.
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$interes, 'lavanderia' => null])));
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$interes, 'lavanderia' => '  '])));
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$interes, 'mensaje' => 'Un mensaje de prueba.'])));
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$contacto, 'mensaje' => null])));
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$contacto, 'mensaje' => ''])));
+        $this->assertSame(self::CHECK_INCUMPLIDO, $this->sqlstate($insertar([...$contacto, 'lavanderia' => 'Lavandería de prueba'])));
+
+        $this->assertNull($this->sqlstate($insertar($interes)));
+        $this->assertNull($this->sqlstate($insertar($contacto)));
+        $this->assertSame(2, DB::table('envios_formulario')->count());
     }
 }

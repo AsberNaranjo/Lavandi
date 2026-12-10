@@ -43,8 +43,8 @@ return [
     /*
      * Sin plaza, por diseño: los catálogos, las plazas, las cuentas y lo de la pasarela. Los del territorio
      * (entidades_federativas, municipios y colonias) no son de una plaza, y una plaza nueva no los cambia (direcciones,
-     * design.md, "La dirección asistida"). Los testimonios y los logos de prensa de la landing tampoco: la portada es una
-     * para todo el sitio (landing, design.md, "Tablas y migración").
+     * design.md, "La dirección asistida"). Los testimonios, los logos de prensa y los envíos de los formularios de la
+     * landing tampoco: la portada es una para todo el sitio (landing, design.md, "Tablas y migración").
      */
     'sin_plaza' => [
         'roles',
@@ -70,6 +70,9 @@ return [
         // Los logos de la sección 10 de la portada, como los testimonios: una portada para todo el sitio (landing,
         // tarea 4.0b).
         'logos_prensa',
+        // Los envíos de los formularios de la portada, guardados para el panel: los formularios son uno para todo el
+        // sitio, no de una plaza (landing, tarea 5.4; C-269).
+        'envios_formulario',
     ],
 
     /*
