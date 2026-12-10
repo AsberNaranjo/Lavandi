@@ -41,6 +41,15 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
 - C-272 (Arthur Naranjo). Sobre las ramas sin subir: "que se suban menos la skill por obvias razones ya que deberia ir
   al ignore". Se suben `fix/auditoria-y-fotos`, `feat/landing-marketing` y `reporte-cliente/lavandi`. La skill
   `ub-mode` no se versiona: va en `.gitignore`.
+- C-273 (Arthur Naranjo). A la pregunta de si se borran la rama `chore/skill-ub-mode` y su worktree: "pues si aun que
+  si lo seguimos teniendo pero no sirven ajajaj las skills son del ignore para que no se versionen." Se borran; la
+  skill sigue en la copia local, ignorada.
+- C-274 (Arthur Naranjo). A la pregunta de si los "comentarios que sí dejen las personas" (C-268) los carga la
+  administración o los deja la gente con un formulario: "ambos son buenos porque de 1 se muestra lo que ya van dejando
+  desde la app o desde la landing maybe." Queda abierta como [[DD-146]].
+- C-275 (Arthur Naranjo). A la pregunta de si, mientras EL CLIENTE no dé la dirección, el panel basta como destino de
+  los formularios: "no si hay que dejar determinado un correo pero dejalo en stand by." Hace falta un correo de
+  destino; sin él, el envío sigue sin entregarse ni guardarse. DD-119 queda en espera.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
@@ -51,6 +60,8 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
 | 4 | ADR-0023 pasa a vigente | Aprobarla; dejarla en borrador | Arthur (C-270) | [[ADR-0023-proteccion-de-los-formularios]] |
 | 5 | `ub-mode` entra al proyecto en `.claude/skills/ub-mode/`, copia fiel del original más una sección "En Lavandi" que manda donde choca con el proyecto (push y herramientas). Iba en la rama `chore/skill-ub-mode`; **la decisión 6 la cambia** | Copiarla tal cual; traducirla; copiarla con la sección | Claude, por C-267 | [[equipo-de-agentes]] |
 | 6 | `ub-mode` no se versiona: `.claude/skills/ub-mode/` va en `.gitignore`, cada quien la copia en local y la rama `chore/skill-ub-mode` no se sube. El vault guarda de dónde sale y qué ajustes lleva | Versionarla; dejarla fuera | Arthur (C-272) | [[equipo-de-agentes]]; `.gitignore` |
+| 7 | Se borran la rama `chore/skill-ub-mode` y su worktree. Solo tenían el commit eb6b169, cuyos archivos son iguales a la copia local y cuyo cambio al vault ya está en esta rama | Borrarlas; dejarlas | Arthur (C-273) | — |
+| 8 | Sin correo de destino configurado, el envío de un formulario no se guarda ni se entrega (la lectura de la decisión 3 se queda) | El panel como único destino; exigir el correo | Arthur (C-275) | DD-119 |
 
 ## Preguntas abiertas que salieron de la sesión
 | # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
@@ -58,8 +69,8 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
 | 1 | ¿A qué correo llega cada formulario de la landing y quién lo atiende? | Que los formularios entreguen en producción (landing-E22) | DD-119 |
 | 2 | ¿Además del correo, los envíos se guardan para consultarlos después? | Respondida: sí, en el panel (C-269) | DD-119 |
 | 3 | ¿Cuánto tiempo se guardan los envíos y qué dice de ellos el aviso de privacidad? | Que el guardado salga a producción sin aviso | DD-119 |
-| 4 | "Comentarios que sí dejen las personas" (C-268): ¿la administración los carga en el panel, como hoy, o se quiere un formulario en la landing para que la gente deje su comentario? | Nada si es lo primero; lo segundo es trabajo nuevo | — |
-| 5 | Mientras EL CLIENTE no dé la dirección de correo, ¿el panel es el único destino, de modo que el envío se guarde y se confirme? | Que la landing reciba envíos en producción sin esperar la dirección; cambia landing-E22 y E27 | DD-119 |
+| 4 | "Comentarios que sí dejen las personas" (C-268): ¿la administración los carga en el panel, como hoy, o se quiere un formulario en la landing para que la gente deje su comentario? | Respondida a medias (C-274): las dos fuentes; queda abierta. SIN RESPUESTA — bloquea: construir otra fuente de testimonios (DD-146) | [[DD-146]] |
+| 5 | Mientras EL CLIENTE no dé la dirección de correo, ¿el panel es el único destino, de modo que el envío se guarde y se confirme? | Respondida (C-275): no, hace falta el correo | DD-119 |
 
 ## Datos grado E que Nadir confirmó (suben a C)
 | Dato | Fuente original (E) | Confirmación |
