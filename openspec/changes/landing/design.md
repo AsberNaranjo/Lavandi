@@ -49,9 +49,10 @@ Al implementar se tomó una quinta lectura, del mismo tipo (2026-11-22, por dele
 
 - **Los campos de los formularios, mientras DD-119 no los diga:** lo mínimo para responder, todos obligatorios. El de
   interés pide el nombre de quien escribe, el de la lavandería y el correo; el de contacto, nombre, correo y mensaje
-  (landing-E10, landing-E21 y landing-E23). Un envío completo no se rechaza; mientras landing-E22 siga bloqueado, no se
-  entrega, no se guarda ni se registra, y la portada le dice a quien lo envió que no se entregó, en vez de una
-  confirmación que no sería cierta.
+  (landing-E10, landing-E21 y landing-E23). Un envío completo no se rechaza; sin la dirección de su formulario en la
+  configuración, no se entrega, no se guarda ni se registra, y la portada le dice a quien lo envió que no se entregó,
+  en vez de una confirmación que no sería cierta (ver "Diseño de marketing, textos provisionales y entrega de los
+  formularios", 2026-12-09).
 
 ### Cómo quedó implementado (tareas 1.1 a 5.3, 2026-11-22)
 
@@ -63,7 +64,8 @@ dependencias.
   seis pilares son los del contrato y viven en la vista.
 - **Contenido de EL CLIENTE:** en `servidor/config/landing.php`, con sus variables `LANDING_*` en `.env.example`.
   Vacío, cada lugar muestra un marcador "Contenido de prueba: …", marcado con `data-de-prueba` para que la
-  acreditación (landing-E03) compruebe que no queda ninguno. El nombre es `APP_NAME`; el logo, `LANDING_LOGO`, con el
+  acreditación (landing-E03) compruebe que no queda ninguno; desde el 2026-12-09, un texto provisional marcado igual
+  (ver "Diseño de marketing…"). El nombre es `APP_NAME`; el logo, `LANDING_LOGO`, con el
   símbolo aprobado (C-63) en `public/marca/logotipo.png`; el WhatsApp, `SOPORTE_WHATSAPP`, el mismo de la app.
 - **Tokens (ADR-0013):** `servidor/resources/css/tokens.css` sale de `tokens.json` con la salida CSS de
   `herramientas/tokens/generar.js`, el mismo script que genera `theme.ts`: variables `--ds-*`, solo modo claro y, con
@@ -111,6 +113,55 @@ dependencias.
   `npx playwright test` desde `servidor/`. Su servidor de prueba compila los estilos, deja la base de pruebas desde cero
   con `tests/Browser/Soporte/PortadaDePrueba.php` y la sirve en un puerto propio. La integración continua las corre en
   el trabajo `landing-navegadores` de `.github/workflows/ci.yml`, en Chromium, Firefox y WebKit (2026-11-24).
+
+### Diseño de marketing, textos provisionales y entrega de los formularios (2026-12-09)
+
+Arthur pidió una landing "de esas de marketing", solo para contactar y bajar la app, sin cuentas de usuario y con las
+tiendas para después. Lo hizo Claude por su encargo, en la rama `feat/landing-marketing`. Sin decisión técnica nueva,
+salvo la protección contra envíos automáticos, que la pregunta abierta 6 dice que necesita ADR (pendiente, ver abajo).
+
+- **Diseño:** el mismo Blade con Tailwind y los tokens de ADR-0013, sin librerías de JavaScript. Barra fija con el logo y
+  el nombre, que son el único h1, las anclas a las secciones y el botón de descarga; en el teléfono, las anclas van en
+  un menú `<details>` que funciona sin JavaScript (`portada.js` solo lo cierra al elegir una sección). El encabezado
+  lleva el tagline como titular, un subtítulo opcional y dos llamados a la acción: "Descarga la app", que sigue siendo
+  `data-boton-principal` hacia `#descarga` (landing-E04), y "¿Tienes una lavandería?", hacia `#lavanderias`. "Descarga
+  la app" es una franja del color de la acción. Al pie, sobre el pie legal, el logo, atajos a las secciones y el enlace a
+  la página para pedir el borrado de la cuenta (`publico/pie.blade.php`); el `<footer data-seccion="pie-legal">` sigue con
+  sus dos enlaces y su aviso de derechos (landing-E24 y landing-E25). Ningún enlace a iniciar sesión ni a registrarse: la
+  app los tiene. Referencia visual: las pantallas `mocks/Lavandi - Propuesta 04/Página pública/web/l01.png` a `l12.png`.
+- **Textos provisionales:** con `LANDING_TEXTOS_PROVISIONALES` encendido, que es lo de omisión, cada lugar de texto que
+  EL CLIENTE no ha llenado muestra el texto de `landing.provisional` (`config/landing.php`) en vez del marcador
+  "Contenido de prueba: …"; las preguntas frecuentes, las de `resources/contenido/preguntas-frecuentes-provisionales.json`.
+  `App\Landing\ContenidoDeLaPortada` decide: el texto de EL CLIENTE gana siempre; el provisional va marcado con
+  `data-de-prueba` y `data-provisional`, así que landing-E03 no se acredita con ninguno; apagado, vuelven los
+  marcadores, que sirven para revisar con EL CLIENTE qué falta. Los escribió Claude con la guía de tono de voz de la
+  marca y solo dicen lo que ya obliga el A.3: ningún precio, hora, cifra, opinión ni mención (lo prueba
+  `TextosProvisionalesTest`). "Cero gestión de cobranza" no lleva provisional y conserva su marcador hasta que DD-013
+  cierre. El tagline provisional es la línea de la marca de EL CLIENTE (C-99). Las pruebas del servidor corren con los
+  provisionales apagados (`phpunit.xml`); las de navegador y Lighthouse, con ellos encendidos.
+- **Lugares opcionales nuevos de contenido:** el subtítulo del encabezado (`LANDING_SUBTITULO`) y la entrada de "Descarga
+  la app" y de "Contacto & Soporte" (`LANDING_DESCARGA_ENTRADA` y `LANDING_CONTACTO_ENTRADA`). El A.2 no los pide: sin
+  texto y sin provisional no se muestran. Entran a DD-117 como contenido de EL CLIENTE.
+- **Imágenes provisionales:** sin las imágenes de EL CLIENTE, el encabezado y "Descarga la app" muestran una ilustración
+  SVG hecha aquí, dentro del HTML y con los colores de los tokens (`components/portada/ilustracion-*.blade.php`): un
+  teléfono con el seguimiento por los cinco estados del contrato y otro con lavanderías cercanas, con barras grises en
+  lugar de nombres y precios. Van marcadas con `data-de-prueba`. Ninguna foto ni imagen de un tercero.
+- **Botones de las tiendas:** sin enlace, cada uno se muestra sin enlace, con "Próximamente" como texto provisional
+  (landing-E09). Los enlaces llegan con `publicacion`.
+- **Entrega de los formularios (tarea 5.2; pregunta abierta 5):** la recomendación de DD-119. Un envío completo sale por
+  correo, en cola, a la dirección de su formulario (`LANDING_FORMULARIO_INTERES_CORREO` y
+  `LANDING_FORMULARIO_CONTACTO_CORREO`), con el proveedor de `MAIL_MAILER` (ADR-0014), con el nombre del formulario, cada
+  campo con su etiqueta y la dirección de quien escribió como respuesta (`App\Landing\CorreoDelFormulario`). El asunto
+  no lleva nada de lo escrito. Quien lo envía ve "Listo, recibimos…". Sin dirección válida, el comportamiento de antes:
+  no se entrega y se dice. Si el correo no se puede poner en la cola, se reporta, se dice y se conserva lo escrito. No
+  se guarda en la base ni se muestra en el panel. El aviso de datos personales de los dos formularios es
+  `LANDING_FORMULARIOS_AVISO`, de EL CLIENTE, seguido del enlace al aviso de privacidad. El evento de medición del
+  formulario (medicion-E05) sale con un envío entregado o sin destino, no con uno fallido ni automático.
+- **Contra envíos automáticos (pregunta abierta 6):** un campo trampa oculto en cada formulario
+  (`FormularioDeLaPortadaRequest::TRAMPA`): un envío que lo llena recibe la misma confirmación y no se entrega ni se mide.
+  Y un tope por formulario y por dirección de internet, de 5 envíos por minuto y 20 por hora
+  (`LANDING_FORMULARIOS_INTENTOS_*`; limitador `formularios-de-la-portada`), porque el plan gratuito de ADR-0014 manda
+  100 correos al día. Pasado el tope, el envío vuelve a su sección con lo escrito y el aviso de que espere.
 
 ## Tablas y migración
 
@@ -183,9 +234,14 @@ Lo que esta spec guarda y el modelo todavía no tiene:
    2026-11-22 con la lectura mínima:* archivo de contenido y configuración.
 5. **El destino de los formularios** (BR-41, DD-119). Si van por correo, usan el proveedor de ADR-0014, que
    sigue abierto (DD-071). Si se guardan para verlos en el panel, es una vista que el Módulo D no enumera
-   (`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`).
+   (`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`). *Resuelta en parte el 2026-12-09, por encargo de Arthur:* van por
+   correo, con el proveedor de ADR-0014 (DD-071 cerró con Resend), a la dirección de la configuración (tarea 5.2). Sigue
+   abierto, de EL CLIENTE vía Nadir, a qué dirección llega cada uno, qué campos lleva y qué aviso lo acompaña (DD-119); y,
+   de Arthur, si además se guardan para verlos en el panel, que no se hizo.
 6. **Protección contra envíos automáticos en los formularios.** El contrato no la nombra. Si se agrega, **necesita
-   ADR**. *Sigue abierta:* no se agregó ninguna.
+   ADR**. *Agregada el 2026-12-09, por encargo de Arthur:* campo trampa y tope de envíos por conexión, sin servicios de
+   terceros ni datos guardados (ver "Diseño de marketing…"). **Falta el ADR** que pide esta pregunta: se asienta en
+   `vault/arquitectura/adr/` desde la sesión principal, que es la que escribe en el vault.
 7. **Las pruebas de navegador.** Playwright desde Pest o desde Node. Las tareas usan `servidor/tests/Browser/Landing/`;
    la ruta se ajusta al confirmarlo (`vault/formas-de-trabajo/ciclo-openspec-tdd.md`, "Herramientas de prueba", que es
    propuesta). *Resuelta el 2026-11-22:* desde Node, con la dependencia de desarrollo `@playwright/test` que ya nombra

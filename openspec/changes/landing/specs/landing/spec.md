@@ -243,13 +243,19 @@ Cita: A → `NSV-2026-001-v8.pdf:15:ANEXO A, Sección A.2`
 
 #### Scenario: landing-E22 — Envío completo
 
-- **DADO** un formulario de interés o de contacto lleno
+- **DADO** un formulario de interés o de contacto lleno, y la dirección de correo de ese formulario en la configuración
 - **CUANDO** alguien lo envía
-- **ENTONCES** el envío llega a su destino con los datos que se escribieron y con el nombre del formulario del que viene
+- **ENTONCES** el envío llega por correo a esa dirección con los datos que se escribieron y con el nombre del formulario
+  del que viene
 - **Y** quien lo envió ve una confirmación
+- **Y**, sin dirección en la configuración, el envío no se entrega y quien lo envió ve que no se entregó
 
-SIN RESPUESTA — bloquea: landing-E22 (DD-119, que abre BR-41): a dónde llega cada formulario, qué campos
-lleva y qué aviso de datos personales lo acompaña.
+Cómo llega: por correo, con el proveedor de ADR-0014, como recomienda DD-119, sin guardarlo ni mostrarlo en el panel
+(design.md, pregunta abierta 5). La dirección de cada formulario es configuración, no código.
+
+SIN RESPUESTA — bloquea: landing-E22 en producción (DD-119, que abre BR-41): a qué correo llega cada formulario y quién
+lo atiende, qué campos lleva y qué aviso de datos personales lo acompaña. Mientras EL CLIENTE no dé la dirección, ningún
+envío se entrega.
 
 ### Requirement: Contacto por correo y WhatsApp Business
 
