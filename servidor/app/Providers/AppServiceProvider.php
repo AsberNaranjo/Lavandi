@@ -6,6 +6,8 @@ use App\Avisos\AvisarAlUsuario;
 use App\Avisos\MandarCorreoDeConfirmacion;
 use App\Exportacion\Exportacion;
 use App\Exportacion\PoliticaDeExportacion;
+use App\Http\Requests\FormularioDeContactoRequest;
+use App\Http\Requests\FormularioDeInteresRequest;
 use App\Models\Usuario;
 use App\Pedidos\EstadoDelPedidoCambiado;
 use App\Pedidos\PedidoConfirmado;
@@ -61,5 +63,27 @@ class AppServiceProvider extends ServiceProvider
                 429,
                 $encabezados,
             )));
+
+        // El tope de envíos de los formularios de la portada, por formulario y por dirección de internet, contra los
+        // envíos automáticos (config/landing.php, formularios.intentos; openspec/changes/landing/, tarea 5.2). Cada
+        // límite lleva su propia llave para que no compartan la cuenta. Al pasarlo, el envío vuelve a la sección de su
+        // formulario con lo que se escribió y el aviso de que espere, en vez de una página de error.
+        RateLimiter::for('formularios-de-la-portada', function (Request $request): array {
+            $llave = $request->path().'|'.$request->ip();
+            $volver = function (Request $request, array $encabezados) {
+                $formulario = $request->routeIs('portada.interes') ? FormularioDeInteresRequest::class : FormularioDeContactoRequest::class;
+
+                return redirect()
+                    ->to(route('portada').'#'.$formulario::seccion())
+                    ->withInput($request->except('_token'))
+                    ->with('envio_de_la_portada', ['formulario' => $formulario::formulario(), 'estado' => 'limitado'])
+                    ->withHeaders($encabezados);
+            };
+
+            return [
+                Limit::perMinute(max(1, (int) config('landing.formularios.intentos.por_minuto')))->by('minuto|'.$llave)->response($volver),
+                Limit::perHour(max(1, (int) config('landing.formularios.intentos.por_hora')))->by('hora|'.$llave)->response($volver),
+            ];
+        });
     }
 }

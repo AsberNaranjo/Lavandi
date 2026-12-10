@@ -17,9 +17,10 @@ use Tests\TestCase;
  * Los formularios de interés de lavanderías y de contacto rechazan un envío incompleto, o con un correo mal escrito,
  * diciendo qué campo falta, y no entregan nada (NSV-2026-001-v8.pdf:15:ANEXO A, Sección A.2, secciones 5 y 11).
  *
- * Qué campos lleva cada uno es DD-119: mientras tanto piden lo mínimo para responder (design.md, lectura 5). A dónde
- * llega un envío completo y su confirmación son landing-E22, bloqueado por DD-119 y BR-41 (tarea 5.2): hoy un envío
- * completo no se rechaza, no se entrega a nadie y quien lo envía lo sabe.
+ * Qué campos lleva cada uno es DD-119: mientras tanto piden lo mínimo para responder (design.md, lectura 5). La entrega
+ * de un envío completo por correo y su confirmación son landing-E22 (tarea 5.2), en EntregaDeFormulariosTest: aquí,
+ * sin la dirección de destino, que sigue pendiente de EL CLIENTE (DD-119), un envío completo no se rechaza, no se
+ * entrega a nadie y quien lo envía lo sabe.
  *
  * Escenario: landing-E21 · Spec: openspec/changes/landing/specs/landing/spec.md · Tarea 5.1
  */
@@ -163,6 +164,8 @@ class FormulariosTest extends TestCase
     #[TestDox('landing-E21: un envío completo no se rechaza; mientras DD-119 no diga su destino, no se entrega a nadie y quien lo envía lo sabe')]
     public function test_landing_e21_un_envio_completo_no_se_rechaza(): void
     {
+        config(['landing.formularios.destinos' => ['interes' => null, 'contacto' => null]]);
+
         foreach (self::COMPLETOS as $formulario => $campos) {
             $this->enviar($formulario, $campos)
                 ->assertRedirect(route('portada').'#'.self::SECCION[$formulario])

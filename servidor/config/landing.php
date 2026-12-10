@@ -9,9 +9,10 @@
 |
 | Los textos y las imágenes de la portada son de EL CLIENTE (NSV-2026-001-v8.pdf:6:Cláusula III, inciso B; DD-117) y
 | entran aquí como contenido, sin programar (NSV-2026-001-v8.pdf:23:ANEXO A, Sección A.7). Mientras no lleguen, cada
-| uno va vacío y la portada muestra en su lugar un marcador de contenido de prueba, marcado como tal: nunca se
-| inventa un texto, una promesa, un precio ni una cifra. Los testimonios y los logos de prensa se editan en el panel
-| (ADR-0011).
+| uno va vacío y la portada muestra en su lugar el texto provisional de 'provisional', al final de este archivo, o, sin
+| él o con LANDING_TEXTOS_PROVISIONALES apagado, un marcador de contenido de prueba. Los dos van marcados con
+| data-de-prueba, para que la acreditación (landing-E03) compruebe que no queda ninguno. Nunca se inventa una promesa,
+| un precio ni una cifra. Los testimonios y los logos de prensa se editan en el panel (ADR-0011).
 |
 | Los títulos de las secciones, los cuatro pasos y los títulos de los seis pilares son los del contrato y viven en la
 | vista. El nombre del producto es APP_NAME (config/app.php); el WhatsApp es el de config/soporte.php.
@@ -29,10 +30,12 @@ return [
 
     /*
      * Sección 1, "Hero / Encabezado": el tagline y la imagen con el mockup de la app, como ruta dentro de public/, con
-     * su texto alternativo. El mockup necesita pantallas terminadas de la app (landing-E04).
+     * su texto alternativo. El mockup necesita pantallas terminadas de la app (landing-E04). El subtítulo, bajo el
+     * tagline, es opcional: el A.2 no lo pide, así que sin él y sin texto provisional no se muestra nada.
      */
     'encabezado' => [
         'tagline' => env('LANDING_TAGLINE'),
+        'subtitulo' => env('LANDING_SUBTITULO'),
         'imagen' => env('LANDING_IMAGEN_ENCABEZADO'),
         'imagen_texto' => env('LANDING_IMAGEN_ENCABEZADO_TEXTO', ''),
     ],
@@ -75,9 +78,11 @@ return [
     ],
 
     /*
-     * La imagen con el mockup de pantalla de "Descarga la app", como ruta dentro de public/, con su texto alternativo.
+     * La imagen con el mockup de pantalla de "Descarga la app", como ruta dentro de public/, con su texto alternativo, y
+     * la entrada bajo el título, opcional como el subtítulo del encabezado.
      */
     'descarga' => [
+        'entrada' => env('LANDING_DESCARGA_ENTRADA'),
         'imagen' => env('LANDING_IMAGEN_DESCARGA'),
         'imagen_texto' => env('LANDING_IMAGEN_DESCARGA_TEXTO', ''),
     ],
@@ -139,6 +144,8 @@ return [
      */
     'contacto' => [
         'correo' => env('LANDING_CORREO_CONTACTO'),
+        // La entrada bajo el título, opcional como el subtítulo del encabezado.
+        'entrada' => env('LANDING_CONTACTO_ENTRADA'),
     ],
 
     /*
@@ -165,6 +172,94 @@ return [
         'terminos' => env('LANDING_DESCRIPCION_TERMINOS'),
         // La página para pedir el borrado de la cuenta (textos-legales-E06; adenda del 2026-11-24 de ADR-0005).
         'borrado-de-cuenta' => env('LANDING_DESCRIPCION_BORRADO_DE_CUENTA'),
+    ],
+
+    /*
+     * Secciones 5 y 11: los formularios de interés de lavanderías y de contacto (landing-E21 y landing-E22).
+     *
+     * - destinos: el correo al que llega cada envío completo, con el proveedor de correo de ADR-0014 (la recomendación de
+     *   DD-119). Son privados: no se muestran en la portada. A qué dirección llega cada uno lo dice EL CLIENTE (DD-119);
+     *   sin dirección válida, el envío no se entrega y quien lo mandó lo sabe, como antes de la tarea 5.2.
+     * - aviso: el aviso de datos personales que acompaña a los dos formularios, seguido del enlace al aviso de privacidad.
+     *   Es de EL CLIENTE, el responsable de los datos (NSV-2026-001-v8.pdf:10:Cláusula X; DD-119).
+     * - intentos: cuántos envíos acepta cada formulario de una misma dirección de internet por minuto y por hora, contra
+     *   los envíos automáticos. Con el plan gratuito del proveedor (100 correos al día, ADR-0014), sin tope se acaba el
+     *   día en minutos. No los pide el contrato.
+     */
+    'formularios' => [
+        'destinos' => [
+            'interes' => env('LANDING_FORMULARIO_INTERES_CORREO'),
+            'contacto' => env('LANDING_FORMULARIO_CONTACTO_CORREO'),
+        ],
+        'aviso' => env('LANDING_FORMULARIOS_AVISO'),
+        'intentos' => [
+            'por_minuto' => (int) env('LANDING_FORMULARIOS_INTENTOS_POR_MINUTO', 5),
+            'por_hora' => (int) env('LANDING_FORMULARIOS_INTENTOS_POR_HORA', 20),
+        ],
+    ],
+
+    /*
+     * Los textos provisionales: con LANDING_TEXTOS_PROVISIONALES encendido, que es lo de omisión, cada lugar de texto que
+     * EL CLIENTE no ha llenado muestra el de 'provisional' en vez del marcador "Contenido de prueba: …", para que la
+     * portada se lea como una landing terminada mientras llega el contenido final (DD-117). Siguen marcados con
+     * data-de-prueba y data-provisional en el HTML, así que landing-E03 no se acredita con ninguno. Apagado, la portada
+     * muestra los marcadores, que sirven para revisar con EL CLIENTE qué falta.
+     *
+     * Los escribió Claude el 2026-12-09, por encargo de Arthur, en la voz de vault/marca/entregables/guia-de-tono-de-voz
+     * (al usuario de tú, a la lavandería de usted). Cada uno solo dice lo que ya obliga el contrato
+     * (NSV-2026-001-v8.pdf:16-17:ANEXO A, Sección A.3, Módulo A): ningún precio, tiempo, cifra, opinión ni mención
+     * inventados. Lo que depende de una decisión abierta no lleva texto provisional y conserva su marcador: el pilar
+     * "cero gestión de cobranza" espera a DD-013. El tagline es la línea de la marca de EL CLIENTE (C-99; manual de
+     * identidad 1.2), que aún no entrega como texto de la landing. Las ilustraciones provisionales del encabezado y de
+     * "Descarga la app" son SVG hechos aquí, en resources/views/components/portada/ilustracion-*.blade.php.
+     */
+    'textos_provisionales' => (bool) env('LANDING_TEXTOS_PROVISIONALES', true),
+
+    'provisional' => [
+        'encabezado' => [
+            'tagline' => 'Con seguridad y puntualidad, de tu cel a tu closet.',
+            'subtitulo' => 'Pide desde tu celular, elige el día y la hora en que pasamos por tu ropa y sigue tu pedido hasta que vuelva a tu closet.',
+        ],
+        'como_funciona' => [
+            'pide' => 'Elige una lavandería cerca de ti, el servicio que necesitas y el día y la hora en que pasamos por tu ropa.',
+            'recogemos' => 'Pasamos por tu ropa a la dirección que elegiste, en la ventana de una hora que reservaste.',
+            'lavamos' => 'Tu lavandería la lava como lo pediste. En la app ves cuándo está En proceso y cuándo está Lista.',
+            'entregamos' => 'Te llevamos tu ropa limpia a la dirección que indicaste. Al final, calificas el servicio.',
+        ],
+        'beneficios_usuarios' => [
+            'comodidad' => 'Pide desde tu celular, elige la ventana de una hora que te acomode y guarda tus direcciones favoritas.',
+            'precio' => 'Ves el precio por kilo de cada lavandería y el total estimado antes de confirmar. Pagas con tarjeta o en OXXO.',
+            'confianza' => 'Cada lavandería muestra su calificación y sus reseñas, y sigues tu pedido de Confirmado a Entregado.',
+        ],
+        'descarga' => [
+            'entrada' => 'Pide tu servicio, paga y sigue tu pedido desde la app, para iPhone y Android.',
+        ],
+        'tiendas' => [
+            'app_store' => ['texto_sin_enlace' => 'Próximamente'],
+            'google_play' => ['texto_sin_enlace' => 'Próximamente'],
+        ],
+        'lavanderias' => [
+            'invitacion' => '¿Tiene una lavandería en el estado de Durango, en Torreón o en Matamoros? Súmese a la app: le acercamos clientes de su zona y usted sigue lavando como sabe. Déjenos sus datos y le escribimos.',
+        ],
+        'beneficios_socios' => [
+            'mas_clientes' => 'Su lavandería aparece en la app para las personas de su zona que buscan dónde lavar su ropa.',
+            'pagos_seguros' => 'Sus clientes pagan dentro de la app, con tarjeta o en OXXO, por medio de Conekta. La app nunca guarda los datos de la tarjeta.',
+        ],
+        'testimonios' => [
+            'marcador' => 'Aquí va la opinión de una persona que ya usó la app, con su autorización.',
+        ],
+        // La ruta del archivo de preguntas provisionales, con la misma forma que LANDING_PREGUNTAS_FRECUENTES.
+        'preguntas_frecuentes' => 'resources/contenido/preguntas-frecuentes-provisionales.json',
+        'prensa' => [
+            'sin_logos' => 'Este espacio es para los medios y los reconocimientos que vayan llegando.',
+        ],
+        'contacto' => [
+            'entrada' => '¿Tienes una duda o algo salió mal con tu pedido? Escríbenos por correo, por WhatsApp o con este formulario.',
+        ],
+        // Sin persona gramatical, porque lo comparten el formulario de la lavandería (de usted) y el de contacto (de tú).
+        'formularios' => [
+            'aviso' => 'Cómo se tratan los datos personales:',
+        ],
     ],
 
 ];

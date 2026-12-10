@@ -41,10 +41,15 @@ Route::get('/prensa/{archivo}', ImagenDePrensaController::class)
     ->name('portada.prensa.imagen');
 
 /*
- * Los formularios de la portada: interés de lavanderías y contacto (openspec/changes/landing/, tareas 2.4 y 5.1).
+ * Los formularios de la portada: interés de lavanderías y contacto (openspec/changes/landing/, tareas 2.4, 5.1 y 5.2),
+ * con su tope de envíos por conexión (AppServiceProvider, formularios-de-la-portada).
  */
-Route::post('/formularios/interes', [FormularioDeLaPortadaController::class, 'interes'])->name('portada.interes');
-Route::post('/formularios/contacto', [FormularioDeLaPortadaController::class, 'contacto'])->name('portada.contacto');
+Route::post('/formularios/interes', [FormularioDeLaPortadaController::class, 'interes'])
+    ->middleware('throttle:formularios-de-la-portada')
+    ->name('portada.interes');
+Route::post('/formularios/contacto', [FormularioDeLaPortadaController::class, 'contacto'])
+    ->middleware('throttle:formularios-de-la-portada')
+    ->name('portada.contacto');
 
 /*
  * El aviso de privacidad y los términos y condiciones de EL CLIENTE, cada uno en su dirección fija y pública

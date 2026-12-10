@@ -18,6 +18,20 @@ class FormularioDeInteresRequest extends FormularioDeLaPortadaRequest
         return 'lavanderias';
     }
 
+    public static function nombre(): string
+    {
+        return 'Formulario de interés de lavanderías';
+    }
+
+    public static function etiquetas(): array
+    {
+        return [
+            'nombre' => 'Nombre',
+            'lavanderia' => 'Lavandería',
+            'correo' => 'Correo electrónico',
+        ];
+    }
+
     protected function reglasDeLosCampos(): array
     {
         return [
