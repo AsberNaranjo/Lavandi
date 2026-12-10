@@ -1,7 +1,7 @@
 ---
-estado: borrador
+estado: vigente
 grado: D
-fuente: acta-2026-12-09-landing-y-arreglos.md C-266 (C); ADR-0014 (D); openspec/changes/landing/design.md, pregunta abierta 6 (B, rama feat/landing-marketing); DD-119 y DD-118 (B)
+fuente: acta-2026-12-09-landing-y-arreglos.md C-266, C-269 y C-270 (C); ADR-0014 (D); openspec/changes/landing/design.md, pregunta abierta 6 (B, rama feat/landing-marketing); DD-119 y DD-118 (B)
 fecha: 2026-12-09
 dueño: Arthur Naranjo
 adr: ADR-0023
@@ -51,9 +51,9 @@ Los puntajes son juicio de Claude, no medición.
   misma confirmación que uno entregado, para no enseñarle a esquivar la trampa, y no se entrega ni se mide.
 - **Cada formulario acepta un tope de envíos por conexión:** 5 por minuto y 20 por hora. Se cambian sin tocar código
   (`LANDING_FORMULARIOS_INTENTOS_POR_MINUTO` y `LANDING_FORMULARIOS_INTENTOS_POR_HORA`).
-- **No se guarda nada** ni se usa ningún servicio de terceros.
+- **No se usa ningún servicio de terceros.** Lo que el campo trampa o el tope detienen no se guarda.
 
-Está en borrador: **la aprueba Arthur Naranjo.**
+**Arthur Naranjo la aprobó el 2026-12-09** (C-270).
 
 ## Consecuencias
 
@@ -64,7 +64,7 @@ Está en borrador: **la aprueba Arthur Naranjo.**
   - Un bot que imite a una persona y cambie de conexión pasa.
   - Una oficina con muchas personas detrás de la misma conexión puede topar el límite. Es poco probable con 20 por hora.
 - **Condiciona:**
-  - Si los envíos además se guardan (DD-119), el tope protege también la base.
+  - Los envíos entregados además se guardan y se ven en el panel (C-269): el tope protege también la base.
 
 ## Criterio de reversión
 
