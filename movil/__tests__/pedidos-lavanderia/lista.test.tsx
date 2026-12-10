@@ -11,7 +11,7 @@
 import { screen, waitFor, within } from 'expo-router/testing-library';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
-import { color, radio } from '../../src/tema/theme';
+import { color, radio, tipografia } from '../../src/tema/theme';
 import {
   abrirLaAppConSesion,
   NUEVO,
@@ -73,8 +73,9 @@ describe('pedidos-lavanderia-E03: cómo se ve cada pedido en la app', () => {
       const nuevo = within(await screen.findByTestId(`pedido-${NUEVO.id_publico}`));
       expect(nuevo.getByRole('button', { name: 'Aceptar' })).toBeOnTheScreen();
       expect(nuevo.getByRole('button', { name: 'Rechazar' })).toBeOnTheScreen();
-      // El componente 4 avisa que el rechazo exige motivo.
+      // El componente 4 avisa que el rechazo exige motivo, al tamaño del cuerpo (M18 de la auditoría del 2026-12-07).
       expect(nuevo.getByText('Si rechazas, se te pedirá el motivo.')).toBeOnTheScreen();
+      expect(nuevo.getByText('Si rechazas, se te pedirá el motivo.')).toHaveStyle({ fontSize: tipografia.escala.cuerpo });
 
       const aceptado = within(tarjeta(OTRO));
       expect(aceptado.queryByRole('button', { name: 'Aceptar' })).not.toBeOnTheScreen();
