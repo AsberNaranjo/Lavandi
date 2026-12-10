@@ -13,7 +13,8 @@ use Illuminate\Mail\Mailables\Envelope;
  * El correo que entrega un envío completo de un formulario de la portada, el de interés de lavanderías o el de contacto,
  * a la dirección de la configuración (landing.formularios.destinos): con el nombre del formulario del que viene y lo que
  * se escribió en cada campo, con su etiqueta (NSV-2026-001-v8.pdf:15:ANEXO A, Sección A.2; landing-E22). Es la
- * recomendación de DD-119: por correo, con el proveedor de ADR-0014, sin guardarlo ni mostrarlo en el panel.
+ * recomendación de DD-119: por correo, con el proveedor de ADR-0014. Desde C-269 el envío además queda guardado para
+ * verlo en el panel (App\Models\EnvioFormulario; landing-E27).
  *
  * - Responder el correo le escribe a quien llenó el formulario: va como dirección de respuesta, con su nombre.
  * - El asunto no lleva nada de lo que se escribió, solo el nombre del producto (APP_NAME) y el del formulario.
