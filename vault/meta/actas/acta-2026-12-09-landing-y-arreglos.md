@@ -33,9 +33,11 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
   provisionales, y los testimonios serán después comentarios reales de la gente, que la administración carga en el
   panel como hoy (landing-E15). Lo que vea el público lo sigue aprobando Nadir.
 - C-269 (Arthur Naranjo). A la pregunta de si los envíos de los formularios, además del correo, se guardan para
-  consultarlos: "panel supongo." Se guardan y se ven en el panel.
-- C-270 (Arthur Naranjo). A la pregunta de si aprueba ADR-0023: "ok ahorita los probamos." Aprueba
-  [[ADR-0023-proteccion-de-los-formularios]] y va a probar los formularios.
+  consultarlos: "panel supongo." Es una respuesta tentativa; Claude la lee como sí, se guardan y se ven en el panel,
+  y Arthur no la corrigió después (C-275 parte de que se guardan).
+- C-270 (Arthur Naranjo). A la pregunta de si aprueba ADR-0023: "ok ahorita los probamos." Claude lo lee
+  como aprobación de [[ADR-0023-proteccion-de-los-formularios]], con los formularios por probar; si Arthur no lo
+  confirma así, ADR-0023 vuelve a borrador.
 - C-271 (Arthur Naranjo). "ok entonces el /ub-mode que haga una auditoria": una auditoría del código con los
   principios de `ub-mode`.
 - C-272 (Arthur Naranjo). Sobre las ramas sin subir: "que se suban menos la skill por obvias razones ya que deberia ir

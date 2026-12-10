@@ -26,7 +26,8 @@ Continúa la numeración de [[acta-2026-12-03-preparacion-de-la-reunion]], que l
 - C-257. "Hay que auditar la app, aun sigue pendiente mejorarla". Uno de los temas: hoy el repartidor "solo presiona el
   boton y ya dice que la recolecto". Hay que pedirle fotos de lo que recolecta, "sin que pueda acceder a la galeria
   solo a la camara", y "al terminar de manera automatica guarde esa evidencia y ahora si cambie a recolectado".
-  Responde DD-110 para la recolección, como ya proponía C-241. El contrato guarda "las evidencias de entrega"
+  Es la decisión de Arthur sobre DD-110 para la recolección, como ya proponía C-241; DD-110 la responde EL CLIENTE,
+  vía Nadir. El contrato guarda "las evidencias de entrega"
   (`NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3`; BR-29).
 - C-258. "De lo que vimos con el cliente la comision queda colocada en un 20% definido (obviamente mutable pero
   inicial ya predeterminado sera el 20%)". Responde en parte DD-020: falta sobre qué se calcula (solo el lavado o
@@ -50,7 +51,9 @@ Continúa la numeración de [[acta-2026-12-03-preparacion-de-la-reunion]], que l
   estas van por encima de ese límite, como dice Arthur.
 - C-263. Sobre la auditoría ([[auditoria-de-la-app-2026-12-07]]): "1 pedir fotos", es decir, la lavandería también
   toma fotos al marcar Recolectado (hallazgo A1). "2 si tambien obligatoria": la foto al entregar también es
-  obligatoria (A3). Con C-257, cierra DD-110: fotos obligatorias al recolectar y al entregar, solo con la cámara.
+  obligatoria (A3). Con C-257, Arthur decide DD-110 (fotos obligatorias al recolectar y al entregar, solo con la cámara) y se
+  construye; falta que EL CLIENTE, vía Nadir, lo confirme. La foto al recolectar no está en `:20`, que solo guarda las
+  de entrega: puede ser Orden de Cambio (CLAUDE.md §2-bis).
   "3. si fixea": se arregla lo que la auditoría marca como trabajo nuestro, sin bloqueo.
 
 ## Preguntas abiertas
