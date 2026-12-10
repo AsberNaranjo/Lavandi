@@ -1,6 +1,8 @@
 {{--
     Sección 12, "Footer legal" (NSV-2026-001-v8.pdf:15:ANEXO A, Sección A.2): el pie de toda página pública, la portada y
-    las de textos-legales. Lo pone el diseño base, publico.layout.
+    las de textos-legales. Lo pone el diseño base, publico.layout, como la última parte de publico.pie. Lleva solo los
+    dos enlaces legales y el aviso de derechos de autor: los atajos y el enlace al borrado de la cuenta van arriba, en
+    publico.pie.
 
     - Los enlaces al aviso de privacidad y a los términos van a las direcciones que publica textos-legales, por el nombre
       de su ruta (landing-E24). El texto de cada enlace es el título del documento (config/textos_legales.php).

@@ -14,45 +14,55 @@
 @php
     $mapa = app(\App\Landing\MapaDeCobertura::class)->dibujar(app(\App\Landing\ZonasDeLaCobertura::class)->activas());
 @endphp
-<section class="seccion seccion--superficie" id="cobertura" data-seccion="cobertura" aria-labelledby="titulo-cobertura">
+<section class="seccion" id="cobertura" data-seccion="cobertura" aria-labelledby="titulo-cobertura">
     <div class="contenedor">
-        <h2 class="seccion__titulo" id="titulo-cobertura">Cobertura</h2>
+        <div class="seccion__cabeza">
+            <h2 class="seccion__titulo" id="titulo-cobertura">Cobertura</h2>
+            @if ($mapa['zonas'] !== [])
+                <p class="seccion__entrada">Las zonas pintadas son donde ya hay servicio. Toca una para ver su nombre.</p>
+            @endif
+        </div>
 
         @if ($mapa['zonas'] === [])
-            <p class="aviso" data-sin-zonas>Todavía no hay zonas de servicio activas.</p>
+            <p class="aviso" data-sin-zonas>
+                <x-heroicon-o-map class="aviso__icono" aria-hidden="true" />
+                <span>Todavía no hay zonas de servicio activas.</span>
+            </p>
         @else
-            <div class="mapa" data-mapa>
-                <svg
-                    class="mapa__lienzo"
-                    viewBox="0 0 {{ $mapa['ancho'] }} {{ $mapa['alto'] }}"
-                    role="group"
-                    aria-label="Mapa de las zonas de servicio activas"
-                    data-mapa-lienzo
-                >
-                    @foreach ($mapa['zonas'] as $zona)
-                        <path
-                            class="mapa__zona"
-                            d="{{ $zona['trazo'] }}"
-                            fill-rule="evenodd"
-                            tabindex="0"
-                            role="img"
-                            aria-label="{{ $zona['nombre'] }}, {{ $zona['plaza'] }}"
-                            data-zona="{{ $zona['nombre'] }}"
-                        ><title>{{ $zona['nombre'] }}</title></path>
-                    @endforeach
-                </svg>
+            <div class="mapa__marco">
+                <div class="mapa" data-mapa>
+                    <svg
+                        class="mapa__lienzo"
+                        viewBox="0 0 {{ $mapa['ancho'] }} {{ $mapa['alto'] }}"
+                        role="group"
+                        aria-label="Mapa de las zonas de servicio activas"
+                        data-mapa-lienzo
+                    >
+                        @foreach ($mapa['zonas'] as $zona)
+                            <path
+                                class="mapa__zona"
+                                d="{{ $zona['trazo'] }}"
+                                fill-rule="evenodd"
+                                tabindex="0"
+                                role="img"
+                                aria-label="{{ $zona['nombre'] }}, {{ $zona['plaza'] }}"
+                                data-zona="{{ $zona['nombre'] }}"
+                            ><title>{{ $zona['nombre'] }}</title></path>
+                        @endforeach
+                    </svg>
 
-                <div class="mapa__controles">
-                    <button class="mapa__boton" type="button" aria-label="Acercar" data-mapa-acercar>
-                        <x-heroicon-o-plus class="boton__icono" aria-hidden="true" />
-                    </button>
-                    <button class="mapa__boton" type="button" aria-label="Alejar" data-mapa-alejar>
-                        <x-heroicon-o-minus class="boton__icono" aria-hidden="true" />
-                    </button>
+                    <div class="mapa__controles">
+                        <button class="mapa__boton" type="button" aria-label="Acercar" data-mapa-acercar>
+                            <x-heroicon-o-plus class="boton__icono" aria-hidden="true" />
+                        </button>
+                        <button class="mapa__boton" type="button" aria-label="Alejar" data-mapa-alejar>
+                            <x-heroicon-o-minus class="boton__icono" aria-hidden="true" />
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <p class="mapa__nombre" aria-live="polite" data-mapa-nombre></p>
+                <p class="mapa__nombre" aria-live="polite" data-mapa-nombre></p>
+            </div>
         @endif
     </div>
 </section>

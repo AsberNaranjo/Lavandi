@@ -116,6 +116,45 @@ for (const mapa of document.querySelectorAll('[data-mapa]')) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// La barra fija del encabezado: con la página desplazada se separa del contenido con su borde y su sombra; y el menú
+// del teléfono, que es un <details> y se abre sin JavaScript, se cierra al elegir una sección, al tocar fuera de él o
+// con la tecla Escape.
+// ---------------------------------------------------------------------------------------------------------------
+
+const barra = document.querySelector('[data-barra]');
+
+if (barra !== null) {
+    const marcarBarra = () => barra.classList.toggle('barra--desplazada', window.scrollY > 8);
+    marcarBarra();
+    window.addEventListener('scroll', marcarBarra, { passive: true });
+}
+
+for (const menu of document.querySelectorAll('[data-menu]')) {
+    const cerrar = () => {
+        menu.open = false;
+    };
+
+    menu.addEventListener('click', (evento) => {
+        if (evento.target instanceof Element && evento.target.closest('a') !== null) {
+            cerrar();
+        }
+    });
+
+    document.addEventListener('click', (evento) => {
+        if (menu.open && evento.target instanceof Node && !menu.contains(evento.target)) {
+            cerrar();
+        }
+    });
+
+    document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape' && menu.open) {
+            cerrar();
+            menu.querySelector('summary')?.focus();
+        }
+    });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // La medición del toque en un botón de descarga (medicion-E04): pone en la capa de datos del contenedor de etiquetas el
 // evento descarga, con la tienda que dice el botón (data-tienda), y nada más. Solo si la página cargó el contenedor
 // (resources/views/publico/medicion.blade.php): sin él no existe la capa de datos y no se mide nada (medicion-E02).
