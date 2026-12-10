@@ -128,4 +128,13 @@ Con C-263 ("si fixea") se trabajaron dos ramas desde `feat/h5-tablero-admin` (26
 - `expo-doctor` falla en las dos ramas y en la base: Expo publicó parches de `expo`, `expo-file-system`,
   `expo-location` y `expo-router`.
 
+**Unidas el 2026-12-09** en `fix/auditoria-y-fotos` ([[acta-2026-12-09-landing-y-arreglos]], decisión 1):
+- se resolvieron los tres choques;
+- se cerraron B6 y M18;
+- se aplicaron los parches de Expo;
+- la CI completa pasa en local;
+- se armó el APK.
+
+Quedan a medias M12 y A9, por lo que dicen arriba.
+
 **Sigue abierto:** A4 a A8, A10, A11, M5, M7 a M9, M11, M13, M14 y B1 a B5.
