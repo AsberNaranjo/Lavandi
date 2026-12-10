@@ -55,8 +55,9 @@ cumple cada escenario; se pueden rehacer sin tocar los requisitos.
   `data-tienda`, tenga o no el enlace de su tienda: también antes de publicar la app se toca el botón. El del formulario
   lo pone el servidor en la portada de vuelta de un envío completo, con el aviso `formulario_enviado` de la sesión que
   deja `FormularioDeLaPortadaController`; un envío rechazado no pasa por ahí. Desde la tarea 5.2 de `landing`
-  (2026-12-09), lo deja con un envío entregado por correo o sin destino todavía, y no con uno cuyo correo no se pudo
-  mandar ni con uno que llenó el campo trampa contra envíos automáticos. Quien configure el contenedor de EL
+  (2026-12-09), lo deja con un envío entregado o sin destino todavía, y no con uno que llenó el campo trampa contra
+  envíos automáticos. Desde C-269, entregado es que salió por correo, que quedó guardado para el panel o las dos: solo
+  un envío que no se pudo mandar ni guardar no lo deja (landing-E30). Quien configure el contenedor de EL
   CLIENTE (tarea 1.3) no usa variables que lean los campos de los formularios: la spec no admite lo que la persona
   escribió en ningún evento.
 - **El contenedor de prueba (tarea 1.2):** no hay contenedor de prueba en una cuenta de EL PRESTADOR, así que las
