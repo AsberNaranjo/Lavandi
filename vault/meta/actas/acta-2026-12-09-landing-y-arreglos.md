@@ -47,7 +47,7 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
 |---|---|---|---|---|
 | 1 | Las ramas `feat/repartidor-fotos-de-recoleccion` y `fix/auditoria-de-la-app` se unen en una sola, `fix/auditoria-y-fotos`, para un solo PR | Una rama unida; dos PR por separado | Claude, por la recomendación que dejó a Arthur; se revierte si Arthur pide dos PR | [[auditoria-de-la-app-2026-12-07]] |
 | 2 | Los formularios de la landing se construyen con la recomendación de DD-119: cada envío sale por correo a una dirección que se configura, sin guardarse ni verse en el panel | Correo a una dirección configurable; además guardarlos; dejarlos sin destino | Claude, por C-266; la dirección es de EL CLIENTE. **La decisión 3 la cambia en parte** | DD-119 |
-| 3 | Cada envío entregado, además del correo, se guarda y se ve en el panel. Lo que el campo trampa o el tope detienen no se guarda | Solo correo; correo y guardarlo | Arthur (C-269) | DD-119; spec `openspec/changes/landing/` en `feat/landing-marketing` |
+| 3 | Cada envío entregado, además del correo, se guarda y se ve en el panel. Lo que el campo trampa o el tope detienen no se guarda. Al construirlo, Claude leyó C-269 así: sin dirección de correo configurada, el envío no se guarda y se sigue diciendo que no se entregó; si el correo falla pero el envío quedó guardado, quien lo mandó ve la confirmación, para que no lo repita | Solo correo; correo y guardarlo | Arthur (C-269); las dos lecturas, Claude, hasta que Arthur diga otra cosa | DD-119; landing-E27 a E34 en `feat/landing-marketing`; [[modelo-de-datos]] |
 | 4 | ADR-0023 pasa a vigente | Aprobarla; dejarla en borrador | Arthur (C-270) | [[ADR-0023-proteccion-de-los-formularios]] |
 | 5 | `ub-mode` entra al proyecto en `.claude/skills/ub-mode/`, copia fiel del original más una sección "En Lavandi" que manda donde choca con el proyecto (push y herramientas). Iba en la rama `chore/skill-ub-mode`; **la decisión 6 la cambia** | Copiarla tal cual; traducirla; copiarla con la sección | Claude, por C-267 | [[equipo-de-agentes]] |
 | 6 | `ub-mode` no se versiona: `.claude/skills/ub-mode/` va en `.gitignore`, cada quien la copia en local y la rama `chore/skill-ub-mode` no se sube. El vault guarda de dónde sale y qué ajustes lleva | Versionarla; dejarla fuera | Arthur (C-272) | [[equipo-de-agentes]]; `.gitignore` |
@@ -59,6 +59,7 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
 | 2 | ¿Además del correo, los envíos se guardan para consultarlos después? | Respondida: sí, en el panel (C-269) | DD-119 |
 | 3 | ¿Cuánto tiempo se guardan los envíos y qué dice de ellos el aviso de privacidad? | Que el guardado salga a producción sin aviso | DD-119 |
 | 4 | "Comentarios que sí dejen las personas" (C-268): ¿la administración los carga en el panel, como hoy, o se quiere un formulario en la landing para que la gente deje su comentario? | Nada si es lo primero; lo segundo es trabajo nuevo | — |
+| 5 | Mientras EL CLIENTE no dé la dirección de correo, ¿el panel es el único destino, de modo que el envío se guarde y se confirme? | Que la landing reciba envíos en producción sin esperar la dirección; cambia landing-E22 y E27 | DD-119 |
 
 ## Datos grado E que Nadir confirmó (suben a C)
 | Dato | Fuente original (E) | Confirmación |
