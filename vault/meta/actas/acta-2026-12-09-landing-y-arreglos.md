@@ -36,6 +36,11 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
   consultarlos: "panel supongo." Se guardan y se ven en el panel.
 - C-270 (Arthur Naranjo). A la pregunta de si aprueba ADR-0023: "ok ahorita los probamos." Aprueba
   [[ADR-0023-proteccion-de-los-formularios]] y va a probar los formularios.
+- C-271 (Arthur Naranjo). "ok entonces el /ub-mode que haga una auditoria": una auditoría del código con los
+  principios de `ub-mode`.
+- C-272 (Arthur Naranjo). Sobre las ramas sin subir: "que se suban menos la skill por obvias razones ya que deberia ir
+  al ignore". Se suben `fix/auditoria-y-fotos`, `feat/landing-marketing` y `reporte-cliente/lavandi`. La skill
+  `ub-mode` no se versiona: va en `.gitignore`.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
@@ -44,7 +49,8 @@ Continúa la numeración de [[acta-2026-12-07-stripe-y-papeles]], que llega hast
 | 2 | Los formularios de la landing se construyen con la recomendación de DD-119: cada envío sale por correo a una dirección que se configura, sin guardarse ni verse en el panel | Correo a una dirección configurable; además guardarlos; dejarlos sin destino | Claude, por C-266; la dirección es de EL CLIENTE. **La decisión 3 la cambia en parte** | DD-119 |
 | 3 | Cada envío entregado, además del correo, se guarda y se ve en el panel. Lo que el campo trampa o el tope detienen no se guarda | Solo correo; correo y guardarlo | Arthur (C-269) | DD-119; spec `openspec/changes/landing/` en `feat/landing-marketing` |
 | 4 | ADR-0023 pasa a vigente | Aprobarla; dejarla en borrador | Arthur (C-270) | [[ADR-0023-proteccion-de-los-formularios]] |
-| 5 | `ub-mode` entra al proyecto en `.claude/skills/ub-mode/`, copia fiel del original más una sección "En Lavandi" que manda donde choca con el proyecto (push y herramientas). Va en la rama `chore/skill-ub-mode` | Copiarla tal cual; traducirla; copiarla con la sección | Claude, por C-267 | `vault/formas-de-trabajo/equipo-de-agentes.md`, en esa rama |
+| 5 | `ub-mode` entra al proyecto en `.claude/skills/ub-mode/`, copia fiel del original más una sección "En Lavandi" que manda donde choca con el proyecto (push y herramientas). Iba en la rama `chore/skill-ub-mode`; **la decisión 6 la cambia** | Copiarla tal cual; traducirla; copiarla con la sección | Claude, por C-267 | [[equipo-de-agentes]] |
+| 6 | `ub-mode` no se versiona: `.claude/skills/ub-mode/` va en `.gitignore`, cada quien la copia en local y la rama `chore/skill-ub-mode` no se sube. El vault guarda de dónde sale y qué ajustes lleva | Versionarla; dejarla fuera | Arthur (C-272) | [[equipo-de-agentes]]; `.gitignore` |
 
 ## Preguntas abiertas que salieron de la sesión
 | # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
