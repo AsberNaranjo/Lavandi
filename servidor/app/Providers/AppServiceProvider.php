@@ -49,21 +49,6 @@ class AppServiceProvider extends ServiceProvider
         // autorización (exportacion-E11; ADR-0019).
         Gate::policy(Exportacion::class, PoliticaDeExportacion::class);
 
-        // La regla de la contraseña sale de la configuración cada vez que se pide (ADR-0018, decisión 2).
-        Password::defaults(fn (): Password => Password::min((int) config('acceso.contrasena_minima')));
-
-        // El límite de intentos del inicio de sesión, por correo y por dirección (ADR-0018, decisión 3;
-        // registro-E30). Cuenta todo intento, abra sesión o no; al pasarlo, la contraseña ya no se revisa. Un correo
-        // que no es texto cuenta como vacío: la validación, que corre después, responde con el error del campo.
-        RateLimiter::for('inicio-de-sesion', fn (Request $request): Limit => Limit::perMinute(
-            (int) config('acceso.intentos_por_minuto'),
-        )->by(Usuario::normalizarCorreo(is_string($correo = $request->input('correo')) ? $correo : '').'|'.$request->ip())
-            ->response(fn (Request $request, array $encabezados) => response()->json(
-                ['message' => 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.'],
-                429,
-                $encabezados,
-            )));
-
         // El tope de envíos de los formularios de la portada, por formulario y por dirección de internet, contra los
         // envíos automáticos (config/landing.php, formularios.intentos; openspec/changes/landing/, tarea 5.2). Cada
         // límite lleva su propia llave para que no compartan la cuenta. Al pasarlo, el envío vuelve a la sección de su
@@ -85,5 +70,20 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(max(1, (int) config('landing.formularios.intentos.por_hora')))->by('hora|'.$llave)->response($volver),
             ];
         });
+
+        // La regla de la contraseña sale de la configuración cada vez que se pide (ADR-0018, decisión 2).
+        Password::defaults(fn (): Password => Password::min((int) config('acceso.contrasena_minima')));
+
+        // El límite de intentos del inicio de sesión, por correo y por dirección (ADR-0018, decisión 3;
+        // registro-E30). Cuenta todo intento, abra sesión o no; al pasarlo, la contraseña ya no se revisa. Un correo
+        // que no es texto cuenta como vacío: la validación, que corre después, responde con el error del campo.
+        RateLimiter::for('inicio-de-sesion', fn (Request $request): Limit => Limit::perMinute(
+            (int) config('acceso.intentos_por_minuto'),
+        )->by(Usuario::normalizarCorreo(is_string($correo = $request->input('correo')) ? $correo : '').'|'.$request->ip())
+            ->response(fn (Request $request, array $encabezados) => response()->json(
+                ['message' => 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.'],
+                429,
+                $encabezados,
+            )));
     }
 }
