@@ -71,8 +71,10 @@
         letter-spacing: var(--ds-tipografia-espaciado-letra-titular);
     }
 
+    /* Un enlace dentro de un texto lleva subrayado: el color nunca solo (componentes.md). Los botones y los menús lo quitan. */
     .publico a {
         color: var(--ds-color-semantico-accion);
+        text-decoration-line: underline;
         text-underline-offset: var(--ds-espaciado-1);
     }
 
@@ -1543,10 +1545,16 @@
         list-style: none;
     }
 
-    .pie-legal__enlaces a {
+    /* Sobre el fondo hundido, el color de la acción no llega a 4.5:1: el texto va en Tinta, con su subrayado. */
+    .publico .pie-legal__enlaces a {
         display: inline-flex;
         align-items: center;
         min-height: var(--ds-accesibilidad-area-tactil-minima-dp);
+        color: var(--ds-color-semantico-texto);
+    }
+
+    .publico .pie-legal__enlaces a:hover {
+        color: var(--ds-color-semantico-accion-hover);
     }
 
     .pie-legal__derechos {
