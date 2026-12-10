@@ -61,7 +61,7 @@ class LavanderiasTest extends TestCase
         $formulario = $this->en($portada, 'lavanderias', './/form[@data-formulario="interes"]')[0];
 
         $campos = [];
-        foreach ($portada->query('.//input[not(@type="hidden")] | .//textarea', $formulario) as $campo) {
+        foreach ($portada->query('.//input[not(@type="hidden")][not(@data-trampa)] | .//textarea', $formulario) as $campo) {
             $this->assertInstanceOf(DOMElement::class, $campo);
             $campos[] = $campo->getAttribute('name');
 

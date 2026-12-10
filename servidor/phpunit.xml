@@ -30,6 +30,10 @@
         <env name="DB_DATABASE" value="nsv_lavanderia_pruebas"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
+        <!-- La portada de las pruebas muestra los marcadores de contenido de prueba, no los textos provisionales, para
+             que cada prueba diga qué lugar espera contenido de EL CLIENTE (DD-117). Los provisionales los prueba
+             tests/Feature/Landing/TextosProvisionalesTest.php encendiéndolos. -->
+        <env name="LANDING_TEXTOS_PROVISIONALES" value="false"/>
         <!-- La pasarela de las pruebas es la simulada, que no llama a ningún proveedor; su llave es de prueba y no
              sirve fuera de local y de las pruebas (openspec/changes/pago/, pago-E17). -->
         <env name="PASARELA" value="simulada"/>

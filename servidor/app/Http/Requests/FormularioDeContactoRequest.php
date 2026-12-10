@@ -18,6 +18,20 @@ class FormularioDeContactoRequest extends FormularioDeLaPortadaRequest
         return 'contacto';
     }
 
+    public static function nombre(): string
+    {
+        return 'Formulario de contacto';
+    }
+
+    public static function etiquetas(): array
+    {
+        return [
+            'nombre' => 'Nombre',
+            'correo' => 'Correo electrónico',
+            'mensaje' => 'Mensaje',
+        ];
+    }
+
     protected function reglasDeLosCampos(): array
     {
         return [
