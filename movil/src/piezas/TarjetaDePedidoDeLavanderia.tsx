@@ -130,9 +130,10 @@ const estilos = StyleSheet.create({
   crece: {
     flex: 1,
   },
+  // La nota, al tamaño del cuerpo (M18 de la auditoría del 2026-12-07).
   nota: {
     color: color.semantico.texto_suave,
-    fontSize: tipografia.escala.micro,
-    lineHeight: tipografia.escala.micro * tipografia.interlineado.normal,
+    fontSize: tipografia.escala.cuerpo,
+    lineHeight: tipografia.escala.cuerpo * tipografia.interlineado.normal,
   },
 });

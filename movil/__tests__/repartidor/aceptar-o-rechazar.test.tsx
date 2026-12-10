@@ -11,6 +11,7 @@
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
+import { tipografia } from '../../src/tema/theme';
 import {
   abrirLaAppConSesion,
   AHORA,
@@ -85,6 +86,12 @@ describe('repartidor-E15: el repartidor acepta un pedido', () => {
       expect(tarjeta(SEGUNDO).queryByRole('button', { name: 'Rechazar' })).not.toBeOnTheScreen();
       expect(tarjeta(SEGUNDO).queryByText('Si rechazas, se te pedirá el motivo.')).not.toBeOnTheScreen();
       expect(tarjeta(SEGUNDO).getByText('Aceptaste este pedido.')).toBeOnTheScreen();
+
+      // Las notas de la tarjeta, al tamaño del cuerpo (M18 de la auditoría del 2026-12-07).
+      expect(tarjeta(PRIMERO).getByText('Si rechazas, se te pedirá el motivo.')).toHaveStyle({
+        fontSize: tipografia.escala.cuerpo,
+      });
+      expect(tarjeta(SEGUNDO).getByText('Aceptaste este pedido.')).toHaveStyle({ fontSize: tipografia.escala.cuerpo });
     },
   );
 
