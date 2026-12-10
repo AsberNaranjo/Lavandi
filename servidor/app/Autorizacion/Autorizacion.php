@@ -6,6 +6,7 @@ use App\Exportacion\Exportacion;
 use App\Models\AvisoMasivo;
 use App\Models\Direccion;
 use App\Models\Dispositivo;
+use App\Models\EnvioFormulario;
 use App\Models\EstadoPedido;
 use App\Models\Lavanderia;
 use App\Models\LogoPrensa;
@@ -45,8 +46,9 @@ use Livewire\Livewire;
  * reciben los avisos de un pedido (avisos-E04 y avisos-E12), qué ve la administración en el panel (las plazas, las
  * lavanderías, los usuarios y los pedidos de todas las plazas: autorizacion-E03, administracion-E01, E06 y E11) y quién
  * abre sesión o bloquea (administracion-E03), quién fija la comisión global (administracion-E11), quién ve los
- * reportes de Soporte, también los que no tienen plaza (perfil-usuario-E17), y quién edita los testimonios y los logos
- * de prensa de la portada (landing-E19). Del repartidor
+ * reportes de Soporte, también los que no tienen plaza (perfil-usuario-E17), quién edita los testimonios y los logos
+ * de prensa de la portada (landing-E19) y quién ve y atiende los envíos guardados de sus formularios (landing-E34). Del
+ * repartidor
  * (hito H8; ADR-0019, decisión 1), conoce su rol en la app, qué repartidor opera (repartidor-E03 y E06) y, con su tarea,
  * sus pedidos, de su plaza y con el pago acreditado.
  *
@@ -656,6 +658,30 @@ final class Autorizacion
         $consulta = LogoPrensa::query();
 
         return $this->puedeEditarLaPortada($usuario) ? $consulta : $consulta->whereRaw('false');
+    }
+
+    /**
+     * Si la cuenta ve en el panel los envíos guardados de los formularios de la portada, los marca atendidos y los borra:
+     * solo la administración (landing-E34; C-269; NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3, Separación por tipo de
+     * usuario). Traen el nombre, el correo y lo que escribió quien llenó el formulario. No son de una plaza: la portada
+     * es una para todo el sitio.
+     */
+    public function puedeAtenderLosFormulariosDeLaPortada(Usuario $usuario): bool
+    {
+        return $this->puedeEntrarAlPanel($usuario);
+    }
+
+    /**
+     * Los envíos de los formularios que la cuenta ve en el panel: todos, si los puede atender (landing-E31 y E34); ninguno
+     * si no. El recurso de envíos del panel parte de aquí.
+     *
+     * @return Builder<EnvioFormulario>
+     */
+    public function enviosFormularioDelPanel(Usuario $usuario): Builder
+    {
+        $consulta = EnvioFormulario::query();
+
+        return $this->puedeAtenderLosFormulariosDeLaPortada($usuario) ? $consulta : $consulta->whereRaw('false');
     }
 
     /**
