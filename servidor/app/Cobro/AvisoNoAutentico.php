@@ -7,7 +7,7 @@ use RuntimeException;
 
 /**
  * El aviso no trae la prueba de que viene de la pasarela configurada: sin firma, con otra, o con la de otro cuerpo
- * (pago-E07; ADR-0010, decisión 2). No se guarda ni cambia nada; responde 401, nunca 200.
+ * (pago-E07 y pago-E09; ADR-0024). No se guarda ni cambia nada; responde 401, nunca 200.
  */
 final class AvisoNoAutentico extends RuntimeException
 {

@@ -88,8 +88,10 @@ final class Autorizacion
             'POST api/contrasena/olvido' => 'Pide el enlace para recuperar la contraseña, con su límite (registro-E31).',
             'POST api/repartidor/registro' => 'Crea la cuenta del repartidor, pendiente de alta, y abre su sesión (repartidor-E01).',
 
-            // El aviso (webhook) de la pasarela de pago: lo manda la pasarela, no una cuenta (pago; ADR-0010).
+            // El aviso (webhook) de la pasarela de pago: lo manda la pasarela, no una cuenta (pago; ADR-0024).
             'POST api/pasarela/avisos' => 'El aviso de la pasarela de pago: sin cuenta detrás; solo uno que la pasarela autentica cambia algo (pago-E07).',
+            // La página a la que regresa el checkout de la pasarela: la abre el navegador del checkout (pago; ADR-0024).
+            'GET pasarela/regreso' => 'La página a la que regresa el checkout de la pasarela: solo redirige a la app con el resultado y el cobro, sin leer ni cambiar nada (pago-E07).',
 
             // La portada y sus formularios, que son públicos (ADR-0011; openspec/changes/landing/).
             'GET /' => 'La portada pública de la landing.',

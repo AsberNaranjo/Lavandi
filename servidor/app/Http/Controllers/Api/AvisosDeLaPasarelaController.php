@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * El webhook de la pasarela de pago (openspec/changes/pago/; ADR-0010, decisión 2). No lleva sesión de usuario: no hay
+ * El webhook de la pasarela de pago (openspec/changes/pago/; ADR-0024). No lleva sesión de usuario: no hay
  * cuenta detrás, lo manda la pasarela. Lo declara público tests/Feature/Registro/AutorizacionTest.php (autorizacion-E01).
  *
  * POST /api/pasarela/avisos

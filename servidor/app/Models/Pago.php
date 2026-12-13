@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * guarda ningún dato de tarjeta: lo único que lo liga con la pasarela es id_pasarela_orden, junto con pasarela
  * (pago-E05; NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3). No se borra nunca: el trigger impedir_cambio() lo impide.
  *
- * Solo el aviso auténtico de la pasarela lo da por pagado (pago-E07; ADR-0010, decisión 1), en App\Cobro\RecepcionDeAvisos.
+ * Solo el aviso auténtico de la pasarela lo da por pagado (pago-E07; ADR-0024), en App\Cobro\RecepcionDeAvisos.
  */
 class Pago extends Modelo
 {
@@ -49,12 +49,15 @@ class Pago extends Modelo
 
     /**
      * El valor de pasarela de la pasarela simulada, la de local y las pruebas (App\Cobro\PasarelaSimulada). El de la
-     * pasarela del contrato es conekta (ADR-0010).
+     * pasarela que cobra es stripe (ADR-0024).
      */
     public const PASARELA_SIMULADA = 'simulada';
 
-    /** El valor de pasarela de Conekta, la del contrato (App\Cobro\PasarelaConekta; ADR-0010). */
-    public const PASARELA_CONEKTA = 'conekta';
+    /**
+     * El valor de pasarela de Stripe (App\Cobro\PasarelaStripe; ADR-0024), la que reemplaza a Conekta por la Orden de
+     * Cambio que Arthur declara autorizada (C-254, C-277).
+     */
+    public const PASARELA_STRIPE = 'stripe';
 
     protected $table = 'pagos';
 

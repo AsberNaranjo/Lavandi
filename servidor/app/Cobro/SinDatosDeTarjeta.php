@@ -8,8 +8,8 @@ namespace App\Cobro;
  * modelo-E13; openspec/changes/pago/design.md, "Risks / Trade-offs").
  *
  * Es una red para cualquier pasarela: quita, a cualquier profundidad, las llaves que nombran el número, el vencimiento o
- * el código de seguridad, en español y en inglés. Qué trae de verdad cada aviso de Conekta se confirma con las cargas de
- * su sandbox (tarea 3.2), y su implementación puede quitar más.
+ * el código de seguridad, en español y en inglés. Qué trae de verdad cada aviso de Stripe se confirma con las capturas de
+ * su sandbox (tarea 3.3), y su implementación puede quitar más.
  */
 final class SinDatosDeTarjeta
 {

@@ -9,8 +9,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Recibe los avisos (webhooks) de la pasarela configurada (openspec/changes/pago/design.md, decisiones 3 y 4; ADR-0010,
- * decisión 2). Es el único camino por el que un aviso cambia algo, el de la ruta del webhook y el de las herramientas de
+ * Recibe los avisos (webhooks) de la pasarela configurada (openspec/changes/pago/design.md, decisiones 3 y 4; ADR-0024). Es el único camino por el que un aviso cambia algo, el de la ruta del webhook y el de las herramientas de
  * desarrollo con la pasarela simulada.
  *
  * 1. La pasarela comprueba que el aviso es suyo (pago-E07): uno que no lo es no se guarda ni cambia nada. Después lo

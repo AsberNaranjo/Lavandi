@@ -417,12 +417,12 @@ class MigracionTest extends TestCase
 
         $this->insertarMovimiento(['id_pasarela_orden' => 'orden-de-prueba-1']);
         $this->assertRechazada(fn () => $this->insertarMovimiento(['id_pasarela_orden' => 'orden-de-prueba-1']), self::UNICO_REPETIDO);
-        $this->insertarMovimiento(['id_pasarela_orden' => 'orden-de-prueba-1', 'pasarela' => 'conekta']);
+        $this->insertarMovimiento(['id_pasarela_orden' => 'orden-de-prueba-1', 'pasarela' => 'stripe']);
 
         $this->assertSame(2, DB::table('movimientos_pasarela')->count());
     }
 
-    #[TestDox('administracion-E20: la pasarela, la orden, el monto y la fecha del pago son no nulos y la comisión es opcional; la pasarela es conekta o la simulada, el monto es mayor que cero y la comisión no es negativa')]
+    #[TestDox('administracion-E20: la pasarela, la orden, el monto y la fecha del pago son no nulos y la comisión es opcional; la pasarela es stripe o la simulada, el monto es mayor que cero y la comisión no es negativa')]
     public function test_administracion_e20_lo_obligatorio_y_los_check_de_movimientos_pasarela(): void
     {
         foreach (['pasarela', 'id_pasarela_orden', 'monto', 'pagado_en'] as $columna) {
@@ -433,13 +433,14 @@ class MigracionTest extends TestCase
         $this->assertTrue($this->admiteVacio('movimientos_pasarela', 'comision'));
 
         $this->assertRechazada(fn () => $this->insertarMovimiento(['pasarela' => 'otra']), self::CHECK_INCUMPLIDO);
+        $this->assertRechazada(fn () => $this->insertarMovimiento(['pasarela' => 'conekta']), self::CHECK_INCUMPLIDO);
         $this->assertRechazada(fn () => $this->insertarMovimiento(['monto' => '0.00']), self::CHECK_INCUMPLIDO);
         $this->assertRechazada(fn () => $this->insertarMovimiento(['monto' => '-1.00']), self::CHECK_INCUMPLIDO);
         $this->assertRechazada(fn () => $this->insertarMovimiento(['comision' => '-0.01']), self::CHECK_INCUMPLIDO);
 
         $this->insertarMovimiento(['comision' => null]);
         $this->insertarMovimiento(['comision' => '0.00']);
-        $this->insertarMovimiento(['comision' => '4.35', 'pasarela' => 'conekta']);
+        $this->insertarMovimiento(['comision' => '4.35', 'pasarela' => 'stripe']);
         $this->assertSame(3, DB::table('movimientos_pasarela')->count());
     }
 

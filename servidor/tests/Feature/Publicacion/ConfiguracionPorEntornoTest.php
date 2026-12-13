@@ -28,9 +28,9 @@ use Tests\TestCase;
  * como el hosting, y vuelve a leer el archivo de configuración. Las cuentas de servicio de Firebase son de prueba, con una
  * llave que se genera al correr (Tests\Feature\Avisos\Soporte\FcmSimulado); ninguna petición sale a la red.
  *
- * La pasarela del contrato es Conekta (ADR-0010; DD-079 si se firma el cambio). Su implementación es la sección 3 de
- * openspec/changes/pago/tasks.md: aquí se prueba con la pasarela simulada el mecanismo que va a usar, y la revisión del
- * código ya rechaza cualquier llave de Conekta escrita a mano.
+ * La pasarela es Stripe, que reemplaza a Conekta por la Orden de Cambio que Arthur declara autorizada (C-254, C-277;
+ * ADR-0024). Aquí se prueba con la pasarela simulada el mecanismo que usa, y la revisión del código rechaza cualquier
+ * llave de Stripe o de Conekta escrita a mano.
  *
  * Escenario: publicacion-E01 · Spec: openspec/changes/publicacion/specs/publicacion/spec.md · Tarea 1.1
  */
@@ -47,14 +47,17 @@ class ConfiguracionPorEntornoTest extends TestCase
 
     /**
      * Formas de las credenciales reales, para que ninguna quede escrita a mano: las llaves de las API de Google, los
-     * clientes de OAuth de Google, las llaves privadas (como la de una cuenta de servicio de Firebase) y la llave privada
-     * de Conekta. Son una red mínima, como herramientas/ci/verificar_secretos.py.
+     * clientes de OAuth de Google, las llaves privadas (como la de una cuenta de servicio de Firebase), las de Stripe (la
+     * secreta, la restringida y la de avisos) y la privada de Conekta. Son una red mínima, como
+     * herramientas/ci/verificar_secretos.py.
      */
     private const FORMAS_DE_CREDENCIAL = [
         'llave de una API de Google' => '/AIza[0-9A-Za-z_\-]{35}/',
         'cliente de OAuth de Google' => '/\d{6,}-[0-9a-z]{20,}\.apps\.googleusercontent\.com/',
         'llave privada' => '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
         'llave privada de una cuenta de servicio' => '/"private_key"\s*:\s*"/',
+        'llave secreta o restringida de Stripe' => '/\b[sr]k_(test|live)_[A-Za-z0-9]{10,}/',
+        'llave de avisos de Stripe' => '/\bwhsec_[A-Za-z0-9]{10,}/',
         'llave privada de Conekta' => '/\bkey_[A-Za-z0-9]{16,}\b/',
     ];
 
@@ -67,7 +70,8 @@ class ConfiguracionPorEntornoTest extends TestCase
     private const CREDENCIALES = [
         ['pasarela', 'pasarela', 'PASARELA'],
         ['pasarela', 'simulada.llave', 'PASARELA_SIMULADA_LLAVE'],
-        ['pasarela', 'conekta.llave', 'PASARELA_CONEKTA_LLAVE'],
+        ['pasarela', 'stripe.llave', 'PASARELA_STRIPE_LLAVE'],
+        ['pasarela', 'stripe.llave_avisos', 'PASARELA_STRIPE_LLAVE_AVISOS'],
         ['avisos', 'fcm.credenciales', 'FCM_CREDENCIALES'],
         ['services', 'geocodificacion.llave', 'GOOGLE_GEOCODIFICACION_LLAVE'],
         ['services', 'google_maps_panel.llave', 'GOOGLE_MAPS_PANEL_LLAVE'],

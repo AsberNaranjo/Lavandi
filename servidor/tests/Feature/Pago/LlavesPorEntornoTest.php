@@ -20,7 +20,8 @@ use Tests\TestCase;
 /**
  * La pasarela y su llave salen de la configuración de cada entorno, nunca del código (ADR-0012; NSV-2026-001-v8.pdf:34:
  * ANEXO B, Sección B.11). En las pruebas automáticas, la pasarela es la simulada, con una llave de prueba de
- * phpunit.xml; la de Conekta, con las llaves de su sandbox, llega con la sección 3 de tasks.md.
+ * phpunit.xml; la de Stripe (ADR-0024) se prueba con su llave de prueba en PasarelaStripeTest, y con las de su sandbox
+ * en la tarea 3.3 de tasks.md.
  *
  * La pasarela simulada solo existe en local y en las pruebas: en otro entorno no se usa aunque tenga llave, para que un
  * aviso simulado nunca valga como pago (openspec/changes/pago/design.md, "Decisiones de la implementación").
@@ -41,12 +42,13 @@ class LlavesPorEntornoTest extends TestCase
 
     /**
      * Formas de las llaves reales de las pasarelas, para que ninguna quede escrita a mano: la privada de Conekta
-     * (key_…), las de Stripe (sk_ y pk_ de prueba o de producción) y los tokens de Mercado Pago (APP_USR-… y TEST-…).
-     * Son una red mínima, como herramientas/ci/verificar_secretos.py.
+     * (key_…), las de Stripe (sk_, rk_ y pk_ de prueba o de producción, y la de avisos, whsec_…) y los tokens de Mercado
+     * Pago (APP_USR-… y TEST-…). Son una red mínima, como herramientas/ci/verificar_secretos.py.
      */
     private const FORMAS_DE_LLAVE = [
         '/\bkey_[A-Za-z0-9]{16,}\b/',
-        '/\b[sp]k_(test|live)_[A-Za-z0-9]{10,}/',
+        '/\b[spr]k_(test|live)_[A-Za-z0-9]{10,}/',
+        '/\bwhsec_[A-Za-z0-9]{10,}/',
         '/\bAPP_USR-[0-9a-f-]{20,}/i',
         '/\bTEST-[0-9a-f]{8,}-/i',
     ];
@@ -111,7 +113,7 @@ class LlavesPorEntornoTest extends TestCase
     #[TestDox('pago-E17: sin pasarela en la configuración, o con una que no existe, no hay pasarela: responde que el pago no está disponible')]
     public function test_pago_e17_sin_pasarela_configurada_no_hay_pasarela(): void
     {
-        foreach ([null, '', 'stripe', 'conekta-de-prueba'] as $codigo) {
+        foreach ([null, '', 'conekta', 'stripe-de-prueba'] as $codigo) {
             config(['pasarela.pasarela' => $codigo]);
 
             try {

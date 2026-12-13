@@ -7,6 +7,7 @@ use App\Http\Controllers\FormularioDeLaPortadaController;
 use App\Http\Controllers\ImagenDePrensaController;
 use App\Http\Controllers\PortadaController;
 use App\Http\Controllers\RecuperacionController;
+use App\Http\Controllers\RegresoDelCheckoutController;
 use App\Http\Controllers\TextosLegalesController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
@@ -72,6 +73,12 @@ Route::get('/borrado-de-cuenta', BorradoDeCuentaController::class)->name('textos
  */
 Route::get('/sitemap.xml', [BuscadoresController::class, 'mapaDelSitio'])->name('medicion.mapa-del-sitio');
 Route::get('/robots.txt', [BuscadoresController::class, 'robots'])->name('medicion.robots');
+
+/*
+ * La página a la que regresa el checkout de la pasarela, que lleva a la persona de vuelta a la app por PASARELA_REGRESO
+ * (ADR-0024; openspec/changes/pago/design.md, "El regreso desde el checkout"). No lee ni cambia ningún cobro (pago-E07).
+ */
+Route::get('/pasarela/regreso', RegresoDelCheckoutController::class)->name('pasarela.regreso');
 
 /*
  * Herramienta de desarrollo: la página de checkout de la pasarela simulada, para probar el cobro desde la app sin ninguna

@@ -261,7 +261,7 @@ class MigracionTest extends TestCase
         $this->assertRechazada(fn () => $this->insertarPago($otro, ['id_publico' => '01jd8x6m3v2c9q4w5e7r8t0y1z']), self::UNICO_REPETIDO);
 
         // El mismo identificador en otra pasarela es otra orden; sin orden todavía, no se compara.
-        $this->insertarPago($otro, ['id_pasarela_orden' => 'orden-de-prueba-1', 'pasarela' => 'conekta']);
+        $this->insertarPago($otro, ['id_pasarela_orden' => 'orden-de-prueba-1', 'pasarela' => 'stripe']);
         $this->insertarPago($this->pedidoEn($plaza));
         $this->insertarPago($this->pedidoEn($plaza));
         $this->assertSame(2, DB::table('pagos')->whereNull('id_pasarela_orden')->count());
@@ -270,17 +270,17 @@ class MigracionTest extends TestCase
         $this->assertContains(['id_pagos', 'id_plazas'], $this->unicos('pagos'));
     }
 
-    #[TestDox('pago-E01: pasarela es conekta, la del contrato, o la simulada de las pruebas; ningún otro valor entra mientras el cliente no firme el cambio (DD-079)')]
+    #[TestDox('pago-E01: pasarela es stripe, la que reemplaza a Conekta por la Orden de Cambio (ADR-0024), o la simulada de las pruebas; ningún otro valor entra, tampoco conekta')]
     public function test_pago_e01_los_valores_de_pasarela(): void
     {
         $plaza = $this->plazaDePrueba();
 
-        foreach (['stripe', 'mercado_pago', 'Conekta', ''] as $pasarela) {
+        foreach (['conekta', 'mercado_pago', 'Stripe', ''] as $pasarela) {
             $this->assertRechazada(fn () => $this->insertarPago($this->pedidoEn($plaza), ['pasarela' => $pasarela]), self::CHECK_INCUMPLIDO);
             $this->assertRechazada(fn () => $this->insertarEvento(['pasarela' => $pasarela]), self::CHECK_INCUMPLIDO);
         }
 
-        foreach ([Pago::PASARELA_SIMULADA, 'conekta'] as $pasarela) {
+        foreach ([Pago::PASARELA_SIMULADA, 'stripe'] as $pasarela) {
             $this->insertarPago($this->pedidoEn($plaza), ['pasarela' => $pasarela]);
             $this->insertarEvento(['pasarela' => $pasarela]);
         }
@@ -353,7 +353,7 @@ class MigracionTest extends TestCase
         $this->assertRechazada(fn () => $this->insertarEvento(['id_pasarela_evento' => 'evento-de-prueba-1']), self::UNICO_REPETIDO);
 
         // El mismo identificador en otra pasarela es otro aviso.
-        $this->insertarEvento(['id_pasarela_evento' => 'evento-de-prueba-1', 'pasarela' => 'conekta']);
+        $this->insertarEvento(['id_pasarela_evento' => 'evento-de-prueba-1', 'pasarela' => 'stripe']);
 
         foreach (['pagado', 'order.paid', ''] as $tipo) {
             $this->assertRechazada(fn () => $this->insertarEvento(['tipo' => $tipo]), self::CHECK_INCUMPLIDO);
