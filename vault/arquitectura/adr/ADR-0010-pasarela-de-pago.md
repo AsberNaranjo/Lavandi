@@ -1,5 +1,5 @@
 ---
-estado: vigente
+estado: superseded
 grado: D
 fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-10 y RN-28 (A); brecha-ejecutivo-tecnico.md BR-50 (B); deuda-de-decision.md DD-012, DD-055 y DD-056 (B); verificaciones-fase-6.md, fila 5b y sección del 2026-11-12 (E); ADR-0002 y ADR-0003 (D); adenda del 2026-11-22: acta-2026-11-20-modelo-y-pasarela.md, decisión 32, por delegación de C-236 (C); NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3 (A); registro de npm de conekta-elements-react-native, consultado el 2026-11-22 (E); adenda de la conciliación: decisión 34, por delegación de C-236 (C), y la referencia de la API de órdenes de Conekta, consultada el 2026-11-22 (E); tercera adenda: decisión 38, por delegación de C-236 (C), y la documentación de developers.conekta.com consultada el 2026-11-22 (E)
 fecha: 2026-11-13
@@ -8,6 +8,13 @@ adr: ADR-0010
 supersede:
 ---
 # ADR-0010 — Pagos con Conekta por su checkout redirigido, confirmados por webhook
+
+> **Superseded el 2026-12-12 por [[ADR-0024-pago-con-stripe]].** Stripe reemplaza a Conekta por la Orden de Cambio que
+> Arthur declara autorizada (C-254, C-277); el documento firmado falta archivarlo (DD-079). ADR-0024 conserva de este
+> ADR las decisiones 1 y 2 (solo el aviso de la pasarela confirma el pago; avisos con 200 e idempotentes) y sus tres
+> adendas del 2026-11-22 (la vista de navegador dentro de la app, los movimientos para conciliar leídos de la API de la
+> pasarela y el cliente HTTP de Laravel). Lo que cambia es el proveedor, el efectivo (OXXO por Stripe) y la firma de los
+> avisos. Lo de abajo queda como registro.
 
 ## Contexto
 

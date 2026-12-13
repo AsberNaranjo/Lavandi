@@ -120,7 +120,8 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 - [[ADR-0007-tiempo-real]] — consulta cada 30 s más un aviso FCM al cambiar el estado (C-152)
 - [[ADR-0008-avisos-push]] — Firebase Cloud Messaging directo (C-152)
 - [[ADR-0009-mapas]] — `react-native-maps`; mínimos iOS 18 y Android 11 (BR-42); Google Maps web en el panel (C-152)
-- [[ADR-0010-pasarela-de-pago]] — checkout redirigido de Conekta y confirmación por webhook (C-152)
+- [[ADR-0010-pasarela-de-pago]] — checkout redirigido de Conekta y confirmación por webhook (C-152). **Superseded** por ADR-0024
+- [[ADR-0024-pago-con-stripe]] — **Stripe reemplaza a Conekta** por la Orden de Cambio que Arthur declara autorizada (C-254, C-277): Checkout alojado con tarjeta y OXXO, aviso firmado, sin doble cobro. Vigente; falta archivar la Orden de Cambio firmada (DD-079)
 - [[ADR-0011-landing]] — en el mismo Laravel, editable desde Filament; plantilla solo con licencia que permita entregarla (C-150)
 - [[ADR-0012-entornos]] — local, prueba y producción; producción en cuentas del cliente (C-152)
 - [[ADR-0013-adaptador-de-tokens]] — script propio que genera el tema de la app y las variables CSS (C-152)
