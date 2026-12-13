@@ -27,7 +27,7 @@ incluidas las de Nadir sin unir: era C-275.
 |---|---|---|---|---|
 | 1 | Stripe reemplaza a Conekta. Lo construye un agente en la rama `feat/pago-stripe`, que sale de `fix/auditoria-y-fotos` | Construirlo ya; esperar la hoja firmada (DD-079) | Arthur (C-277) | ADR-0024, en esa rama |
 | 2 | El contrato no se edita: `legal/` no se toca. La restricción de Conekta se marca en el vault como reemplazada por la Orden de Cambio que Arthur declara autorizada (C-254, C-277), con la nota de que el documento firmado no está en el repo | Editar el contrato; marcarlo en el vault | Claude, por C-277 y `CLAUDE.md` §5 | `vault/contrato/restricciones-no-negociables.md` y DD-079, en esa rama |
-| 3 | La propuesta nueva de la landing va como Propuesta 08 en `mocks/`, con una nota de investigación grado E de las referencias | Mock en `mocks/`; directo al código | Claude, por C-276 | La nota y el mock, cuando estén |
+| 3 | La propuesta nueva de la landing va como Propuesta 08 en `mocks/`, con una nota de investigación grado E de las referencias | Mock en `mocks/`; directo al código | Claude, por C-276 | `mocks/Lavandi - Propuesta 08 - Landing/` y `vault/design-system/referencias-de-landing-2026-12-12.md`, en la rama `mocks/landing-lavandi` |
 
 ## Preguntas abiertas que salieron de la sesión
 | # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
