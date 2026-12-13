@@ -7,9 +7,11 @@ use App\Models\Pedido;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El checkout del cobro de un pedido (pago-E01; ADR-0010, decisión 1): crea en la pasarela la orden por el monto del
- * cobro, el que guarda servidor/ y nunca uno que mande la app, y la liga al cobro por su id_pasarela_orden. Si el cobro
- * ya tiene un checkout vigente en la pasarela configurada, devuelve ese mismo en lugar de crear otro.
+ * El checkout del cobro de un pedido (pago-E01; ADR-0024): crea en la pasarela la orden por el monto del cobro, el que
+ * guarda servidor/ y nunca uno que mande la app, y la liga al cobro por su id_pasarela_orden. Si el cobro ya tiene un
+ * checkout vigente en la pasarela configurada, o una ficha de efectivo que espera el pago, devuelve ese mismo en lugar
+ * de crear otro; si la pasarela ya cobró su orden y falta el aviso, no crea otro y responde 409
+ * (auditoria-ub-mode-2026-12-09.md, hallazgo I1).
  *
  * Abrir el checkout no da nada por pagado: el cobro sigue pendiente hasta el aviso auténtico de la pasarela (pago-E07).
  * Un cobro fallido, cuyo último intento se rechazó, se reabre: vuelve a pendiente, con el mismo checkout si sigue
@@ -23,7 +25,7 @@ final class CheckoutDelCobro
     public function __construct(private readonly Pasarelas $pasarelas) {}
 
     /**
-     * @throws CobroQueNoSePaga si el pedido no tiene cobro, ya está pagado o ya no se puede pagar
+     * @throws CobroQueNoSePaga si el pedido no tiene cobro, ya está pagado, la pasarela ya lo cobró o ya no se puede pagar
      * @throws PasarelaNoDisponible si no hay pasarela en este entorno, le falta su llave o no responde
      */
     public function abrir(Pedido $pedido): Checkout

@@ -18,8 +18,12 @@ use Illuminate\Support\Str;
  * - cada petición va autenticada con la llave de la configuración, y sin llave no hay petición (pago-E17);
  * - cada aviso va firmado con esa llave, HMAC-SHA256 de su cuerpo en la cabecera X-Firma-Simulada, y uno sin esa firma
  *   no es auténtico (pago-E07);
- * - la orden lleva el monto del cobro y una referencia nueva, y su checkout es la página de checkout de desarrollo del
- *   propio servidor, /desarrollo/pasarela/checkout/{orden}, con los botones de aprobar y rechazar;
+ * - la orden lleva el monto del cobro y una referencia nueva, guarda el cobro en su metadata, y su checkout es la página
+ *   de checkout de desarrollo del propio servidor, /desarrollo/pasarela/checkout/{orden}, con los botones de aprobar y
+ *   rechazar;
+ * - sus avisos traen, como los de Stripe (ADR-0024), el monto y el cobro de su orden, y pueden traer el método;
+ * - una orden que ya cobró no se vuelve a abrir aunque su checkout haya vencido: otra orden cobraría dos veces
+ *   (auditoria-ub-mode-2026-12-09.md, hallazgo I1);
  * - lleva sus propios libros: cada aviso de aprobado que manda es un pago que acreditó, con el monto de su orden, y la
  *   conciliación los lee con pagosDelPeriodo(), como leería los de la API de una pasarela real (segunda adenda del
  *   2026-11-22 de ADR-0010, decisión 6). Las pruebas pueden acreditar un pago distinto o quitar uno, para simular una
@@ -40,7 +44,7 @@ final class PasarelaSimulada implements Pasarela
     /** La cabecera con la firma de cada aviso simulado. */
     public const CABECERA_DE_FIRMA = 'X-Firma-Simulada';
 
-    /** Las órdenes que creó, con su monto, en la caché. */
+    /** Las órdenes que creó, con su monto y su cobro, en la caché. */
     private const ORDENES = 'pasarela-simulada:ordenes';
 
     /** Los pagos que acreditó, por orden, en la caché. */
@@ -78,13 +82,16 @@ final class PasarelaSimulada implements Pasarela
             'pago' => $cobro->id_publico,
         ];
 
-        Cache::forever(self::ORDENES, [...$this->ordenes(), $orden => (string) $cobro->monto]);
+        Cache::forever(self::ORDENES, [...$this->ordenes(), $orden => ['monto' => (string) $cobro->monto, 'pago' => $cobro->id_publico]]);
 
         return new OrdenDePasarela($orden, $this->urlDelCheckout($orden));
     }
 
     /**
-     * El checkout de la orden sigue vigente mientras una prueba no lo venza con vencer().
+     * El checkout de la orden sigue vigente mientras una prueba no lo venza con vencer(). Una orden que ya cobró, con su
+     * pago en los libros, no abre otra aunque haya vencido (hallazgo I1).
+     *
+     * @throws CobroQueNoSePaga si la orden ya cobró
      */
     public function checkoutVigente(string $idOrden): ?string
     {
@@ -93,6 +100,10 @@ final class PasarelaSimulada implements Pasarela
             'autorizacion' => $this->autorizacion(),
             'orden' => $idOrden,
         ];
+
+        if (array_key_exists($idOrden, $this->pagos())) {
+            throw CobroQueNoSePaga::pagoPorConfirmar();
+        }
 
         return isset($this->vencidas[$idOrden]) ? null : $this->urlDelCheckout($idOrden);
     }
@@ -109,8 +120,9 @@ final class PasarelaSimulada implements Pasarela
     }
 
     /**
-     * El aviso simulado es JSON, { "id": …, "tipo": "pago.aprobado", "orden": …, "creado_en": … }: pago.aprobado,
-     * pago.rechazado y pago.vencido se traducen a su evento; cualquier otro tipo es otro.
+     * El aviso simulado es JSON, { "id": …, "tipo": "pago.aprobado", "orden": …, "pago": …, "monto": …, "metodo": …,
+     * "creado_en": … }: pago.aprobado, pago.rechazado y pago.vencido se traducen a su evento; cualquier otro tipo es otro.
+     * pago, monto y metodo van si el aviso los trae.
      */
     public function traducir(string $cuerpo): AvisoDePasarela
     {
@@ -127,9 +139,18 @@ final class PasarelaSimulada implements Pasarela
             default => EventoPasarela::OTRO,
         };
 
-        $orden = $contenido['orden'] ?? null;
+        $texto = fn (string $llave): ?string => is_string($contenido[$llave] ?? null) ? $contenido[$llave] : null;
+        $metodo = $texto('metodo');
 
-        return new AvisoDePasarela($contenido['id'], $tipo, is_string($orden) ? $orden : null, $contenido);
+        return new AvisoDePasarela(
+            $contenido['id'],
+            $tipo,
+            $texto('orden'),
+            $contenido,
+            idPago: $texto('pago'),
+            monto: $texto('monto'),
+            metodo: in_array($metodo, [Pago::TARJETA, Pago::EFECTIVO], true) ? $metodo : null,
+        );
     }
 
     /**
@@ -161,8 +182,10 @@ final class PasarelaSimulada implements Pasarela
 
     /**
      * El aviso que mandaría la pasarela simulada para la orden, con su cuerpo y su cabecera de firma, para las pruebas y
-     * las herramientas de desarrollo. Sin identificador, el aviso es nuevo. Un aviso de aprobado de una orden suya es un
-     * pago que acreditó: si sus libros todavía no lo tienen, queda en ellos con el monto de la orden, a la hora de ahora.
+     * las herramientas de desarrollo. Sin identificador, el aviso es nuevo. Si la orden es suya, el aviso trae su monto y
+     * su cobro, como los de una pasarela real; lo que se pase en $datos los reemplaza. Un aviso de aprobado de una orden
+     * suya es un pago que acreditó: si sus libros todavía no lo tienen, queda en ellos con el monto de la orden, a la hora
+     * de ahora.
      *
      * @param  string  $tipo  aprobado, rechazado, vencido o cualquier otro, que se traduce a otro
      * @param  array<string, mixed>  $datos  lo que se agrega al cuerpo, como lo que mandaría una pasarela real
@@ -172,19 +195,21 @@ final class PasarelaSimulada implements Pasarela
      */
     public function avisoSimulado(string $idOrden, string $tipo, ?string $idEvento = null, array $datos = []): array
     {
+        $suya = $this->ordenes()[$idOrden] ?? null;
+
         $cuerpo = (string) json_encode([
             'id' => $idEvento ?? 'evento-simulado-'.Str::lower((string) Str::ulid()),
             'tipo' => 'pago.'.$tipo,
             'orden' => $idOrden,
+            ...($suya ?? []),
             'creado_en' => now()->utc()->toIso8601ZuluString(),
             ...$datos,
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         $aviso = ['cuerpo' => $cuerpo, 'cabeceras' => [self::CABECERA_DE_FIRMA => $this->firma($cuerpo)]];
-        $monto = $this->ordenes()[$idOrden] ?? null;
 
-        if ($tipo === EventoPasarela::APROBADO && $monto !== null && ! array_key_exists($idOrden, $this->pagos())) {
-            $this->acreditar($idOrden, $monto);
+        if ($tipo === EventoPasarela::APROBADO && $suya !== null && ! array_key_exists($idOrden, $this->pagos())) {
+            $this->acreditar($idOrden, $suya['monto']);
         }
 
         return $aviso;
@@ -235,9 +260,9 @@ final class PasarelaSimulada implements Pasarela
     }
 
     /**
-     * Las órdenes que creó, con su monto.
+     * Las órdenes que creó, con su monto y el id_publico de su cobro.
      *
-     * @return array<string, string>
+     * @return array<string, array{monto: string, pago: string}>
      */
     private function ordenes(): array
     {

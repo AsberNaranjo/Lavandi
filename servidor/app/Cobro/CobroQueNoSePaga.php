@@ -6,8 +6,8 @@ use Illuminate\Http\JsonResponse;
 use RuntimeException;
 
 /**
- * El cobro del pedido no abre checkout: todavía no existe, ya está pagado o ya no se puede pagar (pago-E01). Responde
- * 409 con el motivo y no toca el cobro.
+ * El cobro del pedido no abre checkout: todavía no existe, ya está pagado, la pasarela ya lo cobró y falta su aviso, o
+ * ya no se puede pagar (pago-E01). Responde 409 con el motivo y no toca el cobro.
  */
 final class CobroQueNoSePaga extends RuntimeException
 {
@@ -22,6 +22,15 @@ final class CobroQueNoSePaga extends RuntimeException
     public static function yaPagado(): self
     {
         return new self('Este pedido ya está pagado.');
+    }
+
+    /**
+     * La pasarela ya cobró la orden del cobro, pero su aviso todavía no llega: otra orden cobraría dos veces el mismo
+     * pedido (auditoria-ub-mode-2026-12-09.md, hallazgo I1; ADR-0024). El cobro queda pagado cuando llegue el aviso.
+     */
+    public static function pagoPorConfirmar(): self
+    {
+        return new self('Ya recibimos tu pago; en un momento se confirma tu pedido.');
     }
 
     /**

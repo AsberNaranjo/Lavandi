@@ -10,9 +10,9 @@ use Carbon\CarbonImmutable;
  * pasarela"; openspec/changes/pago/design.md, decisión 2). La llamada a la pasarela vive solo detrás de esta interfaz:
  * ni la base ni la API nombran al proveedor (C-192; ADR-0016, regla 10).
  *
- * La implementan la de Conekta, la del contrato (App\Cobro\PasarelaConekta; ADR-0010), y la simulada de local y las
- * pruebas (App\Cobro\PasarelaSimulada). Si el cliente firma el cambio de pasarela (DD-079), la elegida es otra
- * implementación, con su ADR. Cuál cobra en cada entorno lo dice App\Cobro\Pasarelas.
+ * La implementan la de Stripe (App\Cobro\PasarelaStripe; ADR-0024), que reemplaza a Conekta por la Orden de Cambio que
+ * Arthur declara autorizada (C-254, C-277), y la simulada de local y las pruebas (App\Cobro\PasarelaSimulada). Cuál
+ * cobra en cada entorno lo dice App\Cobro\Pasarelas.
  *
  * Ninguna implementación recibe ni devuelve datos de tarjeta: la tarjeta la captura y la resguarda la pasarela
  * (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3).
@@ -33,17 +33,22 @@ interface Pasarela
     public function crearOrden(Pago $cobro): OrdenDePasarela;
 
     /**
-     * La URL del checkout de una orden si todavía se puede pagar en él, o null si ya venció o la pasarela ya no lo
-     * acepta (pago-E01: un solo checkout vigente por cobro).
+     * La URL que la persona puede volver a abrir para pagar esa orden, o null si ya no se puede pagar en ella y hace falta
+     * otra (pago-E01: un solo checkout vigente por cobro). Es la del checkout mientras siga abierto o, si la persona ya
+     * eligió pagar en efectivo y su ficha espera el pago, la de su ficha (pago-E12): otra orden dejaría pagar dos veces.
      *
+     * Lo primero que revisa es si la orden ya se pagó: una orden pagada cuyo aviso no ha llegado no se reemplaza aunque
+     * su checkout haya vencido, porque la otra cobraría dos veces el mismo pedido (auditoria-ub-mode-2026-12-09.md,
+     * hallazgo I1).
+     *
+     * @throws CobroQueNoSePaga si la pasarela ya cobró la orden, aunque su aviso no haya llegado
      * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
      */
     public function checkoutVigente(string $idOrden): ?string;
 
     /**
      * Si el aviso (webhook) viene de verdad de la pasarela: su prueba de autenticidad, como una firma, sobre el cuerpo
-     * exacto que llegó (pago-E07; ADR-0010, decisión 2). Solo un aviso auténtico se guarda y cambia algo. La de Conekta
-     * se confirma en su sandbox (pago-E09, tarea 3.1).
+     * exacto que llegó (pago-E07 y pago-E09; ADR-0024). Solo un aviso auténtico se guarda y cambia algo.
      *
      * @param  array<string, string>  $cabeceras  por nombre en minúsculas
      *
@@ -53,7 +58,8 @@ interface Pasarela
 
     /**
      * Traduce el cuerpo de un aviso (webhook) de la pasarela a un evento sin proveedor: aprobado, rechazado, vencido u
-     * otro, con la orden a la que se refiere (openspec/changes/pago/design.md, decisión 2).
+     * otro, con la orden a la que se refiere y, si los trae, el cobro de su metadata, el monto y el método
+     * (openspec/changes/pago/design.md, decisión 2; App\Cobro\AvisoDePasarela).
      *
      * @throws AvisoNoReconocido si el cuerpo no es un aviso de esta pasarela
      */
@@ -62,11 +68,9 @@ interface Pasarela
     /**
      * Los pagos que la pasarela acreditó entre esos dos instantes, los dos incluidos, como los da su propia API: uno por
      * orden pagada, con el id de la orden, el monto, la comisión si la trae y la fecha del pago (segunda adenda del
-     * 2026-11-22 de ADR-0010, decisión 6). Los lee la conciliación del Módulo D cuando la administración concilia un
-     * periodo (administracion-E20), autenticada con la llave de la configuración del entorno (pago-E17).
-     *
-     * Con Conekta, se piden las órdenes pagadas de la más nueva hacia atrás hasta pasar el primer instante, y el corte por
-     * fecha lo hace el servidor; se comprueba en su sandbox con la sección 3 de openspec/changes/pago/tasks.md.
+     * 2026-11-22 de ADR-0010, decisión 6, que sigue en ADR-0024). Los lee la conciliación del Módulo D cuando la
+     * administración concilia un periodo (administracion-E20), autenticada con la llave de la configuración del entorno
+     * (pago-E17).
      *
      * @return list<MovimientoDePasarela>
      *
