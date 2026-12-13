@@ -1,0 +1,37 @@
+---
+estado: vigente
+grado: C
+fuente: sesión con Arthur Naranjo del 2026-12-13
+fecha: 2026-12-13
+dueño: Arthur Naranjo
+---
+# Acta — 2026-12-13 — Las cuentas de Google y de Stripe ya existen; falta la de Apple
+
+Participantes: Arthur Naranjo · Claude Code.
+Fase(s) de la sesión: desarrollo (cimiento cerrado, C-218).
+
+Continúa después de C-280 ([[acta-2026-12-12-landing-mas-fuerte-y-stripe]]). Antes de numerar se revisó el mayor C-NN
+en todas las ramas locales, de `origin` y de `upstream`: era C-280.
+
+## Declaraciones (grado C)
+
+- C-281 (Arthur Naranjo). "Las cuentas ya las tengo yo, las de Google; la de Apple sí falta, y la de Stripe ya la creé
+  también". Responde a la lista de cuentas de [[2026-12-03-lo-que-nos-falta]]. Se lee así: ya existen la cuenta de
+  Google y la de Stripe, y falta la de Apple. No dice a nombre de quién están, si "las de Google" incluyen la consola de
+  Google Play ni si esa cuenta es personal o de organización, ni si ya se compró `lavandi.mx`.
+
+## Decisiones tomadas en la sesión
+
+Ninguna.
+
+## Preguntas abiertas que salieron de la sesión
+| # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
+|---|---|---|---|
+| 1 | ¿A nombre de quién están la cuenta de Google, la de Google Play y la de Stripe? EL CLIENTE contrata a su nombre los servicios de terceros (`NSV-2026-001-v8.pdf:34:ANEXO B, Sección B.11`). Una cuenta a nombre de otra persona se tiene que transferir después; la de Stripe en modo producción deposita en la cuenta bancaria de quien la abrió | Publicar en las tiendas y cobrar en producción con los datos de EL CLIENTE | DD-017 |
+| 2 | ¿La cuenta de Google Play es personal o de organización? Una personal creada después del 13 de noviembre de 2023 tiene que correr una prueba cerrada con al menos 12 testers inscritos durante 14 días seguidos antes de pedir acceso a producción (R-029; grado E, support.google.com/googleplay/android-developer/answer/14151465, consultada el 2026-12-13, SIN VERIFICAR) | La publicación en Google Play | DD-017 |
+| 3 | La cuenta de Apple: persona física o empresa. La de empresa pide antes el D-U-N-S | Los avisos en iPhone, la prueba en iPhone y la publicación en App Store | DD-017, DD-069 y DD-084 |
+| 4 | ¿Ya se compró `lavandi.mx`? | Publicar la landing (O-11) | — |
+
+## Datos grado E que Nadir confirmó (suben a C)
+| Dato | Fuente original (E) | Confirmación |
+|---|---|---|
