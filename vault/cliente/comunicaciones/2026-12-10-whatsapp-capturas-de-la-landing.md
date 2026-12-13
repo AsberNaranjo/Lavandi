@@ -17,6 +17,16 @@ que no se versiona: `computadora-01` a `computadora-11` y `telefono-01` a `telef
 de "Mock". Orden sugerido: `computadora-01-portada.png` y las del teléfono de la 01 a la 11. Las primeras, del
 2026-12-10, siguen en `notas-locales/landing-capturas/`.
 
+**Video.** El 2026-12-12 Arthur pidió además un video de presentación de la Propuesta 08:
+`notas-locales/landing-video/lavandi-propuesta-de-pagina-web.mp4`, que no se versiona. Dura unos dos minutos y
+cuarto, en 1920×1080, con voz (edge-tts, `es-MX-DaliaNeural`, que Arthur pidió en lugar de la de Jorge) y sin música.
+Lo que a Arthur le interesa que vea EL CLIENTE es la animación del celular de la portada, que las capturas no muestran:
+el video se acerca a ese celular y deja correr una vuelta completa del pedido de ejemplo, de Confirmado a Entregado, con
+el aviso que cambia en cada paso. Después recorre las 12 secciones en computadora y cinco detalles del celular (los
+pasos que se deslizan y la barra fija que cambia a "Quiero ser socio"), sin la cinta de "Mock"; la portada, cada
+rótulo y el cierre dicen "Textos, imágenes y datos de prueba". El guion y el grabador están junto al video, en
+`fuente/`. Se manda igual que las capturas: con la aprobación de Nadir.
+
 **El texto,** con un tono profesional sin ser rígido (Arthur lo pidió en 3 de 5). Arthur quitó el punto de las
 fotografías propias; Claude ajustó lo que no cuadraba con las capturas:
 
