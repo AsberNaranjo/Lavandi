@@ -12,8 +12,10 @@ rama `feat/landing-marketing` (PR #10), para que dé sus comentarios o diga si l
 
 **Antes de mandarlo.** Lo que se envía a EL CLIENTE lo aprueba Nadir en sesión (`CLAUDE.md` §5).
 
-**Capturas sugeridas,** de `notas-locales/landing-capturas/`, en este orden: `computadora-1-portada.png` y las del
-teléfono del 1 al 11, sin la 2 (el menú abierto).
+**Capturas.** El 2026-12-12 se cambiaron por las de la Propuesta 08 (C-276), en `notas-locales/landing-capturas-p08/`,
+que no se versiona: `computadora-01` a `computadora-11` y `telefono-01` a `telefono-11`, una por sección y sin la cinta
+de "Mock". Orden sugerido: `computadora-01-portada.png` y las del teléfono de la 01 a la 11. Las primeras, del
+2026-12-10, siguen en `notas-locales/landing-capturas/`.
 
 **El texto,** con un tono profesional sin ser rígido (Arthur lo pidió en 3 de 5). Arthur quitó el punto de las
 fotografías propias; Claude ajustó lo que no cuadraba con las capturas:
@@ -28,8 +30,7 @@ fotografías propias; Claude ajustó lo que no cuadraba con las capturas:
 > • Los textos e ilustraciones son de prueba: sirven para ver la distribución y los sustituiremos por los definitivos.
 > • Los recuadros que dicen "Contenido de prueba" son datos que nos faltan, como su correo y su WhatsApp de contacto.
 > • Los botones de las tiendas dicen "Próximamente" y se activarán cuando la app esté publicada.
-> • La sección de Cobertura aparece vacía porque el servicio todavía no está activo en ninguna zona; se llenará cuando
-> lo esté.
+> • En Cobertura, los municipios dicen "Próximamente": se irán activando conforme arranque el servicio en cada zona.
 >
 > Les agradeceríamos sus comentarios sobre:
 > 1. La apariencia general: colores, orden de las secciones y tamaño de la letra.
