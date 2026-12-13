@@ -19,10 +19,18 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   también". Responde a la lista de cuentas de [[2026-12-03-lo-que-nos-falta]]. Se lee así: ya existen la cuenta de
   Google y la de Stripe, y falta la de Apple. No dice a nombre de quién están, si "las de Google" incluyen la consola de
   Google Play ni si esa cuenta es personal o de organización, ni si ya se compró `lavandi.mx`.
+- C-282 (Arthur Naranjo). Pasó dos notas de voz del cliente del 2026-12-13, dirigidas a Nadir, y preguntó "según yo sí
+  está, ¿no?". Piden que la lavandería se comprometa a la hora en que tendrá listo el pedido y que lo entregue al día
+  siguiente en una ventana que ella decide ([[cliente/recibido/2026-12-13/indice|transcripción]]). La app hoy no lo
+  hace (grado B, en esa nota). Se anota en DD-078.
+- C-283 (Arthur Naranjo). "Estoy configurando el Stripe también, pero no sé qué debería ser", con la pantalla de Stripe
+  "¿Cómo deseas aceptar pagos?": proceso de compra prediseñado, enlaces de pago, flujo de pago personalizado y, aparte,
+  facturas.
 
 ## Decisiones tomadas en la sesión
-
-Ninguna.
+| # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
+|---|---|---|---|---|
+| 1 | En Stripe se elige "Proceso de compra prediseñado", sin "Facturas": el servidor abre una sesión de Checkout alojada en Stripe y la tarjeta no se escribe en la app (ADR-0024, en la rama `feat/pago-stripe`) | Proceso de compra prediseñado; enlaces de pago; flujo personalizado; facturas | Recomendación de Claude que sigue ADR-0024; la elige Arthur (C-283) | ADR-0024, en `feat/pago-stripe` |
 
 ## Preguntas abiertas que salieron de la sesión
 | # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
