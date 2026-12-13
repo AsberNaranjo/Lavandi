@@ -7,9 +7,10 @@
 // - Cuando informa que el intento se rechazó, vuelve a la pantalla de pago del pedido, que lo dice y vuelve a intentar
 //   con el mismo cobro (pago-E04).
 // - A los 3 minutos sin respuesta, deja de esperar: el pago sigue en revisión y "Volver a consultar" espera de nuevo.
+//   Si la persona eligió OXXO, su pago llega cuando paga su ficha en la tienda (pago-E12), y la pantalla lo dice.
 // - Si el cobro no existe o ya no se puede pagar, lo dice y deja de consultar.
 //
-// La composición es la de la espera del mock A10, sin el nombre de la pasarela (DD-079).
+// La composición es la de la espera del mock A10, sin el nombre de la pasarela (ADR-0024).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -24,6 +25,7 @@ import { rutaDeLaConfirmacion } from '../../../../src/pedido/rutas';
 import { Boton } from '../../../../src/piezas/Boton';
 import { MensajeDeError } from '../../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../../src/piezas/Pantalla';
+import { Parrafo } from '../../../../src/piezas/Parrafo';
 import { Presentacion } from '../../../../src/piezas/Presentacion';
 import { color, espaciado } from '../../../../src/tema/theme';
 
@@ -65,7 +67,10 @@ export default function ProcesandoPago() {
         </>
       ) : null}
       {enRevision ? (
-        <Presentacion titulo={TEXTOS_DE_LA_ESPERA.enRevision} texto={TEXTOS_DE_LA_ESPERA.todaviaNo} alineacion="inicio" />
+        <>
+          <Presentacion titulo={TEXTOS_DE_LA_ESPERA.enRevision} texto={TEXTOS_DE_LA_ESPERA.todaviaNo} alineacion="inicio" />
+          <Parrafo alineacion="inicio">{TEXTOS_DE_LA_ESPERA.siPagasEnOxxo}</Parrafo>
+        </>
       ) : null}
       <MensajeDeError texto={mensajeDeLaEspera(espera, falla)} />
     </Pantalla>

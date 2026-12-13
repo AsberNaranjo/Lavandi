@@ -1,10 +1,10 @@
 // Spec: openspec/changes/pago/specs/pago/spec.md, pago-E02 (tarea 4.1). La pantalla de pago del pedido,
-// /pedido/pago/[id], que abre "Confirmar y pagar" desde el resumen: al tocar "Pagar con tarjeta", la app pide el checkout
-// a servidor/ mandando solo el pedido y el método (POST /api/pagos/checkout) y abre la URL que recibe en la vista de
-// navegador del sistema, dentro de la app, con openAuthSessionAsync de expo-web-browser y la dirección de regreso; en
-// iPhone, con preferEphemeralSession (decisión 32; adenda del 2026-11-22 de ADR-0010). Ninguna pantalla de la app tiene
-// campos de número de tarjeta, vencimiento o código de seguridad (SEG-4): la tarjeta se escribe en el checkout de la
-// pasarela.
+// /pedido/pago/[id], que abre "Confirmar y pagar" desde el resumen: al tocar "Pagar", la app pide el checkout a
+// servidor/ mandando solo el pedido (POST /api/pagos/checkout) y abre la URL que recibe en la vista de navegador del
+// sistema, dentro de la app, con openAuthSessionAsync de expo-web-browser y la dirección de regreso; en iPhone, con
+// preferEphemeralSession (decisión 32; adenda del 2026-11-22 de ADR-0010, que sigue en ADR-0024). La persona elige
+// tarjeta u OXXO en el checkout de la pasarela (ADR-0024). Ninguna pantalla de la app tiene campos de número de tarjeta,
+// vencimiento o código de seguridad (SEG-4): la tarjeta se escribe en el checkout de la pasarela.
 //
 // Regresar del checkout no confirma nada (pago-E07): con cualquier regreso, la app pasa a la espera del cobro, que
 // consulta el servidor (pago-E08, procesando-pago.test.tsx). En Android, el regreso llega además como un enlace a la app;
@@ -58,16 +58,16 @@ afterEach(() => {
 
 async function abrirElPago(plataforma: Plataforma) {
   await abrir(plataforma, RUTA_DEL_PAGO);
-  await screen.findByRole('button', { name: 'Pagar con tarjeta' });
+  await screen.findByRole('button', { name: 'Pagar' });
 }
 
-async function pagarConTarjeta() {
-  await fireEvent.press(screen.getByRole('button', { name: 'Pagar con tarjeta' }));
+async function pagar() {
+  await fireEvent.press(screen.getByRole('button', { name: 'Pagar' }));
 }
 
 describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
   test.each(PLATAFORMAS)(
-    'pago-E02 — (%s) la pantalla de pago lleva el encabezado "Pago", dice dónde se escribe la tarjeta y ofrece pagar con tarjeta',
+    'pago-E02 — (%s) la pantalla de pago lleva el encabezado "Pago", dice que se paga con tarjeta u OXXO en la página de pago y ofrece pagar',
     async (plataforma) => {
       await abrirElPago(plataforma);
 
@@ -75,7 +75,7 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
       expect(screen.getByRole('header', { name: 'Paga tu pedido' })).toBeOnTheScreen();
       expect(
         screen.getByText(
-          'Pagas con tarjeta de crédito o débito en la página segura de pago, que se abre aquí mismo, sin salir de la app.',
+          'Pagas con tarjeta de crédito o débito, o en efectivo en una tienda OXXO, en la página segura de pago, que se abre aquí mismo, sin salir de la app.',
         ),
       ).toBeOnTheScreen();
       expect(screen.getByText('La app nunca ve ni guarda los datos de tu tarjeta.')).toBeOnTheScreen();
@@ -85,14 +85,14 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
   );
 
   test.each(PLATAFORMAS)(
-    'pago-E02 — (%s) al tocar "Pagar con tarjeta", pide el checkout mandando solo el pedido y el método, con la sesión',
+    'pago-E02 — (%s) al tocar "Pagar", pide el checkout mandando solo el pedido, con la sesión',
     async (plataforma) => {
       await abrirElPago(plataforma);
 
-      await pagarConTarjeta();
+      await pagar();
 
       await waitFor(() => expect(servidor.pedidosDeCheckout()).toHaveLength(1));
-      expect(servidor.pedidosDeCheckout()).toEqual([{ pedido: PEDIDO, metodo: 'tarjeta' }]);
+      expect(servidor.pedidosDeCheckout()).toEqual([{ pedido: PEDIDO }]);
       const [peticion] = servidor.peticiones().filter(({ ruta }) => ruta === '/pagos/checkout');
       expect(peticion.autorizacion).toBe('Bearer token-del-pago');
     },
@@ -102,7 +102,7 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
     const abrirFuera = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await abrirElPago('ios');
 
-    await pagarConTarjeta();
+    await pagar();
 
     await waitFor(() => expect(navegador.openAuthSessionAsync).toHaveBeenCalledTimes(1));
     expect(navegador.openAuthSessionAsync.mock.calls[0]).toEqual([
@@ -119,7 +119,7 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
     const abrirFuera = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await abrirElPago('android');
 
-    await pagarConTarjeta();
+    await pagar();
 
     await waitFor(() => expect(navegador.openAuthSessionAsync).toHaveBeenCalledTimes(1));
     expect(navegador.openAuthSessionAsync.mock.calls[0]).toEqual([URL_DEL_CHECKOUT, REGRESO]);
@@ -141,7 +141,7 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
       navegador.__alTerminarLaSesion(resultado as Parameters<typeof navegador.__alTerminarLaSesion>[0]);
       await abrirElPago(plataforma);
 
-      await pagarConTarjeta();
+      await pagar();
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_ESPERA));
       // La única petición que cambia algo fue pedir el checkout: el regreso no se le avisa al servidor (pago-E07).
@@ -156,9 +156,9 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
       ruta === '/pagos/checkout' ? new Promise((resolver) => (soltar = resolver)) : undefined;
     await abrirElPago('android');
 
-    await pagarConTarjeta();
+    await pagar();
     await waitFor(() => expect(servidor.pedidosDeCheckout()).toHaveLength(1));
-    const boton = screen.getByRole('button', { name: 'Pagar con tarjeta' });
+    const boton = screen.getByRole('button', { name: 'Pagar' });
     expect(boton).toBeBusy();
     await fireEvent.press(boton);
 
@@ -180,7 +180,7 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
       servidor.regreso = null;
       await abrirElPago(plataforma);
 
-      await pagarConTarjeta();
+      await pagar();
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_ESPERA));
       expect(navegador.openBrowserAsync).toHaveBeenCalledWith(URL_DEL_CHECKOUT);
@@ -206,12 +206,12 @@ describe('pago-E02: cuando el checkout no se abre', () => {
     preparar();
     await abrirElPago('ios');
 
-    await pagarConTarjeta();
+    await pagar();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(mensaje);
     expect(navegador.openAuthSessionAsync).not.toHaveBeenCalled();
     expect(screen).toHavePathname(RUTA_DEL_PAGO);
-    expect(screen.getByRole('button', { name: 'Pagar con tarjeta' })).not.toBeBusy();
+    expect(screen.getByRole('button', { name: 'Pagar' })).not.toBeBusy();
   });
 
   test('pago-E02 — si el pedido no existe o es de otra cuenta (404), dice que no lo encontró', async () => {
@@ -219,7 +219,7 @@ describe('pago-E02: cuando el checkout no se abre', () => {
       ruta === '/pagos/checkout' ? respuesta(404, { message: 'No existe el pedido.' }) : undefined;
     await abrirElPago('android');
 
-    await pagarConTarjeta();
+    await pagar();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No encontramos este pedido.');
     expect(navegador.openAuthSessionAsync).not.toHaveBeenCalled();
@@ -234,7 +234,7 @@ describe('pago-E02: cuando el checkout no se abre', () => {
     servidor.interceptar = ({ ruta }) => (ruta === '/pagos/checkout' ? contestar() : undefined);
     await abrirElPago('ios');
 
-    await pagarConTarjeta();
+    await pagar();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(mensaje);
     expect(navegador.openAuthSessionAsync).not.toHaveBeenCalled();
@@ -244,7 +244,7 @@ describe('pago-E02: cuando el checkout no se abre', () => {
     navegador.__alTerminarLaSesion(() => Promise.reject(new Error('Another WebBrowser is already being presented.')));
     await abrirElPago('ios');
 
-    await pagarConTarjeta();
+    await pagar();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(MENSAJES.servidor);
     expect(screen).toHavePathname(RUTA_DEL_PAGO);
@@ -268,7 +268,7 @@ describe('pago-E02: ninguna pantalla de la app tiene campos de tarjeta (SEG-4)',
       await abrirElPago(plataforma);
       expect(screen.queryAllByDisplayValue(/.*/)).toHaveLength(0);
 
-      await pagarConTarjeta();
+      await pagar();
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_ESPERA));
 
       expect(screen.queryAllByDisplayValue(/.*/)).toHaveLength(0);

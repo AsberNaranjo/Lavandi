@@ -1,6 +1,6 @@
-// "Pagar con tarjeta" (pago-E02): pide el checkout del pedido al servidor, lo abre dentro de la app y, al volver la
-// persona, pasa a la espera de su cobro, que lo consulta (pago-E08). Volver no confirma nada (pago-E07). Mientras pide y
-// mientras el checkout está abierto, no pide otro: un doble toque no abre dos.
+// "Pagar" (pago-E02): pide el checkout del pedido al servidor, lo abre dentro de la app, donde la persona elige tarjeta u
+// OXXO, y, al volver la persona, pasa a la espera de su cobro, que lo consulta (pago-E08). Volver no confirma nada
+// (pago-E07). Mientras pide y mientras el checkout está abierto, no pide otro: un doble toque no abre dos.
 //
 // Si el servidor no da el checkout, o la vista no se pudo abrir, la pantalla de pago se queda con el mensaje y el botón
 // para intentar de nuevo.
@@ -15,7 +15,7 @@ import { rutaDeLaEspera } from './rutas';
 import { mensajeDelCheckout } from './textos';
 
 /** mensajeInicial: lo que la pantalla dice al abrirse, como un intento rechazado; se va al volver a intentar. */
-export function usePagoConTarjeta(pedido: string | undefined, mensajeInicial?: string) {
+export function usePagoDelPedido(pedido: string | undefined, mensajeInicial?: string) {
   const router = useRouter();
   const { token } = useSesion();
   const enCamino = useRef(false);

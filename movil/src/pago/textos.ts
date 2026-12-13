@@ -1,18 +1,18 @@
 // Los textos del pago del pedido (openspec/changes/pago, pago-E02), juntos para revisarlos en un solo lugar. El
-// encabezado es el del mock A10. Ninguno nombra a la pasarela: si el cliente firma el cambio de pasarela (DD-079), los
-// textos no cambian.
+// encabezado es el del mock A10. Ninguno nombra a la pasarela: cuando se cambió de Conekta a Stripe (ADR-0024), los
+// textos solo sumaron OXXO, que la persona elige en la página de pago.
 import { MENSAJES } from '../acceso/mensajes';
 import type { FallaDelCheckout } from './api';
 
 export const TEXTOS_DEL_PAGO = {
   encabezado: 'Pago',
   titulo: 'Paga tu pedido',
-  // Dónde se escribe la tarjeta: en la página de la pasarela, dentro de la app (adenda del 2026-11-22 de ADR-0010).
+  // Dónde se paga: en la página de la pasarela, dentro de la app (adenda del 2026-11-22 de ADR-0010, que sigue en
+  // ADR-0024). Ahí la persona elige tarjeta u OXXO (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #10).
   dondeSePaga:
-    'Pagas con tarjeta de crédito o débito en la página segura de pago, que se abre aquí mismo, sin salir de la app.',
+    'Pagas con tarjeta de crédito o débito, o en efectivo en una tienda OXXO, en la página segura de pago, que se abre aquí mismo, sin salir de la app.',
   sinDatosDeTarjeta: 'La app nunca ve ni guarda los datos de tu tarjeta.',
-  // El único método mientras el efectivo espera DD-056.
-  pagarConTarjeta: 'Pagar con tarjeta',
+  pagar: 'Pagar',
   // El pedido no existe o es de otra cuenta: el servidor responde igual.
   noEncontrado: 'No encontramos este pedido.',
   // El último intento se rechazó (pago-E04 y pago-E08), con el texto del mock A10, sin "o usa otra tarjeta": la
@@ -27,6 +27,9 @@ export const TEXTOS_DE_LA_ESPERA = {
   // A los 3 minutos sin confirmación (decisión 32): deja de esperar y ofrece volver a consultar.
   enRevision: 'Tu pago sigue en revisión',
   todaviaNo: 'Todavía no recibimos la confirmación de tu pago. Puedes volver a consultar en un momento.',
+  // Con OXXO, el pago llega cuando la persona paga su ficha en la tienda (pago-E12); cuándo vence la ficha lo fijan
+  // DD-012 y DD-056 (pago-E20), así que el texto no da un plazo.
+  siPagasEnOxxo: 'Si elegiste pagar en OXXO, tu pedido se confirma cuando pagues tu ficha en la tienda.',
   volverAConsultar: 'Volver a consultar',
   // El cobro no existe o es de otra cuenta: el servidor responde igual.
   noEncontrado: 'No encontramos este pago.',

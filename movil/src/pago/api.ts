@@ -1,11 +1,11 @@
-// El cobro del pedido en la API (openspec/changes/pago): pedir el checkout de la pasarela para pagar el pedido con
-// tarjeta (pago-E02) y consultar el cobro mientras se espera la confirmación (pago-E08). Todo va con el token de la
-// sesión. El contrato exacto, con cada cuerpo y cada error, está en
-// openspec/changes/pago/design.md, "Contrato de la API". Como las demás consultas, nunca lanza: devuelve un Resultado.
+// El cobro del pedido en la API (openspec/changes/pago): pedir el checkout de la pasarela para pagar el pedido
+// (pago-E02) y consultar el cobro mientras se espera la confirmación (pago-E08). Todo va con el token de la sesión. El
+// contrato exacto, con cada cuerpo y cada error, está en openspec/changes/pago/design.md, "Contrato de la API". Como las
+// demás consultas, nunca lanza: devuelve un Resultado.
 //
 // Ninguna petición de la app da un cobro por pagado: lo hace solo el aviso de la pasarela al servidor (pago-E07). La app
-// manda el pedido y el método, nunca un monto ni un dato de tarjeta: el monto es el del cobro que guarda el servidor, y
-// la tarjeta se escribe en el checkout de la pasarela (pago-E02; ADR-0010 y su adenda del 2026-11-22).
+// manda solo el pedido, nunca un monto, un método ni un dato de tarjeta: el monto es el del cobro que guarda el
+// servidor, y la persona elige tarjeta u OXXO y escribe su tarjeta en el checkout de la pasarela (pago-E02; ADR-0024).
 import { pedirConEstado, type Falla } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
 
@@ -15,8 +15,6 @@ export const CONTRATO_DEL_PAGO = {
   // GET <cobro>/<id_publico del cobro>: solo lee, aunque lleve que ya pagó (pago-E07).
   cobro: 'pagos',
   clave: 'pago',
-  // El único método que se ofrece: el efectivo espera DD-056 y la tarjeta guardada, DD-055 y DD-079.
-  tarjeta: 'tarjeta',
 } as const;
 
 /** Los estados del cobro (pago-E04 y pago-E08). vencido y cancelado no los pone nada todavía (DD-056, DD-012, DD-016). */
@@ -32,7 +30,10 @@ export interface Cobro {
   estado: EstadoDelCobro;
 }
 
-/** El checkout de la pasarela: la dirección que se abre y la de regreso a la app, o null si el servidor no la tiene. */
+/**
+ * El checkout de la pasarela: la dirección que se abre, la del checkout o la de la ficha de OXXO que espera el pago, y la
+ * de regreso a la app, o null si el servidor no la tiene.
+ */
 export interface Checkout {
   url: string;
   regreso: string | null;
@@ -51,16 +52,16 @@ export type FallaDelCheckout =
 /** Los códigos con los que el servidor dice, con un mensaje para la persona, que no puede dar el checkout. */
 const NO_SE_PUEDE = [409, 503];
 
-/** POST del checkout del pedido, con la sesión: solo el pedido y el método (pago-E02). */
+/** POST del checkout del pedido, con la sesión: solo el pedido (pago-E02). */
 export async function pedirCheckout(
   token: string,
   pedido: string,
 ): Promise<{ ok: true; datos: { checkout: Checkout; cobro: Cobro } } | FallaDelCheckout> {
-  const { checkout: ruta, clave, tarjeta } = CONTRATO_DEL_PAGO;
+  const { checkout: ruta, clave } = CONTRATO_DEL_PAGO;
   const { resultado, estado } = await pedirConEstado<unknown>(ruta, {
     metodo: 'POST',
     token,
-    cuerpo: { pedido, metodo: tarjeta },
+    cuerpo: { pedido },
   });
   if (!resultado.ok) {
     if (estado === 404) {

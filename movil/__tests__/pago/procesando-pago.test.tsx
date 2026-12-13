@@ -118,10 +118,10 @@ describe('pago-E08: la app espera la confirmación del servidor', () => {
       expect(servidor.consultasDelCobro()).toBe(consultas);
 
       // Volver a intentar pide otra vez el checkout del mismo pedido: el servidor reabre el mismo cobro.
-      await fireEvent.press(screen.getByRole('button', { name: 'Pagar con tarjeta' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Pagar' }));
 
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_ESPERA));
-      expect(servidor.pedidosDeCheckout()).toEqual([{ pedido: PEDIDO, metodo: 'tarjeta' }]);
+      expect(servidor.pedidosDeCheckout()).toEqual([{ pedido: PEDIDO }]);
       expect(screen.queryByText('El pago no se completó. Intenta de nuevo.')).not.toBeOnTheScreen();
       expect(tituloDelContenido('Procesando pago')).toBeOnTheScreen();
     },
@@ -132,7 +132,7 @@ describe('pago-E08: la app espera la confirmación del servidor', () => {
     async (plataforma) => {
       navegador.__alTerminarLaSesion({ type: 'success', url: enlaceDeRegreso('exito') });
       await abrir(plataforma, RUTA_DEL_PAGO);
-      await fireEvent.press(await screen.findByRole('button', { name: 'Pagar con tarjeta' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Pagar' }));
 
       // Volvió con el regreso de éxito, pero el aviso de la pasarela todavía no llega: sigue pendiente.
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_ESPERA));
@@ -179,6 +179,10 @@ describe('pago-E08: a los 3 minutos deja de esperar y ofrece volver a consultar'
       expect(tituloDelContenido('Tu pago sigue en revisión')).toBeOnTheScreen();
       expect(
         screen.getByText('Todavía no recibimos la confirmación de tu pago. Puedes volver a consultar en un momento.'),
+      ).toBeOnTheScreen();
+      // Con OXXO, el pago llega cuando la persona paga su ficha en la tienda (pago-E12).
+      expect(
+        screen.getByText('Si elegiste pagar en OXXO, tu pedido se confirma cuando pagues tu ficha en la tienda.'),
       ).toBeOnTheScreen();
       expect(tituloDelContenido('Procesando pago')).not.toBeOnTheScreen();
       const consultas = servidor.consultasDelCobro();

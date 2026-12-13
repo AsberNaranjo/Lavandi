@@ -2,24 +2,24 @@
 // resumen abre esta pantalla con el id_publico del pedido que el servidor creó al aceptarlo, en el estado previo al pago
 // (confirmacion-E07; C-188, ADR-0021).
 //
-// - Dice dónde se escribe la tarjeta: en la página segura de la pasarela, que se abre aquí mismo. Ninguna pantalla de la
-//   app tiene campos de tarjeta (SEG-4; ADR-0010 y su adenda del 2026-11-22).
-// - "Pagar con tarjeta" pide el checkout al servidor, solo con el pedido y el método, y lo abre en la vista de navegador
-//   del sistema, sin salir de la app (src/pago/checkout.ts). Al volver, la app pasa a la espera "Procesando pago", que
-//   consulta el cobro hasta que el servidor lo da por pagado o rechazado (pago-E08). Volver no confirma nada (pago-E07).
-// - Si el servidor informa que el intento se rechazó, la espera vuelve aquí y la pantalla lo dice; "Pagar con tarjeta"
-//   pide otra vez el checkout, del mismo cobro (pago-E04).
+// - Dice dónde se paga: en la página segura de la pasarela, que se abre aquí mismo, con tarjeta u OXXO. Ninguna pantalla
+//   de la app tiene campos de tarjeta (SEG-4; ADR-0024 y la adenda del 2026-11-22 de ADR-0010).
+// - "Pagar" pide el checkout al servidor, solo con el pedido, y lo abre en la vista de navegador del sistema, sin salir
+//   de la app (src/pago/checkout.ts). Al volver, la app pasa a la espera "Procesando pago", que consulta el cobro hasta
+//   que el servidor lo da por pagado o rechazado (pago-E08). Volver no confirma nada (pago-E07).
+// - Si el servidor informa que el intento se rechazó, la espera vuelve aquí y la pantalla lo dice; "Pagar" pide otra vez
+//   el checkout, del mismo cobro (pago-E04).
 // - Si el servidor no da el checkout, su mensaje (409, 503) y el botón para intentar de nuevo; sin conexión o con el
 //   servidor caído, sin escenario propio, los mensajes generales de la app.
 //
-// Del mock A10 no entran el total (DD-012), la tarjeta guardada (DD-055 y DD-079), el efectivo (DD-056) ni el nombre de
-// la pasarela, que puede cambiar (DD-079).
+// Del mock A10 no entran el total (DD-012), la tarjeta guardada (DD-055) ni el nombre de la pasarela. El efectivo en OXXO
+// se elige en la página de pago, no aquí (ADR-0024).
 import { useLocalSearchParams } from 'expo-router';
 
 import { useRegresar } from '../../../src/navegacion/regresar';
 import { INTENTO_RECHAZADO } from '../../../src/pago/rutas';
 import { TEXTOS_DEL_PAGO } from '../../../src/pago/textos';
-import { usePagoConTarjeta } from '../../../src/pago/usePagoConTarjeta';
+import { usePagoDelPedido } from '../../../src/pago/usePagoDelPedido';
 import { RUTA_DEL_RESUMEN } from '../../../src/pedido/rutas';
 import { Boton } from '../../../src/piezas/Boton';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
@@ -31,7 +31,7 @@ export default function Pago() {
   const { id, intento } = useLocalSearchParams<{ id: string; intento?: string }>();
   const regresar = useRegresar(RUTA_DEL_RESUMEN);
   // Después de un intento rechazado, la espera abre esta pantalla para decirlo (pago-E04 y pago-E08).
-  const { pagar, ocupado, mensaje } = usePagoConTarjeta(
+  const { pagar, ocupado, mensaje } = usePagoDelPedido(
     id,
     intento === INTENTO_RECHAZADO ? TEXTOS_DEL_PAGO.rechazado : undefined,
   );
@@ -44,7 +44,7 @@ export default function Pago() {
         <>
           <MensajeDeError texto={mensaje} />
           <Boton ocupado={ocupado} onPress={() => void pagar()}>
-            {TEXTOS_DEL_PAGO.pagarConTarjeta}
+            {TEXTOS_DEL_PAGO.pagar}
           </Boton>
         </>
       }

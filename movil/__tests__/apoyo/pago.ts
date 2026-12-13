@@ -191,12 +191,7 @@ export class ServidorDelPago {
     if (this.cobro === 'vencido' || this.cobro === 'cancelado') {
       return respuesta(409, { message: 'Este cobro ya no se puede pagar.' });
     }
-    if (!esObjeto(cuerpo) || cuerpo.metodo !== 'tarjeta') {
-      return respuesta(422, {
-        message: 'El método de pago no es válido.',
-        errors: { metodo: ['El método de pago no es válido.'] },
-      });
-    }
+    // El método no se pide: la persona elige tarjeta u OXXO en el checkout de la pasarela (ADR-0024).
     // Con el cobro fallido, el checkout lo reabre (pago-E04).
     this.cobro = 'pendiente';
     return respuesta(200, {
