@@ -5,8 +5,8 @@
 - Lo sostienen ADRs vigentes: la foto, ADR-0006 (bucket privado, URL firmada, compresión en el teléfono); el
   permiso de avisos, ADR-0008; la tarjeta guardada, ADR-0010, punto 5; el borrado de la cuenta, ADR-0005; las tablas,
   ADR-0016 y `vault/arquitectura/modelo-de-datos.md` (C-193).
-- La pasarela es Conekta mientras el cliente no firme el cambio (DD-079, C-192, C-216). Este cambio no nombra
-  proveedor y no integra ninguno: la integración es del cambio `pago`.
+- La pasarela es Stripe, por la Orden de Cambio que Arthur declara autorizada (C-254, C-277; ADR-0024). Este cambio no
+  nombra proveedor y no integra ninguno: la integración es del cambio `pago`.
 
 ## Goals / Non-Goals
 
@@ -132,7 +132,7 @@ cambio lleva el trigger `impedir_cambio()`, que es solo de `pedidos`, `pedido_ev
 columnas, según el modelo y C-192, serían `id_metodos_pago_guardados`, `id_usuarios`, `pasarela`, `id_pasarela_cliente`,
 `id_pasarela_fuente`, `marca`, `ultimos_4` y `deleted_at`: solo la referencia que da la pasarela, nunca un dato de
 tarjeta (modelo-E13). No lleva plaza: está en la lista de tablas sin plaza de `servidor/config/modelo.php`. El
-`CHECK` de `pasarela` admite `conekta` mientras no se firme el cambio; la elegida, si se firma (DD-079).
+`CHECK` de `pasarela` admite `stripe` (ADR-0024).
 
 ## Risks / Trade-offs
 

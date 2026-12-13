@@ -204,8 +204,8 @@ El panel DEBE (MUST) conciliar, para el periodo que elija la administración, lo
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #6: "Ingresos por periodo, comisiones y conciliación con Conekta"); D → ADR-0010
 
-La pasarela es Conekta mientras el cliente no firme el cambio (DD-079, C-192, C-216); si lo firma, se concilia con la
-elegida.
+La pasarela es Stripe, por la Orden de Cambio que Arthur declara autorizada (C-254, C-277; ADR-0024): se concilia con ella. Falta
+archivar la Orden de Cambio firmada (DD-079).
 
 #### Scenario: administracion-E20 — Periodo sin diferencias
 

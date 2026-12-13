@@ -2,9 +2,9 @@ Cada tarea va en rojo, verde y limpieza: primero el test con el identificador de
 luego el código mínimo que lo pone en verde; luego la limpieza con el test en verde. pago-E02 ya no está bloqueado: la
 decisión 32 de `acta-2026-11-20-modelo-y-pasarela.md`, con la adenda del 2026-11-22 de ADR-0010, fija que la tarjeta se
 escribe en el checkout de la pasarela, en la vista de navegador del sistema dentro de la app con `expo-web-browser`, y
-cierra la precisión que pedía DD-102, punto 1 (ver `design.md`). Antes de pago-E09 se confirma en el sandbox de Conekta
-la del punto 2. Ninguna tarea de las secciones 1, 2 y 4 llama a un proveedor real: todas usan la pasarela simulada. La
-sección 3 llama solo a Conekta.
+cierra la precisión que pedía DD-102, punto 1 (ver `design.md`). Ninguna tarea de las secciones 1, 2 y 4 llama a un
+proveedor real: todas usan la pasarela simulada. La sección 3 es la de Stripe (ADR-0024); solo su tarea 3.3 llama a su
+sandbox.
 
 ## 1. Servidor: tablas y base del cobro
 
@@ -26,21 +26,21 @@ página de checkout de la pasarela simulada, con Aprobar y Rechazar, y los coman
 `pago:simular-aviso` (`design.md`, "Decisiones de la implementación", punto 14) — tests:
 `servidor/tests/Feature/Pago/CheckoutDeDesarrolloTest.php` y `servidor/tests/Feature/Pago/ComandosDeDesarrolloTest.php`.
 
-## 3. Servidor: integración con la pasarela vigente (Conekta)
+## 3. Servidor: integración con Stripe (ADR-0024)
 
-Conekta es la pasarela del contrato mientras el cliente no firme el cambio (`CLAUDE.md` §2-bis, punto 3; ADR-0010,
-vigente). DD-079 no bloquea estas tareas: Conekta entra detrás de la interfaz neutral de la tarea 1.3. Si se firma el
-cambio, la elegida se agrega con su ADR como otra implementación de la misma interfaz, sin tocar la base ni la API. No se
-adelanta nada para Stripe ni para Mercado Pago (`CLAUDE.md` §2-bis, punto 7).
+Stripe reemplaza a Conekta por la Orden de Cambio que Arthur declara autorizada (C-254, C-277; su documento firmado falta
+archivarlo, DD-079). Entra detrás de la interfaz neutral de la tarea 1.3, sin tocar la base ni la API más que el valor
+que admite la columna `pasarela`. Las tareas de Conekta (la 3.1, su firma, nunca se terminó; la 3.2, a medias) se
+retiraron con su código el 2026-12-12; quedan en la historia de git (`404790f7`) y en `design.md`, "La pasarela de
+Conekta (retirada)".
 
-- [ ] 3.1 pago-E09: comprobar la autenticidad del aviso de Conekta, según ADR-0010 (punto 2), cuya firma está por confirmar en su sandbox (DD-102, punto 2) — test: `servidor/tests/Feature/Pago/WebhookAutenticidadTest.php` — tamaño M
-  - **Sigue abierta.** Su documentación (grado E, `SIN VERIFICAR`) dice que firma con RSA y SHA-256 en la cabecera `DIGEST`, con la llave pública de `POST /webhook_keys`; el ejemplo de la página verifica con `openssl_verify` (`design.md`, "Open Questions"). Mientras tanto `PasarelaConekta::esAutentico()` no da ningún aviso por bueno: el webhook responde 503 y no guarda nada (decisión 34; la guarda la prueba `PasarelaConektaTest`, pago-E09).
-- [ ] 3.2 pago-E01, pago-E03, pago-E04: la implementación de la interfaz para Conekta, que crea su orden y su checkout redirigido, traduce sus avisos de aprobado, rechazado y vencido y lee sus pagos del periodo para la conciliación (`pagosDelPeriodo()`, segunda adenda del 2026-11-22 de ADR-0010, decisión 6; administracion-E20), probada con cargas capturadas de su sandbox — test: `servidor/tests/Feature/Pago/PasarelaConektaTest.php` — tamaño M
-  - **A medias, el 2026-11-22: falta lo que solo da el sandbox.** Hecho, con 22 tests en verde: `App\Cobro\PasarelaConekta` crea la orden y su checkout por el monto del cobro y sabe si sigue vigente (pago-E01), toma su llave de `PASARELA_CONEKTA_LLAVE` (pago-E17), traduce `order.paid`, `order.declined` y `order.expired` (pago-E03 y E04) y lee los pagos del periodo por cursor (administracion-E20); decisiones 27 a 38 de `design.md`.
-  - **Lo que no está:** las cargas no son capturas del sandbox, como pide esta tarea: salen de la documentación de Conekta (grado E, `SIN VERIFICAR`, 2026-11-22), y cada una lo dice en `servidor/tests/Feature/Pago/Soporte/CargasDeConekta.php`. Se marca hecha cuando la 3.3 las cambie por capturas y la prueba siga en verde.
-  - **Lo que espera de la 3.3:** las diez preguntas de `design.md`, "Lo que la tarea 3.2 deja para el sandbox de Conekta"; sobre todo, si el checkout acepta el esquema de la app como dirección de regreso, si la orden pasa sin teléfono, qué avisos llegan con tarjeta y el orden de la lista de órdenes.
-- [ ] 3.3 pago-E01: la misma orden contra el sandbox de Conekta, con la cuenta de prueba de Arthur (C-170); se salta sin llaves y no corre en la integración continua — test: `servidor/tests/Integracion/Pago/SandboxPasarelaTest.php` — tamaño S
-  - Además de la orden, captura en el sandbox la respuesta de `POST /orders` y de `GET /orders/{id}`, una página de `GET /orders?payment_status=paid` y los avisos `order.paid`, `order.declined` y `order.expired` con su cabecera, y los pone en lugar de las cargas de la documentación de `CargasDeConekta` (tarea 3.2). Antes, las llaves del sandbox: `verificar_secretos.py` ya las detecta (DD-102, punto 3).
+- [x] 3.1 pago-E09: comprobar la firma `Stripe-Signature` de cada aviso con la llave del endpoint, en tiempo constante y con 5 minutos de tolerancia; sin la llave, ningún aviso es auténtico (ADR-0024, decisión 3) — test: `servidor/tests/Feature/Pago/PasarelaStripeTest.php` — tamaño S
+- [x] 3.2 pago-E01, pago-E03, pago-E04, pago-E12: la implementación de la interfaz para Stripe (`App\Cobro\PasarelaStripe`), que crea la sesión de Checkout con tarjeta y OXXO y su llave de idempotencia, sabe si sigue abierta o si su ficha de OXXO espera el pago, traduce sus avisos (también el pago diferido de OXXO) y lee sus pagos del periodo para la conciliación (administracion-E20) — test: `servidor/tests/Feature/Pago/PasarelaStripeTest.php` — tamaño M
+  - **Hecho con cargas de la documentación** (grado E, `SIN VERIFICAR`, 2026-12-12), como dice `servidor/tests/Feature/Pago/Soporte/CargasDeStripe.php`. La 3.3 las cambia por capturas.
+- [ ] 3.3 pago-E01: la misma sesión contra el sandbox de Stripe, con OXXO activado; se salta sin llaves y no corre en la integración continua — test: `servidor/tests/Integracion/Pago/SandboxPasarelaTest.php` — tamaño S
+  - Captura la respuesta de `POST /v1/checkout/sessions` y de `GET /v1/checkout/sessions/{id}`, una página de sesiones completas y los avisos de la tabla de ADR-0024, decisión 3, con su cabecera, y los pone en lugar de las cargas de `CargasDeStripe`. Responde las preguntas de `design.md`, "Lo que la tarea 3.3 tiene que confirmar en el sandbox de Stripe". `verificar_secretos.py` ya detecta las llaves de Stripe.
+- [x] 3.4 pago-E21, pago-E22, pago-E23: una orden ya cobrada no abre otra, el aviso de otra orden del mismo cobro lo encuentra por la metadata y el monto del aviso se compara con el del cobro, en la interfaz neutral, con la pasarela simulada (auditoría del 2026-12-09, I1 y L3; ADR-0024, decisión 5) — test: `servidor/tests/Feature/Pago/PagoSinDobleCobroTest.php` — tamaño S
+- [x] 3.5 pago-E02: la página de regreso del servidor, `/pasarela/regreso`, que lleva al esquema de la app; pública y sin leer ningún cobro (ADR-0024, decisión 4) — test: `servidor/tests/Feature/Pago/RegresoDelCheckoutTest.php` — tamaño S
 
 ## 4. App
 
@@ -49,9 +49,8 @@ adelanta nada para Stripe ni para Mercado Pago (`CLAUDE.md` §2-bis, punto 7).
 
 ## 5. Bloqueados: no tienen tarea hasta que cierre su fila
 
-- pago-E06, tarjeta guardada: DD-055 y DD-079. C-198 ya dijo que se guarda solo la referencia; falta si el checkout de
-  Conekta permite reutilizarla y la captura dentro de la app (pago-E02).
-- pago-E12, ficha de efectivo: DD-056.
+- pago-E06, tarjeta guardada: DD-055. C-198 ya dijo que se guarda solo la referencia; falta cómo la reutiliza el
+  Checkout de Stripe, en su sandbox.
 - pago-E13, ficha vencida: DD-056 y DD-012.
 - pago-E14, monto del cobro: DD-012 y DD-013. El momento ya lo fijó C-188.
 - pago-E15, ajuste al conocer el monto final: DD-012.
@@ -59,7 +58,8 @@ adelanta nada para Stripe ni para Mercado Pago (`CLAUDE.md` §2-bis, punto 7).
 - pago-E20, cuándo vence la referencia de efectivo: DD-012 y DD-056. Que venza antes de la ventana es pregunta, no
   regla.
 
-En pago-E12, E13, E15, E16 y E20, DD-079 ya no bloquea: la pasarela es Conekta; con la elegida, si se firma el cambio.
+pago-E12 salió de esta lista el 2026-12-12: con Stripe, la ficha de OXXO se recibe en su checkout (tarea 3.2). En E13,
+E15, E16 y E20 la pasarela es Stripe (ADR-0024).
 
 La evidencia de A43-4 en sandbox (un pago de prueba en el checkout real, con su aviso por el túnel) se guarda en
 `vault/evidencias/pago/` al cerrar la tarea 3.3; no es una tarea de `servidor/` ni de `movil/`.
@@ -67,9 +67,9 @@ La evidencia de A43-4 en sandbox (un pago de prueba en el checkout real, con su 
 ## Horas
 
 - **Banda media de S-006:** S = 2 h, M = 5 h.
-- **Listas (las secciones 1 a 4):** 46 h (6 M y 8 S). Antes eran 41 h (5 M y 8 S): vuelve la tarea 4.1, que la
-  decisión 32 desbloqueó (M, +5 h). Diferencia: +5 h.
-- **Bloqueadas:** ninguna tarea. Antes, la 4.1, 5 h (1 M), por DD-055 y DD-079. Diferencia: −5 h.
-- **Total con tarea:** 46 h, sin cambio. Los escenarios de la sección 5 no tienen tarea ni horas.
-- **El plan:** le da a `pago` 12 h (F-A10, tamaño L, hito H4). Las listas y el total quedan 34 h por encima (antes, las
-  listas 29 h).
+- **Listas (las secciones 1 a 4):** 47 h (5 M y 11 S). Antes eran 46 h (6 M y 8 S): con Stripe, la 3.1 (la firma)
+  pasa de M a S (−3 h) y entran la 3.4 y la 3.5 (2 S, +4 h). Diferencia: +1 h.
+- **Bloqueadas:** ninguna tarea.
+- **Total con tarea:** 47 h. Los escenarios de la sección 5 no tienen tarea ni horas.
+- **El plan:** le da a `pago` 12 h (F-A10, tamaño L, hito H4). Las listas y el total quedan 35 h por encima (antes,
+  34 h).

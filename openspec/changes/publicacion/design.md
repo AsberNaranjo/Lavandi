@@ -6,10 +6,9 @@
 - ADR-0002: la app se compila y se envía a las tiendas en la nube, con EAS Build y EAS Submit, sin Mac.
 - ADR-0008: un proyecto de Firebase por entorno; en iPhone los avisos necesitan la clave de la cuenta de Apple.
 - ADR-0009: la llave de Google Maps de Android va restringida a la app y es una por entorno.
-- ADR-0010: el pago se da por bueno solo con el webhook de la pasarela; la firma se valida en su modo de prueba antes de
-  producción. ADR-0010 sigue vigente y nombra a Conekta, que es la pasarela en producción mientras el cliente no firme
-  el cambio (`CLAUDE.md` §2-bis, punto 3). Stripe y Mercado Pago son candidatas (C-192); el cliente dio un OK expreso y
-  la firma sigue pendiente (C-216, DD-079). Si se firma, el ADR de la elegida reemplaza a ADR-0010.
+- ADR-0024 (que reemplaza a ADR-0010): el pago se da por bueno solo con el aviso firmado de la pasarela, y la pasarela
+  en producción es Stripe, por la Orden de Cambio que Arthur declara autorizada (C-254, C-277). Falta archivar la Orden
+  de Cambio firmada (DD-079).
 - Los trámites del B.10 no han empezado (DD-084) y no se sabe si las cuentas de las tiendas serán de persona física o de
   sociedad (DD-017). Grado E: una cuenta personal nueva de Google Play pide una prueba cerrada de 14 días con 12
   personas antes de publicar (R-029, `vault/arquitectura/verificaciones-fase-6.md`, fila 1).
@@ -22,7 +21,7 @@
 - Prueba y producción existen y no se mezclan.
 - Todo viaja cifrado (SEG-1).
 - Compilaciones firmadas, enviadas y liberadas a la vez en las dos tiendas (A43-1).
-- La pasarela cobra en producción (A43-4): Conekta, o la elegida si se firma el cambio (DD-079).
+- La pasarela cobra en producción (A43-4): Stripe, por la Orden de Cambio (ADR-0024).
 - El hito alterno del pago 2 tiene dónde acreditarse (`NSV-2026-001-v8.pdf:7:Cláusula IV`).
 
 **Non-Goals:**
@@ -48,13 +47,14 @@ cumple cada escenario; se pueden rehacer sin tocar los requisitos.
   prueba `servidor/tests/Feature/Publicacion/ConfiguracionPorEntornoTest.php` lo fija. Simula el `.env` de cada entorno
   poniendo las variables en el proceso y volviendo a leer la configuración: el aviso va al proyecto de Firebase del
   entorno, la orden de pago lleva la llave del entorno, en producción no cobra la pasarela simulada, y cada credencial
-  cambia con su variable. Revisa además que ninguna llave de Google, cliente de OAuth, llave privada ni llave de Conekta
-  esté escrita en el código, y que nada fuera de `config/` lea el entorno, porque con la configuración en caché, como en
+  cambia con su variable. Revisa además que ninguna llave de Google, cliente de OAuth, llave privada ni llave de Stripe o de
+  Conekta esté escrita en el código, y que nada fuera de `config/` lea el entorno, porque con la configuración en caché, como en
   producción, `env()` ya no lee nada. Nació en verde; con la ruta de Firebase escrita a mano en `config/avisos.php`, dos
   de sus pruebas fallan.
-- **La pasarela de prueba y la de producción:** Conekta llega con la sección 3 de `openspec/changes/pago/tasks.md`. Sus
-  llaves de modo de prueba y de producción entran por el mismo camino, con sus variables en el `.env` de cada entorno;
-  hasta entonces, en prueba y en producción el pago responde que no está disponible. La parte de la pasarela de
+- **La pasarela de prueba y la de producción:** Stripe llega con la sección 3 de `openspec/changes/pago/tasks.md`
+  (ADR-0024). Sus llaves de modo de prueba y de producción entran por el mismo camino, con sus variables en el `.env`
+  de cada entorno (`PASARELA_STRIPE_LLAVE` y `PASARELA_STRIPE_LLAVE_AVISOS`); sin ellas, el pago responde que no está
+  disponible. La parte de la pasarela de
   publicacion-E01 se termina de acreditar con esa tarea.
 - **Solo https (tarea 2.1, 2026-11-22):** el middleware global `App\Http\Middleware\SoloHttps`, que implementó la
   tarea 3.2 de `medicion-de-la-landing` (medicion-E13) y aquí se prueba en el panel y en la API. Se enciende con
@@ -171,8 +171,7 @@ Usa, sin cambiar su forma:
 | `pedidos`, `pedido_eventos` | las del recorrido | publicacion-E15 y publicacion-E16: el pedido real y su seguimiento | `resumen-y-confirmacion` |
 | `dispositivos` | `token_fcm`, `plataforma` | publicacion-E01: el aviso con el Firebase de cada entorno | `avisos` |
 
-El valor de la columna `pasarela` en producción es `conekta`, la del contrato, o el de la elegida si se firma el cambio
-(DD-079). La transacción real de publicacion-E15 queda en `pedidos`
+El valor de la columna `pasarela` en producción es `stripe` (ADR-0024). La transacción real de publicacion-E15 queda en `pedidos`
 y `pagos` como cualquier otra, y la base no deja borrarla (trigger `impedir_cambio()`). Si se devuelve, es una fila de
 `reembolsos` (`pago`); cuándo se reembolsa sigue en DD-012, DD-016 y DD-103.
 

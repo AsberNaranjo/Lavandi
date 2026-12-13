@@ -16,8 +16,7 @@ agentes (C-132), así que la prueba sustituye a la revisión a ojo de cada migra
 **Non-Goals:**
 
 - Crear tablas del negocio: cada cambio crea las suyas.
-- Integrar la pasarela: Conekta, la del contrato, entra con `pago`; el posible cambio a Stripe o Mercado Pago es
-  DD-079.
+- Integrar la pasarela: entra con `pago`. Es Stripe desde el 2026-12-12 (C-254, C-277; ADR-0024); antes, Conekta.
 - Definir la máquina de estados del pedido: es DD-123.
 
 ## Decisions
@@ -86,6 +85,6 @@ nada que mover.
 
 ## Open Questions
 
-- Los valores de la columna `pasarela` (`CHECK`): `conekta`, la del contrato, y la que se elija si el cliente firma el
-  cambio de pasarela (DD-079), que entra en una migración hacia adelante.
+- Los valores de la columna `pasarela` (`CHECK`): `stripe` (ADR-0024) y `simulada`, la de las pruebas. Hasta el
+  2026-12-12 era `conekta`; el cambio entró en una migración hacia adelante, sin tocar ninguna columna.
 - La lista de estados internos de `estados_pedido` es DD-123; no cambia ninguna regla de este cambio.

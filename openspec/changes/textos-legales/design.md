@@ -199,7 +199,7 @@ No crea tablas ni migraciones, y no lee ni escribe ninguna tabla de `vault/arqui
    perfil (F-A15) o en otra pantalla, no lo dice el contrato: **pregunta para Arthur.** No se diseña aquí. *Resuelta el
    2026-11-22, por delegación de Arthur (C-236):* en el registro y en "Mi perfil" ("Los enlaces de la app", punto 7).
 3. **Cómo los abre la app.** Recomendación: en el navegador del sistema, igual que el checkout redirigido de la
-   pasarela (ADR-0010: Conekta; otra, si el cliente firma el cambio, DD-079), sin dependencia nueva. Una vista dentro de la app también cumple la spec. Lo decide Arthur. *Resuelta el 2026-11-22, por delegación de Arthur (C-236):* en la vista de navegador del sistema dentro de la app, como el checkout ("Los enlaces de la app", punto 8).
+   pasarela (ADR-0010: Conekta; desde el 2026-12-12, Stripe, ADR-0024), sin dependencia nueva. Una vista dentro de la app también cumple la spec. Lo decide Arthur. *Resuelta el 2026-11-22, por delegación de Arthur (C-236):* en la vista de navegador del sistema dentro de la app, como el checkout ("Los enlaces de la app", punto 8).
 4. **El formato en que llegan los documentos** (Word, PDF o texto) y si hay **un solo documento de términos o uno por
    tipo de usuario**: el B.7 dice que los términos regulan la relación "con usuarios, socios lavandería y repartidores".
    Se propone agregarlo a DD-080.

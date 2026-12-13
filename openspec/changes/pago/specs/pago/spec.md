@@ -3,31 +3,34 @@
 ### Requirement: Pago con tarjeta de crédito o débito por la pasarela
 
 El sistema DEBE (MUST) permitir que el usuario pague su pedido dentro de la app con tarjeta de crédito o débito a
-través de la pasarela, con su checkout redirigido. `servidor/` crea la orden en la pasarela con el monto que él mismo
-calcula, nunca con un monto que mande la app, y la app abre el checkout que esa orden devuelve.
+través de la pasarela, con su checkout alojado. `servidor/` crea la orden en la pasarela con el monto que él mismo
+calcula, nunca con un monto que mande la app, y la app abre el checkout que esa orden devuelve. La persona elige en el
+checkout si paga con tarjeta o en efectivo en OXXO.
 
 Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #10: "Conekta: tarjeta de crédito o débito y OXXO
-Pay") y `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` ("Permite que el usuario pague dentro de la aplicación") · D →
-ADR-0010 (el mecanismo y la pasarela vigente, Conekta; si el cliente firma el cambio, la elegida entra con su ADR,
-DD-079)
+Pay") y `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` ("Permite que el usuario pague dentro de la aplicación") · C →
+C-254 y C-277 (Arthur: EL CLIENTE autorizó cambiar Conekta por Stripe; se construye por esa Orden de Cambio,
+`NSV-2026-001-v8.pdf:8:Cláusula IV`, cuyo documento firmado falta archivar, DD-079) · D → ADR-0024 (Stripe, su Checkout
+alojado y el aviso firmado; reemplaza a ADR-0010)
 
 #### Scenario: pago-E01 — Crear el checkout de un cobro pendiente
 
 - **DADO** un pedido del usuario en el estado previo al pago, con un cobro pendiente de monto M preparado en la prueba
-- **CUANDO** el usuario pide pagarlo con tarjeta, aunque su petición traiga otro monto
+- **CUANDO** el usuario pide pagarlo, aunque su petición traiga otro monto
 - **ENTONCES** `servidor/` crea en la pasarela simulada una orden por M, ligada a ese cobro por su `id_pasarela_orden`
 - **Y** devuelve la URL del checkout
 - **Y** si el cobro ya tenía un checkout vigente, devuelve ese mismo en lugar de crear otro
 
-Con la pasarela simulada, este escenario no depende del proveedor. La misma orden contra el sandbox de Conekta, la
-pasarela vigente, es la tarea 3.3.
+Con la pasarela simulada, este escenario no depende del proveedor. Con Stripe, la orden es una sesión de Checkout por M
+en pesos, con tarjeta y OXXO, creada con su llave de idempotencia (ADR-0024); contra su sandbox es la tarea 3.3.
 
 #### Scenario: pago-E02 — La app abre el checkout sin pedir la tarjeta
 
 - **DADO** la pantalla de pago de un pedido con un cobro pendiente
-- **CUANDO** el usuario toca pagar con tarjeta
-- **ENTONCES** la app pide el checkout a `servidor/` mandando solo el pedido y el método
+- **CUANDO** el usuario toca pagar
+- **ENTONCES** la app pide el checkout a `servidor/` mandando solo el pedido
 - **Y** abre la URL que recibe en el navegador del sistema, sin que el usuario salga de la app
+- **Y** ahí elige tarjeta u OXXO, y al terminar regresa a la app por la página de regreso del servidor
 - **Y** ninguna pantalla de la app tiene campos de número de tarjeta, vencimiento o código de seguridad
 
 Criterio: SEG-4
@@ -38,7 +41,9 @@ del sistema presentada dentro de la app con `expo-web-browser` (`openAuthSession
 iPhone, con `preferEphemeralSession`). Así el usuario paga dentro de la aplicación (`NSV-2026-001-v8.pdf:19:ANEXO A,
 Sección A.3`) y ninguna pantalla de la app tiene campos de tarjeta. Cierra la segunda parte de DD-055 y el punto 1 de
 DD-102. Si Nadir confirma que C-198 pide los campos de la tarjeta en la app, se pasa al formulario nativo de la pasarela,
-como dice el criterio de reversión de la adenda.
+como dice el criterio de reversión de la adenda. D → ADR-0024, decisiones 2 y 4: la app ya no manda el método, porque la
+persona lo elige en el checkout; Stripe regresa a `/pasarela/regreso`, una página del servidor que lleva al esquema de
+la app.
 
 #### Scenario: pago-E03 — Pago con tarjeta aprobado
 
@@ -47,8 +52,8 @@ como dice el criterio de reversión de la adenda.
 - **ENTONCES** el cobro queda `pagado`, con su `pagado_en`
 - **Y** `servidor/` responde 200 al aviso
 
-Criterio: A43-2. A43-4 avanza a `implementado` solo con la tarea 3.3, contra el sandbox de Conekta, la pasarela
-vigente; en producción se acredita en `publicacion`.
+Criterio: A43-2. A43-4 avanza a `implementado` solo con la tarea 3.3, contra el sandbox de Stripe (ADR-0024); en
+producción se acredita en `publicacion`.
 
 #### Scenario: pago-E04 — Pago con tarjeta rechazado
 
@@ -83,10 +88,9 @@ Criterio: SEG-4
 - **ENTONCES** puede usar esa tarjeta como una referencia guardada en la pasarela
 - **Y** la plataforma sigue sin conocer su número
 
-SIN RESPUESTA — bloquea: pago-E06 (DD-055, DD-079). DD-055 ya la respondió Nadir (C-198): se guarda solo la referencia
-de la pasarela, nunca el número. Falta: si el checkout de la pasarela vigente, Conekta, permite reutilizarla (ADR-0010,
-punto 5: se verifica en su sandbox y, si no, la v1 cobra cada vez), y si la tarjeta se captura dentro de la app, que es
-lo de pago-E02. Si se puede reutilizar, nace `metodos_pago_guardados` en `perfil-y-soporte`.
+SIN RESPUESTA — bloquea: pago-E06 (DD-055). DD-055 ya la respondió Nadir (C-198): se guarda solo la referencia de la
+pasarela, nunca el número. Falta: cómo reutiliza la tarjeta el Checkout de Stripe (ADR-0024) y verificarlo en su
+sandbox; si no, la v1 cobra cada vez. Si se puede reutilizar, nace `metodos_pago_guardados` en `perfil-y-soporte`.
 
 ### Requirement: El pago se confirma solo en el servidor
 
@@ -158,10 +162,10 @@ B.4` ("verifica los pagos")
 - **ENTONCES** `servidor/` la rechaza sin responder 200
 - **Y** el cobro sigue pendiente
 
-Con la pasarela vigente, Conekta, la prueba de autenticidad es la que fija ADR-0010, punto 2: su firma, que está por
-confirmar en su sandbox. Si no firma sus avisos, la alternativa que anota DD-102, punto 2, es consultar la orden antes
-de darla por pagada. Se confirma en la tarea 3.1. Si el cliente firma el cambio de pasarela, la elegida trae la suya en
-su ADR (DD-079).
+Con Stripe, la prueba de autenticidad es la cabecera `Stripe-Signature`: el HMAC-SHA256 de `"<t>.<cuerpo>"` con la
+llave del endpoint de avisos, comparado en tiempo constante, con su `t` a no más de 5 minutos (ADR-0024, decisión 3;
+grado E, docs.stripe.com/webhooks, consultada el 2026-12-12). Sin esa llave en el entorno, ningún aviso es auténtico y
+el webhook responde 503.
 
 #### Scenario: pago-E10 — El mismo evento llega dos veces
 
@@ -186,6 +190,7 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #6: "conci
 - **CUANDO** se procesa el aviso auténtico que confirma su pago
 - **ENTONCES** el pago queda guardado con su `pasarela`, su `id_pasarela_orden`, su `monto`, su `metodo`, su
   `pagado_en`, su `id_pedidos` y la plaza P en `id_plazas`
+- **Y** su `metodo` es el que dice el aviso, tarjeta o efectivo, porque la persona lo elige en el checkout (ADR-0024)
 
 ### Requirement: Pago en efectivo
 
@@ -198,12 +203,15 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #10), `NSV
 #### Scenario: pago-E12 — Ficha para pagar en efectivo
 
 - **DADO** un pedido con un cobro pendiente
-- **CUANDO** el usuario elige pagar en efectivo
-- **ENTONCES** recibe en la app la ficha o referencia para pagar en tienda, guardada en `referencia_efectivo`
-- **Y** el cobro queda pendiente hasta que llegue el aviso auténtico de la pasarela que confirma el pago
+- **CUANDO** el usuario elige pagar en efectivo en OXXO en el checkout de la pasarela
+- **ENTONCES** recibe ahí, dentro de la app, la ficha para pagar en tienda
+- **Y** si vuelve a pedir el checkout mientras la ficha espera el pago, recibe la misma ficha y no otra orden
+- **Y** el cobro queda pendiente hasta que llegue el aviso auténtico de la pasarela que confirma el pago, y entonces
+  queda pagado en efectivo
 
-SIN RESPUESTA — bloquea: pago-E12 (DD-056). Qué efectivo se ofrece lo decide EL CLIENTE por escrito, firmado por ambas
-partes. La pasarela es Conekta mientras no se firme el cambio; con la elegida, si se firma el cambio (DD-079).
+Cita: C → C-243 (Arthur prefiere para el efectivo el OXXO de Stripe), C-254 y C-277 · D → ADR-0024. La ficha la
+guarda la pasarela: `referencia_efectivo` queda vacía mientras DD-056 no pida mostrarla en otra pantalla de la app.
+Cuándo vence la ficha y qué pasa con el pedido mientras espera siguen en pago-E20 y pago-E13.
 
 #### Scenario: pago-E13 — Ficha vencida sin pagar
 
@@ -257,9 +265,8 @@ pasarela o la absorbe alguien más.
 - **ENTONCES** `servidor/` cobra la diferencia, con otra fila de `pagos` de `tipo` `ajuste`, o reembolsa el excedente,
   con una fila de `reembolsos`, por la pasarela y según el modelo de cobro
 
-SIN RESPUESTA — bloquea: pago-E15 (DD-012). ADR-0010, punto 3, prevé el cargo adicional o el reembolso parcial con las
-operaciones de órdenes y reembolsos de Conekta, la pasarela vigente, solo si DD-012 lo confirma. Con la elegida, si se
-firma el cambio (DD-079).
+SIN RESPUESTA — bloquea: pago-E15 (DD-012). El cargo adicional o el reembolso parcial irían por las operaciones de
+Stripe (ADR-0024), solo si DD-012 lo confirma.
 
 #### Scenario: pago-E16 — Reembolso al cancelar o al rechazar el pedido
 
@@ -269,7 +276,7 @@ firma el cambio (DD-079).
   una fila de `reembolsos` que no pasa de lo pagado
 
 SIN RESPUESTA — bloquea: pago-E16 (DD-012, DD-016). Qué pasa con el pago si la lavandería rechaza el pedido es DD-103.
-El reembolso va por Conekta, la pasarela vigente; con la elegida, si se firma el cambio (DD-079).
+El reembolso va por Stripe (ADR-0024).
 
 ### Requirement: Llaves de la pasarela por entorno
 
@@ -285,3 +292,35 @@ Cita: D → ADR-0012 · A → `NSV-2026-001-v8.pdf:34:ANEXO B, Sección B.11` (c
 - **CUANDO** `servidor/` crea una orden en la pasarela simulada
 - **ENTONCES** la petición va autenticada con la llave de esa configuración
 - **Y** el código de `servidor/` no contiene ninguna llave de la pasarela escrita a mano
+
+### Requirement: Un cobro no se paga dos veces ni pierde su pago
+
+`servidor/` NO DEBE (MUST NOT) crear otra orden para un cobro cuya orden la pasarela ya cobró, aunque su aviso no haya
+llegado y su checkout haya vencido. DEBE (MUST) encontrar el cobro de un aviso de aprobado aunque la orden del aviso ya no
+sea la del cobro, por el cobro que la pasarela guarda en su metadata, y anotar en el aviso lo que no cuadra.
+
+Cita: B → `vault/evidencias/auditoria/auditoria-ub-mode-2026-12-09.md` (rama `reporte-cliente/lavandi`), hallazgos I1,
+I15 y L3 · D → ADR-0024, decisión 5 · A → `NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.4` ("verifica los pagos")
+
+#### Scenario: pago-E21 — Una orden ya cobrada no abre otra
+
+- **DADO** un cobro pendiente cuya orden la pasarela ya cobró, sin que su aviso haya llegado, aunque su checkout ya
+  venció
+- **CUANDO** el usuario pide el checkout otra vez
+- **ENTONCES** `servidor/` responde 409, "Ya recibimos tu pago; en un momento se confirma tu pedido."
+- **Y** no crea otra orden en la pasarela, y el cobro sigue con la suya
+
+#### Scenario: pago-E22 — El aviso de otra orden del mismo cobro lo encuentra
+
+- **DADO** un cobro que cambió de orden porque la primera venció
+- **CUANDO** llega el aviso auténtico de aprobado de la primera orden, con el cobro en su metadata
+- **ENTONCES** el cobro queda pagado y con la orden que se pagó, la que la conciliación va a encontrar
+- **Y** el aviso queda con la nota del cambio de orden
+- **Y** si el cobro ya estaba pagado con otra orden, no cambia y el aviso queda con la nota del posible doble cobro
+
+#### Scenario: pago-E23 — El monto del aviso se compara con el del cobro
+
+- **DADO** un cobro pendiente de monto M
+- **CUANDO** llega el aviso auténtico de aprobado con un monto distinto de M
+- **ENTONCES** el cobro queda pagado
+- **Y** el aviso queda con la nota de los dos montos, para conciliarlo

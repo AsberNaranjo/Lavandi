@@ -624,8 +624,8 @@ SIN RESPUESTA — bloquea: administracion-app-E36 (DD-020; DD-013; administracio
 
 La administración DEBE (MUST) ver en la app los ingresos del periodo que elija y conciliar ese periodo con la pasarela,
 con las reglas del panel (administracion-E17, E20 y E21). Las dos pantallas NO DEBEN (MUST NOT) ponerse al día solas,
-como en el panel. La pasarela es Conekta mientras EL CLIENTE no firme el cambio (DD-079); si lo firma, se concilia con
-la elegida.
+como en el panel. La pasarela es Stripe, por la Orden de Cambio que Arthur declara autorizada (C-254, C-277; ADR-0024): se concilia
+con ella. Falta archivar la Orden de Cambio firmada (DD-079).
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #6, "Ingresos por periodo, comisiones y
 conciliación con Conekta."); D → ADR-0010, segunda adenda del 2026-11-22; D → ADR-0022, decisiones 9 y 11

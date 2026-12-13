@@ -25,7 +25,7 @@ son DD-123, DD-012, DD-010, DD-016, DD-019, DD-025, DD-098, DD-101, DD-071 y DD-
 **Non-Goals:**
 
 - Calcular el precio estimado, el envío o mostrar la política de cancelación con contenido (E02, E03 y E04).
-- El cobro y la integración con la pasarela (`pago`: Conekta mientras no se firme el cambio, DD-079).
+- El cobro y la integración con la pasarela (`pago`: Stripe desde el 2026-12-12, ADR-0024).
 - Qué pasa con un pedido que nunca se paga (DD-123, DD-012).
 - El aviso al teléfono, los estados siguientes y la cancelación.
 
@@ -298,7 +298,7 @@ app(\App\Pedidos\ConfirmacionDePedido::class)->confirmar($pedido); // devuelve e
   la confirmación; las tablas no cambian.
 - [La confirmación con folio de H3 depende del pago, y el pago desde el teléfono, de pago-E02 (DD-055, DD-079)] →
   **No está listo** para enseñar el folio en el teléfono con un pago real mientras pago-E02 siga bloqueado. H3 se
-  enseña hasta el pedido creado; el folio se prueba con los tests, contra el sandbox de Conekta.
+  enseña hasta el pedido creado; el folio se prueba con los tests, contra el sandbox de Stripe.
 - [Un pedido se queda en el estado previo al pago y nunca se paga] → No recibe folio, no lo ve la lavandería y no se
   recolecta (C-188). Si vence o se cancela lo fijan DD-012 y DD-016; este cambio no lo inventa.
 - [Confirmado antes de que la lavandería acepte] → Si la lavandería rechaza después (`:17:A.3`, Módulo B #2), el pedido

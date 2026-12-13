@@ -8,22 +8,23 @@
   - C-188: "no se va a recolectar si no ha sido pagado". El pedido nace antes del pago (`resumen-y-confirmacion`) y se
     confirma con él. El orden del contrato, resumen (#9), pago (#10) y confirmación con folio (#11), es coherente con
     la regla, pero no la dice.
-  - C-192: Stripe y Mercado Pago son candidatas para sustituir a Conekta (DD-079). El texto normativo, las tablas y las
-    columnas no nombran proveedor (`eventos_pasarela`, `id_pasarela_orden`, columna `pasarela`), para que cambiarla no
-    toque la base ni la API.
+  - C-192: el texto normativo, las tablas y las columnas no nombran proveedor (`eventos_pasarela`, `id_pasarela_orden`,
+    columna `pasarela`), para que cambiar de pasarela no toque la base ni la API.
+  - C-254 (2026-12-07): EL CLIENTE autorizó en una reunión cambiar Conekta por Stripe. C-277 (2026-12-12): "ya
+    implementa el cambio de pago, ya estamos autorizados". El documento firmado de la Orden de Cambio falta archivarlo
+    en `vault/cliente/ordenes-de-cambio/` (DD-079).
 - **Lo que fijó Nadir (C):** C-197, "se cobra al estimar"; C-198, la tarjeta se captura dentro de la app y se guarda solo
   la referencia de la pasarela (DD-055); C-216, EL CLIENTE dio un OK expreso al cambio de pasarela, pero la firma sigue
   pendiente. Por las Cláusulas IV y XIV (`NSV-2026-001-v8.pdf:8:Cláusula IV`; `NSV-2026-001-v8.pdf:12:Cláusula XIV`), el
   OK no sustituye la firma.
-- **La pasarela vigente es Conekta** mientras el cliente no firme el cambio (`CLAUDE.md` §2-bis, punto 3; DD-079). Por
-  eso su integración no está bloqueada por DD-079: entra detrás de la interfaz neutral. Si se firma el cambio, la elegida
-  se agrega con su ADR. Lo que no se construye es nada de Stripe ni de Mercado Pago (`CLAUDE.md` §2-bis, punto 7).
-- **Lo que ya decidió ADR-0010 (D), vigente:** Conekta con su checkout redirigido; el cobro se da por bueno solo con el
-  webhook; webhooks con respuesta 200 e idempotentes, con la firma validada en el sandbox antes de producción. Si se
-  firma el cambio de pasarela, el ADR de la elegida lo reemplazará.
+- **La pasarela es Stripe** (ADR-0024, que reemplaza a ADR-0010), por la Orden de Cambio de C-254 y C-277. Conekta se
+  retiró del código el 2026-12-12 (ver "La pasarela de Conekta (retirada)").
+- **Lo que decidió ADR-0024 (D):** el Checkout alojado de Stripe con tarjeta y OXXO; el cobro se da por bueno solo con
+  el aviso firmado (`Stripe-Signature`); avisos con respuesta 200 e idempotentes; la página de regreso del servidor; lo
+  que la auditoría del 2026-12-09 pidió (I1, I15 y L3). Conserva de ADR-0010 sus decisiones 1 y 2 y sus tres adendas.
 - **Lo que fijan ADR-0012 y ADR-0016 (D):** sandbox en local y en prueba, producción con la cuenta de EL CLIENTE; las
   tablas del dinero y la regla de que ningún nombre de tabla o columna nombra a un proveedor (regla 10).
-- **Lo abierto:** DD-079 (el cambio de pasarela, contractual: OK expreso, firma pendiente), DD-012 (el monto, el ajuste
+- **Lo abierto:** DD-079 (archivar la Orden de Cambio firmada), DD-012 (el monto, el ajuste
   y si EL CLIENTE acepta C-188), DD-013 (liquidación y comisión), DD-016 (cancelación), DD-055 (respondida por C-198;
   falta decidir la captura dentro de la app con el ADR de la pasarela), DD-056 (efectivo), DD-102 (precisiones de
   ADR-0010) y DD-123 (el estado previo al pago).
@@ -35,17 +36,19 @@
 - Construir lo que no depende del proveedor ni de DD-012: las tablas, el checkout de un cobro dado contra la pasarela
   simulada, los avisos procesados una sola vez, la confirmación solo en el servidor, el pedido confirmado por su pago,
   el registro para la conciliación, la ausencia de datos de tarjeta y las llaves por entorno.
-- Integrar Conekta, la pasarela vigente, detrás de la interfaz neutral: la autenticidad de sus avisos, su orden y su
-  checkout, la traducción de sus avisos y la prueba contra su sandbox (sección 3 de `tasks.md`).
+- Integrar Stripe detrás de la interfaz neutral: la firma de sus avisos, su sesión de Checkout con tarjeta y OXXO, la
+  traducción de sus avisos, la lectura de sus pagos para conciliar y la prueba contra su sandbox (sección 3 de
+  `tasks.md`; ADR-0024).
 - Que la app espere la confirmación sin dar el pago por bueno. Cómo abre el pago la app lo fija pago-E02, con la
   decisión 32 (adenda del 2026-11-22 de ADR-0010).
 
 **Non-Goals:**
 
-- Integrar Stripe, Mercado Pago o cualquier otra pasarela distinta de Conekta mientras el cliente no firme el cambio
-  (DD-079; `CLAUDE.md` §2-bis, punto 7). Si se firma, la elegida entra con su ADR detrás de la misma interfaz.
+- Integrar otra pasarela además de Stripe. Si cambiara otra vez, la elegida entra con su ADR detrás de la misma
+  interfaz.
 - Cuánto se cobra, ajustes y reembolsos (DD-012, DD-013, DD-016).
-- El efectivo (DD-056) y la tarjeta guardada (DD-055).
+- Cuándo vence la ficha de OXXO y qué pasa con el pedido mientras espera (DD-056, DD-012) y la tarjeta guardada
+  (DD-055).
 - La conciliación y los reportes financieros (`administracion`), la liquidación a socios (DD-013) y la factura (BR-31).
 
 ## Decisions
@@ -58,9 +61,8 @@ periódica) y ADR-0016 (las tablas). Consecuencias para escribir los tests:
 2. **La pasarela vive detrás de una interfaz del componente `cobro`** (`c3-api.md`: "Habla con la pasarela"): crear la
    orden y su checkout, y traducir un aviso a un evento sin proveedor (aprobado, rechazado o vencido). Las pruebas usan
    una pasarela simulada. Ya lo pedía este diseño, que la llamada a la pasarela viviera en un solo lugar de `servidor/`,
-   y lo piden C-192 y ADR-0016, regla 10. La implementación real de la interfaz es la de Conekta, según ADR-0010
-   (tarea 3.2); si se firma el cambio de pasarela, la elegida se agrega como otra implementación, con su ADR, sin tocar
-   la base ni la API.
+   y lo piden C-192 y ADR-0016, regla 10. La implementación real de la interfaz es la de Stripe, según ADR-0024
+   (tareas 3.1 y 3.2), que reemplazó a la de Conekta sin tocar la base ni la API más que el valor de `pasarela`.
 3. **Un aviso se guarda primero en `eventos_pasarela`** y se procesa una vez. El único `(pasarela,
    id_pasarela_evento)` hace que un aviso repetido choque en la base, y `servidor/` responde 200 sin procesarlo otra vez
    (pago-E10).
@@ -70,8 +72,7 @@ periódica) y ADR-0016 (las tablas). Consecuencias para escribir los tests:
 5. **La ruta del webhook no lleva sesión de usuario.** Declara en el componente de autorización que es pública con
    verificación de la pasarela (autorizacion-E01).
 6. **Las pruebas automáticas simulan la pasarela,** como manda `vault/formas-de-trabajo/ciclo-openspec-tdd.md`. La
-   prueba contra el sandbox de Conekta es la tarea 3.3, con la cuenta de prueba de Arthur (C-170); es la que lleva A43-4
-   a `implementado`.
+   prueba contra el sandbox de Stripe es la tarea 3.3; es la que lleva A43-4 a `implementado`.
 
 ## Tablas y migración
 
@@ -88,9 +89,9 @@ Las tres llevan `created_at` y `updated_at` en `timestamptz` (modelo-E17; ADR-00
   `reembolsos`.
 - `CHECK`: `tipo` en `cobro` o `ajuste`; `metodo` en `tarjeta` o `efectivo`; `estado` en `pendiente`, `pagado`,
   `vencido`, `fallido` o `cancelado`; `monto` mayor que cero.
-- `pasarela` dice cuál cobró. Su valor es `conekta`, la del contrato; si se firma el cambio de pasarela (DD-079), la
-  elegida se agrega en una migración hacia adelante, con su ADR. En las pruebas, la pasarela simulada usa un valor de
-  prueba (ver Open Questions).
+- `pasarela` dice cuál cobró. Su valor es `stripe` (ADR-0024); antes era `conekta`, y la migración hacia adelante
+  `2026_12_12_100000_cambiar_la_pasarela_a_stripe` cambió el `CHECK` de `pagos`, `eventos_pasarela` y
+  `movimientos_pasarela`. En las pruebas, la pasarela simulada usa un valor de prueba (ver Open Questions).
 - Opcionales: `id_pasarela_orden` (hasta que se crea la orden), `referencia_efectivo` y `vence_en` (solo efectivo,
   DD-056) y `pagado_en` (hasta el aviso de aprobado).
 - Ningún dato de tarjeta (pago-E05, modelo-E13).
@@ -131,20 +132,19 @@ DD-079) y `movimientos_pasarela`
 
 ## Risks / Trade-offs
 
-- [El cliente firma el cambio de pasarela (DD-079)] → La elegida se agrega con su ADR como otra implementación de la
-  misma interfaz y con un valor nuevo de `pasarela`; la base y la API no cambian. Qué pasa con la implementación de
-  Conekta lo dice ese ADR. Mientras no se firme, no se construye nada de Stripe ni de Mercado Pago.
-- [El efectivo sigue abierto (DD-056)] → pago-E12, pago-E13 y pago-E20 quedan bloqueados. **El resultado de H4 que
-  promete el plan, "pago con tarjeta y en efectivo en el sandbox", no está listo:** la tarjeta ya se integra en
-  `servidor/` con el sandbox de Conekta y la pantalla que la cobra ya tiene su regla (pago-E02, decisión 32), pero el
-  efectivo espera DD-056. El plan ya dice que, si DD-012 y DD-079 no llegan antes del 18 de enero, H4 se salta y entra H5.
-- [Conekta, o la que se elija si se firma el cambio, no permite apartar el monto, ni ajustes, ni fijar el vencimiento
-  del efectivo] → Con Conekta se ve en su sandbox (tareas 3.2 y 3.3; el efectivo, cuando DD-056 lo desbloquee); con la
-  elegida, al escribir su ADR. Si cambia el mecanismo, cambian pago-E01, pago-E15 y pago-E20.
+- [La Orden de Cambio no se firma (DD-079)] → Stripe se construyó por C-277, con el documento firmado pendiente. Si no se
+  firma, ADR-0024 dice cómo volver a Conekta: su código sale de git y la base vuelve a admitirla con otra migración.
+- [El efectivo depende de lo que decida EL CLIENTE (DD-056)] → con Stripe, el checkout ya ofrece OXXO (pago-E12). Siguen
+  bloqueados cuándo vence la ficha (pago-E20) y qué pasa con el pedido mientras espera (pago-E13). **El resultado de H4
+  que promete el plan, "pago con tarjeta y en efectivo en el sandbox", no está listo** hasta la tarea 3.3 en el sandbox
+  de Stripe y hasta que DD-012 deje crear el cobro (pago-E14).
+- [Stripe no permite apartar el monto, ni ajustes, ni fijar el vencimiento del efectivo como lo pida EL CLIENTE] → Se
+  ve en su sandbox (tarea 3.3). Si cambia el mecanismo, cambian pago-E01, pago-E15 y pago-E20.
 - [El aviso de la pasarela trae datos de la tarjeta en su `contenido`] → La prueba de esquema mira columnas, no el
   `jsonb`. Antes de guardar `contenido` se quita cualquier dato de tarjeta que no sea la marca y los últimos cuatro
-  dígitos (`:20:A.3`; modelo-E13); qué trae cada aviso se confirma con las cargas del sandbox de Conekta (tarea 3.2) y,
-  si se firma el cambio, con las de la elegida.
+  dígitos (`:20:A.3`; modelo-E13); qué trae cada aviso de Stripe se confirma con las capturas de su sandbox (tarea 3.3).
+  El de un intento fallido trae la tarjeta con su vencimiento, y se quita (prueba de pago-E05 en
+  `PasarelaStripeTest`).
 - [Nadir confirma que C-198 pide los campos de la tarjeta en la app, o el formulario nativo de la pasarela llega a 1.0
   (criterio de reversión de la adenda de ADR-0010)] → Cambian pago-E02, pago-E01, pago-E08 y la tarea 3.2, es decir, la pantalla de pago y el arranque del cobro; la orden,
   los avisos y la conciliación se conservan (ADR-0010, costo estimado de revertir).
@@ -157,64 +157,26 @@ DD-079) y `movimientos_pasarela`
 
 ## Open Questions
 
-- **Lo que ADR-0010 deja por confirmar en el sandbox de Conekta:** cómo autentica sus avisos (pago-E09; ADR-0010,
-  punto 2; DD-102, punto 2: ver la pregunta siguiente) y si permite reutilizar la tarjeta (pago-E06; ADR-0010, punto 5).
-  Cómo se llaman sus eventos de aprobado, rechazado y vencido ya tiene respuesta de la documentación, grado E: la tarea
-  3.2 traduce `order.paid`, `order.declined` y `order.expired` (decisión 33), y la tarea 3.3 lo comprueba. Si deja fijar
-  el vencimiento del efectivo (pago-E20) espera DD-012 y DD-056, y cómo hace ajustes y reembolsos (pago-E15 y E16;
-  ADR-0010, punto 3) espera DD-012 y DD-016.
-- **Cómo firma Conekta sus avisos (pago-E09, tarea 3.1; DD-102, punto 2). Sigue abierta.** Lo que dice su documentación,
-  grado E, `SIN VERIFICAR` (`developers.conekta.com/docs/autenticación-webhooks`, "Verificar firmas", consultada el
-  2026-11-22):
-  - la cuenta crea una sola vez un par de llaves RSA con `POST /webhook_keys` y `{"active": true}`; Conekta se queda con
-    la privada y devuelve la pública en `public_key`, en PEM. El ejemplo trae `livemode: false`;
-  - cada aviso trae la cabecera `DIGEST`: la firma RSA con SHA-256 del cuerpo exacto, en UTF-8, en base64;
-  - el ejemplo de la página (su carga, su firma y su llave pública) verifica con `openssl dgst -sha256 -verify` y con
-    `openssl_verify($cuerpo, base64_decode($digest), $llavePublica, OPENSSL_ALGO_SHA256)` de PHP, que da 1, y 0 si se
-    cambia un byte del cuerpo (comprobado aquí el 2026-11-22, sobre el ejemplo de la documentación, no sobre el sandbox).
-
-  Lo que la tarea 3.1 tiene que confirmar en el sandbox: que la cabecera llega como `Digest`; si la llave de avisos es
-  una por modo (sandbox y producción); qué pasa con varias llaves activas; y dónde vive la pública. Recomendación: en el
-  `.env`, como `PASARELA_CONEKTA_LLAVE_AVISOS`, con la misma red de `verificar_secretos.py`. Si Conekta no firmara, la
-  alternativa de DD-102 sigue en pie: consultar la orden (`GET /orders/{id}`) antes de darla por pagada. **Mientras
-  tanto ningún aviso de Conekta es auténtico** (decisión 34): el webhook responde 503 y no guarda nada.
-- **Lo que la tarea 3.2 deja para el sandbox de Conekta (tarea 3.3).** Todo sale de su documentación, grado E, `SIN
-  VERIFICAR` (fuentes en "La pasarela de Conekta (tarea 3.2)"), y nada de esto se puede saber sin las llaves (C-170):
-  1. **El regreso a la app.** Si `checkout.success_url` y `failure_url` aceptan el esquema de la app
-     (`<identificador>://pago?resultado=…&pago=…`). El esquema las marca `format: uri` y todos sus ejemplos son
-     `https://`. Si no las acepta, hace falta una página del servidor que redirija al esquema: es otra ruta sin sesión,
-     con su regla en `Autorizacion::rutasSinSesion()`, y se decide al verlo.
-  2. **El teléfono.** `customer_info` marca `phone` como obligatorio, y el teléfono de la cuenta es opcional. Hoy la
-     orden va sin él cuando la cuenta no lo tiene (decisión 29). Si Conekta la rechaza, el pago responde 503 a esa
-     cuenta, y qué se hace se decide con la captura en la mano: no se inventa un teléfono.
-  3. **Los avisos del checkout con tarjeta.** Si llega `order.paid` (su guía lo recomienda y su página de eventos trae
-     el ejemplo con tarjeta); si `order.declined` llega con cada intento declinado o solo cuando el checkout ya no admite
-     más (`max_failed_retries`); y si `order.expired` llega cuando vence el checkout de una orden con tarjeta (el ejemplo
-     es de SPEI).
-  4. **El checkout después de un rechazo y al vencer.** Qué `checkout.status` y qué `payment_status` quedan (la
-     documentación solo muestra `Issued`), y si una orden declinada se puede pagar en el mismo checkout, como supone la
-     decisión 31.
-  5. **La lista de órdenes.** Que `GET /orders` va de la más nueva a la más antigua por `created_at` (la documentación no
-     lo dice); que `next` con el id de la última orden da la página siguiente, la más antigua (la página "Next" lo
-     describe como "Get the previous page" y "Last id on the page"); y que `payment_status=paid` deja solo las pagadas.
-  6. **Los filtros por fecha.** La referencia de `GET /orders` consultada el 2026-11-22 sí lista `created_at.gte`,
-     `created_at.lte`, `updated_at.gte` y `updated_at.lte`; la segunda adenda de ADR-0010 dice que no muestra un filtro
-     por fecha. No cambia la decisión 6 de esa adenda: lo que cuenta es la fecha del pago, que no se filtra, y el corte lo
-     hace el servidor. Si en el sandbox `updated_at.gte` acorta la lectura sin perder pagos, se puede usar, con su nota
-     en la adenda.
-  7. **La comisión.** Si `fee` del cargo incluye el IVA de la comisión. Se guarda tal cual (`movimientos_pasarela`);
-     mostrarla espera a DD-013 (administracion-E22).
-  8. **Los datos de tarjeta del aviso real.** La documentación trae en `payment_method` el nombre del titular,
-     `exp_month`, `exp_year`, `last4`, `brand`, `issuer`, `account_type`, `country` y `auth_code`. `SinDatosDeTarjeta`
-     ya quita el vencimiento; con la captura se ve si trae algo más que quitar (pago-E05).
-  9. **La versión de la API.** Que el sandbox responde con `application/vnd.conekta-v2.3.0+json`, la vigente de la
-     documentación.
-  10. **La tarjeta guardada (pago-E06; DD-055).** El checkout tiene `force_save_card`, "si la tarjeta del pago se guarda
-      para compras futuras". No se usa: pago-E06 sigue bloqueado. Es el dato que ADR-0010, punto 5, pide verificar.
-- **DD-079: el cambio de pasarela.** EL CLIENTE dio un OK expreso y la firma sigue pendiente (C-216). Si se firma, el
-  ADR de la elegida (Stripe o Mercado Pago, C-192) reemplaza a ADR-0010 y responde lo mismo para ella.
+- **Lo que la tarea 3.3 tiene que confirmar en el sandbox de Stripe** (todo lo de Stripe es grado E, `SIN VERIFICAR`,
+  de su documentación consultada el 2026-12-12; fuentes en ADR-0024):
+  1. **El regreso.** Que la página `/pasarela/regreso` del servidor, a la que regresa el checkout, lleva a la app en
+     iPhone (`ASWebAuthenticationSession`) y en Android (pestaña de Chrome) con su redirección al esquema de la app.
+  2. **OXXO en la cuenta.** Que la cuenta de prueba tiene OXXO activado y que `allowed_payment_method_types` con `card` y
+     `oxxo` lo muestra. Con los correos de prueba de Stripe (`succeed_immediately@…`, `expire_immediately@…`) se ve el
+     pago diferido y el vale vencido.
+  3. **Los avisos.** Que llegan `checkout.session.completed` (pagada con tarjeta; sin pagar con OXXO),
+     `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` y
+     `payment_intent.payment_failed`, con la metadata del cobro, y que la firma se comprueba con la llave del endpoint.
+  4. **La versión de la API.** Que `2026-11-18.endive` acepta `allowed_payment_method_types` y que el endpoint de avisos
+     se crea con la misma versión.
+  5. **La conciliación.** Que la lista de sesiones completas expande hasta el movimiento del saldo, y que su `created` es
+     la fecha del pago, también con OXXO. Si `fee` incluye el IVA de la comisión.
+  6. **La idempotencia.** Que el reintento con la misma llave devuelve la misma sesión.
+  7. **La tarjeta guardada (pago-E06; DD-055).** Cómo la reutiliza el Checkout.
+- **DD-079: el cambio de pasarela.** Arthur declara la autorización de EL CLIENTE (C-254, C-277) y se construyó Stripe
+  (ADR-0024). Falta archivar la Orden de Cambio firmada.
 - **El `CHECK` de `pasarela` y la pasarela simulada.** Resuelta en la tarea 1.1 (ver "Decisiones de la
-  implementación", punto 1): el `CHECK` admite `conekta` y `simulada`.
+  implementación", punto 1): el `CHECK` admite `stripe` y `simulada` desde el 2026-12-12.
 - **Contrato contra ADR-0010: ¿se paga dentro de la app?** El contrato dice "Permite que el usuario pague dentro de la
   aplicación" (`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`); ADR-0010 dice que "el usuario sale un momento de la app
   para pagar". Manda el contrato, y pago-E02 lo escribe así: el checkout se abre en la vista de navegador del sistema
@@ -225,9 +187,9 @@ DD-079) y `movimientos_pasarela`
   `preferEphemeralSession`), y ninguna pantalla de la app tiene campos de tarjeta. Cierra la segunda parte de DD-055 y
   el punto 1 de DD-102, y desbloquea pago-E02. Si Nadir confirma que C-198 pide los campos de la tarjeta en la app, se
   pasa al formulario nativo de la pasarela, como dice el criterio de reversión de la adenda.
-- **Las llaves de Conekta en `verificar_secretos.py`** (DD-102, punto 3). Resuelta el 2026-11-22, antes de que existan
-  llaves de su sandbox en la máquina (decisión 38): las detecta, con su prueba en la integración continua. Las de la
-  elegida, si se firma el cambio.
+- **Las llaves de la pasarela en `verificar_secretos.py`** (DD-102, punto 3). Detecta las de Stripe (la secreta, la
+  restringida y la de avisos) desde el 2026-12-12, y sigue detectando las de Conekta, con sus pruebas en la integración
+  continua.
 - **Cada cuánto consulta la app en "Procesando pago".** Resuelta por la decisión 32: cada 5 s, hasta 3 minutos. A los 3
   minutos sin respuesta deja de esperar, muestra que el pago sigue en revisión y ofrece volver a consultar (adenda del
   2026-11-22 de ADR-0010). ADR-0007 sigue fijando 30 s para la pantalla del pedido.
@@ -245,11 +207,12 @@ DD-079) y `movimientos_pasarela`
 Las tomó Claude por delegación de Arthur (C-236), dentro de lo que dicen la spec y los ADRs. Ninguna cambia lo que dice
 la spec ni un ADR. La 9 ajusta pruebas de otros cambios para que paguen por el cobro, sin comprobar menos.
 
-1. **`pasarela` admite `conekta` y `simulada`** (tarea 1.1), con el mismo `CHECK` en `pagos` y en `eventos_pasarela`.
-   `conekta` es la del contrato (ADR-0010); `simulada` es la de local y las pruebas, y el código no la usa en ningún otro
-   entorno (punto 3), así que en producción ninguna fila puede llevarla aunque el `CHECK` la admita. Por qué no solo
-   `conekta`: la pasarela simulada no podría guardar su orden, y las pruebas fingirían ser Conekta. Si se firma el cambio
-   de pasarela (DD-079), la elegida entra con una migración hacia adelante.
+1. **`pasarela` admite `stripe` y `simulada`** (tarea 1.1), con el mismo `CHECK` en `pagos`, `eventos_pasarela` y
+   `movimientos_pasarela`. `stripe` es la que cobra (ADR-0024); `simulada` es la de local y las pruebas, y el código no
+   la usa en ningún otro entorno (punto 3), así que en producción ninguna fila puede llevarla aunque el `CHECK` la
+   admita. Por qué no solo `stripe`: la pasarela simulada no podría guardar su orden, y las pruebas fingirían ser Stripe.
+   Hasta el 2026-12-12 admitía `conekta`; la migración hacia adelante que la cambió se detiene si encuentra filas de
+   `conekta`, en lugar de borrarlas.
 2. **Integridad del cobro en la base** (tarea 1.1), además de lo que pide el diseño:
    - un solo cobro por pedido, con el índice único parcial `pagos_un_cobro_por_pedido` (`tipo = 'cobro'`); el ajuste de
      DD-012 va aparte. Un intento rechazado se reintenta con el mismo cobro (pago-E04, tarea 2.5);
@@ -273,7 +236,9 @@ la spec ni un ADR. La 9 ajusta pruebas de otros cambios para que paguen por el c
    para el mismo cobro y reemplaza su `id_pasarela_orden`. No se guarda la URL del checkout: el modelo de datos no la
    tiene y la pasarela la da. La app recibe además `checkout.regreso`, la dirección de regreso de
    `PASARELA_REGRESO`, para abrir el checkout con ella (adenda de ADR-0010). Un pedido sin cobro responde 409: el cobro lo
-   crea pago-E14, bloqueado por DD-012. Solo se acepta `tarjeta`; el efectivo responde 422 hasta DD-056.
+   crea pago-E14, bloqueado por DD-012. Desde el 2026-12-12 la app no manda el método: la persona elige tarjeta u OXXO
+   en el checkout, y el aviso dice con cuál pagó (ADR-0024). Antes de abrir otro checkout, la pasarela dice si la orden
+   ya se cobró (pago-E21) o si una ficha de OXXO espera el pago (pago-E12).
 6. **El webhook es `POST /api/pasarela/avisos`** (tarea 2.1), sin sesión, declarado con su razón en
    `App\Autorizacion\Autorizacion::rutasSinSesion()` (autorizacion-E01). Lo atiende `App\Cobro\RecepcionDeAvisos`, el
    único camino por el que un aviso cambia algo: la pasarela configurada lo autentica (punto 13) y lo traduce
@@ -308,8 +273,8 @@ la spec ni un ADR. La 9 ajusta pruebas de otros cambios para que paguen por el c
     tarea 4.4): `Pasarela::pagosDelPeriodo()`, los pagos que acreditó entre dos instantes, cada uno con el id de su
     orden, el monto, la comisión si la trae y la fecha del pago (`App\Cobro\MovimientoDePasarela`), autenticada con la
     llave del entorno. Solo lee: no cambia ningún cobro. La simulada lleva sus libros en la caché de la aplicación: cada
-    aviso de aprobado que manda es un pago que acreditó, con el monto de su orden. La de Conekta la implementa la tarea
-    3.2 y la comprueba la 3.3, en su sandbox.
+    aviso de aprobado que manda es un pago que acreditó, con el monto de su orden. La de Stripe la implementa la tarea
+    3.2 (decisión 48) y la comprueba la 3.3, en su sandbox.
 11. **Un intento rechazado deja el cobro `fallido` y se reintenta con el mismo cobro** (tarea 2.5). `fallido` dice que
     el último intento se rechazó, y así lo ve la app al consultar el cobro. Pedir el checkout otra vez lo reabre: vuelve
     a `pendiente`, con el mismo checkout si sigue vigente o con otra orden si no; nunca se abre otro cobro, por el único
@@ -323,9 +288,9 @@ la spec ni un ADR. La 9 ajusta pruebas de otros cambios para que paguen por el c
 13. **Solo un aviso auténtico cambia algo** (tarea 2.6). `RecepcionDeAvisos` le pregunta a la pasarela configurada si el
     aviso es suyo (`Pasarela::esAutentico()`) antes de traducirlo o guardarlo; si no, responde 401 y no guarda nada. La
     simulada firma cada aviso con HMAC-SHA256 del cuerpo exacto y su llave, en la cabecera `X-Firma-Simulada`, y lo
-    compara con `hash_equals`. Un token de sesión no sirve en el webhook. La autenticidad de los avisos de Conekta es
-    pago-E09, en la tarea 3.1. Las rutas del cobro para la app son solo pedir el checkout y consultar el cobro: ninguna
-    lo da por pagado.
+    compara con `hash_equals`. Un token de sesión no sirve en el webhook. La de Stripe es su cabecera
+    `Stripe-Signature` (tarea 3.1; ADR-0024, decisión 3). Las rutas del cobro para la app son solo pedir el checkout y
+    consultar el cobro: ninguna lo da por pagado.
 14. **Herramientas de desarrollo, solo en local y en las pruebas.** No son rutas ni pantallas del producto ni cumplen un
     escenario propio: sirven para probar a mano pago-E01, E03, E04 y E18, desde el teléfono o sin él.
     - **La página de checkout de desarrollo**, `GET` y `POST /desarrollo/pasarela/checkout/{orden}`
@@ -374,8 +339,10 @@ ADR-0010. Ninguna cambia la spec ni un ADR.
     porque el sistema la cerró mientras se veía el checkout, lleva a la espera de su cobro; sin cobro, al arranque. Los
     demás enlaces siguen igual. En iPhone el regreso no llega ahí: lo recibe `ASWebAuthenticationSession`.
 20. **Los textos no nombran a la pasarela** (tarea 4.1, `movil/src/pago/textos.ts`): "la página segura de pago", no
-    "Conekta", para que un cambio de pasarela (DD-079) no toque la app. El encabezado "Pago" es el del mock A10; del
-    mock no entran el total (DD-012), la tarjeta guardada (DD-055 y DD-079) ni el efectivo (DD-056).
+    el nombre del proveedor. Así, el cambio a Stripe (ADR-0024) solo cambió en la app el botón, que dice "Pagar", y los
+    textos que suman OXXO: dónde se paga, y en la espera, que con OXXO el pedido se confirma al pagar la ficha en la
+    tienda. El encabezado "Pago" es el del mock A10; del mock no entran el total (DD-012) ni la tarjeta guardada
+    (DD-055).
 21. **Cuando el checkout no se da** (tarea 4.1): el 404 dice "No encontramos este pedido."; los 409 y el 503, el mensaje
     del servidor; sin conexión, una falla del servidor o una respuesta fuera del contrato, los mensajes generales de la
     app, como el resumen. Si la vista del sistema no se puede abrir, sin escenario propio, el mensaje general; el cobro
@@ -401,10 +368,65 @@ ADR-0010. Ninguna cambia la spec ni un ADR.
     pedido, la falla se dice con los mensajes generales de la app y la consulta sigue cada 5 s; la siguiente respuesta
     la quita. No es un estado nuevo del pago: es la misma lectura que ya hacen las demás consultas periódicas.
 
-### La pasarela de Conekta (tarea 3.2)
+### La pasarela de Stripe (tareas 3.1, 3.2, 3.4 y 3.5)
+
+Las tomó Claude el 2026-12-12, por la instrucción de Arthur en C-277, dentro de ADR-0024. La implementación es
+`App\Cobro\PasarelaStripe`; la prueba, `servidor/tests/Feature/Pago/PasarelaStripeTest.php`, con las cargas de
+`servidor/tests/Feature/Pago/Soporte/CargasDeStripe.php` (grado E, `SIN VERIFICAR`; la tarea 3.3 las cambia por
+capturas). Lo que dice la documentación de Stripe, con sus fuentes, está en ADR-0024.
+
+39. **La petición** (`PasarelaStripe::api()`): `https://api.stripe.com`, la misma para el sandbox y para producción;
+    `Bearer` con `PASARELA_STRIPE_LLAVE`; `Stripe-Version: 2026-11-18.endive`; el cuerpo de los `POST` como formulario;
+    5 s para conectar y 20 s para la respuesta; sin reintentos. Cualquier respuesta fuera de 2xx o sin respuesta es
+    `PasarelaNoDisponible` (503), con el código, el tipo y el código del error de Stripe y su `Request-Id`, nunca la
+    llave.
+40. **La sesión** (pago-E01): `mode=payment`; un solo concepto, "Pedido de lavandería", sin marca, en `mxn`, por el monto
+    del cobro en centavos sin pasar por un flotante; `allowed_payment_method_types` con `card` y `oxxo`; el correo de la
+    cuenta en `customer_email`, para el checkout y el correo del vale; `locale=es-419`; el `id_publico` del cobro en la
+    `metadata` de la sesión y de su intento de pago; `success_url` y `cancel_url` a la página de regreso del servidor
+    (decisión 46). Sin meses sin intereses ni tarjeta guardada.
+41. **Vence entre 60 y 70 minutos después de pedirla:** al final del bloque de 10 minutos en que se pidió, más una hora.
+    Así el cuerpo es el mismo dentro del bloque, y la llave de idempotencia funciona (decisión 42).
+42. **La llave de idempotencia** (I15): `checkout:<id_publico del cobro>:<orden que tenía o sin-orden>:<inicio del
+    bloque>`. Si la sesión se creó pero la respuesta se perdió, el reintento del mismo bloque devuelve la misma sesión.
+43. **Cuándo se reabre la sesión** (`checkoutVigente()`, `GET /v1/checkout/sessions/{id}?expand[]=payment_intent`):
+    primero, si `payment_status` es `paid` o `no_payment_required`, o su intento de pago está `succeeded` o
+    `processing`, no se reabre ni se crea otra: 409 (pago-E21). Después, la URL de la sesión mientras esté `open` y no
+    haya pasado su `expires_at`; o, si está completa con su intento en `requires_action` y un vale de OXXO que no ha
+    vencido, la página del vale (pago-E12). Si no, se crea otra. Una sesión que Stripe no tiene (404) no se reabre.
+44. **La firma de los avisos** (pago-E09): ver ADR-0024, decisión 3. Se compara con `hash_equals` contra cada `v1`, y el
+    `t` dista de la hora del servidor a lo más 300 s, en los dos sentidos. Sin `PASARELA_STRIPE_LLAVE_AVISOS` es
+    `PasarelaNoDisponible`: el webhook responde 503 y Stripe reintenta.
+45. **Cómo se traducen sus avisos:** la tabla de ADR-0024, decisión 3. La orden es el `id` de la sesión; un
+    `payment_intent.payment_failed` no trae sesión y su cobro se encuentra por la metadata (decisión 47). El monto es el
+    `amount_total` de la sesión o el `amount` del intento, en pesos. Con tarjeta y OXXO, el único método diferido es OXXO:
+    el aprobado de una sesión completada es con tarjeta y el del pago diferido es en efectivo.
+46. **El regreso** (`/pasarela/regreso`, `App\Http\Controllers\RegresoDelCheckoutController`): Stripe recomienda
+    una página web como `success_url` y el esquema de la app detrás de ella. La página valida que `resultado` sea `exito`
+    o `error` y que `pago` sea un ULID (si no, 404) y redirige a `PASARELA_REGRESO` con los dos; sin `PASARELA_REGRESO`,
+    pide volver a la app. No lee ni cambia ningún cobro. Es pública, declarada en `Autorizacion::rutasSinSesion()`.
+47. **Lo que el aviso le hace al cobro, para toda pasarela** (`EfectoDelAviso`; pago-E21 a pago-E23): se busca el cobro
+    por su orden y, si no hay, por el `id_publico` de la metadata, en la misma pasarela. Un aprobado de otra orden paga el
+    cobro y lo deja con la orden pagada, con su nota; si el cobro ya estaba pagado con otra orden, no cambia y queda la
+    nota del posible doble cobro. Si el monto del aviso no cuadra con el del cobro, el cobro se paga y queda la nota. El
+    método del aviso, si lo trae, se guarda en el cobro. La pasarela simulada manda el monto y el cobro de su orden, y no
+    reabre una orden que ya cobró.
+48. **Los pagos del periodo** (`pagosDelPeriodo()`; administracion-E20): `GET /v1/checkout/sessions?status=complete`,
+    de 100 en 100, con `expand[]=data.payment_intent.latest_charge.balance_transaction` y `starting_after`. Se para
+    cuando `has_more` es falso o cuando la última sesión de la página se creó antes del inicio del periodo menos 8 días
+    y 70 minutos (un vale de OXXO de hasta 7 días que vence a las 23:59, más la sesión). El movimiento de cada sesión
+    pagada es el monto de su cargo, con la comisión y la fecha de su movimiento del saldo, o la fecha del cargo si no
+    trae movimiento. Una sesión sin cargo no da movimiento. Un cursor repetido es `PasarelaNoDisponible`.
+49. **Las variables del entorno:** `PASARELA=stripe`, `PASARELA_STRIPE_LLAVE` (la secreta o una restringida) y
+    `PASARELA_STRIPE_LLAVE_AVISOS` (la del endpoint de avisos), en `config/pasarela.php`. La publicable no se usa.
+50. **Conekta se retiró** (ADR-0024, decisión 8): su clase, su configuración, sus pruebas y sus cargas. Lo de abajo queda
+    como registro.
+
+### La pasarela de Conekta (retirada el 2026-12-12)
 
 Las tomó Claude por delegación de Arthur (C-236), el 2026-11-22, dentro de ADR-0010 y su segunda adenda. Ninguna
-cambia la spec. La 27 se aparta del texto de ADR-0010, decisión 1, y por eso va con su propuesta de adenda al final de
+cambia la spec. **Desde el 2026-12-12 no rigen:** Stripe reemplazó a Conekta (ADR-0024) y su código se retiró; quedan en
+la historia de git (`404790f7`). La 27 se aparta del texto de ADR-0010, decisión 1, y por eso va con su propuesta de adenda al final de
 esta sección. La implementación es `App\Cobro\PasarelaConekta`; la prueba, `servidor/tests/Feature/Pago/PasarelaConektaTest.php`,
 con las cargas de `servidor/tests/Feature/Pago/Soporte/CargasDeConekta.php`.
 
@@ -537,18 +559,19 @@ Como sale en las dos rutas:
 ### `POST /api/pagos/checkout` (pago-E01 y pago-E02)
 
 ```json
-{ "pedido": "01jd8x6m3v2c9q4w5e7r8t0y1a", "metodo": "tarjeta" }
+{ "pedido": "01jd8x6m3v2c9q4w5e7r8t0y1a" }
 ```
 
-Solo el pedido y el método. Cualquier otro campo, como un monto, un estado o que ya pagó, se ignora: el monto es el del
-cobro que guarda servidor/.
+Solo el pedido. Cualquier otro campo, como un monto, un estado, un método o que ya pagó, se ignora: el monto es el del
+cobro que guarda servidor/, y la persona elige tarjeta u OXXO en el checkout (ADR-0024).
 
 - **200** `{ "checkout": { "url": "https://…", "regreso": "<esquema de la app>://pago" }, "pago": { …el pago… } }`.
   - La app abre `checkout.url` con `openAuthSessionAsync(checkout.url, checkout.regreso)` de `expo-web-browser`; en
     iPhone, con `preferEphemeralSession` (adenda del 2026-11-22 de ADR-0010). Ninguna pantalla de la app pide la tarjeta.
   - `checkout.regreso` sale de `PASARELA_REGRESO` en el `.env` del servidor y debe ser el esquema de la app
     (`APP_IDENTIFIER` de `movil/`) seguido de `://pago`. `null` si el servidor no lo tiene configurado.
-  - Pedirlo otra vez devuelve el mismo checkout mientras siga vigente; si ya no lo está, uno nuevo para el mismo cobro.
+  - Pedirlo otra vez devuelve el mismo checkout mientras siga vigente, o la ficha de OXXO si espera el pago (pago-E12);
+    si ya no lo está, uno nuevo para el mismo cobro.
   - Con el cobro `fallido`, lo reabre: `pago.estado` vuelve a `pendiente`.
 - **404** `{ "message": "No existe el pedido." }`: el pedido no existe, no es un ULID o es de otra cuenta; los tres
   igual y sin datos (ADR-0019, decisión 3). Se busca antes de revisar el método: el pedido ajeno responde 404 aunque el
@@ -557,15 +580,16 @@ cobro que guarda servidor/.
   - "El cobro de este pedido todavía no está listo.": el pedido no tiene cobro. Lo crea pago-E14, bloqueado por DD-012;
     en local se crea con `pago:cobro-de-prueba` (ver "Cómo se prueba en local").
   - "Este pedido ya está pagado.";
+  - "Ya recibimos tu pago; en un momento se confirma tu pedido.": la pasarela ya cobró la orden y su aviso no ha llegado
+    (pago-E21);
   - "Este cobro ya no se puede pagar.": vencido o cancelado.
-- **422** `{ "message": "…", "errors": { "<campo>": ["…"] } }`: "Falta el pedido." (en `pedido`, antes de buscarlo);
-  y, ya encontrado el pedido, en `metodo`: "Elige cómo pagar.", "El pago en efectivo todavía no está disponible."
-  (DD-056) y "El método de pago no es válido.".
+- **422** `{ "message": "…", "errors": { "pedido": ["…"] } }`: "Falta el pedido.", antes de buscarlo.
 - **503** `{ "message": "El pago no está disponible por ahora." }`: el servidor no tiene pasarela en su entorno.
 
 ### El regreso desde el checkout
 
-Al terminar, el checkout regresa a la app por su dirección de regreso, con el resultado y el cobro:
+Al terminar, el checkout regresa a la página del servidor `/pasarela/regreso?resultado=…&pago=…` (ADR-0024, decisión
+4), que lleva a la app por su dirección de regreso, con el resultado y el cobro:
 
     <regreso>?resultado=exito&pago=<id_publico del cobro>
     <regreso>?resultado=error&pago=<id_publico del cobro>
@@ -609,7 +633,16 @@ La página y los dos comandos solo existen en local y en las pruebas; en el ento
 producción, la página no está registrada y los comandos se niegan a correr. La URL del checkout usa `APP_URL`, que debe
 ser una dirección a la que llegue el teléfono, como la del túnel de ADR-0012.
 
-**Con Conekta (tarea 3.3).** Con `PASARELA=conekta` y `PASARELA_CONEKTA_LLAVE` (la llave privada del sandbox, solo
-en `servidor/.env`), los pasos 1 a 3 son los mismos, y la URL del checkout es la de Conekta. Su aviso llega por el
-túnel a `/api/pasarela/avisos`, pero hasta la tarea 3.1 ningún aviso de Conekta es auténtico: el webhook responde
-503 y el cobro no cambia (decisión 34). La página de desarrollo y los dos comandos no sirven con Conekta.
+**Con Stripe (tarea 3.3).** Con `PASARELA=stripe`, `PASARELA_STRIPE_LLAVE` (la secreta del sandbox) y
+`PASARELA_STRIPE_LLAVE_AVISOS` (la del endpoint de avisos), solo en `servidor/.env`, y `APP_URL` en la dirección del
+túnel de ADR-0012:
+
+1. En el Dashboard del sandbox se activa OXXO (Settings, Payment methods) y se crea el endpoint de avisos a
+   `<APP_URL>/api/pasarela/avisos` con los cinco eventos de ADR-0024, decisión 3, y la versión `2026-11-18.endive`. Su
+   llave de firma va en `PASARELA_STRIPE_LLAVE_AVISOS`. En la máquina, `stripe listen --forward-to
+   <APP_URL>/api/pasarela/avisos` hace lo mismo, con su propia llave de firma.
+2. Los pasos 1 a 3 de arriba son los mismos, y la URL del checkout es la de Stripe. Con tarjeta, la de prueba de Stripe;
+   con OXXO, una cuenta cuyo correo lleve `succeed_immediately@` o `expire_immediately@` antes del dominio.
+3. El aviso llega por el túnel y deja el cobro pagado, fallido o igual; la app lo ve en "Procesando pago".
+
+La página de desarrollo y los dos comandos no sirven con Stripe.

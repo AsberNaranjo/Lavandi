@@ -31,7 +31,7 @@ su pago. Cierra el hito H3.
 - La "notificación push" de F-A11 se conecta en el cambio `avisos` (H6), cuando exista F-T02. Aquí queda el evento de
   pedido confirmado del que colgará.
 - El cobro es del cambio `pago` (H4): crea el cobro, recibe la confirmación de la pasarela y llama a la confirmación del
-  pedido. La pasarela es Conekta mientras el cliente no firme el cambio (C-192, C-216, DD-079).
+  pedido. La pasarela es Stripe, por la Orden de Cambio que Arthur declara autorizada (C-254, C-277; ADR-0024).
 - Los estados después de Confirmado y su seguimiento son de `estados-del-pedido` (H6).
 - Que la lavandería acepte o rechace el pedido es de `pedidos-de-la-lavanderia` (H5).
 - No hay flujo para cancelar un pedido: el resumen solo muestra la política (DD-016; BR-19, BR-22).
