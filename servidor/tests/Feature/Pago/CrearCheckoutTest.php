@@ -18,10 +18,10 @@ use Tests\Feature\Plazas\Soporte\PlazasDePrueba;
 use Tests\TestCase;
 
 /**
- * El checkout de un cobro pendiente: la app lo pide mandando solo el pedido y el método, y servidor/ crea en la pasarela
- * la orden por el monto del cobro, el suyo, nunca el que mande la app (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3,
- * Módulo A #10; ADR-0010, decisión 1). La pasarela vive detrás de la interfaz del componente cobro; aquí es la simulada
- * de las pruebas, que no llama a ningún proveedor.
+ * El checkout de un cobro pendiente: la app lo pide mandando solo el pedido, y servidor/ crea en la pasarela la orden por
+ * el monto del cobro, el suyo, nunca el que mande la app (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #10;
+ * ADR-0024). La persona elige tarjeta u OXXO en el checkout, no en la app. La pasarela vive detrás de la interfaz del
+ * componente cobro; aquí es la simulada de las pruebas, que no llama a ningún proveedor.
  *
  * Un cobro tiene un solo checkout vigente: pedirlo otra vez devuelve el mismo. Solo la cuenta que hizo el pedido lo pide:
  * el de otra cuenta responde igual que uno que no existe (ADR-0019, decisión 3).
@@ -44,7 +44,7 @@ class CrearCheckoutTest extends TestCase
         $this->prepararPedido();
     }
 
-    #[TestDox('pago-E01: la app pide pagar con tarjeta, aunque mande otro monto, y servidor/ crea en la pasarela simulada una orden por el monto del cobro, ligada al cobro por su id_pasarela_orden, y devuelve la URL del checkout')]
+    #[TestDox('pago-E01: la app pide pagar, aunque mande otro monto, y servidor/ crea en la pasarela simulada una orden por el monto del cobro, ligada al cobro por su id_pasarela_orden, y devuelve la URL del checkout')]
     public function test_pago_e01_crea_la_orden_por_el_monto_del_cobro_y_devuelve_el_checkout(): void
     {
         $pedido = $this->pedidoPorPagar();
@@ -143,15 +143,15 @@ class CrearCheckoutTest extends TestCase
         $this->assertNull($ajeno->cobro->fresh()->id_pasarela_orden);
     }
 
-    #[TestDox('pago-E01: el pedido de otra cuenta responde 404 aunque el método falte o venga mal: lo propio se busca antes de revisar el cuerpo')]
-    public function test_pago_e01_el_pedido_de_otra_cuenta_responde_404_aunque_el_metodo_venga_mal(): void
+    #[TestDox('pago-E01: el pedido de otra cuenta responde 404 traiga lo que traiga el cuerpo: lo propio se busca antes de revisar lo demás')]
+    public function test_pago_e01_el_pedido_de_otra_cuenta_responde_404_traiga_lo_que_traiga(): void
     {
         $ajeno = $this->pedidoPorPagar();
         $this->cobroPendiente($ajeno);
         $otraCuenta = $this->cuentaDeUsuario();
 
-        foreach ([[], ['metodo' => Pago::EFECTIVO], ['metodo' => 'oxxo'], ['metodo' => ['tarjeta']]] as $metodo) {
-            $this->pedirConDatos($otraCuenta, ['pedido' => $ajeno->id_publico, ...$metodo])
+        foreach ([[], ['metodo' => Pago::EFECTIVO], ['metodo' => 'oxxo'], ['metodo' => ['tarjeta']]] as $otros) {
+            $this->pedirConDatos($otraCuenta, ['pedido' => $ajeno->id_publico, ...$otros])
                 ->assertNotFound()
                 ->assertExactJson(['message' => 'No existe el pedido.']);
         }
@@ -168,7 +168,7 @@ class CrearCheckoutTest extends TestCase
         // Sin el token con que se creó el pedido.
         $this->app['auth']->forgetGuards();
         $this->withoutToken()
-            ->postJson('/api/pagos/checkout', ['pedido' => $pedido->id_publico, 'metodo' => Pago::TARJETA])
+            ->postJson('/api/pagos/checkout', ['pedido' => $pedido->id_publico])
             ->assertUnauthorized();
 
         foreach ([Rol::LAVANDERIA, Rol::REPARTIDOR] as $rol) {
@@ -180,27 +180,27 @@ class CrearCheckoutTest extends TestCase
         $this->assertSame(0, $this->ordenesCreadas());
     }
 
-    #[TestDox('pago-E01: el pedido y el método son obligatorios; el método es tarjeta, y el efectivo todavía no está disponible (DD-056)')]
-    public function test_pago_e01_el_pedido_y_el_metodo_son_obligatorios(): void
+    #[TestDox('pago-E01: el pedido es obligatorio; el método no se pide, porque la persona elige tarjeta u OXXO en el checkout, y si llega se ignora')]
+    public function test_pago_e01_el_pedido_es_obligatorio_y_el_metodo_no_se_pide(): void
     {
         $pedido = $this->pedidoPorPagar();
         $this->cobroPendiente($pedido);
         $cuenta = $pedido->usuario;
 
-        $this->pedirConDatos($cuenta, ['metodo' => Pago::TARJETA])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['pedido' => 'Falta el pedido.']);
-        $this->pedirConDatos($cuenta, ['pedido' => $pedido->id_publico])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['metodo' => 'Elige cómo pagar.']);
-        $this->pedirConDatos($cuenta, ['pedido' => $pedido->id_publico, 'metodo' => Pago::EFECTIVO])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['metodo' => 'El pago en efectivo todavía no está disponible.']);
-        $this->pedirConDatos($cuenta, ['pedido' => $pedido->id_publico, 'metodo' => 'oxxo'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['metodo' => 'El método de pago no es válido.']);
+        foreach ([[], ['pedido' => ''], ['pedido' => ['lista']]] as $datos) {
+            $this->pedirConDatos($cuenta, $datos)
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['pedido' => 'Falta el pedido.']);
+        }
 
         $this->assertSame(0, $this->ordenesCreadas());
+
+        foreach ([Pago::EFECTIVO, 'oxxo', ['tarjeta']] as $metodo) {
+            $this->pedirConDatos($cuenta, ['pedido' => $pedido->id_publico, 'metodo' => $metodo])->assertOk();
+        }
+
+        // El mismo checkout las tres veces.
+        $this->assertSame(1, $this->ordenesCreadas());
     }
 
     #[TestDox('pago-E01 y pago-E14: un pedido sin cobro todavía no se paga: responde 409 y no crea ninguna orden, porque el cobro lo crea pago-E14 cuando DD-012 fije el monto')]
@@ -257,7 +257,7 @@ class CrearCheckoutTest extends TestCase
     }
 
     /**
-     * La app pide el checkout del pedido con tarjeta, con la sesión de la cuenta y lo que se pase encima.
+     * La app pide el checkout del pedido, con la sesión de la cuenta y lo que se pase encima.
      *
      * @param  array<string, mixed>  $datos
      */
@@ -265,7 +265,6 @@ class CrearCheckoutTest extends TestCase
     {
         return $this->pedirConDatos($cuenta, [
             'pedido' => $pedido instanceof Pedido ? $pedido->id_publico : $pedido,
-            'metodo' => Pago::TARJETA,
             ...$datos,
         ]);
     }

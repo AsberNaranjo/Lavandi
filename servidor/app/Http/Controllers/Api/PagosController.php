@@ -21,17 +21,19 @@ use Illuminate\Support\Str;
  *
  * POST /api/pagos/checkout (pago-E01 y pago-E02)
  *
- *     { "pedido": "01jd8x6m3v2c9q4w5e7r8t0y1z", "metodo": "tarjeta" }
+ *     { "pedido": "01jd8x6m3v2c9q4w5e7r8t0y1z" }
  *
  *     200  { "checkout": { "url": "https://…", "regreso": "…" }, "pago": { …el pago… } }
  *          La app abre checkout.url en la vista de navegador del sistema, dentro de la app, con checkout.regreso como
- *          dirección de regreso (adenda del 2026-11-22 de ADR-0010). El monto es el del cobro, no uno que mande la app.
- *          Pedirlo otra vez devuelve el mismo checkout mientras siga vigente.
+ *          dirección de regreso (adenda del 2026-11-22 de ADR-0010, que sigue en ADR-0024). Ahí la persona elige
+ *          tarjeta u OXXO. El monto es el del cobro, no uno que mande la app. Pedirlo otra vez devuelve el mismo
+ *          checkout mientras siga vigente, o la ficha de OXXO que espera el pago.
  *     401  sin sesión · 403 sin el rol de usuario
  *     404  { "message": "No existe el pedido." }: no existe, no es ULID o es de otra cuenta (ADR-0019, decisión 3)
  *     409  { "message": "…" }: "El cobro de este pedido todavía no está listo." (pago-E14, DD-012), "Este pedido ya
- *          está pagado." o "Este cobro ya no se puede pagar."
- *     422  { "message": "…", "errors": { "pedido" | "metodo": ["…"] } }
+ *          está pagado.", "Ya recibimos tu pago; en un momento se confirma tu pedido." (la pasarela ya lo cobró y
+ *          falta su aviso) o "Este cobro ya no se puede pagar."
+ *     422  { "message": "…", "errors": { "pedido": ["…"] } }
  *     503  { "message": "El pago no está disponible por ahora." }: sin pasarela en el entorno
  *
  * GET /api/pagos/{id_publico} (pago-E04 y pago-E08)
@@ -54,9 +56,7 @@ class PagosController extends Controller
         /** @var Usuario $usuario */
         $usuario = $peticion->user();
 
-        // Lo propio primero: el pedido de otra cuenta responde 404 aunque el método venga mal.
         $pedido = $this->pedidoDeLaCuenta($usuario, $peticion->validated('pedido'));
-        $peticion->metodo();
 
         $checkout = $checkouts->abrir($pedido);
 
