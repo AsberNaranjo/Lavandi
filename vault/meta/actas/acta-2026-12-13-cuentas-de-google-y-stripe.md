@@ -26,6 +26,13 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
 - C-283 (Arthur Naranjo). "Estoy configurando el Stripe también, pero no sé qué debería ser", con la pantalla de Stripe
   "¿Cómo deseas aceptar pagos?": proceso de compra prediseñado, enlaces de pago, flujo de pago personalizado y, aparte,
   facturas.
+- C-284 (Arthur Naranjo, 2026-12-14). "Cuentas de servidor: el de Google ya está, pero no está verificado. Las
+  cuentas tienen nombre LAVANDI, tal cual", y preguntó cuál es la fecha límite. Responde en parte la pregunta 1 de
+  abajo: las cuentas se llaman LAVANDI y la de Google tiene la verificación pendiente. Sigue sin decir si son de
+  persona física o de organización (el nombre de la cuenta no es su titular legal), ni si "servidor" se refiere a
+  Google Cloud para el backend (DD-070, abierta). La fecha se respondió con
+  [[calendario-contractual]]: envío a tiendas en la semana 14 (7 al 13 de diciembre), revisión y publicación en las
+  semanas 15 y 16 (14 al 27 de diciembre).
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
