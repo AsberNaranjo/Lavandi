@@ -8,8 +8,9 @@ namespace Tests\Feature\Pago\Soporte;
  *
  * GRADO E, SIN VERIFICAR. Ninguna es una captura: salen de la documentación pública de Stripe, consultada el
  * 2026-12-12 (las fuentes van en cada una), recortadas a lo que lee el servidor y con los mismos nombres de campos. Las
- * llaves del sandbox no están en este repositorio y ninguna prueba las usa. Cambiarlas por capturas del sandbox es la
- * tarea 3.3 de openspec/changes/pago/tasks.md.
+ * llaves del sandbox no están en este repositorio y ninguna prueba las usa. Los avisos reales del sandbox, capturados el
+ * 2026-12-14 (tarea 3.3), están en Soporte/CapturasDeStripe/ y los prueba Tests\Feature\Pago\CapturasDeStripeTest; estas
+ * cargas se quedan para lo que el sandbox no da a voluntad: errores de la API, firmas falsas y páginas largas de sesiones.
  *
  * Los montos van en centavos y las fechas en segundos desde 1970, como en la documentación. Ninguna lleva una llave: el
  * verificador de secretos revisa también las pruebas.

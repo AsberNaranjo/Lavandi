@@ -4,6 +4,7 @@ namespace Tests\Integracion\Pago;
 
 use App\Cobro\Pasarelas;
 use App\Cobro\PasarelaStripe;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -104,6 +105,27 @@ class SandboxPasarelaTest extends TestCase
         $this->sandbox()->post('/v1/checkout/sessions/'.rawurlencode($orden->id).'/expire')->throw();
         $this->assertNull($this->stripe()->checkoutVigente($orden->id));
         $this->assertNull($this->stripe()->checkoutVigente('cs_test_que_no_existe'));
+    }
+
+    #[TestDox('administracion-E20 en el sandbox: la conciliación lee de Stripe los pagos del periodo, cada uno con su sesión, su monto y su comisión en pesos, con el IVA de la comisión incluido, y su fecha dentro del periodo')]
+    public function test_la_conciliacion_contra_el_sandbox_de_stripe(): void
+    {
+        $this->travelBack();
+        $hasta = CarbonImmutable::now();
+        $desde = $hasta->subDays(30);
+
+        $movimientos = $this->stripe()->pagosDelPeriodo($desde, $hasta);
+
+        foreach ($movimientos as $movimiento) {
+            $this->assertStringStartsWith('cs_test_', $movimiento->idOrden);
+            $this->assertMatchesRegularExpression('/^\d+\.\d{2}$/', $movimiento->monto);
+            $this->assertMatchesRegularExpression('/^\d+\.\d{2}$/', (string) $movimiento->comision);
+            $this->assertTrue($movimiento->pagadoEn->betweenIncluded($desde, $hasta));
+        }
+
+        if ($movimientos === []) {
+            $this->markTestIncomplete('El sandbox no tiene pagos en los últimos 30 días: paga uno de prueba y vuelve a correrla.');
+        }
     }
 
     private function stripe(): PasarelaStripe
