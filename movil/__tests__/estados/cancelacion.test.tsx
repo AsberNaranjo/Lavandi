@@ -157,7 +157,7 @@ beforeEach(() => {
   dialogos = [];
   respuesta = 'confirmar';
   jest.spyOn(Alert, 'alert').mockImplementation((titulo, texto, botones: AlertButton[] = []) => {
-    dialogos.push({ titulo, texto: texto ?? undefined, botones: botones.map((boton) => boton.text) });
+    dialogos.push({ titulo: titulo ?? '', texto: texto ?? undefined, botones: botones.map((boton) => boton.text) });
     const tocado =
       respuesta === 'conservar'
         ? botones.find((boton) => boton.style === 'cancel')

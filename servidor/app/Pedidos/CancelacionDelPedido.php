@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * La cancelación del pedido por su dueño (estados-E28 a E30; pago-E16). La regla es la de DD-016, que respondieron
- * C-259 y C-289 (actas del 2026-12-07 y del 2026-12-13, rama reporte-cliente/lavandi):
+ * C-259 y C-289 (actas del 2026-12-07 y del 2026-12-13, en la rama del reporte al cliente):
  *
  * - se puede cancelar hasta 30 minutos antes de la recolección, y se reembolsa el dinero (C-259);
  * - los 30 minutos cuentan antes del inicio de la ventana de recolección elegida, pedidos.ventana_inicio (C-289);
