@@ -8,7 +8,7 @@ import path from 'node:path';
 
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
 import { Alert, Platform, type AlertButton } from 'react-native';
 
@@ -270,13 +270,21 @@ describe('cercanas-E15: "Pedido nuevo" lleva a elegir lavandería', () => {
   });
 });
 
-describe('cercanas-E02: en Android sin la llave de Google Maps, la pantalla sigue', () => {
-  test('cercanas-E02 — sin el mapa, la pantalla dice cuántas hay y "Pedido nuevo" abre la lista', async () => {
+// Mientras la llave no exista (C-290), el mapa es el alterno (ADR-0009, adenda del 2026-12-14). La compilación para la
+// aceptación lleva la llave (RN-29).
+describe('cercanas-E02: en Android sin la llave de Google Maps, el mapa alterno', () => {
+  test('cercanas-E02 — con el alterno, la pantalla dice cuántas hay, tocar un marcador muestra su tarjeta y "Pedido nuevo" abre la lista', async () => {
     await abrirLaPantallaPrincipal('android', TRES_LAVANDERIAS, { conLlaveDeMapas: false });
 
-    expect(await screen.findByTestId('mapa-no-disponible')).toBeOnTheScreen();
-    expect(screen.queryByTestId('mapa')).not.toBeOnTheScreen();
-    expect(screen.getByText('3 lavanderías cerca de ti.')).toBeOnTheScreen();
+    const mapa = await screen.findByTestId('mapa');
+    expect(mapa.props.source.html).toContain('leaflet');
+    expect(screen.queryByTestId('mapa-no-disponible')).not.toBeOnTheScreen();
+    expect(await screen.findByText('3 lavanderías cerca de ti. Toca un pin.')).toBeOnTheScreen();
+
+    await act(async () => {
+      fireEvent(mapa, 'message', { nativeEvent: { data: JSON.stringify({ tipo: 'tocado', id: DOS.id_publico }) } });
+    });
+    expect(await screen.findByTestId(`tarjeta-${DOS.id_publico}`)).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Pedido nuevo' }));
 

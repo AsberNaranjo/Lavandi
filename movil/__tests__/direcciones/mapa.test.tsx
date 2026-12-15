@@ -336,15 +336,31 @@ describe('direcciones-E05: el mapa es el de cada plataforma', () => {
     expect(screen.queryByTestId('mapa-no-disponible')).not.toBeOnTheScreen();
   });
 
-  // Sin la llave en el manifiesto, el SDK de Google Maps cierra la app al crear el mapa (src/cercanas/mapa.ts).
-  test('direcciones-E05 — en un Android sin la llave de Google Maps, el mapa no se monta, lo dice y se puede escribir la dirección', async () => {
+  // Sin la llave en el manifiesto, el SDK de Google Maps cierra la app al crear el mapa (src/cercanas/mapa.ts): mientras
+  // la llave no exista (C-290), el mapa es el alterno, con el mismo pin (ADR-0009, adenda del 2026-12-14). La compilación
+  // para la aceptación lleva la llave (RN-29).
+  test('direcciones-E05 — en un Android sin la llave de Google Maps, el mapa es el alterno: al soltarlo bajo el pin, la dirección se guarda con su punto, sin consultar nada', async () => {
     await abrirElMapa('android', { conLlaveDeMapas: false });
 
-    expect(await screen.findByTestId('mapa-no-disponible')).toHaveTextContent(/mapa no está disponible/);
-    expect(screen.queryByTestId('mapa-para-marcar')).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Guardar dirección' })).not.toBeOnTheScreen();
+    const mapa = await screen.findByTestId('mapa-para-marcar');
+    expect(mapa.props.source.html).toContain('leaflet');
+    expect(screen.queryByTestId('mapa-no-disponible')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('pin-de-la-direccion', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('Mueve el mapa para dejar el pin sobre tu puerta.')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Municipio (opcional)' })).toBeEnabled());
+    const antes = fetchFalso.mock.calls.length;
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Escribirla' }));
-    expect(screen.getByRole('button', { name: 'Guardar dirección' })).toBeOnTheScreen();
+    // La página del mapa avisa el centro al soltarlo.
+    await act(async () => {
+      fireEvent(mapa, 'message', {
+        nativeEvent: { data: JSON.stringify({ tipo: 'movido', latitud: PUERTA.latitude, longitud: PUERTA.longitude }) },
+      });
+    });
+    expect(fetchFalso.mock.calls).toHaveLength(antes);
+    await escribir('Colonia', GUARDADA.colonia);
+    await guardar();
+
+    await waitFor(() => expect(altas()).toHaveLength(1));
+    expect(altas()[0]).toMatchObject({ origen: 'mapa', latitud: PUERTA.latitude, longitud: PUERTA.longitude });
   });
 });

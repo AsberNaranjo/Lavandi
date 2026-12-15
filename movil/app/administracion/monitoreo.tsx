@@ -19,8 +19,9 @@
 //   inicio de la ventana lleva el desfase de su plaza.
 //
 // Lo que P7-10 no dibuja, como estaba:
-// - En una compilación de Android sin la llave del mapa, el aviso va donde estaría el mapa, y el resumen y el horario
-//   siguen (administracion-app-E30; imagen 26; src/cercanas/mapa.ts).
+// - En una compilación de Android sin la llave del mapa, el mapa es el alterno, con los mismos marcadores y su leyenda
+//   (administracion-app-E30; src/cercanas/mapa.ts; ADR-0009, adenda del 2026-12-14). El aviso de la imagen 26 ya no se
+//   ve: si el alterno no carga, lo dice en su lugar.
 // - Sin pedidos activos, "0 pedidos activos", sin barras ni horario, el mapa sin marcadores y "No hay pedidos activos.",
 //   el texto del panel (imagen 27).
 // - Mientras no llega la primera respuesta, el resumen sin total y "Cargando los pedidos activos…". Si una consulta no
@@ -46,7 +47,6 @@ import {
 } from '../../src/administracion/monitoreo/textos';
 import { useMonitoreo } from '../../src/administracion/monitoreo/useMonitoreo';
 import { RUTA_DEL_INICIO_DE_LA_ADMINISTRACION } from '../../src/administracion/rutas';
-import { hayMapaNativo } from '../../src/cercanas/mapa';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { Boton } from '../../src/piezas/Boton';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
@@ -58,7 +58,6 @@ import { color, espaciado, grosor, radio, tipografia } from '../../src/tema/them
 export default function MonitoreoDePedidos() {
   const regresar = useRegresar(RUTA_DEL_INICIO_DE_LA_ADMINISTRACION);
   const { monitoreo, falla, consultarDeNuevo } = useMonitoreo();
-  const conMapa = hayMapaNativo();
   const pedidos = monitoreo?.pedidos ?? null;
   const hayPedidos = pedidos !== null && pedidos.length > 0;
   // La hora del teléfono al dibujar: cada consulta de 30 s vuelve a dibujar y la pone al día.
@@ -83,14 +82,8 @@ export default function MonitoreoDePedidos() {
       </View>
       {/* Siempre en el mismo lugar, aun sin respuesta: así el mapa se crea una vez. */}
       <View style={estilos.conSuLeyenda}>
-        {conMapa ? (
-          <MapaDelMonitoreo marcadores={monitoreo?.marcadores ?? []} />
-        ) : (
-          <View style={estilos.tarjeta} testID="mapa-no-disponible">
-            <Text style={[estilos.parrafo, letra('cuerpo', 'regular')]}>{TEXTOS.mapaNoDisponible}</Text>
-          </View>
-        )}
-        {conMapa && hayPedidos ? (
+        <MapaDelMonitoreo marcadores={monitoreo?.marcadores ?? []} />
+        {hayPedidos ? (
           <Text style={[estilos.menor, letra('cuerpo', 'regular')]} testID="leyenda-del-mapa">
             {TEXTOS.leyenda}
           </Text>

@@ -320,14 +320,16 @@ Resumen. El detalle de cada fila va después.
     recolección y E en la entrega, y al tocarlo dice el folio, el estado, si es la recolección o la entrega y la plaza,
     como el panel. Ningún repartidor.
   - El mapa se crea una vez. Cada consulta cambia sus marcadores; se encuadra solo la primera vez que hay pedidos.
-  - Sin la llave de Android, el mapa no se monta y la pantalla lo dice (`movil/src/cercanas/mapa.ts`); la lista sigue.
+  - Sin la llave de Android, el mapa es el alterno, con los mismos marcadores (`movil/src/cercanas/mapa.ts`; ADR-0009,
+    adenda del 2026-12-14); la lista sigue.
   - **Con la Propuesta 7 (C-249; P7-10; administracion-app-E80):** arriba, cuántos pedidos activos hay, en grande, con
     "Por estado" y "Por plaza", que cuentan las filas de la misma respuesta como "Ahora" del tablero (sección 5); el
     mapa; y "Recolecciones" como un horario, con un encabezado por `ventana.fecha`, la hora a la izquierda y el folio,
     la insignia y la plaza a la derecha, en el orden de la respuesta, y la línea "Ahora · HH:MM" entre el último
     pedido cuya `ventana.inicio` ya pasó y el primero que no. La hora es la del teléfono, y `ventana.inicio` lleva el
-    desfase de su plaza, así que se comparan instantes. Sin la llave del mapa y sin pedidos, como las imágenes 26 y 27
-    de la Propuesta 6 con esta composición. Cada fila deja de ser una tarjeta por pedido: el horario es una sola
+    desfase de su plaza, así que se comparan instantes. Sin pedidos, como la imagen 27 de la Propuesta 6 con esta
+    composición; sin la llave del mapa, el alterno en el lugar del mapa, en vez del aviso de la imagen 26 (ADR-0009,
+    adenda del 2026-12-14). Cada fila deja de ser una tarjeta por pedido: el horario es una sola
     tarjeta.
 - **Reglas:** administracion-E06, E07, E09 y E10.
 - **Bloqueado:** el pedido cancelado, E08 (DD-016; BR-22).

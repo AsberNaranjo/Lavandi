@@ -539,8 +539,9 @@ decisión 12
 - **DADO** el monitoreo abierto con pedidos activos
 - **CUANDO** se abre en iPhone y en Android
 - **ENTONCES** en iPhone el mapa es el de Apple y en Android el de Google, sin elegir proveedor en el código
-- **Y** en una compilación de Android sin la llave del mapa, el mapa no se monta, la pantalla dice que no está disponible
-  y la lista de pedidos sigue
+- **Y** en una compilación de Android sin la llave del mapa, mientras la llave no exista, el mapa es el alterno, con los
+  mismos marcadores, y la lista de pedidos sigue (ADR-0009, adenda del 2026-12-14; C-290); la compilación para la
+  aceptación lleva la llave
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Servicios externos, Mapas y ubicación); D → ADR-0009, decisión
 1; D → ADR-0022, decisión 13; D → ADR-0012
@@ -839,8 +840,8 @@ alternativa 5
 - **Y** por zona ve cada zona pintada con su número de pedidos, con la regla de indicadores-E20, con la geometría y el
   color que da el servidor
 - **Y** debajo del mapa, una tabla con las mismas cifras
-- **Y** en iPhone el mapa es el de Apple y en Android el de Google; sin la llave de Android, el mapa no se monta, la
-  pantalla lo dice y la tabla sigue
+- **Y** en iPhone el mapa es el de Apple y en Android el de Google; sin la llave de Android, mientras la llave no
+  exista, el mapa es el alterno, con las mismas figuras, y la tabla sigue (ADR-0009, adenda del 2026-12-14; C-290)
 
 Criterio: A44-1
 
@@ -1440,8 +1441,9 @@ decisión 9, y su adenda del 2026-11-26
   (`ventana.inicio`) y el primero cuya recolección no ha empezado; si ya empezaron todas, al final, y si ninguna, al
   principio
 - **Y** el pedido rechazado lleva "Qué pasa con él:" y "Todavía no está definido" (DD-103, DD-016)
-- **Y** sin la llave del mapa de Android, el aviso va donde estaría el mapa, y el resumen y el horario siguen (imagen
-  26 de la Propuesta 6); sin pedidos activos, "0 pedidos activos", sin barras ni horario, y "No hay pedidos activos."
+- **Y** sin la llave del mapa de Android, el mapa alterno va en el mismo lugar, con su leyenda, y el resumen y el
+  horario siguen (ADR-0009, adenda del 2026-12-14; el aviso de la imagen 26 de la Propuesta 6 se retira); sin pedidos
+  activos, "0 pedidos activos", sin barras ni horario, y "No hay pedidos activos."
   (imagen 27)
 - **Y** se sigue poniendo al día cada 30 segundos, con la regla de administracion-app-E29; con un pedido, "1 pedido
   activo"

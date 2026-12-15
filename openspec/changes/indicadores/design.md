@@ -198,8 +198,8 @@ Lo que decidió el implementador dentro de esta spec y de los ADR, sin decisión
     página abierta cuenta como una carga de mapa, aunque sondee (`presupuesto-de-mapas.md`).
   - **La llave** es de navegador y sale de la configuración: `GOOGLE_MAPS_PANEL_LLAVE`, en
     `services.google_maps_panel.llave`, de cada entorno (ADR-0012). Sin ella, el widget no monta el mapa ni carga el
-    script, y dice "El mapa no está disponible porque falta la llave de Google Maps del panel", como la app sin la llave
-    de Android; la tabla se ve igual. La llave de producción va a nombre de EL CLIENTE (RN-20) y espera DD-072.
+    script, y dice "El mapa no está disponible porque falta la llave de Google Maps del panel", como decía la app sin la
+    llave de Android antes de su mapa alterno (ADR-0009, adenda del 2026-12-14); la tabla se ve igual. La llave de producción va a nombre de EL CLIENTE (RN-20) y espera DD-072.
   - El dibujo del mapa en el navegador no tiene prueba automática: las pruebas revisan los datos que le llegan, la
     llave y el aviso. Se revisa a mano con una llave de prueba.
 - **El refresco** es el sondeo de Livewire de cada widget (`wire:poll`), la consulta periódica de ADR-0007: la gráfica

@@ -4,8 +4,9 @@
 // es de un repartidor: su posición está fuera del contrato (DD-077).
 //
 // - Es react-native-maps sin provider (ADR-0009, decisión 1; ADR-0022, decisión 13): sin provider, la librería usa
-//   MapKit en iPhone y Google Maps en Android. No se le pasa provider en ningún caso. Quien lo usa revisa antes si la
-//   compilación puede montarlo (src/cercanas/mapa.ts).
+//   MapKit en iPhone y Google Maps en Android. No se le pasa provider en ningún caso. En una compilación de Android sin
+//   la llave de Google Maps es el alterno (src/cercanas/mapa.ts; ADR-0009, adenda del 2026-12-14), con los mismos
+//   marcadores y letras, lo mismo al tocarlos y el mismo encuadre.
 // - Cada marcador lleva su letra, R en la recolección y E en la entrega, y al tocarlo dice, arriba del mapa, el folio, el
 //   estado, si es la recolección o la entrega, y la plaza, como el panel. El marcador tocado sigue dicho con sus datos
 //   nuevos mientras siga en el mapa; si sale, deja de decirse. Tocar el mapa fuera de los marcadores lo deja de decir,
@@ -24,7 +25,10 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, type LatLng } from 'react-native-maps';
 
+import { mapaDeLaApp } from '../../cercanas/mapa';
 import { pedidoConFolio } from '../../estados/textos';
+import { MapaAlterno } from '../../mapa-alterno/MapaAlterno';
+import type { Coordenada, FiguraDelMapa } from '../../mapa-alterno/pagina';
 import { letra } from '../../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../../tema/theme';
 import type { MarcadorDelMonitoreo } from './api';
@@ -54,6 +58,47 @@ function puntoDe({ latitud, longitud }: MarcadorDelMonitoreo): LatLng {
 }
 
 export function MapaDelMonitoreo({ marcadores }: { marcadores: MarcadorDelMonitoreo[] }) {
+  return mapaDeLaApp() === 'alterno' ? <ElMapaAlterno marcadores={marcadores} /> : <ElMapaNativo marcadores={marcadores} />;
+}
+
+// El alterno: cada marcador, con su pedido y su tipo como id, lleno en la recolección y hueco en la entrega, con su
+// letra. Se encuadra una sola vez, con una firma fija, cuando llegan los primeros marcadores.
+function ElMapaAlterno({ marcadores }: { marcadores: MarcadorDelMonitoreo[] }) {
+  const [elegido, setElegido] = useState<string | null>(null);
+  const delElegido = marcadores.find((marcador) => llaveDelMarcador(marcador) === elegido);
+  const puntos: Coordenada[] = marcadores.map(({ latitud, longitud }) => [latitud, longitud]);
+  const figuras: FiguraDelMapa[] = marcadores.map((marcador, indice) => ({
+    tipo: 'marcador',
+    id: llaveDelMarcador(marcador),
+    punto: puntos[indice],
+    etiqueta: marcadorParaLeer(marcador),
+    letra: TEXTOS.letras[marcador.tipo],
+    relleno: marcador.tipo === 'entrega' ? 'hueco' : 'lleno',
+  }));
+
+  return (
+    <View style={estilos.marco} testID="marco-del-mapa">
+      <MapaAlterno
+        testID="mapa"
+        style={StyleSheet.absoluteFill}
+        accessibilityLabel={TEXTOS.elMapa}
+        figuras={figuras}
+        encuadre={{
+          firma: 'primeros-marcadores',
+          puntos,
+          abarcaConUno: ABARCA_CON_UNO_EN_GRADOS,
+          margen: MARGEN_DEL_ENCUADRE.top,
+        }}
+        // Un id que no es de un marcador en el mapa no dice nada: delElegido queda vacío.
+        alTocar={setElegido}
+        alTocarFuera={() => setElegido(null)}
+      />
+      {delElegido ? <LoQueDiceElMarcador marcador={delElegido} /> : null}
+    </View>
+  );
+}
+
+function ElMapaNativo({ marcadores }: { marcadores: MarcadorDelMonitoreo[] }) {
   const mapa = useRef<MapView>(null);
   const [listo, setListo] = useState(false);
   const encuadrado = useRef(false);

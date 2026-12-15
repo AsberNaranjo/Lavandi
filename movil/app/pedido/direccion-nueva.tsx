@@ -19,8 +19,8 @@
 //   (direcciones-E02). Si la persona cambia el código postal, la colonia que eligió de la lista anterior se quita.
 // - En el mapa (direcciones-E04 y E05): el mapa nativo de cada plataforma se abre en la ubicación del teléfono, la
 //   persona lo mueve bajo el pin y escribe la colonia, obligatoria, y las demás señas, opcionales. Se guarda con el
-//   punto del pin, sin geocodificar. Sin ubicación, o en un Android sin la llave de Google Maps, no hay mapa: lo dice y
-//   deja escribir la dirección.
+//   punto del pin, sin geocodificar. En un Android sin la llave de Google Maps, el mapa es el alterno, con el mismo pin
+//   (src/cercanas/mapa.ts). Sin ubicación no hay mapa: lo dice y deja escribir la dirección.
 // - En las dos, "Guardar como favorita" pide su nombre, y la favorita aparece después en la lista de favoritas
 //   (direcciones-E06). Sin marcarla, la dirección sirve para este pedido y no entra a la lista (direcciones-E08).
 // - Al guardarla, la dirección que devolvió el servidor, con su punto, queda en el pedido en curso para la recogida o
@@ -37,7 +37,6 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import type { Punto } from '../../src/cercanas/api';
-import { hayMapaNativo } from '../../src/cercanas/mapa';
 import {
   guardarDireccion,
   type ColoniaDelCatalogo,
@@ -160,8 +159,8 @@ export default function PantallaDeDireccionNueva() {
   }
 
   const pin = pinMovido ?? (inicio.fase === 'listo' ? inicio.punto : null);
-  // En el mapa, sin mapa o sin punto no hay qué guardar.
-  const sePuedeGuardar = forma === 'escrita' || (pin !== null && hayMapaNativo());
+  // En el mapa, sin punto no hay qué guardar.
+  const sePuedeGuardar = forma === 'escrita' || pin !== null;
   const errores = falla?.motivo === 'invalido' ? falla.errores : {};
 
   function cambiarForma(siguiente: Forma) {
@@ -421,7 +420,7 @@ function ElMapa({ inicio, alMover }: { inicio: ReturnType<typeof usePuntoDeInici
       return (
         <View style={estilos.mapa}>
           <MapaParaMarcar centro={inicio.punto} alMover={alMover} />
-          {hayMapaNativo() ? <Text style={estilos.texto}>{TEXTOS_DE_DIRECCIONES.instruccionDelMapa}</Text> : null}
+          <Text style={estilos.texto}>{TEXTOS_DE_DIRECCIONES.instruccionDelMapa}</Text>
         </View>
       );
   }

@@ -7,8 +7,9 @@
 // A.5), con los mapas de cada plataforma (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Servicios externos). Cómo, lo
 // decide ADR-0022 (decisión 13): react-native-maps sin provider (ADR-0009, decisión 1), con los agregados y los colores
 // que da el servidor (PedidosPorColonia, PedidosPorZona e Intensidad), sin la capa de calor del proveedor (ADR-0009,
-// decisión 3); sin la llave de Android, el mapa no se monta y la pantalla lo dice, como en src/cercanas/mapa.ts. La
-// pestaña es la de las imágenes 49, 50 y 69 de la Propuesta 6 (C-248).
+// decisión 3); sin la llave de Android, mientras la llave no exista (C-290), el mapa es el alterno, con las mismas figuras
+// (ADR-0009, adenda del 2026-12-14; src/cercanas/mapa.ts), y su WebView es la simulación de
+// __mocks__/react-native-webview.tsx. La pestaña es la de las imágenes 49, 50 y 69 de la Propuesta 6 (C-248).
 //
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
 // administración y los indicadores del contrato de IndicadoresController (__tests__/apoyo/administracion/indicadores.ts).
@@ -18,6 +19,7 @@
 import Constants from 'expo-constants';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import * as Mapas from 'react-native-maps';
+import * as WebView from 'react-native-webview';
 
 import {
   abrirLaAppConLaAdministracion,
@@ -35,6 +37,7 @@ import {
 
 // La simulación, la misma instancia que importa la app.
 const simulacion = Mapas as unknown as typeof import('../../__mocks__/react-native-maps');
+const webView = WebView as unknown as typeof import('../../__mocks__/react-native-webview');
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -58,6 +61,7 @@ function compilacionConLlave(trae: boolean) {
 beforeEach(() => {
   jest.useFakeTimers({ now: HOY });
   simulacion.__reiniciar();
+  webView.__reiniciar();
   // Por omisión, la compilación de Android trae la llave; la prueba sin ella la quita.
   compilacionConLlave(true);
 });
@@ -98,6 +102,15 @@ function textosDe(elemento: ReturnType<typeof screen.getByTestId>): string[] {
   return within(elemento)
     .getAllByText(/.+/)
     .map((texto) => String(texto.props.children));
+}
+
+/** Las figuras de la última vez que la app se las mandó al mapa alterno (__mocks__/react-native-webview.tsx). */
+function ultimasFigurasDelAlterno(): Record<string, unknown>[] {
+  const poner = webView.__referenciaDelWebView.injectJavaScript.mock.calls
+    .map(([codigo]: [string]) => codigo)
+    .filter((codigo: string) => codigo.includes('__mapa.poner('));
+  const codigo: string = poner.at(-1) ?? '';
+  return JSON.parse(codigo.slice(codigo.indexOf('poner(') + 'poner('.length, codigo.lastIndexOf('); true;')));
 }
 
 /** Un punto del mapa, como lo recibe react-native-maps, de uno del GeoJSON: [longitud, latitud]. */
@@ -216,23 +229,53 @@ describe('administracion-app-E50: el mapa de calor por colonia o por zona', () =
     },
   );
 
-  test('administracion-app-E50 — (android) sin la llave de Android, el mapa no se monta, la pantalla lo dice y la tabla sigue, por colonia y por zona', async () => {
+  // Mientras la llave no exista (C-290), el mapa es el alterno (ADR-0009, adenda del 2026-12-14), con las mismas
+  // figuras. La compilación para la aceptación lleva la llave (RN-29).
+  test('administracion-app-E50 — (android) sin la llave de Android, el mapa es el alterno, con un círculo y su letra por colonia o cada zona pintada con su nombre y su cifra, y la tabla sigue', async () => {
     compilacionConLlave(false);
     await abrirElMapaDeCalor('android');
 
-    expect(screen.queryByTestId('mapa')).not.toBeOnTheScreen();
-    const aviso = within(screen.getByTestId('mapa-no-disponible'));
-    expect(aviso.getByText('El mapa no está disponible en esta versión de la app.')).toBeOnTheScreen();
+    const mapa = screen.getByTestId('mapa');
+    expect(mapa.props.source.html).toContain('leaflet');
+    expect(mapa.props.accessibilityLabel).toBe(
+      'Mapa de calor de pedidos por colonia: cada punto es una colonia de recolección; más grande y más oscuro, más pedidos',
+    );
+    expect(screen.queryByTestId('mapa-no-disponible')).not.toBeOnTheScreen();
+    await act(async () => {
+      fireEvent(mapa, 'message', { nativeEvent: { data: JSON.stringify({ tipo: 'listo' }) } });
+    });
+    const porColonia = ultimasFigurasDelAlterno();
+    expect(porColonia.filter(({ tipo }) => tipo === 'circulo')).toHaveLength(3);
+    expect(porColonia.filter(({ tipo }) => tipo === 'letrero').map(({ renglones }) => renglones)).toEqual([
+      [{ texto: 'A' }],
+      [{ texto: 'B' }],
+      [{ texto: 'C' }],
+    ]);
+    expect(porColonia[1]).toMatchObject({ etiqueta: 'A · Colonia de prueba A, Durango: 5 pedidos' });
+    // El de más pedidos, más grande, con el color que da el servidor.
+    const [circuloA, circuloB] = porColonia.filter(({ tipo }) => tipo === 'circulo');
+    expect(circuloA.radioEnMetros).toBeGreaterThan(circuloB.radioEnMetros as number);
+    expect(circuloA.color).toMatch(/^#[0-9A-Fa-f]{6}$/);
     expect(filasDeLaTabla()).toEqual([
       'A · Colonia de prueba A, Durango. Pedidos: 5',
       'B · Colonia de prueba B, Durango. Pedidos: 2',
       'C · Colonia de prueba C. Pedidos: 1',
     ]);
 
+    // Por zona, mientras llega la respuesta la pestaña dice que carga: el mapa que vuelve recibe las zonas al estar listo.
     await verPorZona();
+    await act(async () => {
+      fireEvent(screen.getByTestId('mapa'), 'message', { nativeEvent: { data: JSON.stringify({ tipo: 'listo' }) } });
+    });
 
-    expect(screen.queryByTestId('mapa')).not.toBeOnTheScreen();
-    expect(screen.getByTestId('mapa-no-disponible')).toBeOnTheScreen();
+    const porZona = ultimasFigurasDelAlterno();
+    expect(porZona.filter(({ tipo }) => tipo === 'poligono').length).toBeGreaterThan(0);
+    expect(porZona.filter(({ tipo }) => tipo === 'letrero')).toContainEqual(
+      expect.objectContaining({
+        etiqueta: 'Zona de prueba Durango Centro: 6 pedidos',
+        renglones: [{ texto: 'Zona de prueba Durango Centro' }, { texto: '6', cifra: true }],
+      }),
+    );
     expect(filasDeLaTabla()).toHaveLength(3);
   });
 
