@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-29 (A); brecha-ejecutivo-tecnico.md BR-42 (B); presupuesto-de-mapas.md (D); verificaciones-fase-6.md, filas 6, 6b, 8a, 8b y sección del 2026-11-12 (E); ADR-0002, ADR-0003 y ADR-0004 (D); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 40, del concilio del 2026-11-24, por delegación de C-236 y C-245 (C); DD-139 (B); developers.google.com/maps/documentation/geocoding/policies, consultada el 2026-11-23 (E, SIN VERIFICAR contra los términos firmados); developers.google.com/maps/documentation/places/web-service/place-id, consultada el 2026-11-24 (E, SIN VERIFICAR); NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5 (A); nota del 2026-11-24 a la decisión 3, que remite a ADR-0022: acta-2026-11-20-modelo-y-pasarela.md, C-247 y decisión 69 (C); adenda del 2026-12-14: acta-2026-12-13-cuentas-de-google-y-stripe.md:57, C-290, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/tiles/, consultada el 2026-12-14 (E, SIN VERIFICAR); prueba de la página del mapa alterno en Chrome, 2026-12-14 (E); adenda del 2026-12-14 sobre la dirección del pin: acta-2026-12-13-cuentas-de-google-y-stripe.md, C-291, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/nominatim/ y developers.google.com/maps/billing-and-pricing/pricing, consultadas el 2026-12-14 (E, SIN VERIFICAR); vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md (B); adenda del 2026-12-14 sobre las sugerencias al escribir: C-292, en la misma acta (C); photon.komoot.io, github.com/komoot/photon y developers.google.com/maps/documentation/places/web-service (place-autocomplete, session-pricing y data-fields), consultadas el 2026-12-14 (E, SIN VERIFICAR)
+fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-29 (A); brecha-ejecutivo-tecnico.md BR-42 (B); presupuesto-de-mapas.md (D); verificaciones-fase-6.md, filas 6, 6b, 8a, 8b y sección del 2026-11-12 (E); ADR-0002, ADR-0003 y ADR-0004 (D); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 40, del concilio del 2026-11-24, por delegación de C-236 y C-245 (C); DD-139 (B); developers.google.com/maps/documentation/geocoding/policies, consultada el 2026-11-23 (E, SIN VERIFICAR contra los términos firmados); developers.google.com/maps/documentation/places/web-service/place-id, consultada el 2026-11-24 (E, SIN VERIFICAR); NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5 (A); nota del 2026-11-24 a la decisión 3, que remite a ADR-0022: acta-2026-11-20-modelo-y-pasarela.md, C-247 y decisión 69 (C); adenda del 2026-12-14: acta-2026-12-13-cuentas-de-google-y-stripe.md:57, C-290, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/tiles/, consultada el 2026-12-14 (E, SIN VERIFICAR); prueba de la página del mapa alterno en Chrome, 2026-12-14 (E); adenda del 2026-12-14 sobre la dirección del pin: acta-2026-12-13-cuentas-de-google-y-stripe.md, C-291, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/nominatim/ y developers.google.com/maps/billing-and-pricing/pricing, consultadas el 2026-12-14 (E, SIN VERIFICAR); vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md (B); adenda del 2026-12-14 sobre las sugerencias al escribir: C-292, en la misma acta (C); la regla del pin y de las sugerencias: C-295, en la misma acta (C); photon.komoot.io, github.com/komoot/photon y developers.google.com/maps/documentation/places/web-service (place-autocomplete, session-pricing y data-fields), consultadas el 2026-12-14 (E, SIN VERIFICAR)
 fecha: 2026-11-13
 dueño: Arthur Naranjo
 adr: ADR-0009
@@ -476,15 +476,14 @@ apaga con `OPENSTREETMAP_ACTIVO=false`.
 
 **Quién la decidió.** El pedido es de Arthur Naranjo (C-291). El diseño lo recomendó y lo asentó Claude, grado D. La
 regla de que el pin reemplaza lo escrito antes de moverlo y respeta lo corregido después la pidió Arthur el
-2026-12-14, por medio del coordinador de la sesión; falta asentarla en el acta con su C-NN. Arthur la revisa en el pull
-request.
+2026-12-14 (C-295). Arthur la revisa en el pull request.
 
 **Trazabilidad.**
 
 - **Escenarios:** direcciones-E04 y E25 a E29.
 - **Spec:** `openspec/changes/direcciones/`, decisión 13 de `design.md` y tareas 6.1 y 6.2.
 - **Notas:** [[presupuesto-de-mapas]], decisión 4 enmendada.
-- **Acta:** C-291.
+- **Acta:** C-291 y C-295.
 
 ## Adenda del 2026-12-14: las sugerencias mientras se escribe la calle (C-292)
 
@@ -592,4 +591,4 @@ Encender Places en producción lo aceptan Nadir y EL CLIENTE (DD-137). Arthur la
 - **Spec:** `openspec/changes/direcciones/`, decisión 14 de `design.md` y tareas 3.2 a 3.4.
 - **Notas:** [[presupuesto-de-mapas]], pendiente del autocompletado resuelto.
 - **Deuda:** DD-072 y DD-137.
-- **Acta:** C-292.
+- **Acta:** C-292 y C-295.
