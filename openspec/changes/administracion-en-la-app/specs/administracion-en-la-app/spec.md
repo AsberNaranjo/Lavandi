@@ -278,8 +278,8 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1); D →
   cambio otra vez.", la app lo muestra junto a las fotos y nada cambia, como en el panel
 - **Y** las ventanas dicen "Marca, día por día, las horas en que la lavandería puede recolectar. Cada ventana dura una
   hora.", con el día en el selector y las horas de ese día para marcarlas
-- **Y** el lavado en seco no se ofrece mientras DD-010 no fije su unidad (alta-lavanderias-E07): la pantalla lo dice
-  en su lugar, sin interruptor
+- **Y** el lavado en seco es uno de sus tres servicios, con su interruptor y su precio por kilo, como los otros dos
+  (alta-lavanderias-E07; la pregunta 6 a EL CLIENTE, DD-010, puede cambiar su unidad)
 - **Y** un dato que no las cumple responde 422 con el error de cada campo, la app lo muestra junto a su campo y nada
   cambia
 - **Y** la lavandería ve los datos nuevos en su perfil de la app
@@ -290,7 +290,7 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "edici
 `servidor/app/Filament/Resources/Lavanderias/Tables/LavanderiasTable.php:44` ("Editar" en toda fila del panel, sin
 condición de estado); B → `movil/src/alta-lavanderias/textos.ts:48` y `:75` (las instrucciones del perfil del socio,
 que hablan de tú; la app de la administración las adapta para hablar de la lavandería), `servidor/config/fotos.php:44`
-(5 fotos por omisión) y `movil/src/alta-lavanderias/formulario.ts:5-7` (el lavado en seco, DD-010); B →
+(5 fotos por omisión) y `movil/src/alta-lavanderias/formulario.ts:5-7` (los tres servicios, por kilo); B →
 `servidor/app/Filament/Resources/Lavanderias/Pages/EditLavanderia.php` (`$fotosAlAbrir`, las fotos que el panel leyó
 al abrir) y `servidor/app/Lavanderias/FotosDeLaLavanderia.php` (`FOTOS_QUE_CAMBIARON`, el mensaje); C → C-248
 (imágenes 11, 12, 13, 60 y 61 de la Propuesta 6); D → ADR-0022, decisión 9, y `design.md`, F-D01 (la marca de la
@@ -367,12 +367,20 @@ pantalla: sus textos son provisionales.
 
 - **DADO** una lavandería con pedidos aceptados que todavía no llegan a Entregado
 - **CUANDO** la administración la suspende o le da de baja desde la app
-- **ENTONCES** esos pedidos siguen la regla de alta-lavanderias-E16
-- **Y** la confirmación de la app dice lo que esa regla fije
+- **ENTONCES** esos pedidos siguen la regla de alta-lavanderias-E16: se quedan en su estado y el monitoreo los marca
+  "Para reasignar", también el de la app, en su fila (`para_reasignar` en `GET /api/administracion/monitoreo`)
+- **Y** su socio no entra a la app si no tiene otra lavandería activa (alta-lavanderias-E36 y E37)
+- **Y** la confirmación de la app dice eso, con los textos del panel y sin el número de la DD; la ficha lo marca sobre
+  los botones con "Todavía no está definido" y "Mientras se define, se quedan en su estado y el monitoreo los marca
+  para reasignar."
+- **Y** suspender otra vez una suspendida responde 409 con el mensaje de `TransicionNoPermitida` y no cambia nada
+  (administracion-app-E12)
 
-Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1)
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1 y #4)
 
-SIN RESPUESTA — bloquea: administracion-app-E18 (DD-104; alta-lavanderias-E16)
+Implementación provisional, recomendación de Claude; DD-104 sigue abierta
+(`openspec/changes/alta-de-lavanderias/design.md`, «La suspensión y la baja de un socio»). Lo mismo para el
+repartidor, desde su ficha (repartidor-E06 y E38).
 
 ### Requirement: Gestión de repartidores en la app
 

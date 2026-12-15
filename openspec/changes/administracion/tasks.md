@@ -20,6 +20,7 @@ de S-006, banda media: S = 2 h, M = 5 h.
 - [x] 2.2 administracion-E07: refresco cada 30 s sin recargar (ADR-0007) — test: `servidor/tests/Feature/Administracion/MonitoreoDePedidosTest.php` — tamaño S
 - [ ] 2.3 administracion-E08: el pedido cancelado sale del monitoreo — test: `servidor/tests/Feature/Administracion/MonitoreoDePedidosTest.php` — tamaño S — bloqueada: DD-016, BR-22
 - [x] 2.4 administracion-E09 y administracion-E10: mapa con un marcador en la recolección y otro en la entrega si es distinta (Google Maps JavaScript, ADR-0009) — test: `servidor/tests/Feature/Administracion/MapaDelMonitoreoTest.php` — tamaño M
+- [x] 2.5 administracion-E27: la marca "Para reasignar" y su filtro en el monitoreo del panel, con `Pedido::paraReasignar()` (lectura provisional de DD-104, la DD sigue abierta; P9 c de la auditoría del 2026-12-15) — test: `servidor/tests/Feature/Socios/AccesoDeLosSociosTest.php` — tamaño S
 
 ## 3. Comisiones (servidor/)
 

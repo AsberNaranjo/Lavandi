@@ -85,6 +85,17 @@ Criterio: A43-6
 
 SIN RESPUESTA — bloquea: administracion-E08 (DD-016; BR-22: el estado de cancelado todavía no existe)
 
+#### Scenario: administracion-E27 — El monitoreo marca los pedidos para reasignar
+
+- **DADO** un pedido activo de una lavandería que la administración suspendió y otro de una lavandería activa
+- **CUANDO** la administración abre el monitoreo de pedidos
+- **ENTONCES** ve los dos, y el primero con la marca "Para reasignar"
+- **Y** el filtro "Solo los que están para reasignar" deja solo el primero
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, #2 y #4). Implementación provisional,
+recomendación de Claude; DD-104 sigue abierta. La regla es la de alta-lavanderias-E16 y repartidor-E38
+(`Pedido::paraReasignar()`).
+
 ### Requirement: Mapa de los pedidos activos
 
 El monitoreo DEBE (MUST) mostrar los pedidos activos en un mapa web, con un marcador en la dirección de recolección de cada pedido y otro en la de entrega cuando es distinta. El mapa no muestra la posición del repartidor.
@@ -247,6 +258,8 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #7 y "Avis
 - **Y** la cuenta sin dispositivo no genera ningún envío
 - **Y** antes de mandarlo, "Mandar aviso" del panel pide confirmación con a cuántos teléfonos sale ("Sale a 3 teléfonos
   registrados."), y sin confirmar no sale nada (C-263; hallazgo M3 de la auditoría del 2026-12-07)
+- **Y** no sale a una cuenta que no puede entrar: bloqueada, ni de un socio suspendido o dado de baja (DD-104, lectura
+  provisional)
 
 Criterio: A43-6
 
