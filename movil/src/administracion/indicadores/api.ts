@@ -18,19 +18,21 @@
 //               indicadores: { ... } }                                los de la categoría, abajo
 //
 //     operaciones  pedidos_totales: { periodos: [ { inicio, periodo, pedidos, periodo_anterior, pedidos_anterior } ] }
-//                  pedidos_por_estado: { activos, completados }
+//                  pedidos_por_estado: { activos, completados, cancelados }   cancelados, con los rechazados
+//                                     por la lavandería (lectura provisional de DD-103)
 //     usuarios     usuarios_activos: { periodos: [ { inicio, periodo, personas } ] }
 //                  vuelven_a_pedir: { meses: [ { inicio, mes, con_primer_pedido, porcentaje: 33.3 | null } ] }
 //                  monto_promedio: { promedio, promedio_texto, promedio_anterior, promedio_anterior_texto, diferencia,
 //                                    tendencia: subio | bajo | igual | null, tendencia_texto }   cada uno puede ser null
-//     socios       activas_frente_a_registradas: { en_espera: ["DD-083"] }
+//     socios       activas_frente_a_registradas: { activas, registradas, pendientes, suspendidas }   la foto de hoy,
+//                                     sin el rango (lectura provisional de DD-083)
 //                  calificacion_por_lavanderia: { semaforo_configurado: true | false,
+//                                                 cortes: { alto, bajo, provisionales } | null,
 //                                                 lavanderias: [ { id_publico, lugar, lavanderia, promedio, semaforo,
 //                                                                  semaforo_texto } ] }
-//                                     semaforo_configurado: si la configuración trae los dos cortes; sin ellos, ningún
-//                                     semáforo, como el "Sin cortes configurados" del panel. Las cifras de los cortes no
-//                                     llegan: las fija EL CLIENTE (DD-114) y la pantalla no las muestra (imágenes 46 y 47
-//                                     de la Propuesta 06)
+//                                     semaforo_configurado: si hay dos cortes que sirven; sin ellos, ningún semáforo,
+//                                     como el "Sin cortes configurados" del panel. cortes: los que pintan el semáforo;
+//                                     provisionales mientras EL CLIENTE no da los suyos (DD-114)
 //                  entregas_por_repartidor: { repartidores: [ { id_publico, repartidor, plaza, entregas } ] }
 //     financiero   ingresos_brutos: { periodos: [ { inicio, periodo, pagos, ingresos, ingresos_texto } ] }
 //                  comisiones: { en_espera: ["DD-020", "DD-013"] }
@@ -88,7 +90,8 @@ export interface PeriodoDePedidos {
 
 export interface IndicadoresDeOperaciones {
   pedidos_totales: { periodos: PeriodoDePedidos[] };
-  pedidos_por_estado: { activos: number; completados: number };
+  /** cancelados cuenta también los rechazados por la lavandería (lectura provisional de DD-103). */
+  pedidos_por_estado: { activos: number; completados: number; cancelados: number };
 }
 
 /** F-I03: un periodo del rango con las personas distintas que tuvieron actividad. */
@@ -141,11 +144,29 @@ export interface RepartidorConEntregas {
   entregas: number;
 }
 
+/** F-I06: las lavanderías de hoy por su estado (lectura provisional de DD-083). */
+export interface LavanderiasActivas {
+  activas: number;
+  /** Las que no se dieron de baja: pendientes de alta, activas y suspendidas. */
+  registradas: number;
+  pendientes: number;
+  suspendidas: number;
+}
+
+/** Los cortes que pintan el semáforo: verde desde alto, amarillo desde bajo, rojo por debajo. */
+export interface CortesDelSemaforo {
+  alto: number;
+  bajo: number;
+  /** true mientras EL CLIENTE no da los suyos: son los de la configuración (DD-114). */
+  provisionales: boolean;
+}
+
 export interface IndicadoresDeSocios {
-  activas_frente_a_registradas: EnEspera;
+  activas_frente_a_registradas: LavanderiasActivas;
   calificacion_por_lavanderia: {
-    /** Si la configuración trae los dos cortes del semáforo; sin ellos, ninguna lavandería lleva color. */
+    /** Si hay dos cortes del semáforo que sirven; sin ellos, ninguna lavandería lleva color. */
     semaforo_configurado: boolean;
+    cortes: CortesDelSemaforo | null;
     lavanderias: LavanderiaDelRanking[];
   };
   entregas_por_repartidor: { repartidores: RepartidorConEntregas[] };
@@ -352,12 +373,22 @@ function leerPeriodoDePedidos(valor: unknown): PeriodoDePedidos | null {
 function leerOperaciones(valor: Record<string, unknown>): IndicadoresDeOperaciones | null {
   const periodos = listaDentro(valor.pedidos_totales, 'periodos', leerPeriodoDePedidos);
   const porEstado = valor.pedidos_por_estado;
-  if (!periodos || !esObjeto(porEstado) || !esCuenta(porEstado.activos) || !esCuenta(porEstado.completados)) {
+  if (
+    !periodos ||
+    !esObjeto(porEstado) ||
+    !esCuenta(porEstado.activos) ||
+    !esCuenta(porEstado.completados) ||
+    !esCuenta(porEstado.cancelados)
+  ) {
     return null;
   }
   return {
     pedidos_totales: { periodos },
-    pedidos_por_estado: { activos: porEstado.activos, completados: porEstado.completados },
+    pedidos_por_estado: {
+      activos: porEstado.activos,
+      completados: porEstado.completados,
+      cancelados: porEstado.cancelados,
+    },
   };
 }
 
@@ -450,18 +481,50 @@ function leerRepartidor(valor: unknown): RepartidorConEntregas | null {
   return { id_publico: valor.id_publico, repartidor: valor.repartidor, plaza: valor.plaza, entregas: valor.entregas };
 }
 
+function leerLavanderiasActivas(valor: unknown): LavanderiasActivas | null {
+  if (
+    !esObjeto(valor) ||
+    !esCuenta(valor.activas) ||
+    !esCuenta(valor.registradas) ||
+    !esCuenta(valor.pendientes) ||
+    !esCuenta(valor.suspendidas)
+  ) {
+    return null;
+  }
+  return {
+    activas: valor.activas,
+    registradas: valor.registradas,
+    pendientes: valor.pendientes,
+    suspendidas: valor.suspendidas,
+  };
+}
+
+/** Los cortes del semáforo; undefined si el campo no tiene la forma del contrato (null es "sin cortes"). */
+function leerCortes(valor: unknown): CortesDelSemaforo | null | undefined {
+  if (valor === null) {
+    return null;
+  }
+  if (!esObjeto(valor) || typeof valor.provisionales !== 'boolean') {
+    return undefined;
+  }
+  const alto = numero(valor.alto);
+  const bajo = numero(valor.bajo);
+  return alto === null || bajo === null ? undefined : { alto, bajo, provisionales: valor.provisionales };
+}
+
 function leerSocios(valor: Record<string, unknown>): IndicadoresDeSocios | null {
-  const activas = leerEnEspera(valor.activas_frente_a_registradas);
+  const activas = leerLavanderiasActivas(valor.activas_frente_a_registradas);
   const calificacion = valor.calificacion_por_lavanderia;
   const configurado = esObjeto(calificacion) ? calificacion.semaforo_configurado : undefined;
+  const cortes = esObjeto(calificacion) ? leerCortes(calificacion.cortes) : undefined;
   const lavanderias = listaDentro(calificacion, 'lavanderias', leerLavanderiaDelRanking);
   const repartidores = listaDentro(valor.entregas_por_repartidor, 'repartidores', leerRepartidor);
-  if (!activas || typeof configurado !== 'boolean' || !lavanderias || !repartidores) {
+  if (!activas || typeof configurado !== 'boolean' || cortes === undefined || !lavanderias || !repartidores) {
     return null;
   }
   return {
     activas_frente_a_registradas: activas,
-    calificacion_por_lavanderia: { semaforo_configurado: configurado, lavanderias },
+    calificacion_por_lavanderia: { semaforo_configurado: configurado, cortes, lavanderias },
     entregas_por_repartidor: { repartidores },
   };
 }

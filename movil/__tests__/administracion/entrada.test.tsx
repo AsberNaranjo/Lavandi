@@ -70,7 +70,10 @@ const google = NitroModules.createHybridObject('NitroGoogleSignin') as unknown a
 const CLIENTE_WEB = 'cliente-web-de-prueba.apps.googleusercontent.com';
 const clienteOriginal = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
-/** Las secciones de "Gestión", en su orden: el Módulo D, del #1 al #7, con el #6 en Ingresos y Conciliación. */
+/**
+ * Las secciones de "Gestión", en su orden: el Módulo D, del #1 al #7, con el #6 en Ingresos y Conciliación, y los
+ * reportes de Soporte del Módulo A #16, que le llegan a la administración (hallazgo M13; lectura provisional de DD-108).
+ */
 const GESTION = [
   'Lavanderías',
   'Repartidores',
@@ -80,6 +83,7 @@ const GESTION = [
   'Ingresos',
   'Conciliación',
   'Avisos masivos',
+  'Reportes de soporte',
 ];
 
 /** Las de "Estado del negocio": los indicadores y las descargas del A.5. */
@@ -286,7 +290,7 @@ describe('administracion-app-E03: el inicio del módulo es un tablero', () => {
   }
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E03 — (%s) el título y, de arriba abajo, las cuatro tarjetas, "Para atender", las diez secciones en dos grupos y en su orden, "Ahora" y, al final del desplazamiento, "Cerrar sesión"',
+    'administracion-app-E03 — (%s) el título y, de arriba abajo, las cuatro tarjetas, "Para atender", las once secciones en dos grupos y en su orden, "Ahora" y, al final del desplazamiento, "Cerrar sesión"',
     async (plataforma) => {
       await abrirLaAppConLaAdministracion(plataforma);
 
@@ -339,6 +343,7 @@ describe('administracion-app-E03: el inicio del módulo es un tablero', () => {
         'Ingresos',
         'Conciliación',
         'Avisos masivos',
+        'Reportes de soporte',
       ]);
       // Solo esas dos lo llevan.
       expect(screen.getAllByTestId(/^renglon-de-estado-/).map((renglon) => renglon.props.testID as string)).toEqual([
@@ -384,7 +389,7 @@ describe('administracion-app-E03: el inicio del módulo es un tablero', () => {
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E03 — (%s) una sección cuya consulta no llegó va sin renglón, y el inicio sigue con sus diez secciones',
+    'administracion-app-E03 — (%s) una sección cuya consulta no llegó va sin renglón, y el inicio sigue con sus once secciones',
     async (plataforma) => {
       tablero.fallar('repartidores', 500);
       tablero.fallar('monitoreo', 'sin-conexion');

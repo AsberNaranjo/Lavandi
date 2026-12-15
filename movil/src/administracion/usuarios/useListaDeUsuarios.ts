@@ -11,7 +11,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useApiDeLaAdministracion, type FallaDeLaAdministracion, type ResultadoDeLaAdministracion } from '../api';
-import { consultarUsuarios, type ListaDeUsuarios } from './api';
+import { consultarUsuarios, type ListaDeUsuarios, type PeriodoDeActividad } from './api';
 
 /** cargando: se pide al servidor; lista: llegó la página; error: no llegó. */
 export type EstadoDeLaLista =
@@ -26,12 +26,13 @@ interface Respuesta {
 }
 
 /**
- * La página pedida de la lista, con lo escrito en la búsqueda. Devuelve también "volver a consultar", para intentar de
- * nuevo cuando no llegó.
+ * La página pedida de la lista, con lo escrito en la búsqueda y, si se eligió, el periodo de los usuarios activos.
+ * Devuelve también "volver a consultar", para intentar de nuevo cuando no llegó.
  */
 export function useListaDeUsuarios(
   buscar: string,
   pagina: number,
+  activos: PeriodoDeActividad | null = null,
 ): { estado: EstadoDeLaLista; volverAConsultar: () => void } {
   const pedir = useApiDeLaAdministracion();
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
@@ -39,13 +40,16 @@ export function useListaDeUsuarios(
   const [intento, setIntento] = useState(0);
   // Lo que viaja al servidor: el texto sin los espacios de las orillas (src/administracion/usuarios/api.ts).
   const texto = buscar.trim();
-  const clave = claveDeLaConsulta(intento, pagina, texto);
+  const desde = activos?.desde ?? null;
+  const hasta = activos?.hasta ?? null;
+  const clave = claveDeLaConsulta(intento, pagina, texto, desde, hasta);
 
   useFocusEffect(
     useCallback(() => {
       let vigente = true;
-      const estaClave = claveDeLaConsulta(intento, pagina, texto);
-      consultarUsuarios(pedir, { buscar: texto, pagina }).then((resultado) => {
+      const estaClave = claveDeLaConsulta(intento, pagina, texto, desde, hasta);
+      const periodo = desde !== null && hasta !== null ? { desde, hasta } : null;
+      consultarUsuarios(pedir, { buscar: texto, pagina, activos: periodo }).then((resultado) => {
         if (vigente) {
           setRespuesta({ clave: estaClave, resultado });
         }
@@ -53,7 +57,7 @@ export function useListaDeUsuarios(
       return () => {
         vigente = false;
       };
-    }, [pedir, texto, pagina, intento]),
+    }, [pedir, texto, pagina, intento, desde, hasta]),
   );
 
   const volverAConsultar = useCallback(() => setIntento((anterior) => anterior + 1), []);
@@ -71,6 +75,12 @@ export function useListaDeUsuarios(
   };
 }
 
-function claveDeLaConsulta(intento: number, pagina: number, texto: string): string {
-  return `${intento}:${pagina}:${texto}`;
+function claveDeLaConsulta(
+  intento: number,
+  pagina: number,
+  texto: string,
+  desde: string | null,
+  hasta: string | null,
+): string {
+  return `${intento}:${pagina}:${desde ?? ''}:${hasta ?? ''}:${texto}`;
 }

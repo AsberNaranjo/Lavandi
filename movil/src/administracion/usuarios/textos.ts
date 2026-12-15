@@ -10,6 +10,7 @@ import { pedidoConFolio } from '../../estados/textos';
 import { TEXTOS_DEL_RESUMEN } from '../../pedido/textos';
 import type { FallaDeLaAdministracion } from '../api';
 import { TEXTOS_DE_LA_ADMINISTRACION } from '../textos';
+import type { FiltroDeActivos } from './activos';
 import type { EstadoDelUsuario, PedidoDelUsuario, UsuarioDeLaLista } from './api';
 
 export const TEXTOS_DE_LOS_USUARIOS = {
@@ -23,9 +24,20 @@ export const TEXTOS_DE_LOS_USUARIOS = {
   paginaAnterior: 'Página anterior',
   siguientePagina: 'Siguiente página',
   intentarDeNuevo: 'Intentar de nuevo',
-  /** El filtro de usuarios activos espera DD-111 (administracion-app-E26): la lista lo marca y no lo ofrece. */
-  activosDeUnPeriodo: 'Solo los usuarios activos de un periodo',
+  /**
+   * El filtro de usuarios activos (administracion-app-E26): quién usó la app en el periodo. Qué cuenta como usarla es
+   * la lectura provisional de DD-111, y la lista lo marca por confirmar.
+   */
+  usaronLaApp: 'Usaron la app',
+  filtrosDeActivos: {
+    todos: 'Todos',
+    hoy: 'Hoy',
+    semana: '7 días',
+    mes: '30 días',
+  } satisfies Record<FiltroDeActivos, string>,
+  queCuentaComoUsarla: 'Qué cuenta como usar la app',
   esperaElFiltro: 'DD-111',
+  sinActivos: 'Ningún usuario usó la app en ese periodo.',
   estados: {
     activo: 'Activo',
     bloqueado: 'Bloqueado',

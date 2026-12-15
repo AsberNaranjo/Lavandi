@@ -20,7 +20,7 @@ import { PedirDescarga } from '../descargas/PedirDescarga';
 import { TEXTOS_DE_LAS_DESCARGAS } from '../descargas/textos';
 
 interface Propiedades {
-  /** El reporte de la pantalla: uno de los doce códigos de la descarga. */
+  /** El reporte de la pantalla: uno de los trece códigos de la descarga. */
   reporte: CodigoDelReporte;
   /** El rango de la pantalla, AAAA-MM-DD, los dos días incluidos, como lo usó el servidor: el de la pieza. */
   desde: string;

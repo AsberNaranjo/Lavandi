@@ -52,6 +52,11 @@ beforeEach(() => {
   dialogo.mockClear();
 });
 
+afterEach(() => {
+  // El filtro de usuarios activos fija el reloj (administracion-app-E26): las demás pruebas van con el de verdad.
+  jest.useRealTimers();
+});
+
 /** Las peticiones a la gestión de usuarios: "GET /administracion/usuarios?buscar=ana". */
 function peticionesDeUsuarios(): string[] {
   return servidor()
@@ -169,18 +174,49 @@ describe('administracion-app-E24: la lista de usuarios, con búsqueda y en pági
   // El filtro de usuarios activos es el de administracion-app-E26, que espera DD-111 (tarea 22.3): esta prueba no lo
   // cubre, solo comprueba que la lista no lo ofrece mientras tanto.
   test.each(PLATAFORMAS)(
-    'administracion-app-E24 — (%s) el filtro de usuarios activos no se ofrece: espera DD-111, y la lista no da de alta, no edita ni borra',
+    'administracion-app-E24 — (%s) la lista no da de alta, no edita ni borra; el filtro de usuarios activos marca por confirmar qué cuenta como usar la app (DD-111)',
     async (plataforma) => {
       agregarLosUsuarios(servidor());
 
       await abrirLaLista(plataforma);
 
-      const enEspera = await screen.findByTestId('activos-de-un-periodo');
-      expect(within(enEspera).getByText('Solo los usuarios activos de un periodo')).toBeOnTheScreen();
-      expect(within(enEspera).getByText('Todavía no está definido')).toBeOnTheScreen();
-      expect(within(enEspera).queryByRole('button')).not.toBeOnTheScreen();
-      expect(within(enEspera).queryByRole('switch')).not.toBeOnTheScreen();
+      const filtro = await screen.findByTestId('activos-de-un-periodo');
+      expect(within(filtro).getByText('Qué cuenta como usar la app')).toBeOnTheScreen();
+      expect(within(filtro).getByText('Todavía no está definido')).toBeOnTheScreen();
+      expect(within(filtro).getByRole('tab', { name: 'Todos', selected: true })).toBeOnTheScreen();
+      expect(within(filtro).queryByRole('switch')).not.toBeOnTheScreen();
       sinAltaEdicionNiBorrado();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E26 — (%s) el filtro de los últimos 30 días pide al servidor ese periodo, que termina hoy, muestra solo a quien usó la app en él y dice el periodo que aplicó; "Todos" quita el filtro',
+    async (plataforma) => {
+      jest.useFakeTimers({ now: new Date(2026, 10, 4, 10, 30), doNotFake: ['nextTick', 'setImmediate'] });
+      agregarLosUsuarios(servidor());
+      await abrirLaLista(plataforma);
+      await waitFor(() => expect(correosDeLaLista()).toHaveLength(3));
+      const filtro = within(screen.getByTestId('activos-de-un-periodo'));
+
+      await fireEvent.press(filtro.getByRole('tab', { name: '30 días' }));
+
+      // Ana usó la app el 3 y el 4 de noviembre; Beto no la usa desde septiembre, y la cuenta nueva nunca.
+      await waitFor(() => expect(correosDeLaLista()).toEqual([ANA.correo]));
+      expect(peticionesDeUsuarios()).toContain(
+        `GET ${RUTA_DE_LOS_USUARIOS}?activos_desde=2026-10-06&activos_hasta=2026-11-04`,
+      );
+      expect(screen.getByTestId('periodo-de-activos')).toHaveTextContent('Activos del 06/10/2026 al 04/11/2026');
+
+      // Hoy: solo Ana, con el periodo de un día.
+      await fireEvent.press(filtro.getByRole('tab', { name: 'Hoy' }));
+      await waitFor(() =>
+        expect(screen.getByTestId('periodo-de-activos')).toHaveTextContent('Activos el 04/11/2026'),
+      );
+      expect(correosDeLaLista()).toEqual([ANA.correo]);
+
+      await fireEvent.press(filtro.getByRole('tab', { name: 'Todos' }));
+      await waitFor(() => expect(correosDeLaLista()).toHaveLength(3));
+      expect(screen.queryByTestId('periodo-de-activos')).not.toBeOnTheScreen();
     },
   );
 

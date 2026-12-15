@@ -4,8 +4,9 @@
 // - F-I01, los pedidos totales de cada periodo en barras y, en otra tarjeta, en una tabla que pone cada periodo junto
 //   al anterior, con la regla de indicadores-E01 a E03 ("Gráfica de barras y tabla comparativa"; NSV-2026-001-v8.pdf:22:
 //   ANEXO A, Sección A.5);
-// - F-I02, los pedidos por estado en una dona, activos y completados, con su total al centro, con la regla de
-//   indicadores-E04 ("Gráfica de dona"). Los cancelados esperan DD-016 (indicadores-E05; administracion-app-E55).
+// - F-I02, los pedidos por estado en una dona, activos, completados y cancelados, con su total al centro, con la regla
+//   de indicadores-E04 y E05 ("Gráfica de dona"). Los cancelados cuentan los rechazados por la lavandería: es la lectura
+//   provisional de DD-103, y la tarjeta la marca por confirmar (administracion-app-E55).
 //
 // Cada gráfica trae sus cifras en texto (las piezas de src/piezas/). Ninguna cifra sale de aquí: todas las da el
 // servidor. Cada indicador lleva su "Descargar", con el rango de la pantalla (administracion-app-E56): F-I01 en la
@@ -28,7 +29,7 @@ interface Propiedades {
 export function PestanaDeOperaciones({ indicadores, rango }: Propiedades) {
   const { granularidad } = rango;
   const { periodos } = indicadores.pedidos_totales;
-  const { activos, completados } = indicadores.pedidos_por_estado;
+  const { activos, completados, cancelados } = indicadores.pedidos_por_estado;
 
   return (
     <>
@@ -68,17 +69,19 @@ export function PestanaDeOperaciones({ indicadores, rango }: Propiedades) {
       >
         <Dona
           titulo={TEXTOS.pedidosPorEstado}
-          centro={centroDeLaDona(activos + completados)}
+          centro={centroDeLaDona(activos + completados + cancelados)}
           porciones={[
-            // Los colores de la imagen 43: activos en el de acción y completados en el de éxito.
+            // Los colores de la imagen 43: activos en el de acción y completados en el de éxito; los cancelados, en el
+            // de error, que la imagen no traía.
             { clave: 'activos', etiqueta: TEXTOS.activos, valor: activos, color: color.semantico.accion },
             { clave: 'completados', etiqueta: TEXTOS.completados, valor: completados, color: color.estado.exito },
+            { clave: 'cancelados', etiqueta: TEXTOS.cancelados, valor: cancelados, color: color.estado.error },
           ]}
         />
         <RenglonQueEspera
-          etiqueta={TEXTOS.cancelados}
-          dds={DD_DE_LOS_INDICADORES.cancelados}
-          testID="espera-cancelados"
+          etiqueta={TEXTOS.rechazadosComoCancelados}
+          dds={DD_DE_LOS_INDICADORES.rechazadosComoCancelados}
+          testID="espera-rechazados-como-cancelados"
         />
       </TarjetaDelIndicador>
     </>

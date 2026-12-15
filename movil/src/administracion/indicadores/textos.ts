@@ -10,7 +10,7 @@ import type { FallaDeLaAdministracion } from '../api';
 import { TEXTOS_DE_LAS_DESCARGAS } from '../descargas/textos';
 import type { Granularidad } from '../rango/rango';
 import { TEXTOS_DE_LA_ADMINISTRACION } from '../textos';
-import type { Agrupacion, Categoria, ColoniaDelMapa, MontoPromedio, Refresco } from './api';
+import type { Agrupacion, Categoria, ColoniaDelMapa, CortesDelSemaforo, MontoPromedio, Refresco } from './api';
 
 export const TEXTOS_DE_LOS_INDICADORES = {
   titulo: TEXTOS_DE_LA_ADMINISTRACION.secciones.indicadores,
@@ -40,6 +40,8 @@ export const TEXTOS_DE_LOS_INDICADORES = {
   activos: 'Activos',
   completados: 'Completados',
   cancelados: 'Cancelados',
+  // La lectura provisional de DD-103: el rechazado por la lavandería cuenta como cancelado (indicadores-E05).
+  rechazadosComoCancelados: 'Los rechazados por la lavandería cuentan como cancelados',
   // Usuarios (imágenes 44 y 45).
   usuariosActivos: 'Usuarios activos',
   personasDistintas: 'Personas distintas.',
@@ -58,8 +60,13 @@ export const TEXTOS_DE_LOS_INDICADORES = {
   sinMontoParaComparar: 'Sin pedidos con monto en el periodo anterior para comparar.',
   // Socios (imágenes 46 y 47).
   activasFrenteARegistradas: 'Lavanderías activas frente a registradas',
+  lavanderiasActivas: 'Lavanderías activas',
+  // Como el panel (LavanderiasActivasIndicador): la foto de hoy, que no cambia con el rango.
+  hoySinElRango: 'Hoy, sin el rango de la pantalla.',
+  queEsActiva: 'Activa es la dada de alta y no suspendida; registrada, la que no se dio de baja',
   calificacionPorLavanderia: 'Calificación por lavandería',
   cortesDelSemaforo: 'Cortes del semáforo',
+  cortesProvisionales: 'Cortes provisionales',
   entregasPorRepartidor: 'Entregas por repartidor',
   repartidor: 'Repartidor',
   entregas: 'Entregas',
@@ -93,7 +100,8 @@ export const TEXTOS_DE_LOS_INDICADORES = {
  * servidor en "en_espera".
  */
 export const DD_DE_LOS_INDICADORES = {
-  cancelados: ['DD-016'],
+  rechazadosComoCancelados: ['DD-103'],
+  queEsActiva: ['DD-083'],
   queActividadCuenta: ['DD-111'],
   queMontoCuenta: ['DD-012'],
   cortesDelSemaforo: ['DD-114'],
@@ -142,6 +150,27 @@ export function porcentajeEnTexto(porcentaje: number | null): string {
 /** "4.8 de 5": la calificación promedio de una lavandería, con un decimal (imagen 46). */
 export function calificacionEnTexto(promedio: number): string {
   return `${promedio.toFixed(1)} de 5`;
+}
+
+/** "3 de 5": las lavanderías activas de las registradas, como el panel. */
+export function activasDeRegistradas(activas: number, registradas: number): string {
+  return `${activas} de ${registradas}`;
+}
+
+/** Las registradas que no operan, con las palabras del panel: "Sin operar: 1 pendiente de alta y 1 suspendida.". */
+export function lasQueNoOperan(pendientes: number, suspendidas: number): string {
+  const partes = [
+    pendientes === 0 ? null : pendientes === 1 ? '1 pendiente de alta' : `${pendientes} pendientes de alta`,
+    suspendidas === 0 ? null : suspendidas === 1 ? '1 suspendida' : `${suspendidas} suspendidas`,
+  ].filter((parte): parte is string => parte !== null);
+  return partes.length === 0
+    ? 'Ninguna registrada está pendiente de alta ni suspendida.'
+    : `Sin operar: ${partes.join(' y ')}.`;
+}
+
+/** Los cortes del semáforo en palabras, como el panel: "Verde desde 4.0, amarillo desde 3.0 y rojo por debajo de 3.0". */
+export function cortesEnTexto({ alto, bajo }: CortesDelSemaforo): string {
+  return `Verde desde ${alto.toFixed(1)}, amarillo desde ${bajo.toFixed(1)} y rojo por debajo de ${bajo.toFixed(1)}`;
 }
 
 /** El centro de la dona: cuántos pedidos suman sus porciones y lo que cuenta (imagen 43). */

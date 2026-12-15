@@ -51,6 +51,11 @@
 //                     espacios de las orillas; un % o un _ se buscan como letras. Sin texto, o si no es texto, la
 //                     lista completa
 //     ?pagina=2       opcional: la página, de 1 en adelante; si no es un número, la primera
+//     ?activos_desde=2026-11-16&activos_hasta=2026-12-15
+//                     opcionales, AAAA-MM-DD, los dos días incluidos: solo las cuentas que usaron la aplicación en ese
+//                     periodo, con la regla del indicador de usuarios activos (administracion-app-E26; lectura
+//                     provisional de DD-111). Un día que no se entiende se toma como no dado y un periodo al revés se
+//                     voltea; sin ninguno, la lista no se filtra
 //
 //     200  {
 //            "usuarios": [ { ...la cuenta... } ],      por correo; vacía si no hay o si la página ya no tiene cuentas
@@ -59,7 +64,8 @@
 //              "ultima": 3,                          la última página con cuentas; 1 si no hay ninguna
 //              "por_pagina": 25,                     cuántas cuentas trae cada página
 //              "total": 61                           cuántas cuentas hay con esa búsqueda, en todas las páginas
-//            }
+//            },
+//            "activos": { "desde": "2026-11-16", "hasta": "2026-12-15" } | null   el periodo que aplicó; null sin él
 //          }
 //          Las cuentas con el rol de usuario, cualquiera que sea la plaza de sus pedidos. Las de los socios se gestionan
 //          con su lavandería y su repartidor (Módulo D #1 y #2), y las de la administración no se listan.
@@ -89,8 +95,8 @@
 //     404  Como en todas las rutas. Nada cambia.
 //
 // No hay rutas para dar de alta, editar ni borrar usuarios: el Módulo D #3 dice consulta, historial y bloqueo. El filtro
-// de usuarios activos espera DD-111 (administracion-app-E26), y lo que pasa con un pedido activo al bloquear, DD-016
-// (administracion-app-E27).
+// de usuarios activos usa la regla del indicador (administracion-app-E26, lectura provisional de DD-111), y lo que pasa
+// con un pedido activo al bloquear espera DD-016 (administracion-app-E27).
 import { esObjeto } from '../../configuracion/lectura';
 import type { PedirALaAdministracion, ResultadoDeLaAdministracion } from '../api';
 
@@ -99,6 +105,8 @@ export const CONTRATO_DE_LOS_USUARIOS = {
   ruta: 'usuarios',
   buscar: 'buscar',
   pagina: 'pagina',
+  activosDesde: 'activos_desde',
+  activosHasta: 'activos_hasta',
   bloqueo: 'bloqueo',
 } as const;
 
@@ -125,9 +133,17 @@ export interface PaginaDeLaLista {
   total: number;
 }
 
+/** Un periodo de días, AAAA-MM-DD, los dos incluidos. */
+export interface PeriodoDeActividad {
+  desde: string;
+  hasta: string;
+}
+
 export interface ListaDeUsuarios {
   usuarios: UsuarioDeLaLista[];
   pagina: PaginaDeLaLista;
+  /** El periodo del filtro de usuarios activos que aplicó el servidor; null sin filtro. */
+  activos: PeriodoDeActividad | null;
 }
 
 /** Un pedido del historial de la ficha, como lo da la API. */
@@ -149,10 +165,14 @@ export interface FichaDelUsuario extends UsuarioDeLaLista {
   historial: PedidoDelUsuario[];
 }
 
-/** Lo que pide la lista: el texto de la búsqueda, tal como se escribió, y la página, de 1 en adelante. */
+/**
+ * Lo que pide la lista: el texto de la búsqueda, tal como se escribió, la página, de 1 en adelante, y, si se pide, el
+ * periodo de los usuarios activos.
+ */
 export interface ConsultaDeLaLista {
   buscar: string;
   pagina: number;
+  activos?: PeriodoDeActividad | null;
 }
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -164,7 +184,7 @@ const MONTO = /^\d+(\.\d+)?$/;
  */
 export async function consultarUsuarios(
   pedir: PedirALaAdministracion,
-  { buscar, pagina }: ConsultaDeLaLista,
+  { buscar, pagina, activos = null }: ConsultaDeLaLista,
 ): Promise<ResultadoDeLaAdministracion<ListaDeUsuarios>> {
   const { ruta } = CONTRATO_DE_LOS_USUARIOS;
   const parametros: string[] = [];
@@ -174,6 +194,10 @@ export async function consultarUsuarios(
   }
   if (pagina > 1) {
     parametros.push(`${CONTRATO_DE_LOS_USUARIOS.pagina}=${pagina}`);
+  }
+  if (activos) {
+    parametros.push(`${CONTRATO_DE_LOS_USUARIOS.activosDesde}=${activos.desde}`);
+    parametros.push(`${CONTRATO_DE_LOS_USUARIOS.activosHasta}=${activos.hasta}`);
   }
   const resultado = await pedir<unknown>(parametros.length > 0 ? `${ruta}?${parametros.join('&')}` : ruta);
   if (!resultado.ok) {
@@ -233,10 +257,28 @@ function leerLista(datos: unknown): ListaDeUsuarios | null {
   }
   const usuarios = datos.usuarios.map(leerUsuario);
   const pagina = leerPagina(datos.pagina);
-  if (pagina === null || !usuarios.every((usuario) => usuario !== null)) {
+  const activos = leerPeriodo(datos.activos);
+  if (pagina === null || activos === undefined || !usuarios.every((usuario) => usuario !== null)) {
     return null;
   }
-  return { usuarios: usuarios as UsuarioDeLaLista[], pagina };
+  return { usuarios: usuarios as UsuarioDeLaLista[], pagina, activos };
+}
+
+/** El periodo de los usuarios activos; null sin filtro; undefined si no tiene la forma del contrato. */
+function leerPeriodo(datos: unknown): PeriodoDeActividad | null | undefined {
+  if (datos === null) {
+    return null;
+  }
+  if (
+    !esObjeto(datos) ||
+    typeof datos.desde !== 'string' ||
+    !FECHA.test(datos.desde) ||
+    typeof datos.hasta !== 'string' ||
+    !FECHA.test(datos.hasta)
+  ) {
+    return undefined;
+  }
+  return { desde: datos.desde, hasta: datos.hasta };
 }
 
 function leerPagina(datos: unknown): PaginaDeLaLista | null {

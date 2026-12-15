@@ -152,12 +152,15 @@ describe('administracion-app-E46: los indicadores de operaciones', () => {
       const tarjeta = within(screen.getByTestId('indicador-pedidos-por-estado'));
       expect(tarjeta.getByRole('header', { name: 'Pedidos por estado' })).toBeOnTheScreen();
       const dona = tarjeta.getByTestId('dona');
-      expect(dona.props.accessibilityLabel).toBe('Pedidos por estado. 20 pedidos. Activos: 3. Completados: 17');
+      expect(dona.props.accessibilityLabel).toBe(
+        'Pedidos por estado. 22 pedidos. Activos: 3. Completados: 17. Cancelados: 2',
+      );
       // El total al centro y la leyenda, en texto: no depende del color.
-      expect(textosDe(within(dona))).toEqual(['20', 'pedidos', 'Activos', '3', 'Completados', '17']);
-      // Los cancelados esperan DD-016 (administracion-app-E55): su lugar, sin cifra.
-      expect(tarjeta.getByTestId('espera-cancelados').props.accessibilityLabel).toBe(
-        'Cancelados: Todavía no está definido',
+      expect(textosDe(within(dona))).toEqual(['22', 'pedidos', 'Activos', '3', 'Completados', '17', 'Cancelados', '2']);
+      // Que los rechazados cuenten como cancelados es la lectura provisional de DD-103 (indicadores-E05;
+      // administracion-app-E55): la tarjeta lo marca por confirmar.
+      expect(tarjeta.getByTestId('espera-rechazados-como-cancelados').props.accessibilityLabel).toBe(
+        'Los rechazados por la lavandería cuentan como cancelados: Todavía no está definido',
       );
     },
   );
@@ -314,9 +317,11 @@ describe('administracion-app-E48: los indicadores de socios', () => {
       expect(ranking.getByTestId(`semaforo-${LAVANDERIA_AMARILLA}`)).toHaveTextContent('Amarillo');
       expect(ranking.getByTestId(`semaforo-${LAVANDERIA_ROJA}`)).toHaveTextContent('Rojo');
       expect(ranking.queryByTestId(`semaforo-${LAVANDERIA_SIN_CALIFICACIONES}`)).not.toBeOnTheScreen();
-      // Los cortes de EL CLIENTE esperan DD-114 (administracion-app-E55).
+      // Los cortes que pintan el semáforo, en palabras; son provisionales mientras EL CLIENTE no da los suyos (DD-114;
+      // administracion-app-E55), y la tarjeta lo marca por confirmar.
+      expect(ranking.getByText('Verde desde 4.5, amarillo desde 4.0 y rojo por debajo de 4.0.')).toBeOnTheScreen();
       expect(ranking.getByTestId('espera-cortes-del-semaforo').props.accessibilityLabel).toBe(
-        'Cortes del semáforo: Todavía no está definido',
+        'Cortes provisionales: Todavía no está definido',
       );
     },
   );
@@ -355,6 +360,7 @@ describe('administracion-app-E48: los indicadores de socios', () => {
       ...socios,
       calificacion_por_lavanderia: {
         semaforo_configurado: false,
+        cortes: null,
         lavanderias: socios.calificacion_por_lavanderia.lavanderias.map((lavanderia) => ({
           ...lavanderia,
           semaforo: null,
@@ -492,19 +498,20 @@ describe('administracion-app-E49: los ingresos brutos', () => {
 
 describe('administracion-app-E53: un indicador que espera una respuesta', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E53 — (%s) las lavanderías activas frente a registradas, en su lugar en Socios, con su nombre y que espera una respuesta, sin cifra ni descarga',
+    'administracion-app-E54 — (%s) las lavanderías activas frente a registradas, primero en Socios, como indicador destacado con las que no operan, su regla por confirmar (DD-083) y su descarga',
     async (plataforma) => {
       await abrirLosIndicadores(plataforma);
 
       const tarjeta = await elegirLaPestana('Socios', 'indicador-activas-frente-a-registradas');
       expect(tarjeta.getByRole('header', { name: 'Lavanderías activas frente a registradas' })).toBeOnTheScreen();
-      // Solo su nombre, que espera una respuesta y la marca con las DD que da el servidor: ninguna cifra.
-      expect(textosDe(tarjeta)).toEqual([
-        'Lavanderías activas frente a registradas',
-        'Sin cifra mientras espera una respuesta.',
-        'Todavía no está definido',
-      ]);
-      expect(tarjeta.queryByText('Descargar')).not.toBeOnTheScreen();
+      // La cifra y lo que no opera son las del servidor; qué es activa y qué es registrada, por confirmar.
+      expect(tarjeta.getByTestId('lavanderias-activas')).toHaveTextContent('3 de 5', { exact: false });
+      expect(tarjeta.getByText('Sin operar: 1 pendiente de alta y 1 suspendida.')).toBeOnTheScreen();
+      expect(tarjeta.getByText('Hoy, sin el rango de la pantalla.')).toBeOnTheScreen();
+      expect(tarjeta.getByTestId('espera-que-es-activa').props.accessibilityLabel).toBe(
+        'Activa es la dada de alta y no suspendida; registrada, la que no se dio de baja: Todavía no está definido',
+      );
+      expect(tarjeta.getByText('Descargar')).toBeOnTheScreen();
       // Va primero en Socios, como en la imagen 46.
       expect(screen.getAllByTestId(/^indicador-/).map((indicador) => indicador.props.testID)).toEqual([
         'indicador-activas-frente-a-registradas',
@@ -549,7 +556,7 @@ describe('administracion-app-E52: cifras de la base, las mismas del panel', () =
           },
         ],
       },
-      pedidos_por_estado: { activos: 4, completados: 3 },
+      pedidos_por_estado: { activos: 4, completados: 3, cancelados: 0 },
     },
     usuarios: {
       usuarios_activos: { periodos: [{ inicio: '2026-11-01', periodo: 'dom. 01/11/2026', personas: 12 }] },
@@ -592,7 +599,7 @@ describe('administracion-app-E52: cifras de la base, las mismas del panel', () =
         'dom. 01/11/2026. Pedidos: 7. Anterior: 9',
       ]);
       expect(screen.getByTestId('dona').props.accessibilityLabel).toBe(
-        'Pedidos por estado. 7 pedidos. Activos: 4. Completados: 3',
+        'Pedidos por estado. 7 pedidos. Activos: 4. Completados: 3. Cancelados: 0',
       );
 
       await elegirLaPestana('Usuarios', 'indicador-usuarios-activos');

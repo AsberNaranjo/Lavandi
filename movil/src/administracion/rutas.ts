@@ -16,6 +16,8 @@ export const RUTAS_DE_LAS_SECCIONES = {
   ingresos: '/administracion/ingresos',
   conciliacion: '/administracion/conciliacion',
   avisos: '/administracion/avisos',
+  // Los reportes del formulario de Soporte (Módulo A #16; hallazgo M13): le llegan a la administración (DD-108).
+  reportes: '/administracion/reportes-de-soporte',
   indicadores: '/administracion/indicadores',
   descargas: '/administracion/descargas',
 } as const satisfies Record<string, Href>;

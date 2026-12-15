@@ -332,7 +332,7 @@ describe('administracion-app-E51: los indicadores se ponen al día solos', () =>
       await abrirLosIndicadores(plataforma);
       expect(filasDeLosPedidosTotales().at(-1)).toBe('mié. 04/11/2026. Pedidos: 1. Anterior: 3');
       expect(screen.getByTestId('dona').props.accessibilityLabel).toBe(
-        'Pedidos por estado. 6 pedidos. Activos: 2. Completados: 4',
+        'Pedidos por estado. 6 pedidos. Activos: 2. Completados: 4. Cancelados: 0',
       );
 
       indicadores().confirmarUnPedido();
@@ -344,7 +344,7 @@ describe('administracion-app-E51: los indicadores se ponen al día solos', () =>
         expect(filasDeLosPedidosTotales().at(-1)).toBe('mié. 04/11/2026. Pedidos: 2. Anterior: 3'),
       );
       expect(screen.getByTestId('dona').props.accessibilityLabel).toBe(
-        'Pedidos por estado. 7 pedidos. Activos: 3. Completados: 4',
+        'Pedidos por estado. 7 pedidos. Activos: 3. Completados: 4. Cancelados: 0',
       );
       expect(categoriasConsultadas(servidor())).toEqual(['operaciones', 'operaciones']);
     },

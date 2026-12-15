@@ -4,7 +4,8 @@
 // contrato del comentario de servidor/app/Http/Controllers/Api/Administracion/UsuariosController.php:
 //
 // - GET usuarios, con ?buscar= (dentro del correo o del nombre, sin distinguir mayúsculas y sin los espacios de las
-//   orillas) y ?pagina=, por correo y en páginas;
+//   orillas), ?pagina= y el periodo de los usuarios activos (?activos_desde= y ?activos_hasta=, los días en que cada
+//   cuenta usó la app; administracion-app-E26), por correo y en páginas, con el periodo que aplicó en "activos";
 // - GET usuarios/{id_publico}, la ficha con su teléfono y su historial;
 // - POST y DELETE usuarios/{id_publico}/bloqueo, que dejan la cuenta bloqueada o activa y responden su ficha;
 // - 404 con solo su mensaje a una cuenta que no está.
@@ -36,6 +37,8 @@ export interface UsuarioSimulado {
   estado: 'activo' | 'bloqueado';
   /** Del más reciente al más antiguo, como los da el servidor. */
   historial: PedidoDeLaFicha[];
+  /** Los días, AAAA-MM-DD, en que usó la app con su sesión de usuario: lo que lee el filtro de usuarios activos. */
+  actividad?: string[];
 }
 
 /**
@@ -48,6 +51,8 @@ export const ANA: UsuarioSimulado = {
   nombre: 'Ana Prueba',
   telefono: '6180000101',
   estado: 'activo',
+  // Usó la app el día de las pruebas, el 4 de noviembre de 2026, y unos días antes.
+  actividad: ['2026-10-20', '2026-11-03', '2026-11-04'],
   historial: [
     { folio: '7K2M9QXA', fecha: '2026-11-24', lavanderia: 'Lavandería de prueba Durango', estado: 'En proceso', monto: null },
     { folio: '3HT8W2QZ', fecha: '2026-11-12', lavanderia: 'Lavandería de prueba Durango', estado: 'Entregado', monto: '1180.50' },
@@ -62,6 +67,8 @@ export const BETO: UsuarioSimulado = {
   nombre: 'Beto Prueba',
   telefono: '8710000202',
   estado: 'bloqueado',
+  // No usa la app desde septiembre.
+  actividad: ['2026-09-10'],
   historial: [
     { folio: 'Q2W5E7RZ', fecha: '2026-11-05', lavanderia: 'Lavandería de prueba Torreón', estado: 'Entregado', monto: '90.00' },
   ],
@@ -145,11 +152,16 @@ export class UsuariosSimulados {
     const buscar = (parametros.get('buscar') ?? '').trim().toLowerCase();
     const pedida = Number(parametros.get('pagina'));
     const actual = Number.isInteger(pedida) && pedida >= 1 ? pedida : 1;
+    // El periodo de los usuarios activos, si llegan sus dos días, como los manda la app.
+    const desde = parametros.get('activos_desde');
+    const hasta = parametros.get('activos_hasta');
+    const activos = desde && hasta ? { desde, hasta } : null;
     const encontrados = this.usuarios
       .filter(
         ({ correo, nombre }) =>
           buscar === '' || correo.toLowerCase().includes(buscar) || (nombre ?? '').toLowerCase().includes(buscar),
       )
+      .filter(({ actividad = [] }) => !activos || actividad.some((dia) => dia >= activos.desde && dia <= activos.hasta))
       .sort((una, otra) => una.correo.localeCompare(otra.correo));
     return {
       usuarios: encontrados.slice((actual - 1) * POR_PAGINA, actual * POR_PAGINA).map(deLaLista),
@@ -159,6 +171,7 @@ export class UsuariosSimulados {
         por_pagina: POR_PAGINA,
         total: encontrados.length,
       },
+      activos,
     };
   }
 

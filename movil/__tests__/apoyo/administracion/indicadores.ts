@@ -88,22 +88,28 @@ export type IndicadoresDeLaRespuesta = Record<string, unknown>;
 
 // --- Operaciones (F-I01 y F-I02) ------------------------------------------------------------------------------------
 
-/** Los pedidos de cada día del mes en curso: 2, 0, 3 y 1. Suman los 6 de la dona: 2 activos y 4 completados. */
+/**
+ * Los pedidos de cada día del mes en curso: 2, 0, 3 y 1. Suman los 6 de la dona: 2 activos y 4 completados, sin
+ * cancelados.
+ */
 export function operacionesDelMesEnCurso(pedidosDeHoy = 1, activos = 2): IndicadoresDeLaRespuesta {
   return {
     pedidos_totales: {
       periodos: conElAnterior(DIAS, [2, 0, 3, pedidosDeHoy], { periodo: 'sáb. 31/10/2026', pedidos: 1 }),
     },
-    pedidos_por_estado: { activos, completados: 4 },
+    pedidos_por_estado: { activos, completados: 4, cancelados: 0 },
   };
 }
 
-/** Octubre por semana, las cifras de la imagen 41: 3, 5, 4, 6 y 2, con 3 activos y 17 completados. */
+/**
+ * Octubre por semana, las cifras de la imagen 41: 3, 5, 4, 6 y 2, con 3 activos y 17 completados; y 2 cancelados, que la
+ * imagen no traía (indicadores-E05).
+ */
 export const OPERACIONES_DE_OCTUBRE: IndicadoresDeLaRespuesta = {
   pedidos_totales: {
     periodos: conElAnterior(SEMANAS, [3, 5, 4, 6, 2], { periodo: 'Semana del 21/09/2026', pedidos: 2 }),
   },
-  pedidos_por_estado: { activos: 3, completados: 17 },
+  pedidos_por_estado: { activos: 3, completados: 17, cancelados: 2 },
 };
 
 // --- Usuarios (F-I03, F-I04 y F-I05) ---------------------------------------------------------------------------------
@@ -158,11 +164,14 @@ export const REPARTIDOR_CON_PLAZA = '01jd8x6m3v2c9q4w5e7r8tinr1';
 export const REPARTIDOR_SIN_PLAZA = '01jd8x6m3v2c9q4w5e7r8tinr2';
 
 /**
- * Las cuatro lavanderías del ranking, con los dos cortes en la configuración: el servidor dice que el semáforo está
- * configurado y no manda sus cifras (DD-114). No dependen del rango.
+ * Las cuatro lavanderías del ranking, con dos cortes provisionales: el servidor dice que el semáforo está configurado y
+ * manda los cortes, que siguen provisionales mientras EL CLIENTE no da los suyos (DD-114). No dependen del rango.
  */
+export const CORTES_PROVISIONALES = { alto: 4.5, bajo: 4, provisionales: true } as const;
+
 const CALIFICACION_POR_LAVANDERIA = {
   semaforo_configurado: true,
+  cortes: CORTES_PROVISIONALES,
   lavanderias: [
     {
       id_publico: LAVANDERIA_VERDE,
@@ -201,7 +210,8 @@ const CALIFICACION_POR_LAVANDERIA = {
 
 export function sociosCon(entregas: [number, number]): IndicadoresDeLaRespuesta {
   return {
-    activas_frente_a_registradas: { en_espera: ['DD-083'] },
+    // F-I06, la foto de hoy: 3 activas de 5 registradas, una pendiente de alta y una suspendida.
+    activas_frente_a_registradas: { activas: 3, registradas: 5, pendientes: 1, suspendidas: 1 },
     calificacion_por_lavanderia: CALIFICACION_POR_LAVANDERIA,
     entregas_por_repartidor: {
       repartidores: [
