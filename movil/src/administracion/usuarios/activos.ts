@@ -5,6 +5,7 @@
 // Los periodos terminan hoy, en el día del teléfono, y cuentan hacia atrás: hoy, los últimos 7 días y los últimos 30.
 // El servidor responde el periodo que aplicó, y la pantalla dice ese, no el que pidió.
 import type { PeriodoDeActividad } from './api';
+import { fechaDelPedido as diaEnTexto } from './textos';
 
 /** Todos, o los activos de hoy, de los últimos 7 días o de los últimos 30. */
 export const FILTROS_DE_ACTIVOS = ['todos', 'hoy', 'semana', 'mes'] as const;
@@ -32,10 +33,4 @@ function diaDe(fecha: Date): string {
   const mes = String(fecha.getMonth() + 1).padStart(2, '0');
   const dia = String(fecha.getDate()).padStart(2, '0');
   return `${fecha.getFullYear()}-${mes}-${dia}`;
-}
-
-/** "2026-11-05" como "05/11/2026". */
-function diaEnTexto(fecha: string): string {
-  const [anio, mes, dia] = fecha.split('-');
-  return `${dia}/${mes}/${anio}`;
 }
