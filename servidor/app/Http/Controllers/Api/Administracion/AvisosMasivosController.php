@@ -57,7 +57,8 @@ use Illuminate\Http\Request;
  *
  *     201  { "aviso": { ... } }
  *          El aviso guardado, con la forma de la lista y "destinatarios": null: sale en cola a todas las cuentas de la
- *          app con un teléfono registrado para avisos, salvo las bloqueadas, sin que la respuesta espere a FCM.
+ *          app con un teléfono registrado para avisos, salvo las bloqueadas y las de socios suspendidos o dados de
+ *          baja, sin que la respuesta espere a FCM.
  *          Confirmar que sale a todos los teléfonos registrados es de la app, antes de llamar aquí.
  *     422  { "message": "...", "errors": { "titulo": ["Escribe el título."] } }
  *          Un error por campo, con los mensajes de CreacionDeAvisoMasivo::mensajes():

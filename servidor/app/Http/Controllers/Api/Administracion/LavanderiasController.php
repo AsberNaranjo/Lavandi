@@ -29,8 +29,9 @@ use Illuminate\Support\Str;
  * de App\Lavanderias\EdicionDeLavanderia, con su validación (validar()) y las reglas del registro; y los cambios de
  * estado, de App\Lavanderias\EstadoDeLaLavanderia. La lista de fotos se cuenta sobre las fotos que la app leyó al abrir,
  * como en el panel (App\Lavanderias\FotosDeLaLavanderia). El alta pasa una pendiente a activa, como en el panel
- * (administracion-app-E17; C-256; A9 de la auditoría del 2026-12-07, C-263). Lo que pasa con los pedidos en curso al
- * suspender o dar de baja espera DD-104 (administracion-app-E18): no se tocan.
+ * (administracion-app-E17; C-256; A9 de la auditoría del 2026-12-07, C-263). Al suspender o dar de baja, los pedidos en
+ * curso no se tocan: quedan para reasignar, y el socio sin otra lavandería activa pierde sus sesiones y no entra
+ * (administracion-app-E18; lectura provisional de DD-104, que hace EstadoDeLaLavanderia).
  *
  * Todas las rutas llevan la sesión de la administración, con su token de administración (ADR-0022, decisiones 7 y 8):
  *

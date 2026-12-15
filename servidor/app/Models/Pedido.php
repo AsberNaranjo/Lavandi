@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\TieneIdPublico;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Un pedido: siempre de la plaza de su lavandería, de una cuenta, con su ventana de recolección, su estado actual y sus
@@ -73,6 +75,8 @@ class Pedido extends Modelo
             'cancelado_en' => 'immutable_datetime',
             // No es columna: la trae entregados(), de pedido_eventos.
             'entregado_en' => 'immutable_datetime',
+            // No es columna: la trae conLaMarcaParaReasignar().
+            'para_reasignar' => 'boolean',
         ];
     }
 
@@ -138,6 +142,67 @@ class Pedido extends Modelo
     public function scopeActivosDelMonitoreo(Builder $consulta): void
     {
         $consulta->whereHas('estado', fn (Builder $estado) => $estado->whereIn('codigo', self::ESTADOS_ACTIVOS_DEL_MONITOREO));
+    }
+
+    /**
+     * Los pedidos activos del monitoreo que nadie puede seguir atendiendo y quedan para reasignar: su lavandería o su
+     * repartidor está suspendido o dado de baja (Lavanderia::ESTADOS_SIN_ACCESO y Repartidor::ESTADOS_SIN_ACCESO), o se
+     * le ofreció a un repartidor así y no lo ha respondido. No se pierden ni cambian de estado: la administración los ve
+     * marcados en el monitoreo, y al levantar la suspensión dejan de estar para reasignar. Es la lectura provisional de
+     * DD-104, recomendación de Claude; la DD sigue abierta. Reasignarlos es otra pieza (M8 de la auditoría del 2026-12-07).
+     *
+     * @param  Builder<Pedido>  $consulta
+     */
+    public function scopeParaReasignar(Builder $consulta): void
+    {
+        $consulta->activosDelMonitoreo()->where(self::sinQuienLoAtienda());
+    }
+
+    /**
+     * Agrega a cada pedido para_reasignar: si su lavandería o su repartidor ya no lo atiende, con la regla de
+     * paraReasignar(). El monitoreo de la administración, en el panel y en la app, lo marca con ella.
+     *
+     * @param  Builder<Pedido>  $consulta
+     */
+    public function scopeConLaMarcaParaReasignar(Builder $consulta): void
+    {
+        $consulta->addSelect([
+            'para_reasignar' => $consulta->getQuery()->newQuery()->selectRaw('count(*) > 0')->where(self::sinQuienLoAtienda()),
+        ]);
+    }
+
+    /**
+     * La condición de paraReasignar() sobre la fila de pedidos: su lavandería, su repartidor o el repartidor de una oferta
+     * abierta, suspendido, de baja o borrado en suave.
+     *
+     * Recibe la consulta de la base, o la de Eloquent cuando va en un where() del modelo.
+     *
+     * @return Closure(QueryBuilder|Builder<Pedido>): mixed
+     */
+    private static function sinQuienLoAtienda(): Closure
+    {
+        return fn (QueryBuilder|Builder $cual) => $cual
+            ->whereExists(fn (QueryBuilder $lavanderia) => $lavanderia->selectRaw('1')
+                ->from('lavanderias')
+                ->whereColumn('lavanderias.id_lavanderias', 'pedidos.id_lavanderias')
+                ->where(fn (QueryBuilder $sinAcceso) => $sinAcceso
+                    ->whereIn('lavanderias.estado', Lavanderia::ESTADOS_SIN_ACCESO)
+                    ->orWhereNotNull('lavanderias.deleted_at')))
+            ->orWhereExists(fn (QueryBuilder $repartidor) => self::repartidorSinAcceso($repartidor)
+                ->whereColumn('repartidores.id_repartidores', 'pedidos.id_repartidores'))
+            ->orWhereExists(fn (QueryBuilder $oferta) => self::repartidorSinAcceso($oferta)
+                ->join('pedido_asignaciones', 'pedido_asignaciones.id_repartidores', '=', 'repartidores.id_repartidores')
+                ->whereColumn('pedido_asignaciones.id_pedidos', 'pedidos.id_pedidos')
+                ->where('pedido_asignaciones.estado', PedidoAsignacion::OFRECIDO));
+    }
+
+    private static function repartidorSinAcceso(QueryBuilder $consulta): QueryBuilder
+    {
+        return $consulta->selectRaw('1')
+            ->from('repartidores')
+            ->where(fn (QueryBuilder $sinAcceso) => $sinAcceso
+                ->whereIn('repartidores.estado', Repartidor::ESTADOS_SIN_ACCESO)
+                ->orWhereNotNull('repartidores.deleted_at'));
     }
 
     /**

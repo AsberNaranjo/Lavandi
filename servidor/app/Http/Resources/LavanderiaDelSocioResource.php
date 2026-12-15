@@ -19,8 +19,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * App\Http\Controllers\Api\LavanderiaDelSocioController.
  *
  * No lleva llaves internas, ni la plaza, ni la ruta de una foto: cada foto sale con su URL firmada, y la edición la
- * nombra por su lugar en la lista (perfil-lavanderia-E03; ADR-0016, regla 5). Tampoco lleva su estado: lo que ve la
- * lavandería suspendida o dada de baja lo fija DD-104 (alta-lavanderias-E16).
+ * nombra por su lugar en la lista (perfil-lavanderia-E03; ADR-0016, regla 5). Tampoco lleva su estado: con todas sus
+ * lavanderías suspendidas o de baja, el socio no entra a la app (alta-lavanderias-E36; lectura provisional de DD-104).
  *
  * @mixin Lavanderia
  */

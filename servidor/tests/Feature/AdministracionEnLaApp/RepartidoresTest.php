@@ -250,7 +250,7 @@ class RepartidoresTest extends TestCase
         $this->assertSame(Repartidor::PENDIENTE, $pendiente->fresh()->estado);
     }
 
-    #[TestDox('administracion-app-E21: la administración suspende al repartidor activo y ya no opera; al levantar la suspensión vuelve a estar activo en su misma plaza y recupera su acceso, con la regla de repartidor-E06')]
+    #[TestDox('administracion-app-E21: la administración suspende al repartidor activo y ya no opera ni entra; al levantar la suspensión vuelve a estar activo en su misma plaza y recupera su acceso, con la regla de repartidor-E06')]
     public function test_administracion_app_e21_suspende_y_levanta_la_suspension(): void
     {
         $activo = Repartidor::factory()->en($this->plazaUno)->create();
@@ -262,8 +262,10 @@ class RepartidoresTest extends TestCase
         $this->assertSame(Repartidor::SUSPENDIDO, $activo->estado);
         $this->assertSame(['repartidor' => $this->fichaEsperada($activo)], $respuesta->json());
         $respuesta->assertJsonPath('repartidor.transiciones', ['levantar_suspension', 'dar_de_baja']);
+        // Ninguna ruta lo deja pasar, tampoco su perfil (repartidor-E06; DD-104, lectura provisional).
+        $this->assertSame(0, $activo->cuenta->tokens()->count());
         $this->comoRepartidor($activo)->getJson('/api/repartidor/pedidos')->assertForbidden();
-        $this->comoRepartidor($activo)->getJson('/api/repartidor/perfil')->assertOk()->assertJsonPath('repartidor.puede_operar', false);
+        $this->comoRepartidor($activo)->getJson('/api/repartidor/perfil')->assertForbidden();
 
         $respuesta = $this->comoLaAdministracion('DELETE', "/api/administracion/repartidores/{$activo->id_publico}/suspension")->assertOk();
 

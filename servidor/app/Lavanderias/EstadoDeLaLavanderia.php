@@ -2,6 +2,7 @@
 
 namespace App\Lavanderias;
 
+use App\Identidad\SesionesDeLaCuenta;
 use App\Models\Lavanderia;
 use Illuminate\Support\Facades\DB;
 
@@ -20,10 +21,16 @@ use Illuminate\Support\Facades\DB;
  * - Dar de baja (alta-lavanderias-E17): de cualquier otro estado a baja. La fila no se borra, ni en suave, y sus pedidos
  *   pasados se quedan.
  *
- * Lo que pasa con los pedidos en curso al suspender o dar de baja espera DD-104 (alta-lavanderias-E16): no se tocan.
+ * Al suspenderla o darla de baja, si su socio ya no tiene otra lavandería que opere, se cierran sus sesiones y no entra
+ * a la app mientras siga así; al levantar la suspensión vuelve a entrar con su contraseña. Las cierra
+ * App\Identidad\SesionesDeLaCuenta, con la misma regla del repartidor. Sus pedidos en curso no se tocan: quedan para
+ * reasignar, y la administración los ve marcados en el monitoreo (Pedido::paraReasignar(); alta-lavanderias-E16). Es la
+ * lectura provisional de DD-104, recomendación de Claude; la DD sigue abierta.
  */
 final class EstadoDeLaLavanderia
 {
+    public function __construct(private readonly SesionesDeLaCuenta $sesiones) {}
+
     public function puedeDarseDeAlta(Lavanderia $lavanderia): bool
     {
         return $lavanderia->estado === Lavanderia::PENDIENTE;
@@ -71,7 +78,13 @@ final class EstadoDeLaLavanderia
      */
     public function darDeBaja(Lavanderia $lavanderia): void
     {
-        $this->cambiar($lavanderia, 'dar de baja', $this->puedeDarseDeBaja(...), fn (): string => Lavanderia::BAJA);
+        $this->cambiar(
+            $lavanderia,
+            'dar de baja',
+            $this->puedeDarseDeBaja(...),
+            fn (): string => Lavanderia::BAJA,
+            despues: $this->cerrarLasSesionesDelSocioSiYaNoEntra(...),
+        );
     }
 
     /**
@@ -79,7 +92,13 @@ final class EstadoDeLaLavanderia
      */
     public function suspender(Lavanderia $lavanderia): void
     {
-        $this->cambiar($lavanderia, 'suspender', $this->puedeSuspenderse(...), fn (): string => Lavanderia::SUSPENDIDA);
+        $this->cambiar(
+            $lavanderia,
+            'suspender',
+            $this->puedeSuspenderse(...),
+            fn (): string => Lavanderia::SUSPENDIDA,
+            despues: $this->cerrarLasSesionesDelSocioSiYaNoEntra(...),
+        );
     }
 
     /**
@@ -102,6 +121,7 @@ final class EstadoDeLaLavanderia
      * @param  callable(Lavanderia): bool  $permitido
      * @param  callable(Lavanderia): string  $nuevo
      * @param  array<string, mixed>  $ademas  otras columnas que cambian con el estado
+     * @param  (callable(Lavanderia): void)|null  $despues  Lo que se hace en la misma transacción, ya cambiado.
      *
      * @throws TransicionNoPermitida
      */
@@ -111,8 +131,9 @@ final class EstadoDeLaLavanderia
         callable $permitido,
         callable $nuevo,
         array $ademas = [],
+        ?callable $despues = null,
     ): void {
-        DB::transaction(function () use ($lavanderia, $accion, $permitido, $nuevo, $ademas): void {
+        DB::transaction(function () use ($lavanderia, $accion, $permitido, $nuevo, $ademas, $despues): void {
             /** @var Lavanderia $actual */
             $actual = Lavanderia::query()->whereKey($lavanderia->getKey())->lockForUpdate()->firstOrFail();
 
@@ -121,7 +142,24 @@ final class EstadoDeLaLavanderia
             }
 
             $actual->update(['estado' => $nuevo($actual), ...$ademas]);
+
+            if ($despues !== null) {
+                $despues($actual);
+            }
+
             $lavanderia->setRawAttributes($actual->getAttributes(), sync: true);
         });
+    }
+
+    /**
+     * Una cuenta borrada ya no tiene sesiones: se le cerraron al borrarla (App\Identidad\BorradoDeCuenta).
+     */
+    private function cerrarLasSesionesDelSocioSiYaNoEntra(Lavanderia $actual): void
+    {
+        $socio = $actual->administrador()->first();
+
+        if ($socio !== null) {
+            $this->sesiones->cerrarSiYaNoEntra($socio);
+        }
     }
 }

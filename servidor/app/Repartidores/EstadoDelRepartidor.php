@@ -2,6 +2,7 @@
 
 namespace App\Repartidores;
 
+use App\Identidad\SesionesDeLaCuenta;
 use App\Models\Plaza;
 use App\Models\Repartidor;
 use Carbon\CarbonImmutable;
@@ -14,17 +15,23 @@ use Illuminate\Support\Facades\DB;
  *
  * - Dar de alta (repartidor-E05): de pendiente a activo, en la plaza que elige la administración, con la hora en
  *   aprobado_en. Es autorizar el registro que ya existe (lectura 1); la validación ocurre fuera de la plataforma.
- * - Suspender (repartidor-E06): de activo a suspendido. Quitar la suspensión: de suspendido a activo, en su misma plaza.
+ * - Suspender (repartidor-E06): de activo a suspendido, con sus sesiones revocadas: no inicia sesión hasta que se le quite.
+ *   Quitar la suspensión: de suspendido a activo, en su misma plaza; vuelve a entrar con su contraseña.
  * - Dar de baja (repartidor-E07): de activo o suspendido a baja, en borrado suave, y con sus sesiones revocadas: ya no
  *   inicia sesión. Sus entregas se conservan. También el pendiente que nunca se dio de alta, con aprobado_en vacía: es el
  *   registro que EL CLIENTE no autoriza, y queda de baja sin plaza, como lo admite repartidores_plaza_check
  *   (repartidor-E31; acta-2026-11-20-modelo-y-pasarela.md, decisión 54). Ninguna transición sale de baja: el contrato no
- *   pide deshacerla. Lo que puede hacer después una cuenta dada de baja es DD-104.
+ *   pide deshacerla.
  *
- * Lo que pasa con sus pedidos en curso al suspenderlo o darlo de baja no lo fija la spec: no se tocan.
+ * Las sesiones las cierra App\Identidad\SesionesDeLaCuenta, con la misma regla de la lavandería: si con su estado nuevo
+ * la cuenta ya no puede iniciar sesión. Sus pedidos en curso no se tocan: quedan para reasignar, y la administración los
+ * ve marcados en el monitoreo (Pedido::paraReasignar()). Que el suspendido no entre y que sus pedidos queden para
+ * reasignar es la lectura provisional de DD-104, recomendación de Claude; la DD sigue abierta.
  */
 final class EstadoDelRepartidor
 {
+    public function __construct(private readonly SesionesDeLaCuenta $sesiones) {}
+
     public function puedeDarseDeAlta(Repartidor $repartidor): bool
     {
         return $repartidor->estado === Repartidor::PENDIENTE && ! $repartidor->trashed();
@@ -65,11 +72,19 @@ final class EstadoDelRepartidor
     }
 
     /**
+     * Lo suspende y cierra sus sesiones: la siguiente petición de la app con su sesión abierta se rechaza (DD-104).
+     *
      * @throws TransicionNoPermitida
      */
     public function suspender(Repartidor $repartidor): void
     {
-        $this->cambiar($repartidor, 'suspender', $this->puedeSuspenderse(...), fn (): array => ['estado' => Repartidor::SUSPENDIDO]);
+        $this->cambiar(
+            $repartidor,
+            'suspender',
+            $this->puedeSuspenderse(...),
+            fn (): array => ['estado' => Repartidor::SUSPENDIDO],
+            $this->cerrarSusSesionesSiYaNoEntra(...),
+        );
     }
 
     /**
@@ -96,9 +111,19 @@ final class EstadoDelRepartidor
         $this->cambiar($repartidor, 'dar de baja', $this->puedeDarseDeBaja(...), fn (): array => [
             'estado' => Repartidor::BAJA,
             'deleted_at' => CarbonImmutable::now()->utc(),
-        ], function (Repartidor $actual): void {
-            $actual->cuenta()->sole()->tokens()->delete();
-        });
+        ], $this->cerrarSusSesionesSiYaNoEntra(...));
+    }
+
+    /**
+     * Una cuenta borrada ya no tiene sesiones: se le cerraron al borrarla (App\Identidad\BorradoDeCuenta).
+     */
+    private function cerrarSusSesionesSiYaNoEntra(Repartidor $actual): void
+    {
+        $cuenta = $actual->cuenta()->first();
+
+        if ($cuenta !== null) {
+            $this->sesiones->cerrarSiYaNoEntra($cuenta);
+        }
     }
 
     /**

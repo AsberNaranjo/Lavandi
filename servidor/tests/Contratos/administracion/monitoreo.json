@@ -4,13 +4,14 @@
     "cuerpo": {
         "pedidos": [
             {
-                "id_publico": "01m8dcnd1hw3a3w4gvmt42b2zy",
-                "folio": "MV4APQQ6",
+                "id_publico": "01m9wqd5t6p48h91k40x6ypavg",
+                "folio": "2DHYRZGX",
                 "estado": {
                     "codigo": "confirmado",
                     "nombre": "Confirmado"
                 },
                 "plaza": "Plaza de prueba 1",
+                "para_reasignar": false,
                 "ventana": {
                     "inicio": "2026-12-03T10:00:00-06:00",
                     "fin": "2026-12-03T11:00:00-06:00",
@@ -20,13 +21,14 @@
                 }
             },
             {
-                "id_publico": "01m8dcnd94mfffz5q751e3khjq",
-                "folio": "R7ACTWSR",
+                "id_publico": "01m9wqd6dzeag4m4f9t95gxs55",
+                "folio": "S7JCXMBY",
                 "estado": {
                     "codigo": "en_proceso",
                     "nombre": "En proceso"
                 },
                 "plaza": "Plaza de prueba 2",
+                "para_reasignar": false,
                 "ventana": {
                     "inicio": "2026-12-03T11:00:00-06:00",
                     "fin": "2026-12-03T12:00:00-06:00",
@@ -38,8 +40,8 @@
         ],
         "marcadores": [
             {
-                "pedido": "01m8dcnd1hw3a3w4gvmt42b2zy",
-                "folio": "MV4APQQ6",
+                "pedido": "01m9wqd5t6p48h91k40x6ypavg",
+                "folio": "2DHYRZGX",
                 "estado": "Confirmado",
                 "plaza": "Plaza de prueba 1",
                 "tipo": "recoleccion",
@@ -48,8 +50,8 @@
                 "longitud": -119.8
             },
             {
-                "pedido": "01m8dcnd94mfffz5q751e3khjq",
-                "folio": "R7ACTWSR",
+                "pedido": "01m9wqd6dzeag4m4f9t95gxs55",
+                "folio": "S7JCXMBY",
                 "estado": "En proceso",
                 "plaza": "Plaza de prueba 2",
                 "tipo": "recoleccion",
@@ -58,8 +60,8 @@
                 "longitud": -117.7
             },
             {
-                "pedido": "01m8dcnd94mfffz5q751e3khjq",
-                "folio": "R7ACTWSR",
+                "pedido": "01m9wqd6dzeag4m4f9t95gxs55",
+                "folio": "S7JCXMBY",
                 "estado": "En proceso",
                 "plaza": "Plaza de prueba 2",
                 "tipo": "entrega",

@@ -25,6 +25,7 @@ use Filament\Pages\Dashboard;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Laravel\Sanctum\Contracts\HasAbilities;
 use Laravel\Sanctum\PersonalAccessToken;
 use Livewire\Livewire;
@@ -177,12 +178,13 @@ final class Autorizacion
     }
 
     /**
-     * Si la cuenta tiene el rol que pide la ruta. Una cuenta bloqueada no pasa ninguna (administracion-E03): al
-     * bloquearla se revocan sus tokens, y si le quedara uno, tampoco serviría.
+     * Si la cuenta tiene el rol que pide la ruta. Una cuenta que no puede iniciar sesión, bloqueada o de un socio
+     * suspendido o dado de baja, no pasa ninguna (administracion-E03; DD-104): al quitarle el acceso se revocan sus tokens
+     * (App\Identidad\SesionesDeLaCuenta), y si le quedara uno, tampoco serviría.
      */
     public function permite(Usuario $usuario, string $rol): bool
     {
-        return $this->puedeIniciarSesion($usuario) && $usuario->roles->contains('codigo', $rol);
+        return $usuario->roles->contains('codigo', $rol) && $this->puedeIniciarSesion($usuario);
     }
 
     /**
@@ -255,13 +257,74 @@ final class Autorizacion
 
     /**
      * Si la cuenta puede abrir una sesión, por cualquier vía: con correo y contraseña, con Google y, cuando exista, con
-     * Apple (DD-069). Una cuenta bloqueada desde el panel no puede hasta que se levante el bloqueo (administracion-E03 y
-     * E04; NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #3), ni la de un repartidor dado de baja
-     * (repartidor-E07; Módulo D #2). Toda entrada pregunta aquí.
+     * Apple (DD-069). Toda entrada pregunta aquí; por qué no puede lo dice motivoSinAcceso().
      */
     public function puedeIniciarSesion(Usuario $usuario): bool
     {
-        return $usuario->estado !== Usuario::BLOQUEADO && ! $this->esRepartidorDeBaja($usuario);
+        return $this->motivoSinAcceso($usuario) === null;
+    }
+
+    /**
+     * Por qué la cuenta no puede abrir una sesión ni pasar ninguna ruta, o null si puede. Es la única regla de la entrada
+     * (U1 de la auditoría del 2026-12-09), la misma para los dos socios:
+     *
+     * - la cuenta bloqueada desde el panel, hasta que se levante el bloqueo (administracion-E03 y E04;
+     *   NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #3);
+     * - la de un repartidor suspendido o dado de baja (repartidor-E06 y E07; Módulo D #2), hasta que se le quite la
+     *   suspensión; de la baja no se sale;
+     * - la de un socio lavandería cuyas lavanderías están todas suspendidas o dadas de baja (Módulo D #1), hasta que se le
+     *   levante la suspensión a una. Si otra de sus lavanderías está activa o pendiente, sigue entrando, y la suspendida
+     *   no le da pedidos (pedidosDeLaLavanderia()). Una cuenta de socio sin lavanderías, recién invitada, entra a
+     *   registrar la suya.
+     *
+     * Que el socio suspendido no entre es la lectura provisional de DD-104, recomendación de Claude; la DD sigue
+     * abierta. Los estados que quitan el acceso son Lavanderia::ESTADOS_SIN_ACCESO y Repartidor::ESTADOS_SIN_ACCESO.
+     * Solo pregunta a la base por el socio si la cuenta tiene su rol.
+     */
+    public function motivoSinAcceso(Usuario $usuario): ?SinAcceso
+    {
+        if ($usuario->estado === Usuario::BLOQUEADO) {
+            return SinAcceso::Bloqueada;
+        }
+
+        return $this->motivoDelRepartidor($usuario) ?? $this->motivoDeLaLavanderia($usuario);
+    }
+
+    /**
+     * El repartidor de la cuenta, suspendido o de baja; también en borrado suave, como queda la baja.
+     */
+    private function motivoDelRepartidor(Usuario $usuario): ?SinAcceso
+    {
+        if (! $usuario->roles->contains('codigo', Rol::REPARTIDOR)) {
+            return null;
+        }
+
+        $estado = Repartidor::withTrashed()->where('id_usuarios', $usuario->getKey())->value('estado');
+
+        return match ($estado) {
+            Repartidor::SUSPENDIDO => SinAcceso::RepartidorSuspendido,
+            Repartidor::BAJA => SinAcceso::RepartidorDeBaja,
+            default => null,
+        };
+    }
+
+    /**
+     * Las lavanderías de la cuenta, todas suspendidas o de baja: con una suspendida, el motivo es la suspensión, que se
+     * puede levantar. Las borradas en suave no cuentan.
+     */
+    private function motivoDeLaLavanderia(Usuario $usuario): ?SinAcceso
+    {
+        if (! $usuario->roles->contains('codigo', Rol::LAVANDERIA)) {
+            return null;
+        }
+
+        $estados = Lavanderia::query()->where('id_usuarios', $usuario->getKey())->distinct()->pluck('estado');
+
+        if ($estados->isEmpty() || $estados->diff(Lavanderia::ESTADOS_SIN_ACCESO)->isNotEmpty()) {
+            return null;
+        }
+
+        return $estados->contains(Lavanderia::SUSPENDIDA) ? SinAcceso::LavanderiaSuspendida : SinAcceso::LavanderiaDeBaja;
     }
 
     /**
@@ -273,18 +336,6 @@ final class Autorizacion
     public function puedeEntrarConProveedorExterno(Usuario $usuario): bool
     {
         return ! $this->esDeAdministracion($usuario);
-    }
-
-    /**
-     * Si la cuenta es la de un repartidor dado de baja. Solo pregunta a la base si la cuenta tiene el rol de repartidor.
-     */
-    private function esRepartidorDeBaja(Usuario $usuario): bool
-    {
-        return $usuario->roles->contains('codigo', Rol::REPARTIDOR)
-            && Repartidor::onlyTrashed()
-                ->where('id_usuarios', $usuario->getKey())
-                ->where('estado', Repartidor::BAJA)
-                ->exists();
     }
 
     /**
@@ -312,7 +363,8 @@ final class Autorizacion
 
     /**
      * El repartidor de la cuenta, en cualquier estado salvo de baja: el que consulta su perfil, también mientras espera
-     * su alta o está suspendido (repartidor-E01 y E08). Ninguno si la cuenta no es de un repartidor.
+     * su alta (repartidor-E01 y E08). Ninguno si la cuenta no es de un repartidor. El suspendido ya no llega aquí desde la
+     * API: su cuenta no pasa ninguna ruta mientras siga así (motivoSinAcceso(); DD-104).
      */
     public function repartidorDeLaCuenta(Usuario $usuario): ?Repartidor
     {
@@ -420,8 +472,10 @@ final class Autorizacion
      * Sección A.3; C-188). Toda consulta y toda acción de la lavandería sobre sus pedidos parte de aquí: uno de otra
      * lavandería, de otra plaza o sin pago responde igual que uno que no existe (ADR-0019, decisión 3).
      *
-     * Una lavandería borrada en suave ya no tiene pedidos que atender. El estado de la lavandería (pendiente,
-     * suspendida, de baja) no se mira aquí: qué puede hacer cada una lo fija alta-de-lavanderias (autorizacion-E05).
+     * Una lavandería borrada en suave, suspendida o dada de baja ya no tiene pedidos que atender: los suyos en curso
+     * quedan para reasignar (Pedido::paraReasignar(); lectura provisional de DD-104, la DD sigue abierta). Se mira su
+     * estado, no solo el borrado suave, porque la baja de la lavandería es su estado (D6 de la auditoría del 2026-12-09).
+     * Al levantarle la suspensión, los vuelve a ver.
      *
      * @return Builder<Pedido>
      */
@@ -434,6 +488,7 @@ final class Autorizacion
                 ->whereColumn('lavanderias.id_lavanderias', 'pedidos.id_lavanderias')
                 ->whereColumn('lavanderias.id_plazas', 'pedidos.id_plazas')
                 ->where('lavanderias.id_usuarios', $usuario->getKey())
+                ->whereNotIn('lavanderias.estado', Lavanderia::ESTADOS_SIN_ACCESO)
                 ->whereNull('lavanderias.deleted_at'));
     }
 
@@ -755,8 +810,9 @@ final class Autorizacion
      * también al correr en la cola.
      *
      * - El aviso global, sin plaza ni segmento, va a los teléfonos registrados de todas las cuentas de la app que pueden
-     *   usarla: no a una bloqueada desde el panel ni a la de un repartidor dado de baja (puedeIniciarSesion()), ni a una
-     *   borrada. Una cuenta sin teléfono no tiene a dónde recibirlo.
+     *   usarla: no a una bloqueada desde el panel, ni a la de un repartidor suspendido o dado de baja, ni a la de un socio
+     *   lavandería con todas sus lavanderías suspendidas o de baja (la regla de motivoSinAcceso(), escrita en SQL), ni a
+     *   una borrada. Una cuenta sin teléfono no tiene a dónde recibirlo.
      * - Un aviso con plaza o con segmento no va a ningún teléfono mientras DD-113 no defina los segmentos
      *   (administracion-E24).
      *
@@ -772,9 +828,25 @@ final class Autorizacion
 
         return $consulta
             ->whereHas('usuario', fn (Builder $cuenta) => $cuenta->where('usuarios.estado', '<>', Usuario::BLOQUEADO))
-            ->whereNotExists(fn ($deBaja) => $deBaja->selectRaw('1')
+            ->whereNotExists(fn ($sinAcceso) => $sinAcceso->selectRaw('1')
                 ->from('repartidores')
                 ->whereColumn('repartidores.id_usuarios', 'dispositivos.id_usuarios')
-                ->where('repartidores.estado', Repartidor::BAJA));
+                ->whereIn('repartidores.estado', Repartidor::ESTADOS_SIN_ACCESO))
+            ->whereNot(fn ($socio) => $socio
+                ->whereExists(fn ($sinAcceso) => $this->lavanderiasDelDispositivo($sinAcceso)
+                    ->whereIn('lavanderias.estado', Lavanderia::ESTADOS_SIN_ACCESO))
+                ->whereNotExists(fn ($conAcceso) => $this->lavanderiasDelDispositivo($conAcceso)
+                    ->whereNotIn('lavanderias.estado', Lavanderia::ESTADOS_SIN_ACCESO)));
+    }
+
+    /**
+     * Las lavanderías no borradas de la cuenta del teléfono, para telefonosQueRecibenElAvisoMasivo().
+     */
+    private function lavanderiasDelDispositivo(QueryBuilder $consulta): QueryBuilder
+    {
+        return $consulta->selectRaw('1')
+            ->from('lavanderias')
+            ->whereColumn('lavanderias.id_usuarios', 'dispositivos.id_usuarios')
+            ->whereNull('lavanderias.deleted_at');
     }
 }

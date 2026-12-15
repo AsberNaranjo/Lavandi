@@ -48,7 +48,7 @@ class AvisoMasivoForm
                     ->rows(4),
                 TextEntry::make('destinatarios')
                     ->label('A quién le llega')
-                    ->state('A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas.'),
+                    ->state('A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas y las de socios suspendidos o dados de baja.'),
             ])
             ->columns(1);
     }

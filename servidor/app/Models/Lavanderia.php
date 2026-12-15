@@ -37,6 +37,16 @@ class Lavanderia extends Modelo
     /** Dada de baja: la fila se queda, con este estado (alta-de-lavanderias, Open Questions 10). */
     public const BAJA = 'baja';
 
+    /**
+     * Los estados que le quitan el acceso al socio: la lavandería no aparece ni recibe pedidos nuevos, su socio no entra a
+     * la app si ninguna otra lavandería suya opera, y sus pedidos en curso quedan para reasignar (lectura provisional de
+     * DD-104; la DD sigue abierta). Es la misma regla del repartidor, Repartidor::ESTADOS_SIN_ACCESO. La baja de la
+     * lavandería es este estado, no el borrado suave (D6 de la auditoría del 2026-12-09).
+     *
+     * @var list<string>
+     */
+    public const ESTADOS_SIN_ACCESO = [self::SUSPENDIDA, self::BAJA];
+
     /** @use HasFactory<LavanderiaFactory> */
     use HasFactory;
 

@@ -29,11 +29,20 @@ class Repartidor extends Modelo
     /** Dado de alta en una plaza: ve y mueve los pedidos que se le asignan (repartidor-E05). */
     public const ACTIVO = 'activo';
 
-    /** Suspendido desde el panel: no ve ni mueve pedidos hasta que se le quite (repartidor-E06). */
+    /** Suspendido desde el panel: no inicia sesión ni ve pedidos hasta que se le quite (repartidor-E06; DD-104). */
     public const SUSPENDIDO = 'suspendido';
 
     /** Dado de baja desde el panel: no inicia sesión, y sus entregas se conservan (repartidor-E07). */
     public const BAJA = 'baja';
+
+    /**
+     * Los estados que le quitan el acceso al socio: no entra a la app, no recibe pedidos nuevos y sus pedidos en curso
+     * quedan para reasignar (lectura provisional de DD-104; la DD sigue abierta). Es la misma regla de la lavandería,
+     * Lavanderia::ESTADOS_SIN_ACCESO: la aplican Autorizacion::motivoSinAcceso() y Pedido::paraReasignar().
+     *
+     * @var list<string>
+     */
+    public const ESTADOS_SIN_ACCESO = [self::SUSPENDIDO, self::BAJA];
 
     /** @use HasFactory<RepartidorFactory> */
     use HasFactory;
