@@ -3,6 +3,7 @@
 namespace Tests\Feature\Cercanas;
 
 use App\Models\Lavanderia;
+use App\Models\Plaza;
 use App\Models\Usuario;
 use Database\Seeders\LavanderiasDePruebaSeeder;
 use Database\Seeders\PlazasDePruebaSeeder;
@@ -20,7 +21,9 @@ use Tests\TestCase;
  * autorización (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3; :19:Módulo D #1; ADR-0004 y ADR-0009).
  *
  * Las plazas y las lavanderías son ficticias, en el océano Pacífico. A 10.5 de latitud, una centésima de grado de
- * longitud mide unos 1,095 m.
+ * longitud mide unos 1,095 m. La plaza de cada prueba lleva una zona que contiene el punto de la consulta: sin ella el
+ * punto queda fuera de servicio y no ve ninguna lavandería (cercanas-E08, en su forma por zona de C-293; las pruebas
+ * de esa forma están en SoloEnLaZonaTest).
  *
  * Escenarios: cercanas-E06, cercanas-E07, cercanas-E10 y cercanas-E11 · Spec:
  * openspec/changes/lavanderias-cercanas/specs/cercanas/spec.md
@@ -40,7 +43,7 @@ class ConsultaDeCercanasTest extends TestCase
     public function test_cercanas_e06_cada_lavanderia_trae_su_distancia_en_linea_recta_calculada_en_la_base(): void
     {
         Http::preventStrayRequests();
-        $plaza = $this->plazaDePrueba();
+        $plaza = $this->plazaConZona();
         $aqui = Lavanderia::factory()->en($plaza, latitud: 10.5, longitud: -119.5)->create();
         $cerca = Lavanderia::factory()->en($plaza, latitud: 10.5, longitud: -119.48)->create();
         $lejos = Lavanderia::factory()->en($plaza, latitud: 10.55, longitud: -119.45)->create();
@@ -76,7 +79,7 @@ class ConsultaDeCercanasTest extends TestCase
     #[TestDox('cercanas-E06: cada lavandería sale por su identificador público, sin la llave interna ni la ubicación cruda')]
     public function test_cercanas_e06_cada_lavanderia_sale_por_su_identificador_publico(): void
     {
-        Lavanderia::factory()->en($this->plazaDePrueba())->create();
+        Lavanderia::factory()->en($this->plazaConZona())->create();
 
         $fila = $this->pedirComoUsuario(self::DIRECCION, self::PUNTO)->assertOk()->json('lavanderias.0');
 
@@ -111,7 +114,7 @@ class ConsultaDeCercanasTest extends TestCase
     #[TestDox('cercanas-E07: una suspendida, una dada de baja y una de una plaza que no está activa no aparecen, aunque estén cerca')]
     public function test_cercanas_e07_suspendida_dada_de_baja_o_de_una_plaza_no_activa_no_aparece(): void
     {
-        $plaza = $this->plazaDePrueba('Plaza de prueba 1');
+        $plaza = $this->plazaConZona('Plaza de prueba 1');
         $noActiva = $this->plazaDePrueba('Plaza de prueba no activa', activa: false);
 
         $activa = Lavanderia::factory()->en($plaza, longitud: -119.499)->create();
@@ -124,6 +127,7 @@ class ConsultaDeCercanasTest extends TestCase
         $respuesta = $this->pedirComoUsuario(self::DIRECCION, self::PUNTO)->assertOk();
 
         $this->assertSame([$activa->id_publico], array_column($respuesta->json('lavanderias'), 'id_publico'));
+        $respuesta->assertJsonPath('en_zona_de_servicio', true);
     }
 
     #[TestDox('cercanas-E10: sin sesión, el servidor rechaza la consulta sin devolver lavanderías')]
@@ -163,7 +167,8 @@ class ConsultaDeCercanasTest extends TestCase
         $respuesta = $this->pedirComoUsuario(self::DIRECCION, ['latitud' => 25.6866, 'longitud' => -100.3161]);
 
         $respuesta->assertOk();
-        $this->assertSame(['lavanderias' => []], $respuesta->json());
+        // Y dice que el punto está fuera de la zona de servicio, para que la app lo diga (cercanas-E14 y E23).
+        $this->assertSame(['lavanderias' => [], 'en_zona_de_servicio' => false], $respuesta->json());
     }
 
     #[TestDox('cercanas-E06 y cercanas-E07: las lavanderías de prueba sembradas aparecen con su plaza, su ubicación y su estado')]
@@ -192,16 +197,24 @@ class ConsultaDeCercanasTest extends TestCase
 
         $respuesta = $this->pedirComoUsuario(self::DIRECCION, self::PUNTO)->assertOk();
 
-        // Las activas, sin la suspendida. Sin el límite de cercanía de cercanas-E08 (DD-083), también llegan las de
-        // Durango, con su distancia.
+        // Las activas de la plaza de prueba 1, la que da servicio en el punto, sin la suspendida. Ni la de la plaza de
+        // prueba 2 ni las de Durango: son de otra plaza (cercanas-E08, C-293).
         $this->assertEqualsCanonicalizing(
-            [
-                'Lavandería de prueba 1', 'Lavandería de prueba 2', 'Lavandería de prueba 3', 'Lavandería de prueba 4',
-                'Lavandería de prueba Durango Centro', 'Lavandería de prueba Durango Norte',
-                'Lavandería de prueba Durango Sur',
-            ],
+            ['Lavandería de prueba 1', 'Lavandería de prueba 2', 'Lavandería de prueba 3'],
             array_column($respuesta->json('lavanderias'), 'nombre'),
         );
+    }
+
+    /**
+     * Una plaza de prueba con una zona activa, el cuadrado de un grado con su esquina suroeste en (-120, 10), que
+     * contiene el punto de la consulta.
+     */
+    private function plazaConZona(string $nombre = 'Plaza de prueba 1'): Plaza
+    {
+        $plaza = $this->plazaDePrueba($nombre);
+        $this->zonaDePrueba($plaza, 'Centro', $this->cuadrado(-120.0, 10.0));
+
+        return $plaza;
     }
 
     /**

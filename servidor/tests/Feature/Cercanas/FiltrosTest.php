@@ -21,7 +21,8 @@ use Tests\TestCase;
  * openspec/changes/lavanderias-cercanas/design.md, decisión 4).
  *
  * La distancia se mide al metro: una lavandería a 3 km pasa el filtro de 3,000 m. Los puntos a 1, 3 y 6 km los calcula
- * PostGIS con ST_Project, al oriente del punto de la consulta.
+ * PostGIS con ST_Project, al oriente del punto de la consulta. La plaza lleva una zona que contiene el punto y a todas
+ * sus lavanderías: los filtros se aplican dentro de la plaza que da servicio en el punto (cercanas-E08, C-293).
  *
  * Escenarios: cercanas-E16, cercanas-E17 y cercanas-E18 · Spec:
  * openspec/changes/lavanderias-cercanas/specs/cercanas/spec.md
@@ -39,7 +40,7 @@ class FiltrosTest extends TestCase
     #[TestDox('cercanas-E16: con una distancia máxima de 3 km, el servidor devuelve solo las que están a 1 y a 3 km')]
     public function test_cercanas_e16_con_distancia_maxima_de_3_km_devuelve_solo_las_de_1_y_3_km(): void
     {
-        $plaza = $this->plazaDePrueba();
+        $plaza = $this->plazaConZona();
         $aUno = $this->lavanderiaA($plaza, 1000);
         $aTres = $this->lavanderiaA($plaza, 3000);
         $this->lavanderiaA($plaza, 6000);
@@ -60,7 +61,7 @@ class FiltrosTest extends TestCase
     #[TestDox('cercanas-E17: con una calificación mínima de 4, el servidor devuelve solo las de promedio 4.2 y 4.8')]
     public function test_cercanas_e17_con_calificacion_minima_de_4_devuelve_solo_las_de_4_2_y_4_8(): void
     {
-        $plaza = $this->plazaDePrueba();
+        $plaza = $this->plazaConZona();
         $deTresYMedio = Lavanderia::factory()->en($plaza)->create();
         $deCuatroDos = Lavanderia::factory()->en($plaza)->create();
         $deCuatroOcho = Lavanderia::factory()->en($plaza)->create();
@@ -89,7 +90,7 @@ class FiltrosTest extends TestCase
     #[TestDox('cercanas-E17: cada lavandería trae el promedio y el número de sus calificaciones, sin mezclar las de otra')]
     public function test_cercanas_e17_cada_lavanderia_trae_el_promedio_y_el_numero_de_sus_calificaciones(): void
     {
-        $plaza = $this->plazaDePrueba();
+        $plaza = $this->plazaConZona();
         $calificada = Lavanderia::factory()->en($plaza)->create();
         $sinCalificar = Lavanderia::factory()->en($plaza)->create();
         $this->calificar($calificada, [5, 4]);
@@ -105,7 +106,7 @@ class FiltrosTest extends TestCase
     #[TestDox('cercanas-E18: con distancia máxima y calificación mínima a la vez, el servidor devuelve solo las que cumplen las dos')]
     public function test_cercanas_e18_los_filtros_se_combinan(): void
     {
-        $plaza = $this->plazaDePrueba();
+        $plaza = $this->plazaConZona();
         $soloDistancia = $this->lavanderiaA($plaza, 1000);
         $soloCalificacion = $this->lavanderiaA($plaza, 6000);
         $lasDos = $this->lavanderiaA($plaza, 2000);
@@ -134,7 +135,7 @@ class FiltrosTest extends TestCase
     #[TestDox('cercanas-E16 y cercanas-E17: un filtro fuera de rango no se aplica a medias: la consulta dice qué está mal')]
     public function test_cercanas_e16_y_e17_un_filtro_fuera_de_rango_se_rechaza(): void
     {
-        Lavanderia::factory()->en($this->plazaDePrueba())->create();
+        Lavanderia::factory()->en($this->plazaConZona())->create();
 
         foreach ([0, -5, 1.5, 'cerca'] as $distancia) {
             $this->pedirComoUsuario(self::DIRECCION, [...self::PUNTO, 'distancia_maxima_metros' => $distancia])
@@ -165,16 +166,27 @@ class FiltrosTest extends TestCase
 
         $this->assertEqualsCanonicalizing(
             [
+                // Solo las de la plaza de prueba 1: la 3, con 3.5, no pasa; las de Durango son de otra plaza y no
+                // llegan, aunque alguna pase el filtro (cercanas-E08, C-293).
                 ['Lavandería de prueba 1', 4.8], ['Lavandería de prueba 2', 4.2],
-                // Las de Durango también llegan, sin límite de cercanía (DD-083): 4.75 pasa; 3.67 y la que no tiene
-                // calificaciones, no.
-                ['Lavandería de prueba Durango Centro', 4.75],
             ],
             array_map(
                 fn (array $fila): array => [$fila['nombre'], $fila['calificacion_promedio']],
                 $respuesta->json('lavanderias'),
             ),
         );
+    }
+
+    /**
+     * Una plaza de prueba con una zona activa, el cuadrado de un grado con su esquina suroeste en (-120, 10), que
+     * contiene el punto de la consulta y los puntos a 1, 2, 3, 6 y 7 km al oriente.
+     */
+    private function plazaConZona(): Plaza
+    {
+        $plaza = $this->plazaDePrueba();
+        $this->zonaDePrueba($plaza, 'Centro', $this->cuadrado(-120.0, 10.0));
+
+        return $plaza;
     }
 
     /**
