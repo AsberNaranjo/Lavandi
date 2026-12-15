@@ -67,6 +67,20 @@ Con C-188, "confirmado" es pagado: el pedido llena `confirmado_en` solo cuando l
 sin pago acreditado no está activo y no entra al monitoreo (lectura 1). El rechazado sigue en el monitoreo hasta que
 respondan DD-103 y DD-016, de EL CLIENTE ("Monitoreo de pedidos", abajo).
 
+**Decisión del 2026-12-15, grado D (administracion-E27 y administracion-E28).** La tomó Claude por encargo, con el
+paquete P11 de la auditoría de esa noche (UX-05 y UX-25 de la reauditoría del 2026-12-08); la revisa Arthur.
+
+- **El aspecto (UX-25).** El panel llevaba el ámbar de la plantilla de Filament y ningún logotipo. Ahora sale de
+  `servidor/config/panel.php`: el nombre es APP_NAME; el logotipo y el ícono de la pestaña son el símbolo aprobado por EL
+  CLIENTE (C-63) en su archivo de nombre neutro de `public/marca/`, el mismo de la landing; el color principal es el de
+  acción del design system (Agua Profundo, `#297899`), con una prueba que falla si deja de coincidir con `tokens.json`.
+  Cada valor se cambia con su variable (`PANEL_LOGO`, `PANEL_ALTO_DEL_LOGO`, `PANEL_FAVICON`, `PANEL_COLOR_PRIMARIO`).
+- **La hora (UX-05).** `FilamentTimezone` toma `app.zona_horaria_sin_plaza` (America/Mexico_City por omisión), la misma
+  zona de los indicadores para lo que no tiene plaza (indicadores-E24): las tablas, las fichas y los selectores de fecha
+  y hora del panel la usan. La zona de la aplicación sigue en UTC y los instantes se guardan absolutos. El porcentaje
+  global de comisión, que decía la hora "UTC", va en la misma zona. Las pantallas que ya daban la hora de la plaza de
+  cada pedido (el monitoreo, el historial del usuario) no cambian.
+
 ## Tablas y migración
 
 Una sola migración, hacia adelante (ADR-0016, regla 9), en la tarea 0.1. Pasa la prueba de esquema de

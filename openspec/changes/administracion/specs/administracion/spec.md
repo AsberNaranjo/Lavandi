@@ -299,4 +299,30 @@ CLIENTE. No manda correo, invitación ni enlace.
 - **Y** con un correo que ya tiene cuenta, de cualquier rol o borrada, el comando falla sin tocar esa cuenta
 - **Y** con un correo no válido, o una contraseña corta o que no coincide al repetirla, el comando falla sin crear ninguna cuenta
 
+### Requirement: El aspecto y la hora del panel
+
+El panel DEBE (MUST) llevar el nombre del producto de la configuración (APP_NAME), el logotipo, el ícono de la pestaña y
+el color principal de la marca, todos de la configuración, sin escribir la marca en el código. Las horas que muestra
+DEBEN (MUST) ir en la zona de lo que no tiene plaza, la de México por omisión, y no en UTC; los instantes se siguen
+guardando en UTC.
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D, el panel) · D → `design.md`, decisión del
+2026-12-15 (UX-05 y UX-25 de la reauditoría del 2026-12-08) · `CLAUDE.md` §5 (marca fuera del código)
+
+#### Scenario: administracion-E27 — El panel con la marca de la configuración
+
+- **DADO** el panel de administración
+- **CUANDO** se abre su inicio de sesión
+- **ENTONCES** lleva el nombre de APP_NAME, el logotipo de `config/panel.php` (`PANEL_LOGO`) y su ícono de la pestaña
+  (`PANEL_FAVICON`)
+- **Y** su color principal es el de acción del design system (`PANEL_COLOR_PRIMARIO`, que coincide con
+  `color.semantico.claro.accion` de `tokens.json`), no el ámbar de la plantilla
+
+#### Scenario: administracion-E28 — Las horas del panel en la hora de México
+
+- **DADO** un registro guardado a las 18:00 del 3 de diciembre en UTC
+- **CUANDO** la administración lo ve en una tabla del panel
+- **ENTONCES** dice 03/12/2026 12:00, la hora en la zona de `app.zona_horaria_sin_plaza` (UTC-6)
+- **Y** si la configuración pone otra zona, el panel la sigue, y el instante guardado no cambia
+
 Criterio: A43-6, A43-7
