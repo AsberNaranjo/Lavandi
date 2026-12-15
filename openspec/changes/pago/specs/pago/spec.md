@@ -59,6 +59,51 @@ Criterio: A43-2
 Cita: C → C-296 (Arthur, 2026-12-15: al tocar "Pagar" en su teléfono, el servidor respondió 409 y la app no mostró
 nada). Ninguna respuesta deja el botón ocupado ni la pantalla callada.
 
+#### Scenario: pago-E27 — Un pedido por pagar se paga después, desde "Mis pedidos" o su detalle
+
+- **DADO** un pedido que espera su pago, porque la persona cerró el checkout o la app sin pagar
+- **CUANDO** abre "Mis pedidos" o el detalle de ese pedido
+- **ENTONCES** lo ve sin folio, "Por pagar", con su precio estimado y "Pagar", que abre la misma pantalla de pago
+- **Y** si su ventana de recolección ya empezó, ya no se paga: la lista y el detalle lo dicen sin ofrecer "Pagar", y
+  `servidor/` no abre su checkout (409)
+- **Y** el pedido por pagar no se cancela, como ya lo dice estados-E30
+
+Criterio: A43-2
+
+Cita: C → C-296 (Arthur, 2026-12-15: en su teléfono, al cerrar el checkout, el pedido sin pagar desaparecía y no había
+cómo volver a pagar) · A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #13, el historial de pedidos) ·
+D → `design.md`, "Volver a pagar, el monto a la vista y la espera al volver". Que la ventana empezada ya no se pague es
+una decisión técnica, no del contrato ni de EL CLIENTE: qué más le pasa a un pedido que no se paga lo fijan DD-012 y
+DD-123.
+
+#### Scenario: pago-E28 — La pantalla de pago y la confirmación dicen cuánto se paga
+
+- **DADO** un pedido con su precio estimado, el monto de su cobro (pago-E14)
+- **CUANDO** la persona abre "Paga tu pedido", o la confirmación después de pagar
+- **ENTONCES** ve el monto, los kilos y el servicio de donde sale, y que no incluye el envío
+- **Y** si el pedido no llega, la pantalla de pago se puede usar igual: el monto lo pone `servidor/`, nunca la app
+
+Criterio: A43-2
+
+Cita: C → C-296 · A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9, "precio estimado"; #10)
+
+#### Scenario: pago-E29 — Volver del checkout sin pagar no se confunde con una ficha de OXXO
+
+- **DADO** un cobro pendiente con su checkout creado
+- **CUANDO** la persona vuelve del checkout y la app consulta el cobro
+- **ENTONCES** `servidor/` dice, con lo que la pasarela sabe de esa orden, si el pago va en camino, si la persona eligió
+  efectivo y su ficha espera el pago en la tienda, o si no completó el pago
+- **Y** la app sigue esperando en el primer caso, dice que la ficha de OXXO está lista y la deja volver a ver en el
+  segundo, y dice que no se completó el pago, con "Intentar de nuevo", en el tercero
+- **Y** la consulta solo lee: no da nada por pagado (pago-E07)
+
+Criterio: A43-2
+
+Cita: C → C-296 (Arthur, 2026-12-15: al cerrar el checkout sin pagar, la app decía que el pago seguía en revisión y
+hablaba de OXXO) · D → ADR-0024 (el Checkout de Stripe y su vale de OXXO) · E → la sesión de Checkout y el intento de
+pago de Stripe, con `next_action.oxxo_display_details` (docs.stripe.com/api/checkout/sessions/object y
+/api/payment_intents/object, consultadas el 2026-12-12, SIN VERIFICAR hasta su sandbox)
+
 #### Scenario: pago-E03 — Pago con tarjeta aprobado
 
 - **DADO** un cobro pendiente con su checkout creado

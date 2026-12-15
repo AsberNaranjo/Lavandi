@@ -467,6 +467,35 @@ Las tomó Claude el 2026-12-14, con la regla de C-259 y C-289 que cierra DD-016,
     Stripe deja pendiente se queda así en la base. Tampoco hay un comando que vuelva a enviar los pendientes sin
     referencia: `enviar()` ya lo permite.
 
+### Volver a pagar, el monto a la vista y la espera al volver (tareas 7.3 y 7.4; C-296, 2026-12-15)
+
+En el teléfono de Arthur, un pedido sin pagar desaparecía: "Mis pedidos" solo traía confirmados y la pantalla de pago
+solo se alcanzaba desde el resumen recién hecho; la pantalla de pago no decía cuánto; y al cerrar el checkout de Stripe
+sin pagar, la espera decía "Tu pago sigue en revisión… si elegiste OXXO". Lo que se decidió aquí (grado D; ninguna
+sale del contrato):
+
+57. **"Mis pedidos" trae también los que esperan su pago** (`Pedido::scopeConfirmadosOPorPagar()`), sin folio y con
+    `por_pagar`: su monto, si se puede pagar y, si no, por qué. El detalle (`GET /api/pedidos/{id}`) lleva lo mismo. La
+    regla es una sola, `App\Pedidos\PagoPendiente`, y la usa también el checkout. El historial de la administración no
+    cambia: sigue con los confirmados.
+58. **Una ventana de recolección que ya empezó no se paga** (pago-E27): la agenda no la ofrece al crear el pedido
+    (agenda-E09), y tampoco se cobra después; el checkout responde 409, "La hora de recolección de este pedido ya pasó.
+    Haz un pedido nuevo.", con el cobro nuevo o el que ya existía. No cancela ni cambia el pedido: qué le pasa a uno que
+    no se paga lo fijan DD-012 y DD-123.
+59. **Un pedido por pagar no se cancela:** ya lo decía estados-E30, y se respeta. No hay pago que reembolsar; si se
+    quisiera quitar de la lista, es una regla nueva para DD-012.
+60. **La pantalla de pago y la confirmación dicen el monto** con `GET /api/pedidos/{id}` (`monto_estimado`, los kilos de
+    su servicio): "Total a pagar" y "Pagaste", con "Precio estimado por 5.5 kg de Lavado estándar. No incluye el
+    envío." Si el pedido no llega, la pantalla de pago se usa igual.
+61. **La espera pregunta a la pasarela en qué va la orden** (pago-E29): `Pasarela::estadoDeLaOrden()` da
+    `pago_en_camino`, `pago_en_tienda` o `sin_completar` (`App\Cobro\EstadoDeLaOrden`), y `GET /api/pagos/{id}` lo
+    devuelve en `espera` mientras el cobro está pendiente (`App\Cobro\EsperaDelCobro`). Con Stripe es la misma lectura
+    de la sesión que `checkoutVigente()`: pagada o con su pago en proceso, en camino; completa con su vale de OXXO
+    vigente, en la tienda; abierta, vencida o que no existe, sin completar. Si la pasarela no responde, `espera` va
+    vacía y la app sigue esperando como antes. La app deja de consultar en cuanto sabe que no se completó o que la ficha
+    espera, así que a Stripe se le pregunta pocas veces por regreso. La simulada lleva sus fichas en la caché
+    (`generarFicha()`, para las pruebas).
+
 ### La pasarela de Conekta (retirada el 2026-12-12)
 
 Las tomó Claude por delegación de Arthur (C-236), el 2026-11-22, dentro de ADR-0010 y su segunda adenda. Ninguna
@@ -630,6 +659,8 @@ cobro que guarda servidor/, y la persona elige tarjeta u OXXO en el checkout (AD
   - "Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.": el pedido no tiene cobro y no se le puede
     crear, como uno creado antes de pedir los kilos. En local, `pago:cobro-de-prueba` le crea uno por un monto ficticio
     (ver "Cómo se prueba en local").
+  - "La hora de recolección de este pedido ya pasó. Haz un pedido nuevo.": el pedido sigue por pagar y su ventana de
+    recolección ya empezó (pago-E27, decisión 58);
   - "Este pedido ya está pagado.";
   - "Ya recibimos tu pago; en un momento se confirma tu pedido.": la pasarela ya cobró la orden y su aviso no ha llegado
     (pago-E21);
@@ -654,9 +685,12 @@ para el texto mientras llega la confirmación.
 
 Lo que consulta "Procesando pago": cada 5 s, hasta 3 minutos (decisión 32; adenda del 2026-11-22 de ADR-0010).
 
-- **200** `{ "pago": { …el pago… } }`. Con `pagado`, `fallido`, `vencido` o `cancelado`, la app deja de consultar y
-  muestra el resultado. A los 3 minutos en `pendiente`, deja de esperar, dice que el pago sigue en revisión y ofrece
-  volver a consultar.
+- **200** `{ "pago": { …el pago… }, "espera": null | "pago_en_camino" | "pago_en_tienda" | "sin_completar" }`. Con
+  `pagado`, `fallido`, `vencido` o `cancelado`, la app deja de consultar y muestra el resultado. Con `pendiente`,
+  `espera` es lo que dice la pasarela de su orden (pago-E29, decisión 61): con `sin_completar`, la app dice que no se
+  completó el pago y ofrece intentar de nuevo; con `pago_en_tienda`, que la ficha de OXXO está lista; con
+  `pago_en_camino` o vacía, sigue esperando. A los 3 minutos en `pendiente`, deja de esperar, dice que el pago sigue en
+  revisión y ofrece volver a consultar.
 - **404** `{ "message": "No existe el pago." }`: no existe, no es un ULID o es de un pedido de otra cuenta.
 - La consulta solo lee: aunque lleve que ya pagó en sus parámetros, no cambia nada (pago-E07).
 

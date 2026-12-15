@@ -79,12 +79,14 @@ La evidencia de A43-4 en sandbox (un pago de prueba en el checkout real, con su 
 
 - [x] 7.1 pago-E14: el primer checkout del pedido le crea su cobro pendiente por `pedidos.monto_estimado`, kilos por precio por kilo y sin el envío, en la pasarela que cobra en el entorno y con el pedido bloqueado; un pedido sin precio estimado responde 409 sin crear nada; `CobroSimulado` paga por el mismo camino — test: `servidor/tests/Feature/Pago/CobroDelPrecioEstimadoTest.php` y `CrearCheckoutTest.php` — tamaño S
 - [x] 7.2 pago-E26: tocar "Pagar" siempre deja una respuesta a la vista: cualquier error del checkout (404, 409, 422, 429, 5xx, sin conexión o una falla sin esperarse) muestra su mensaje y el botón vuelve a servir — test: `movil/__tests__/pago/abrir-checkout.test.tsx` — tamaño S
+- [x] 7.3 pago-E27 y pago-E29, en el servidor: "Mis pedidos" y el detalle traen el pago que espera un pedido por pagar (`App\Pedidos\PagoPendiente`); el checkout no cobra un pedido cuya ventana ya empezó; `GET /api/pagos/{id}` dice en `espera` lo que la pasarela sabe de la orden (`Pasarela::estadoDeLaOrden()`, con Stripe y con la simulada) — test: `servidor/tests/Feature/Pago/VolverAPagarTest.php` y `servidor/tests/Feature/Historial/ListaDePedidosTest.php` — tamaño M
+- [x] 7.4 pago-E27, pago-E28 y pago-E29, en la app: "Por pagar" con "Pagar" en "Mis pedidos" y en el detalle; el total en "Paga tu pedido" y lo pagado en la confirmación, sin el envío; la espera dice "No se completó el pago" con "Intentar de nuevo", o "Tu ficha de OXXO está lista" con "Ver mi ficha" — test: `movil/__tests__/historial/por-pagar.test.tsx` y `movil/__tests__/pago/volver-del-checkout.test.tsx` — tamaño M
 
 ## Horas
 
 - **Banda media de S-006:** S = 2 h, M = 5 h.
-- **El cobro por el precio estimado (sección 7, 2026-12-15):** 4 h listas (2 S), fuera de las 47 h de las secciones 1 a
-  4.
+- **El cobro por el precio estimado (sección 7, 2026-12-15):** 14 h listas (2 M y 2 S), fuera de las 47 h de las
+  secciones 1 a 4.
 - **Listas (las secciones 1 a 4):** 47 h (5 M y 11 S). Antes eran 46 h (6 M y 8 S): con Stripe, la 3.1 (la firma)
   pasa de M a S (−3 h) y entran la 3.4 y la 3.5 (2 S, +4 h). Diferencia: +1 h.
 - **Bloqueadas:** ninguna tarea.

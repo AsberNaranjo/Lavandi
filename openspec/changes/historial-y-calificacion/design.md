@@ -43,6 +43,10 @@ Dos decisiones de implementación de la lista (tareas 1.1 y 1.2). Las tomó Clau
    su estado no se le nombra al usuario (`visible_usuario` falso). Si saliera en la lista, el usuario vería un pedido
    sin folio y sin estado. Alternativa descartada: mostrarlo con un estado "por pagar", que el contrato no nombra entre
    los del Módulo A #12. Lo que pase con un pedido que nunca se pagó es del cambio `pago`.
+   **Revisada el 2026-12-15 (C-296):** en el teléfono de Arthur, el pedido sin pagar desaparecía y no había cómo volver
+   a pagarlo. Ahora la lista trae también los que esperan su pago, sin folio, "Por pagar" y con "Pagar" (pago-E27;
+   `openspec/changes/pago/design.md`, decisiones 57 a 59). "Por pagar" no es uno de los cinco estados del Módulo A #12:
+   se nombra solo para pagarlo, y el seguimiento sigue sin estado actual hasta Confirmado.
 5. **La lista no se pagina por ahora.** Entrega todos los pedidos de la cuenta, o todos los del rango. Ni el contrato ni
    la spec piden páginas, y un usuario tiene pocos pedidos al principio de la operación. El riesgo queda en Risks.
 
@@ -236,7 +240,8 @@ Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usu
 - **Qué pedidos entran:**
   - solo los de la cuenta de la sesión (historial-E02), por `App\Autorizacion\Autorizacion::pedidosVisibles()`
     (ADR-0019);
-  - solo los confirmados (decisión 4): por eso `folio` siempre viene lleno;
+  - los confirmados y, desde el 2026-12-15, los que esperan su pago (decisión 4, revisada): `folio` viene vacío en
+    estos, que traen `por_pagar` con su monto y si se pueden pagar;
   - sin paginación (decisión 5).
 - **Orden:** del más reciente al más antiguo por `ventana_inicio`; con la misma recolección, del más nuevo al más viejo
   por `id_pedidos`.
