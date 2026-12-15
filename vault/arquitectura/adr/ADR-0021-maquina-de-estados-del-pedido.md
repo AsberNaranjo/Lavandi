@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: acta-2026-11-20-modelo-y-pasarela.md C-236 (C) y decisión 26; DD-123; C-188 (C); openspec/changes/estados-del-pedido/design.md (B); NSV-2026-001-v8.pdf:17-18:ANEXO A, Sección A.3 (A); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 52, del concilio del 2026-11-24, por delegación de Arthur (C-236, C-245) (C), openspec/changes/repartidor/design.md y servidor/tests/Feature/Repartidor/EstadosDelRepartidorTest.php (B), NSV-2026-001-v8.pdf:17-18:ANEXO A, Sección A.3, Módulo B #2 y Módulo C #3 (A)
+fuente: acta-2026-11-20-modelo-y-pasarela.md C-236 (C) y decisión 26; DD-123; C-188 (C); openspec/changes/estados-del-pedido/design.md (B); NSV-2026-001-v8.pdf:17-18:ANEXO A, Sección A.3 (A); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 52, del concilio del 2026-11-24, por delegación de Arthur (C-236, C-245) (C), openspec/changes/repartidor/design.md y servidor/tests/Feature/Repartidor/EstadosDelRepartidorTest.php (B), NSV-2026-001-v8.pdf:17-18:ANEXO A, Sección A.3, Módulo B #2 y Módulo C #3 (A); adenda del 2026-12-14: C-259 y C-289 (C), servidor/app/Pedidos/CancelacionDelPedido.php y servidor/tests/Feature/Estados/CancelacionTest.php (B), NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #9 y :22:ANEXO A, Sección A.5 (A)
 fecha: 2026-11-21
 dueño: Arthur Naranjo
 adr: ADR-0021
@@ -180,3 +180,46 @@ se decide aquí.
 
 La asentó el concilio del 2026-11-24 por delegación de Arthur Naranjo (C-236, C-245), en la decisión 52 de
 `acta-2026-11-20-modelo-y-pasarela.md`.
+
+## Adenda del 2026-12-14: el estado `cancelado`
+
+Asentada el 2026-12-14, cuando DD-016 quedó respondida: C-259 (se puede cancelar hasta 30 minutos antes de la
+recolección, y se reembolsa) y C-289 (los 30 minutos cuentan antes del inicio de la ventana elegida; el reembolso va por
+Stripe, al mismo medio). Es la fila `cancelado` que la decisión 2 dejaba "según DD-016" y la decisión 3 sembraba "cuando
+responda DD-016". La escribió Claude con la tarea 7.1 de `estados-del-pedido`, por delegación de Arthur Naranjo (C-236).
+Lo que esperan DD-103 (el rechazo) y DD-022 (entregar sin repartidor) **no** se decide aquí.
+
+1. **La transición, en `App\Pedidos\CancelacionDelPedido`** (el componente del pedido de la decisión 4, junto a
+   `App\Pedidos\CambioDeEstado`):
+
+   | Desde | Quién | Cuándo | Llega a |
+   |---|---|---|---|
+   | `confirmado` | Su dueño, el usuario que hizo el pedido | Hasta 30 minutos antes de `ventana_inicio` | `cancelado` |
+   | `aceptado` | Su dueño | Hasta 30 minutos antes de `ventana_inicio` | `cancelado` |
+
+   - Son los dos estados pagados y sin recolectar, que el usuario ve como Confirmado. Desde `por_pagar`, `recolectado` o
+     más adelante, `rechazado` y `cancelado` no se cancela (estados-E30).
+   - "Hasta 30 minutos antes" incluye el límite. Los minutos están en `servidor/config/pedidos.php`
+     (`minutos_para_cancelar`); el límite es un instante y se muestra en la hora de la plaza.
+   - Pasado el límite no hay transición: la app no ofrece cancelar (estados-E32). Es la lectura más prudente de "ya no se
+     recupera el dinero y se pierde ese servicio" (C-259), por confirmar con Arthur.
+   - En la misma transacción: el estado, `pedidos.cancelado_en`, el evento con la cuenta del usuario y el reembolso
+     pendiente de lo pagado (pago-E16). Ya guardados, se publica `EstadoDelPedidoCambiado` y se le pide el reembolso a la
+     pasarela; si falla, el pedido sigue cancelado y el reembolso, pendiente.
+2. **Cómo se siembra** (sin columnas nuevas; migración `2026_12_14_100000_sembrar_estado_cancelado`):
+
+   | Código | `nombre_usuario` | `orden` | `visible_usuario` |
+   |---|---|---|---|
+   | `cancelado` | Cancelado | 99, fuera del flujo | falso |
+
+3. **Lo que ve el usuario** (estados-E20): fuera de los cinco, como `rechazado`: la API lo da con su propio código,
+   `cancelado`, y `visible_usuario` falso, y la app dice "Pedido cancelado" con la devolución de su pago. La
+   administración lo nombra "Cancelado" (`App\Pedidos\NombresDelEstado`).
+4. **No es activo:** no está en los pedidos activos de la lavandería, del repartidor ni del monitoreo, que lo excluían
+   desde antes "mientras no se nombre aquí".
+
+**Respaldo:** el resumen muestra la "política de cancelación" (`NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3`, Módulo A
+#9) y los indicadores cuentan los pedidos cancelados (`NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`); C-259 y C-289 en
+`vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md` y `vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md`
+(rama `reporte-cliente/lavandi`); estados-E20, E28, E29 y E30 en verde en
+`servidor/tests/Feature/Estados/CancelacionTest.php`.
