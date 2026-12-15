@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-29 (A); brecha-ejecutivo-tecnico.md BR-42 (B); presupuesto-de-mapas.md (D); verificaciones-fase-6.md, filas 6, 6b, 8a, 8b y sección del 2026-11-12 (E); ADR-0002, ADR-0003 y ADR-0004 (D); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 40, del concilio del 2026-11-24, por delegación de C-236 y C-245 (C); DD-139 (B); developers.google.com/maps/documentation/geocoding/policies, consultada el 2026-11-23 (E, SIN VERIFICAR contra los términos firmados); developers.google.com/maps/documentation/places/web-service/place-id, consultada el 2026-11-24 (E, SIN VERIFICAR); NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5 (A); nota del 2026-11-24 a la decisión 3, que remite a ADR-0022: acta-2026-11-20-modelo-y-pasarela.md, C-247 y decisión 69 (C); adenda del 2026-12-14: acta-2026-12-13-cuentas-de-google-y-stripe.md:57, C-290, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/tiles/, consultada el 2026-12-14 (E, SIN VERIFICAR); prueba de la página del mapa alterno en Chrome, 2026-12-14 (E); adenda del 2026-12-14 sobre la dirección del pin: acta-2026-12-13-cuentas-de-google-y-stripe.md, C-291, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/nominatim/ y developers.google.com/maps/billing-and-pricing/pricing, consultadas el 2026-12-14 (E, SIN VERIFICAR); vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md (B)
+fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-29 (A); brecha-ejecutivo-tecnico.md BR-42 (B); presupuesto-de-mapas.md (D); verificaciones-fase-6.md, filas 6, 6b, 8a, 8b y sección del 2026-11-12 (E); ADR-0002, ADR-0003 y ADR-0004 (D); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 40, del concilio del 2026-11-24, por delegación de C-236 y C-245 (C); DD-139 (B); developers.google.com/maps/documentation/geocoding/policies, consultada el 2026-11-23 (E, SIN VERIFICAR contra los términos firmados); developers.google.com/maps/documentation/places/web-service/place-id, consultada el 2026-11-24 (E, SIN VERIFICAR); NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5 (A); nota del 2026-11-24 a la decisión 3, que remite a ADR-0022: acta-2026-11-20-modelo-y-pasarela.md, C-247 y decisión 69 (C); adenda del 2026-12-14: acta-2026-12-13-cuentas-de-google-y-stripe.md:57, C-290, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/tiles/, consultada el 2026-12-14 (E, SIN VERIFICAR); prueba de la página del mapa alterno en Chrome, 2026-12-14 (E); adenda del 2026-12-14 sobre la dirección del pin: acta-2026-12-13-cuentas-de-google-y-stripe.md, C-291, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/nominatim/ y developers.google.com/maps/billing-and-pricing/pricing, consultadas el 2026-12-14 (E, SIN VERIFICAR); vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md (B); adenda del 2026-12-14 sobre las sugerencias al escribir: C-292, en la misma acta (C); photon.komoot.io, github.com/komoot/photon y developers.google.com/maps/documentation/places/web-service (place-autocomplete, session-pricing y data-fields), consultadas el 2026-12-14 (E, SIN VERIFICAR)
 fecha: 2026-11-13
 dueño: Arthur Naranjo
 adr: ADR-0009
@@ -485,3 +485,111 @@ request.
 - **Spec:** `openspec/changes/direcciones/`, decisión 13 de `design.md` y tareas 6.1 y 6.2.
 - **Notas:** [[presupuesto-de-mapas]], decisión 4 enmendada.
 - **Acta:** C-291.
+
+## Adenda del 2026-12-14: las sugerencias mientras se escribe la calle (C-292)
+
+Esta adenda construye la decisión 7 de la adenda del 2026-11-21 y la cambia en tres cosas: hay un servicio sin llave,
+el detalle del lugar se pide al elegirlo y no al guardar, y una falla no responde error.
+
+**Contexto.**
+
+- **Lo que pidió Arthur (C).** "Al escribirla también debería haber un prellenado para que facilite el llenado de los
+  datos, aunque usemos OpenStreetMap o Google Maps". Pide sugerencias mientras la persona escribe la dirección, como en
+  las apps de viajes y de mapas: una lista bajo el campo, y al elegir una se llenan los demás datos. Con Google cuando
+  haya llave, y sin ella con la alternativa de OpenStreetMap (C-292, en la misma acta que C-291).
+- **Lo que había (D).** La decisión 7 dejaba la calle con Google Places apagado hasta tener la llave y el costo
+  aceptado (DD-072, DD-137). Sin llave, la calle era texto libre.
+- **Lo que prohíbe Nominatim (E).** Su política no permite el autocompletado (grado E,
+  `https://operations.osmfoundation.org/policies/nominatim/`, consultada el 2026-12-14, `SIN VERIFICAR`).
+
+**Decisión.**
+
+1. **La lista bajo la calle.** Con tres letras o más y 450 ms sin escribir, la app pide
+   `GET /api/direcciones/sugerencias` y muestra hasta cinco, con su atribución. Elegir una pide
+   `GET /api/direcciones/sugerencias/elegida` y llena la calle, el número, la colonia, el código postal y el municipio,
+   con la misma regla que el pin (adenda anterior).
+2. **El proveedor, según el entorno.** Lo elige el servidor, nunca la app:
+   - con `GOOGLE_PLACES_ACTIVO` y `GOOGLE_PLACES_LLAVE`: Google Places Autocomplete (New), con un token de sesión por
+     dirección, solo México y la caja del territorio;
+   - si no: Photon (`photon.komoot.io`), con los datos de OpenStreetMap, sin llave, solo calles y casas, dentro de la
+     caja del territorio y cerca de la lavandería del pedido; se apaga con `OPENSTREETMAP_ACTIVO`;
+   - sin ninguno: la ruta responde `"activo": false` y la app deja de pedir.
+3. **Acotadas al territorio.** Las que el servicio da completas y no empatan con un municipio del catálogo no salen.
+4. **El detalle del lugar se pide al elegirlo,** no al guardar, porque C-292 pide llenar los campos al elegir. Con
+   Google, una sola vez por lugar y sesión, con el mismo token y solo `addressComponents` y `location`: cierra la
+   sesión, y la app usa otro token para lo que siga. Con Photon no hay detalle: la lista ya lo trae.
+5. **Guardar con el lugar no geocodifica.** El servidor guarda una hora el lugar elegido, por cuenta y sesión. Al
+   guardar la dirección con ese lugar, usa su punto si es del mismo municipio; si no, geocodifica como siempre. La app
+   no manda el lugar si la persona cambió la calle.
+6. **Nunca bloquea.** Si el servicio falla, la lista viene vacía y la persona escribe. Si las señas de la elegida no
+   llegan, la calle queda con su texto y la dirección se geocodifica al guardarla.
+7. **Menos peticiones.** Tres letras, 450 ms de espera, hasta cinco sugerencias, 30 peticiones por minuto por cuenta
+   entre la lista y la elegida, y caché de un día por texto en Photon.
+
+**Costo** (grado E, `https://developers.google.com/maps/billing-and-pricing/pricing`,
+`https://developers.google.com/maps/documentation/places/web-service/session-pricing` y
+`https://developers.google.com/maps/documentation/places/web-service/data-fields`, consultadas el 2026-12-14,
+`SIN VERIFICAR`; en dólares):
+
+- "Autocomplete Requests": 10,000 gratis al mes y después 2.83 USD por mil.
+- "Place Details Essentials": 10,000 gratis al mes y después 5 USD por mil. `addressComponents` y `location` son de este
+  nivel.
+- Una sesión que cierra con un detalle Essentials cobra sus primeras 12 sugerencias como "Autocomplete Requests"; de la
+  13 en adelante no se cobran. El detalle se cobra como Essentials.
+- Una sesión que no cierra con un detalle cobra cada sugerencia como "Autocomplete Requests".
+- Con Photon, sin costo, con su límite.
+
+Esto corrige lo que la adenda del 2026-11-21 decía de memoria: que las sugerencias de una sesión cerrada no se cobraban
+aparte.
+
+**Consumo por dirección nueva escrita, con Google:**
+
+| Evento de pago | Eligió una sugerencia | Escribió sin elegir |
+|---|---|---|
+| Sugerencias | Las que pidió, hasta 12 (en la práctica, pocas: una cada 450 ms sin escribir) | Las que pidió |
+| Detalle del lugar (Essentials) | 1 | 0 |
+| Geocodificación al guardar | 0 | 1 |
+
+Esta adenda no estima el gasto en pesos: falta el número de direcciones nuevas al mes, que es dato del negocio
+(regla 3 de evidencia).
+
+**La política de Photon** (grado E, `https://photon.komoot.io` y `https://github.com/komoot/photon`, consultadas el
+2026-12-14, `SIN VERIFICAR`): "please be fair - extensive usage will be throttled", y su servidor público es para "very
+occasional searches"; para lo demás pide un servidor propio. No da un número. Se le aplica el mismo turno de un segundo
+y el mismo User-Agent que a Nominatim. Detalle en `vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md`.
+
+**Alternativas.**
+
+| Alternativa | Qué pasa con ella |
+|---|---|
+| Nominatim para las sugerencias | Se descarta: su política prohíbe el autocompletado |
+| Esperar la llave de Google y DD-137 | Se descarta para probar: no tienen fecha, y Arthur prueba hoy |
+| Un servidor propio de Photon | No se descarta: es lo que pide Photon para más volumen. Pide un servidor con su índice de OpenStreetMap; su costo no está en el presupuesto |
+| Pedir el detalle de Google al guardar, como decía la decisión 7 | Se descarta: no llenaría los campos al elegir, que es lo que pide C-292 |
+
+**Riesgos.**
+
+- **Photon público limita el uso extenso** sin decir cuánto. Con poco tráfico de prueba no debería pasar; si pasa, la
+  lista viene vacía y la persona escribe.
+- **Encender Places en producción es gasto de EL CLIENTE** (RN-20) y espera DD-137, además de la llave (DD-072). Sin
+  ellos, producción usaría Photon público, que no es para ese volumen: antes de la aceptación hay que encender Places o
+  montar un Photon propio.
+- **La atribución de Google** al mostrar sus sugerencias sin su mapa se pone como texto ("Con la tecnología de Google");
+  su forma exacta se verifica con la llave (grado E).
+
+**Criterio de reversión.** `GOOGLE_PLACES_ACTIVO=false` vuelve a Photon; `OPENSTREETMAP_ACTIVO=false` lo apaga y la
+calle vuelve a ser texto libre, sin otra versión de la app. Si el primer mes con Places pasa del nivel gratuito, se
+apaga por configuración.
+
+**Costo estimado de revertir.** Bajo: dos interruptores.
+
+**Quién la decidió.** El pedido es de Arthur Naranjo (C-292). El diseño lo recomendó y lo asentó Claude, grado D.
+Encender Places en producción lo aceptan Nadir y EL CLIENTE (DD-137). Arthur la revisa en el pull request.
+
+**Trazabilidad.**
+
+- **Escenarios:** direcciones-E21 a E23.
+- **Spec:** `openspec/changes/direcciones/`, decisión 14 de `design.md` y tareas 3.2 a 3.4.
+- **Notas:** [[presupuesto-de-mapas]], pendiente del autocompletado resuelto.
+- **Deuda:** DD-072 y DD-137.
+- **Acta:** C-292.

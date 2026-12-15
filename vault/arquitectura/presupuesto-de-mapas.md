@@ -1,7 +1,7 @@
 ---
 estado: borrador
 grado: mixto
-fuente: NSV-2026-001-v8.pdf:29-30:ANEXO B, Sección B.5 (A); restricciones-no-negociables.md RN-23 (B); brecha-ejecutivo-tecnico.md BR-12, BR-15, BR-18 (B); riesgos.md R-006 (B); adenda del 2026-11-24 de ADR-0009 (D); enmienda de la decisión 4 del 2026-12-14: C-291, en acta-2026-12-13-cuentas-de-google-y-stripe.md de la rama reporte-cliente/lavandi (C), y adenda del 2026-12-14 de ADR-0009 sobre la dirección del pin (D)
+fuente: NSV-2026-001-v8.pdf:29-30:ANEXO B, Sección B.5 (A); restricciones-no-negociables.md RN-23 (B); brecha-ejecutivo-tecnico.md BR-12, BR-15, BR-18 (B); riesgos.md R-006 (B); adenda del 2026-11-24 de ADR-0009 (D); enmienda de la decisión 4 del 2026-12-14: C-291, en acta-2026-12-13-cuentas-de-google-y-stripe.md de la rama reporte-cliente/lavandi (C), y adenda del 2026-12-14 de ADR-0009 sobre la dirección del pin (D); pendiente del autocompletado resuelto por C-292, en la misma acta (C), con la adenda del 2026-12-14 de ADR-0009 sobre las sugerencias al escribir (D)
 fecha: 2026-09-11
 dueño: Nadir Hadad Navarrete
 ---
@@ -104,4 +104,4 @@ diciembre en la que el mapa costó más de lo previsto.
 |---|---|---|
 | `ESPECIFICACIÓN PENDIENTE` | Cómo se trazan las zonas: polígonos, radios, códigos postales o colonias (BR-02) | Fase 5, alimenta la decisión 1 |
 | `SIN VERIFICAR` | Precios vigentes de Google Maps Platform | Verificación grado E, antes de `ADR-0009` |
-| `ESPECIFICACIÓN PENDIENTE` | Si el autocompletado de direcciones usa un servicio de pago o una lista propia | `ADR-0009`, Fase 6 |
+| Resuelto (C-292) | Si el autocompletado de direcciones usa un servicio de pago o una lista propia. **Usa el servicio** para la calle: Google Places con la llave, y Photon, con los datos de OpenStreetMap, sin ella. El municipio y la colonia siguen con listas propias (adenda del 2026-11-21 de `ADR-0009`). Encender Places en producción espera DD-137 | `ADR-0009`, adenda del 2026-12-14 sobre las sugerencias al escribir |
