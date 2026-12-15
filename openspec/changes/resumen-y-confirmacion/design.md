@@ -24,7 +24,8 @@ son DD-123, DD-012, DD-010, DD-016, DD-019, DD-025, DD-098, DD-101, DD-071 y DD-
 
 **Non-Goals:**
 
-- Calcular el precio estimado, el envío o mostrar la política de cancelación con contenido (E02, E03 y E04).
+- Calcular el envío (E03). El precio estimado (E02, E16 y E17) entró el 2026-12-15 con C-296, y la política de
+  cancelación (E04) el 2026-12-14 con C-259 y C-289.
 - El cobro y la integración con la pasarela (`pago`: Stripe desde el 2026-12-12, ADR-0024).
 - Qué pasa con un pedido que nunca se paga (DD-123, DD-012).
 - El aviso al teléfono, los estados siguientes y la cancelación.
@@ -55,7 +56,48 @@ son DD-123, DD-012, DD-010, DD-016, DD-019, DD-025, DD-098, DD-101, DD-071 y DD-
 8. **El aislamiento vive en el componente de autorización** que nace en H1 (`CLAUDE.md` §9.5). Un pedido ajeno responde
    igual que uno que no existe, y la API lo identifica por `id_publico`.
 9. **Los renglones bloqueados se reservan sin cifra ni texto inventado,** como pide el componente 6 del design system
-   (`design-system/componentes.md`, componente 6).
+   (`design-system/componentes.md`, componente 6). Desde C-296 el precio estimado ya no es un renglón bloqueado; el envío
+   sí sigue sin renglón (confirmacion-E03).
+
+## Los kilos estimados (2026-12-15, C-296)
+
+En el teléfono de Arthur, el pedido se creaba sin monto: nadie decía qué llevaba ni cuánto, el resumen decía "Por
+confirmar" y "Pagar" respondía 409 porque el cobro no tenía con qué crearse. Arthur leyó el contrato y eligió lo que
+pide (C-296): la persona elige el servicio y cuántos kilos calcula que lleva; el precio estimado es kilos por el precio
+por kilo de la lavandería (`NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3`, Módulo A #5 y #9), y se cobra antes de
+recolectar (C-188). No se construye pesar ni ajustar la diferencia (pago-E15, DD-012), no hay lista de prendas, y el
+envío no entra en el estimado ni en el cobro mientras DD-019 y DD-025 no tengan respuesta.
+
+Cómo se construyó, decidido aquí (grado D, por la delegación de C-236; ninguna sale del contrato):
+
+1. **Los kilos se eligen en el paso del servicio,** debajo de los tipos, con un selector de "−" y "+" que va de paso en
+   paso, y el precio estimado debajo, que cambia con el servicio y con los kilos. Así no se agrega un quinto paso al
+   pedido (C-233, cuatro pasos). La ayuda dice cómo calcularlos con una báscula, sin suponer cuánto pesa cada prenda:
+   no hay tabulador (DD-124).
+2. **El mínimo, el máximo y el paso son configuración del entorno** (`servidor/config/pedidos.php`, `kilos`, con
+   `PEDIDOS_KILOS_MINIMO`, `PEDIDOS_KILOS_MAXIMO` y `PEDIDOS_KILOS_PASO`). Sus valores de omisión, **1, 50 y 0.5
+   kilos, son provisionales**: límites técnicos para que el selector funcione, no datos del negocio. El pedido mínimo,
+   si lo hay, lo fija EL CLIENTE (DD-012, DD-025). Tienen que ser números positivos con hasta dos decimales, con el
+   mínimo y el máximo en el paso; si no, el servidor no crea pedidos (503) y el perfil los manda vacíos.
+3. **El servidor le da los límites a la app en el perfil de la lavandería** (`"kilos": { "minimo", "maximo", "paso" }`,
+   en texto con dos decimales), que es lo que la app tiene al empezar el pedido. No son de la lavandería: son los
+   mismos para todas. Si no llegan, la app usa los de omisión de `servidor/config/pedidos.php`, que una prueba compara
+   con el archivo (`movil/__tests__/confirmacion/kilos.test.ts`).
+4. **`POST /api/pedidos` lleva `kilos`,** número o texto con hasta dos decimales, y el servidor los valida con los
+   mismos límites (confirmacion-E17). La app nunca manda un monto.
+5. **El precio estimado lo calcula la base:** `pedido_servicios.monto_estimado` es una columna generada,
+   `cantidad_estimada × precio_unitario`, redondeada al centavo; `pedidos.monto_estimado` copia la suma de sus
+   servicios (uno, DD-098) en la misma transacción. La app lo calcula igual, en centavos, solo para mostrarlo antes de
+   crear el pedido.
+6. **Solo se piden por kilos los servicios que se cobran por kilo.** Hoy son los dos que se registran
+   (`App\Lavanderias\ServiciosYVentanas::UNIDAD_POR_TIPO`); el lavado en seco espera su unidad (DD-010) y, si llegara
+   con otra, se rechaza en `servicio`.
+7. **El cobro se crea en el primer checkout, por `pedidos.monto_estimado`** (pago-E14, en el cambio `pago`).
+
+Lo que C-296 no contesta y sigue abierto: el ajuste al pesar (DD-125, pago-E15), la confirmación de EL CLIENTE de cobrar
+el estimado antes de recolectar (DD-012) y el envío (DD-019, DD-025). C-197 (Nadir) habló de estimar con un tabulador de
+pesos por prenda (DD-124), que no existe; C-296 estima con los kilos que calcula la persona y no dice si revoca esa
+parte de C-197: lo aclaran Arthur y Nadir en DD-012.
 
 ## Tablas y migración
 
@@ -84,9 +126,10 @@ Las columnas son las de `vault/arquitectura/modelo-de-datos.md`. Toda foránea l
   `calificaciones` después).
 - `CHECK`: `ventana_fin > ventana_inicio`; `monto_estimado`, `monto_final` y `envio` no negativos;
   `comision_porcentaje` de 0 a 100.
-- Vacías al crear el pedido: `folio` y `confirmado_en` (las llena la confirmación); `monto_estimado` (DD-012 y DD-010,
-  confirmacion-E02); `envio` (DD-019 y DD-025, confirmacion-E03); `monto_final` (al pesar, DD-012); `cancelado_en`
-  (DD-016); `comision_porcentaje` (DD-020; `comisiones` nace en `administracion`, H9).
+- Vacías al crear el pedido: `folio` y `confirmado_en` (las llena la confirmación); `envio` (DD-019 y DD-025,
+  confirmacion-E03); `monto_final` (al pesar, DD-012); `cancelado_en` (DD-016); `comision_porcentaje` (DD-020;
+  `comisiones` nace en `administracion`, H9). `monto_estimado` nace lleno desde C-296: la suma de sus servicios, kilos
+  por precio por kilo (confirmacion-E16).
 - Trigger: `impedir_cambio()` en `BEFORE DELETE`. Se puede editar (el estado actual cambia), nunca borrar.
 
 **`pedido_servicios`:**
@@ -100,7 +143,8 @@ Las columnas son las de `vault/arquitectura/modelo-de-datos.md`. Toda foránea l
 - Los subtotales son columnas generadas, `cantidad × precio_unitario`, que no se capturan. El modelo no les da nombre
   (ver Open Questions).
 - Uno o varios por pedido es DD-098; la tabla admite varios y, sin respuesta, la app deja elegir uno.
-- `cantidad_estimada` espera DD-012, igual que `monto_estimado`.
+- `cantidad_estimada` lleva los kilos que la persona calculó (C-296; confirmacion-E16), y `monto_estimado`, generado,
+  su monto. `cantidad_real` y `monto_real` esperan el peso (DD-012, DD-125).
 
 **`pedido_direcciones`:**
 
@@ -195,10 +239,11 @@ pago, con la operación de confirmar (`App\Pedidos\ConfirmacionDePedido`), que n
 | `confirmado_en` | `null` hasta Confirmado; el instante en UTC (`2026-12-03T15:30:00Z`) |
 | `estado` | El estado actual: su código en `estados_pedido`, su nombre para el usuario y si el usuario lo ve. En el estado previo al pago `visible_usuario` es `false` y la app no lo nombra (DD-123) |
 | `seguimiento` | Los cinco estados que ve el usuario, en su orden: `[{ "codigo", "nombre", "ocurrido_en" }]`, con la hora en que el pedido llegó a cada uno o `null`. Lo agregó `estados-del-pedido` (estados-E01 y E24); la app ubica el paso actual por `estado.codigo` |
-| `servicios` | Uno por ahora (DD-098). `precio_unitario` es el copiado al crear el pedido, en texto con dos decimales. `cantidad_estimada` y `monto_estimado` quedan `null` hasta DD-012 |
+| `servicios` | Uno por ahora (DD-098). `precio_unitario` es el copiado al crear el pedido, en texto con dos decimales. `cantidad_estimada` son los kilos que la persona calculó y `monto_estimado`, kilos por precio, los dos en texto con dos decimales (C-296); `null` en un pedido creado antes de pedirlos |
 | `ventana` | Como la da la agenda: instantes con el desfase de la plaza, y la fecha y las horas en la hora de la plaza |
 | `recogida`, `entrega` | La copia que guardó el pedido, no la dirección guardada (confirmacion-E14). Con la entrega en la recogida, las dos son la misma copia. Las señas que no son la colonia pueden ser `null` |
-| `monto_estimado`, `envio` | `null` hasta DD-012 y DD-010, y DD-019 y DD-025 (confirmacion-E02 y E03) |
+| `monto_estimado` | El precio estimado del pedido, sin el envío: el monto de su cobro (confirmacion-E02 y E16; pago-E14). `null` en un pedido creado antes de pedir los kilos |
+| `envio` | `null` hasta DD-019 y DD-025 (confirmacion-E03) |
 
 Desde el 2026-12-14 el pedido lleva también `cancelado_en`, `cancelacion` (si su dueño lo puede cancelar y hasta qué
 hora) y `reembolso` (la devolución de su pago, si se canceló), con la regla de C-259 y C-289 (estados-E20, E28 y E29;
@@ -211,6 +256,7 @@ antes de que exista el pedido, la arma la app con la ventana elegida (confirmaci
 {
   "lavanderia": "01jd8x6m3v2c9q4w5e7r8t0y1u",
   "servicio": "estandar",
+  "kilos": 5.5,
   "ventana": { "inicio": "2026-12-03T11:00:00-06:00", "fin": "2026-12-03T12:00:00-06:00" },
   "recogida": "01jd8x6m3v2c9q4w5e7r8t0y1v",
   "entrega": "01jd8x6m3v2c9q4w5e7r8t0y1w"
@@ -219,6 +265,8 @@ antes de que exista el pedido, la arma la app con la ventana elegida (confirmaci
 
 - `lavanderia`: obligatorio, el `id_publico` de la lavandería elegida.
 - `servicio`: obligatorio, el código de uno de los servicios que da su perfil.
+- `kilos`: obligatorio desde C-296, los kilos que la persona calcula que lleva: número o texto con hasta dos decimales,
+  entre el mínimo y el máximo y en el paso que da el perfil en `kilos` (confirmacion-E16 y E17).
 - `ventana`: obligatoria, con `inicio` y `fin` tal como los dio `GET /api/lavanderias/{id_publico}/ventanas`.
 - `recogida`: obligatorio, el `id_publico` de una dirección de la cuenta.
 - `entrega`: opcional; sin ella, o con `null`, se entrega en la recogida.
@@ -233,12 +281,13 @@ error va en su campo, para que la app lleve a elegir solo eso de nuevo, con los 
 | `201 { "pedido": { …el pedido… } }` | El pedido nació en el estado previo al pago: `folio` y `confirmado_en` vacíos y `estado.visible_usuario` en `false`. La app sigue al pago |
 | `422 { "message": "La ventana ya empezó.", "errors": { "ventana": ["La ventana ya empezó."] } }` | La ventana ya no se ofrece. El motivo es el de la agenda (agenda-E09): no va en ISO 8601 con su desfase, no dura una hora, ya terminó, ya empezó, empieza antes de la anticipación mínima, está después de los días que se pueden agendar, o la lavandería no la ofrece en su horario |
 | `422 { "message", "errors": { "recogida": ["…"], "entrega": ["…"] }, "motivos": { "recogida": "…", "entrega": "…" } }` | La recogida, la entrega o las dos ya no sirven; solo vienen las rechazadas. La misma forma que `POST /api/direcciones/recogida-y-entrega`. Motivos: `fuera_de_la_zona_de_servicio`, `fuera_de_la_plaza_de_la_lavanderia` y `plaza_de_la_direccion_desactualizada` (ver abajo) |
-| `422 { "message", "errors": { "servicio": ["La lavandería no ofrece ese servicio."] } }` | El servicio no lo ofrece la lavandería, o no está activo |
+| `422 { "message", "errors": { "servicio": ["La lavandería no ofrece ese servicio."] } }` | El servicio no lo ofrece la lavandería, o no está activo; o no se cobra por kilo: "Ese servicio todavía no se puede pedir por kilos." |
+| `422 { "message": "Los kilos van de 1 a 50.", "errors": { "kilos": ["Los kilos van de 1 a 50."] } }` | Los kilos faltan o no sirven (confirmacion-E17): "Falta cuántos kilos calculas que llevas.", "Los kilos van en número.", "Los kilos van con hasta dos decimales.", "Los kilos van de <mínimo> a <máximo>." o "Los kilos van de <paso> en <paso>." |
 | `422 { "message", "errors": { "<campo>": ["…"] } }` | Falta un campo o no es válido |
 | `404 { "message": "No existe la lavandería." }` | No existe, o el usuario no la ve |
 | `404 { "message": "No existe la dirección." }` | La recogida o la entrega no existe, está borrada o es de otra cuenta: las tres responden igual |
 | `503 { "message": "La agenda de la plaza no está configurada." }` | A la plaza le falta una de las dos claves de su agenda |
-| `503 { "message": "Todavía no se pueden crear pedidos." }` | Falta el estado previo al pago (`config/pedidos.php`, `por_pagar` de ADR-0021) |
+| `503 { "message": "Todavía no se pueden crear pedidos." }` | Falta el estado previo al pago (`config/pedidos.php`, `por_pagar` de ADR-0021), o los kilos de `config/pedidos.php` no sirven |
 
 En ningún error se crea el pedido.
 
@@ -325,7 +374,9 @@ app(\App\Pedidos\ConfirmacionDePedido::class)->confirmar($pedido); // devuelve e
   busca siempre con su plaza o por su `id_publico`.
 - **`created_at` y `updated_at`:** las tablas de este cambio los llevan, en `timestamptz` (modelo-E17; ADR-0016, regla 7). La hora en que el
   usuario confirma sigue siendo el `ocurrido_en` del primer evento.
-- **DD-012 y DD-010:** cómo se estima el precio (confirmacion-E02) y que EL CLIENTE acepte C-188.
+- **DD-012 y DD-010:** cómo se estima el precio (confirmacion-E02), que contestó C-296 con los kilos que calcula la
+  persona; siguen abiertos el ajuste al pesar (DD-125), que EL CLIENTE acepte C-188, el pedido mínimo, si lo hay, y la
+  unidad del lavado en seco (DD-010). Los límites de los kilos son provisionales ("Los kilos estimados").
 - **DD-019 y DD-025:** el envío (confirmacion-E03).
 - **DD-016:** la política de cancelación (confirmacion-E04). Cerrada por C-259 y C-289 (2026-12-14): se puede cancelar
   hasta 30 minutos antes del inicio de la ventana elegida, con el reembolso por la pasarela al mismo medio.

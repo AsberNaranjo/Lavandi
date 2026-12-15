@@ -24,8 +24,10 @@
   que la auditoría del 2026-12-09 pidió (I1, I15 y L3). Conserva de ADR-0010 sus decisiones 1 y 2 y sus tres adendas.
 - **Lo que fijan ADR-0012 y ADR-0016 (D):** sandbox en local y en prueba, producción con la cuenta de EL CLIENTE; las
   tablas del dinero y la regla de que ningún nombre de tabla o columna nombra a un proveedor (regla 10).
-- **Lo abierto:** DD-079 (archivar la Orden de Cambio firmada), DD-012 (el monto, el ajuste
-  y si EL CLIENTE acepta C-188), DD-013 (liquidación y comisión), DD-016 (cancelación), DD-055 (respondida por C-198;
+- **Lo que fijó Arthur el 2026-12-15 (C):** C-296, el monto del cobro es el precio estimado, kilos que calcula la
+  persona por precio por kilo, sin el envío (pago-E14).
+- **Lo abierto:** DD-079 (archivar la Orden de Cambio firmada), DD-012 (el ajuste al pesar y si EL CLIENTE acepta
+  C-188; el monto estimado lo contestó C-296), DD-013 (liquidación y comisión), DD-016 (cancelación), DD-055 (respondida por C-198;
   falta decidir la captura dentro de la app con el ADR de la pasarela), DD-056 (efectivo), DD-102 (precisiones de
   ADR-0010) y DD-123 (el estado previo al pago).
 
@@ -46,7 +48,8 @@
 
 - Integrar otra pasarela además de Stripe. Si cambiara otra vez, la elegida entra con su ADR detrás de la misma
   interfaz.
-- Cuánto se cobra y los ajustes (DD-012, DD-013). El reembolso al cancelar a tiempo ya no es un non-goal desde el
+- Los ajustes al pesar (DD-012, DD-125) y la comisión (DD-013). Cuánto se cobra ya no es un non-goal desde el
+  2026-12-15: el precio estimado (C-296, pago-E14). El reembolso al cancelar a tiempo ya no es un non-goal desde el
   2026-12-14 (C-259 y C-289; "El reembolso al cancelar", abajo); el del rechazo espera DD-103 (pago-E25).
 - Cuándo vence la ficha de OXXO y qué pasa con el pedido mientras espera (DD-056, DD-012) y la tarjeta guardada
   (DD-055).
@@ -58,7 +61,7 @@ No hay decisión técnica nueva: lo sostienen ADR-0010 (el mecanismo), ADR-0012 
 periódica) y ADR-0016 (las tablas). Consecuencias para escribir los tests:
 
 1. **El cobro es una fila de `pagos`,** ligada al pedido y con su plaza (`CLAUDE.md` §9.5). En las pruebas se siembra;
-   en el flujo real lo crea pago-E14, cuando DD-012 fije el monto.
+   en el flujo real lo crea el primer checkout por el precio estimado del pedido (pago-E14, desde C-296).
 2. **La pasarela vive detrás de una interfaz del componente `cobro`** (`c3-api.md`: "Habla con la pasarela"): crear la
    orden y su checkout, y traducir un aviso a un evento sin proveedor (aprobado, rechazado o vencido). Las pruebas usan
    una pasarela simulada. Ya lo pedía este diseño, que la llamada a la pasarela viviera en un solo lugar de `servidor/`,
@@ -138,7 +141,11 @@ DD-079) y `movimientos_pasarela`
 - [El efectivo depende de lo que decida EL CLIENTE (DD-056)] → con Stripe, el checkout ya ofrece OXXO (pago-E12). Siguen
   bloqueados cuándo vence la ficha (pago-E20) y qué pasa con el pedido mientras espera (pago-E13). **El resultado de H4
   que promete el plan, "pago con tarjeta y en efectivo en el sandbox", no está listo** hasta la tarea 3.3 en el sandbox
-  de Stripe y hasta que DD-012 deje crear el cobro (pago-E14).
+  de Stripe. El cobro ya se crea por el precio estimado (pago-E14, C-296, 2026-12-15).
+- [El monto mínimo por cargo de la pasarela] → Si el precio estimado más bajo que permiten los kilos (el mínimo de
+  `servidor/config/pedidos.php` por el precio por kilo más bajo) queda debajo del mínimo que cobra Stripe en pesos, la
+  sesión no se crea y el pago responde 503. Ese mínimo no se ha verificado en el sandbox; se revisa con los límites de
+  los kilos que fije EL CLIENTE (DD-012).
 - [Stripe no permite apartar el monto, ni ajustes, ni fijar el vencimiento del efectivo como lo pida EL CLIENTE] → Se
   ve en su sandbox (tarea 3.3). Si cambia el mecanismo, cambian pago-E01, pago-E15 y pago-E20.
 - [El aviso de la pasarela trae datos de la tarjeta en su `contenido`] → La prueba de esquema mira columnas, no el
@@ -236,8 +243,9 @@ la spec ni un ADR. La 9 ajusta pruebas de otros cambios para que paguen por el c
    pasarela configurada si la orden que ya tiene sigue vigente (`Pasarela::checkoutVigente()`) y solo si no, crea otra
    para el mismo cobro y reemplaza su `id_pasarela_orden`. No se guarda la URL del checkout: el modelo de datos no la
    tiene y la pasarela la da. La app recibe además `checkout.regreso`, la dirección de regreso de
-   `PASARELA_REGRESO`, para abrir el checkout con ella (adenda de ADR-0010). Un pedido sin cobro responde 409: el cobro lo
-   crea pago-E14, bloqueado por DD-012. Desde el 2026-12-12 la app no manda el método: la persona elige tarjeta u OXXO
+   `PASARELA_REGRESO`, para abrir el checkout con ella (adenda de ADR-0010). Un pedido sin cobro lo recibe en su primer
+   checkout, por su precio estimado (pago-E14, C-296); sin precio estimado responde 409. Desde el 2026-12-12 la app no
+   manda el método: la persona elige tarjeta u OXXO
    en el checkout, y el aviso dice con cuál pagó (ADR-0024). Antes de abrir otro checkout, la pasarela dice si la orden
    ya se cobró (pago-E21) o si una ficha de OXXO espera el pago (pago-E12).
 6. **El webhook es `POST /api/pasarela/avisos`** (tarea 2.1), sin sesión, declarado con su razón en
@@ -260,11 +268,12 @@ la spec ni un ADR. La 9 ajusta pruebas de otros cambios para que paguen por el c
    confirma nada. `confirmar()`, por su parte, rechaza con `App\Pedidos\PedidoSinPagoAcreditado` un pedido que no tiene
    su cobro `pagado` (pago-E19), la llame quien la llame; un pedido ya confirmado lo sigue devolviendo como está.
 9. **Las pruebas y el sembrado de otros cambios pagan por el cobro simulado** (tarea 2.3). Desde la regla de pago-E19,
-   ya nada confirma un pedido llamando directo a `confirmar()`: `App\Cobro\Desarrollo\CobroSimulado::pagar()` le crea
-   el cobro pendiente que pago-E14 todavía no crea, abre su checkout por `CheckoutDelCobro` y manda el aviso de aprobado
-   de la pasarela simulada a `RecepcionDeAvisos`, el mismo camino del webhook. Lo usan las ayudas de prueba de
-   `resumen-y-confirmacion`, `estados-del-pedido`, `historial-y-calificacion`, `indicadores`,
-   `pedidos-de-la-lavanderia`, `avisos`, `repartidor` y `autorizacion-por-rol`, y `RepartidorDeDesarrolloSeeder`. Su monto,
+   ya nada confirma un pedido llamando directo a `confirmar()`: `App\Cobro\Desarrollo\CobroSimulado::pagar()` abre el
+   checkout del pedido por `CheckoutDelCobro`, que le crea su cobro por el precio estimado (pago-E14), y manda el aviso
+   de aprobado de la pasarela simulada a `RecepcionDeAvisos`, el mismo camino del webhook. Lo usan las ayudas de prueba
+   de `resumen-y-confirmacion`, `estados-del-pedido`, `historial-y-calificacion`, `indicadores`,
+   `pedidos-de-la-lavanderia`, `avisos`, `repartidor` y `autorizacion-por-rol`, y `RepartidorDeDesarrolloSeeder`. Con un
+   monto dado por la prueba, o para un pedido sin precio estimado, prepara el cobro directo; su monto de omisión,
    `CobroSimulado::MONTO_DE_PRUEBA`, es ficticio. Solo sirve con la pasarela simulada, así que fuera de local y de las
    pruebas no hace nada.
 10. **El registro para la conciliación es la fila del cobro** (tarea 2.4): `pasarela`, `id_pasarela_orden`, `monto`,
@@ -302,8 +311,9 @@ la spec ni un ADR. La 9 ajusta pruebas de otros cambios para que paguen por el c
       `routes/web.php` solo en `local` y `testing`, y solo ahí las declara `Autorizacion::rutasSinSesion()`; en cualquier
       otro entorno no existen (404). La llave de la página es la orden simulada, que el servidor solo le da al dueño del
       pedido en su checkout.
-    - **`php artisan pago:cobro-de-prueba {pedido} {monto}`**: le crea al pedido el cobro pendiente que pago-E14 todavía
-      no crea, por un monto ficticio. Sin él, la app no puede pedir el checkout de un pedido que acaba de crear.
+    - **`php artisan pago:cobro-de-prueba {pedido} {monto}`**: le crea al pedido un cobro pendiente por un monto
+      ficticio. Desde C-296 el checkout crea el cobro por el precio estimado (pago-E14); el comando queda para un pedido
+      sin precio estimado, creado antes de pedir los kilos, o para probar otro monto.
     - **`php artisan pago:simular-aviso {pedido} {aprobado|rechazado}`**: manda el aviso simulado del cobro del pedido
       por el mismo camino del webhook, para probar sin el teléfono; si el cobro no tiene checkout, lo abre antes.
     - Los dos comandos se niegan a correr fuera de `local` y `testing`, y todo esto necesita la pasarela simulada, que
@@ -344,9 +354,11 @@ ADR-0010. Ninguna cambia la spec ni un ADR.
     textos que suman OXXO: dónde se paga, y en la espera, que con OXXO el pedido se confirma al pagar la ficha en la
     tienda. El encabezado "Pago" es el del mock A10; del mock no entran el total (DD-012) ni la tarjeta guardada
     (DD-055).
-21. **Cuando el checkout no se da** (tarea 4.1): el 404 dice "No encontramos este pedido."; los 409 y el 503, el mensaje
-    del servidor; sin conexión, una falla del servidor o una respuesta fuera del contrato, los mensajes generales de la
-    app, como el resumen. Si la vista del sistema no se puede abrir, sin escenario propio, el mensaje general; el cobro
+21. **Cuando el checkout no se da** (tarea 4.1; pago-E26, tarea 7.2): el 404 dice "No encontramos este pedido."; los
+    409 y el 503, el mensaje del servidor; el 422, el del campo que rechazó; el 401, que la sesión terminó; el 429, el
+    de demasiados intentos; sin conexión, una falla del servidor, una respuesta fuera del contrato o una falla sin
+    esperarse en la app, los mensajes generales de la app, como el resumen. Ninguno queda vacío ni deja el botón
+    ocupado (C-296: en el teléfono de Arthur un 409 no se vio). Si la vista del sistema no se puede abrir, sin escenario propio, el mensaje general; el cobro
     sigue pendiente y el botón lo vuelve a intentar. Mientras pide y mientras el checkout está abierto, un segundo
     toque no pide otro.
 22. **Ninguna pantalla tiene campos de tarjeta, con prueba** (pago-E02, SEG-4): la pantalla de pago y la espera no
@@ -610,9 +622,14 @@ cobro que guarda servidor/, y la persona elige tarjeta u OXXO en el checkout (AD
 - **404** `{ "message": "No existe el pedido." }`: el pedido no existe, no es un ULID o es de otra cuenta; los tres
   igual y sin datos (ADR-0019, decisión 3). Se busca antes de revisar el método: el pedido ajeno responde 404 aunque el
   método venga mal.
+- **La primera vez crea el cobro** (pago-E14, desde el 2026-12-15 con C-296): si el pedido no tiene cobro, sigue en el
+  estado previo al pago y tiene su precio estimado (`pedidos.monto_estimado`, kilos por precio por kilo, sin el envío),
+  `servidor/` le crea su cobro pendiente por ese monto, en la pasarela configurada, con el pedido bloqueado, y abre su
+  checkout. Si la pasarela no puede crear la orden, responde 503 y no queda ningún cobro.
 - **409** `{ "message": "…" }`, sin tocar el cobro, con uno de:
-  - "El cobro de este pedido todavía no está listo.": el pedido no tiene cobro. Lo crea pago-E14, bloqueado por DD-012;
-    en local se crea con `pago:cobro-de-prueba` (ver "Cómo se prueba en local").
+  - "Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.": el pedido no tiene cobro y no se le puede
+    crear, como uno creado antes de pedir los kilos. En local, `pago:cobro-de-prueba` le crea uno por un monto ficticio
+    (ver "Cómo se prueba en local").
   - "Este pedido ya está pagado.";
   - "Ya recibimos tu pago; en un momento se confirma tu pedido.": la pasarela ya cobró la orden y su aviso no ha llegado
     (pago-E21);
@@ -653,9 +670,9 @@ fallido. La app no lo llama.
 Con `PASARELA=simulada`, `PASARELA_SIMULADA_LLAVE` (cualquier texto) y `PASARELA_REGRESO` (el esquema de la app seguido
 de `://pago`) en `servidor/.env`:
 
-1. La app crea el pedido al aceptar el resumen (`POST /api/pedidos`).
-2. Se le crea su cobro, que todavía no crea nada en el flujo real (pago-E14):
-   `php artisan pago:cobro-de-prueba <id_publico del pedido> <monto>`.
+1. La app crea el pedido al aceptar el resumen (`POST /api/pedidos`), con los kilos que eligió la persona.
+2. El cobro lo crea el checkout por el precio estimado (pago-E14). Solo un pedido sin precio estimado, creado antes de
+   pedir los kilos, necesita `php artisan pago:cobro-de-prueba <id_publico del pedido> <monto>`.
 3. La app pide el checkout. Su URL abre la página de checkout de desarrollo del propio servidor,
    `/desarrollo/pasarela/checkout/{orden}`, con dos botones:
    - **Aprobar**: manda el aviso simulado de aprobado por el camino del webhook; el cobro queda pagado y el pedido
