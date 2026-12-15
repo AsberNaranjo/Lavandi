@@ -8,10 +8,12 @@
 // Resultado.
 //
 // La geocodificación vive en el servidor (ADR-0009, decisión 4): la app manda la dirección escrita sin punto, y el
-// servidor la convierte una sola vez, al guardarla. La del mapa viaja con el punto del pin y no se geocodifica. La app
-// nunca consulta la geocodificación, ni de ida ni de vuelta.
+// servidor la convierte una sola vez, al guardarla. La del mapa viaja con el punto del pin y no se geocodifica al
+// guardarla. Las señas que sugiere el pin (C-291; direcciones-E25) también las pide la app al servidor, que es quien
+// consulta el servicio de mapas: la app nunca habla con Google ni con OpenStreetMap para buscar una dirección.
+import type { Punto } from '../cercanas/api';
 import { pedir, type Falla, type Resultado } from '../configuracion/api';
-import { esObjeto, numero } from '../configuracion/lectura';
+import { esObjeto, numero, numeroOVacio } from '../configuracion/lectura';
 import type { ParaQueEsLaDireccion } from '../pedido/pedidoEnCurso';
 
 /** Las rutas de las direcciones, en un solo lugar para ajustarlas. */
@@ -24,6 +26,8 @@ export const CONTRATO_DE_DIRECCIONES = {
   municipios: 'catalogos/municipios',
   /** GET codigos-postales/{codigo_postal}/colonias. */
   colonias: (codigoPostal: string) => `codigos-postales/${encodeURIComponent(codigoPostal)}/colonias`,
+  /** GET direcciones/sugerencia-del-punto?latitud=..&longitud=.. (direcciones-E25). */
+  sugerenciaDelPunto: 'direcciones/sugerencia-del-punto',
 } as const;
 
 /** Los motivos con los que el servidor rechaza guardar una dirección escrita (direcciones-E03). */
@@ -336,4 +340,69 @@ function leerColonia(fila: unknown): ColoniaDelCatalogo | null {
 // Texto o null; cualquier otra cosa no es del contrato (undefined).
 function textoOVacio(valor: unknown): string | null | undefined {
   return valor === null || typeof valor === 'string' ? valor : undefined;
+}
+
+/** De dónde salió una sugerencia, para su atribución (direcciones-E25): OpenStreetMap o Google. */
+export type FuenteDeLaSugerencia = 'openstreetmap' | 'google' | (string & {});
+
+/**
+ * Las señas que sugiere el servidor para llenar la dirección nueva (direcciones-E25 y E26), como las da
+ * GET /api/direcciones/sugerencia-del-punto. Cada campo puede venir vacío; sin fuente, la sugerencia viene vacía: el
+ * servicio no respondió o no encontró nada (direcciones-E27).
+ */
+export interface SugerenciaDeDireccion {
+  calle: string | null;
+  numero_exterior: string | null;
+  colonia: string | null;
+  codigo_postal: string | null;
+  /** Solo si el lugar cae en un municipio del catálogo del territorio. */
+  municipio: Municipio | null;
+  /** El punto del lugar; en la del pin, null: el punto es el del pin. */
+  latitud: number | null;
+  longitud: number | null;
+  fuente: FuenteDeLaSugerencia | null;
+}
+
+/**
+ * GET de las señas del punto del pin, con la sesión (direcciones-E25). No guarda nada. Un 429 o una falla se devuelven
+ * como falla: la pantalla los ignora y la persona escribe (direcciones-E27).
+ */
+export async function consultarSugerenciaDelPunto(
+  token: string,
+  punto: Punto,
+): Promise<Resultado<SugerenciaDeDireccion>> {
+  const consulta = `latitud=${encodeURIComponent(punto.latitud)}&longitud=${encodeURIComponent(punto.longitud)}`;
+  const resultado = await pedir<unknown>(`${CONTRATO_DE_DIRECCIONES.sugerenciaDelPunto}?${consulta}`, {
+    metodo: 'GET',
+    token,
+  });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const sugerencia = esObjeto(resultado.datos) ? leerSugerencia(resultado.datos.sugerencia) : null;
+  // Una respuesta fuera del contrato no llena nada a medias: cuenta como falla del servidor.
+  return sugerencia ? { ok: true, datos: sugerencia } : { ok: false, motivo: 'servidor' };
+}
+
+/** Una sugerencia leída campo por campo; null si no es del contrato. */
+export function leerSugerencia(fila: unknown): SugerenciaDeDireccion | null {
+  if (!esObjeto(fila)) {
+    return null;
+  }
+  const textos = (['calle', 'numero_exterior', 'colonia', 'codigo_postal', 'fuente'] as const).map((campo) =>
+    textoOVacio(fila[campo]),
+  );
+  const municipio = fila.municipio === null ? null : leerMunicipio(fila.municipio);
+  const latitud = numeroOVacio(fila.latitud);
+  const longitud = numeroOVacio(fila.longitud);
+  if (
+    textos.some((texto) => texto === undefined) ||
+    (fila.municipio !== null && municipio === null) ||
+    latitud === undefined ||
+    longitud === undefined
+  ) {
+    return null;
+  }
+  const [calle, numero_exterior, colonia, codigo_postal, fuente] = textos as (string | null)[];
+  return { calle, numero_exterior, colonia, codigo_postal, municipio, latitud, longitud, fuente };
 }

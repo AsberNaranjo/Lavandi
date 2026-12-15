@@ -32,7 +32,7 @@ export const TEXTOS_DE_DIRECCIONES = {
   colonia: 'Colonia',
   municipio: 'Municipio',
   referencias: 'Referencias (opcional)',
-  // En el mapa, sin geocodificación inversa, solo la colonia es obligatoria (direcciones-E04).
+  // En el mapa solo la colonia es obligatoria (direcciones-E04): las demás pueden venir llenas por el pin, o no.
   calleEnElMapa: 'Calle (opcional)',
   numeroEnElMapa: 'Número (opcional)',
   municipioEnElMapa: 'Municipio (opcional)',
@@ -55,6 +55,10 @@ export const TEXTOS_DE_DIRECCIONES = {
   // Sin escenario propio: el catálogo ayuda y no bloquea.
   coloniasNoDisponibles: 'No pudimos buscar las colonias de ese código postal. Escríbela.',
   instruccionDelMapa: 'Mueve el mapa para dejar el pin sobre tu puerta.',
+  // Las señas del pin (C-291; direcciones-E25): la app las pide cuando el pin se asienta y llena la dirección; la
+  // persona la revisa y la corrige. Si no llegan, no se dice nada: la persona escribe (direcciones-E27).
+  buscandoLaDireccionDelPin: 'Buscando la dirección del pin…',
+  llenamosLoQueEncontramos: 'Llenamos lo que encontramos; revísalo.',
   // Sin escenario propio: sin permiso de ubicación, o sin ubicación, el mapa no tiene dónde abrirse.
   sinUbicacionParaElMapa: 'Sin tu ubicación no podemos abrir el mapa. Puedes escribir la dirección.',
   buscandoTuUbicacion: 'Buscando tu ubicación…',
@@ -67,6 +71,20 @@ export const TEXTOS_DE_DIRECCIONES = {
   sinGeocodificacion: 'No pudimos buscar la dirección. Márcala en el mapa o inténtalo más tarde.',
   marcarlaEnElMapa: 'Marcarla en el mapa',
 } as const;
+
+/**
+ * La atribución de los datos de la sugerencia, por su fuente (direcciones-E25). La de OpenStreetMap la pide su política
+ * de uso: los datos son suyos, con licencia ODbL (grado E, operations.osmfoundation.org/policies/nominatim/, consultada
+ * el 2026-12-14, SIN VERIFICAR). La de Google, sus condiciones al mostrar sus datos sin su mapa (grado E, SIN VERIFICAR:
+ * se revisa con la llave, DD-072). Con otra fuente, ninguna.
+ */
+export const ATRIBUCION_DE_LA_SUGERENCIA: Record<string, { texto: string; enlace?: string }> = {
+  openstreetmap: {
+    texto: 'Datos de la dirección: © colaboradores de OpenStreetMap',
+    enlace: 'https://www.openstreetmap.org/copyright',
+  },
+  google: { texto: 'Datos de la dirección: Google Maps' },
+};
 
 /** Un municipio de la lista con su estado, que distingue a Matamoros, Coahuila: "Torreón, Coahuila de Zaragoza". */
 export function municipioEnTexto({ nombre, estado }: Municipio): string {

@@ -17,9 +17,13 @@
 //   elegido municipio, elige el de esa colonia (direcciones-E19). Sin colonias para ese código postal, lo dice y la
 //   colonia se escribe (direcciones-E20). La lista ayuda y no llena sola la colonia, que sigue obligatoria
 //   (direcciones-E02). Si la persona cambia el código postal, la colonia que eligió de la lista anterior se quita.
-// - En el mapa (direcciones-E04 y E05): el mapa nativo de cada plataforma se abre en la ubicación del teléfono, la
-//   persona lo mueve bajo el pin y escribe la colonia, obligatoria, y las demás señas, opcionales. Se guarda con el
-//   punto del pin, sin geocodificar. En un Android sin la llave de Google Maps, el mapa es el alterno, con el mismo pin
+// - En el mapa (direcciones-E04 y E05): el mapa nativo de cada plataforma se abre en la ubicación del teléfono y la
+//   persona lo mueve bajo el pin. Cuando el pin se asienta, la app pide al servidor las señas de ese punto y llena la
+//   calle, el número, la colonia, el código postal y el municipio (C-291; direcciones-E25 a E28,
+//   src/direcciones/useSugerenciaDelPin.ts y captura.ts): el pin manda, así que reemplaza lo escrito antes de moverlo, y
+//   respeta lo que la persona corrige después, hasta que lo vuelva a mover. Dice que lo llenó, con la atribución de los
+//   datos. La colonia sigue obligatoria, y las demás señas, opcionales. Se guarda con el punto del pin, sin
+//   geocodificar. En un Android sin la llave de Google Maps, el mapa es el alterno, con el mismo pin
 //   (src/cercanas/mapa.ts). Sin ubicación no hay mapa: lo dice y deja escribir la dirección.
 // - En las dos, "Guardar como favorita" pide su nombre, y la favorita aparece después en la lista de favoritas
 //   (direcciones-E06). Sin marcarla, la dirección sirve para este pedido y no entra a la lista (direcciones-E08).
@@ -27,13 +31,13 @@
 //   para la entrega, y la app vuelve al paso de la dirección.
 //
 // La composición es la del tablero "Dirección nueva" de la Propuesta 5 corregida (C-233) y las imágenes
-// a08-direccion-nueva y a08-direccion-mapa de la Propuesta 04, con el código postal que agregó C-238. Del mock no entran
-// el autocompletado de la calle (direcciones-E21 a E23, bloqueados por DD-137) ni la calle sugerida desde el pin (BR-12
-// y ADR-0009: sin geocodificación inversa).
+// a08-direccion-nueva y a08-direccion-mapa de la Propuesta 04, con el código postal que agregó C-238 y las señas
+// sugeridas desde el pin que pidió C-291. Del mock todavía no entra el autocompletado de la calle (direcciones-E21 a
+// E23).
 //
 // Sin conexión o con el servidor caído, sin escenario propio: los mensajes generales de la app.
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import type { Punto } from '../../src/cercanas/api';
@@ -43,7 +47,19 @@ import {
   type DireccionNueva,
   type FallaDelAlta,
   type SenasDeLaDireccion,
+  type SugerenciaDeDireccion,
 } from '../../src/direcciones/api';
+import { AvisoDeLaSugerencia } from '../../src/direcciones/AvisoDeLaSugerencia';
+import {
+  CAPTURA_INICIAL,
+  escribir,
+  llenarConLaSugerencia,
+  marcarEscrito,
+  olvidarLoEscrito,
+  SIN_SENAS,
+  type Captura,
+  type SenasEscritas,
+} from '../../src/direcciones/captura';
 import { MapaParaMarcar } from '../../src/direcciones/MapaParaMarcar';
 import {
   mensajeDelAlta,
@@ -54,6 +70,7 @@ import {
 import { LARGO_DEL_CODIGO_POSTAL, useColonias } from '../../src/direcciones/useColonias';
 import { useMunicipios } from '../../src/direcciones/useMunicipios';
 import { usePuntoDeInicio } from '../../src/direcciones/usePuntoDeInicio';
+import { useSugerenciaDelPin } from '../../src/direcciones/useSugerenciaDelPin';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { agregarDireccion, usePedidoEnCurso, type ParaQueEsLaDireccion } from '../../src/pedido/pedidoEnCurso';
 import { RUTA_DE_LA_DIRECCION } from '../../src/pedido/rutas';
@@ -74,34 +91,6 @@ const FORMAS = [
   { clave: 'escrita', texto: TEXTOS_DE_DIRECCIONES.escribirla },
   { clave: 'mapa', texto: TEXTOS_DE_DIRECCIONES.enElMapa },
 ] as const;
-
-// Las señas que se escriben. El municipio se elige de la lista: se guarda aparte, con el texto que muestra el campo.
-type SenasEscritas = Omit<SenasDeLaDireccion, 'municipio'>;
-
-const SIN_SENAS: SenasEscritas = {
-  calle: '',
-  numero_exterior: '',
-  numero_interior: '',
-  codigo_postal: '',
-  colonia: '',
-  referencias: '',
-};
-
-/**
- * El municipio elegido: el código que viaja y el texto que muestra el campo. porLaColonia: lo eligió la app con la
- * colonia, no la persona, así que otra colonia lo cambia (direcciones-E19).
- */
-interface MunicipioElegido {
-  codigo: string;
-  texto: string;
-  porLaColonia: boolean;
-}
-
-/**
- * Cómo se captura la colonia cuando su código postal trae colonias: de la lista, a mano, o según lo escrito (con la
- * colonia vacía, la lista; con algo escrito antes, a mano, para no esconderlo).
- */
-type FormaDeLaColonia = 'segun-lo-escrito' | 'de-la-lista' | 'a-mano';
 
 // Los campos que la pantalla muestra, con el municipio y el nombre de la favorita: el error de cualquiera de ellos va
 // junto a él, no arriba del botón.
@@ -137,13 +126,12 @@ export default function PantallaDeDireccionNueva() {
   const para: ParaQueEsLaDireccion = paraDelEnlace === 'entrega' ? 'entrega' : 'recogida';
 
   const [forma, setForma] = useState<Forma>('escrita');
-  const [senas, setSenas] = useState<SenasEscritas>(SIN_SENAS);
-  const [municipio, setMunicipio] = useState<MunicipioElegido | null>(null);
+  // Las señas, el municipio y la colonia, en un solo estado: la sugerencia del pin los llena sin pisar lo que escribió
+  // la persona (src/direcciones/captura.ts).
+  const [captura, setCaptura] = useState<Captura>(CAPTURA_INICIAL);
+  const { senas, municipio, coloniaDeLaLista, formaDeLaColonia } = captura;
   const municipios = useMunicipios();
   const colonias = useColonias(senas.codigo_postal);
-  // La clave de la colonia elegida de la lista; null si se escribió a mano o no se eligió.
-  const [coloniaDeLaLista, setColoniaDeLaLista] = useState<string | null>(null);
-  const [formaDeLaColonia, setFormaDeLaColonia] = useState<FormaDeLaColonia>('segun-lo-escrito');
   const [esFavorita, setEsFavorita] = useState(false);
   const [alias, setAlias] = useState('');
   const [falla, setFalla] = useState<FallaDelAlta | null>(null);
@@ -153,22 +141,36 @@ export default function PantallaDeDireccionNueva() {
   const inicio = usePuntoDeInicio(mapaAbierto);
   // El punto bajo el pin, si la persona ya movió el mapa; si no, el de inicio.
   const [pinMovido, setPinMovido] = useState<Punto | null>(null);
+  const pin = pinMovido ?? (inicio.fase === 'listo' ? inicio.punto : null);
+  // Las señas del pin llenan lo que la persona no escribió (direcciones-E25 y E28), solo en la forma del mapa.
+  const aplicarLaSugerencia = useCallback(
+    (sugerencia: SugerenciaDeDireccion) => setCaptura((anterior) => llenarConLaSugerencia(anterior, sugerencia)),
+    [],
+  );
+  const sugerenciaDelPin = useSugerenciaDelPin(forma === 'mapa' ? pin : null, aplicarLaSugerencia);
 
   if (!pedido) {
     return <Redirect href="/inicio" />;
   }
 
-  const pin = pinMovido ?? (inicio.fase === 'listo' ? inicio.punto : null);
   // En el mapa, sin punto no hay qué guardar.
   const sePuedeGuardar = forma === 'escrita' || pin !== null;
   const errores = falla?.motivo === 'invalido' ? falla.errores : {};
 
+  // Al pasar al mapa, el pin manda: su sugerencia reemplaza lo escrito (direcciones-E28).
   function cambiarForma(siguiente: Forma) {
     setForma(siguiente);
     setFalla(null);
     if (siguiente === 'mapa') {
       setMapaAbierto(true);
+      setCaptura(olvidarLoEscrito);
     }
+  }
+
+  // Mover el pin olvida lo que la persona corrigió: la sugerencia del punto nuevo llena todo (direcciones-E28).
+  function moverElPin(punto: Punto) {
+    setPinMovido(punto);
+    setCaptura(olvidarLoEscrito);
   }
 
   function campo(nombre: keyof SenasEscritas, multilinea = false) {
@@ -177,7 +179,7 @@ export default function PantallaDeDireccionNueva() {
         nombre={nombre}
         etiqueta={ETIQUETAS[forma][nombre]}
         valor={senas[nombre]}
-        alCambiar={(texto) => setSenas((anteriores) => ({ ...anteriores, [nombre]: texto }))}
+        alCambiar={(texto) => setCaptura((anterior) => escribir(anterior, nombre, texto))}
         error={errores[nombre]?.[0]}
         multilinea={multilinea}
       />
@@ -187,32 +189,34 @@ export default function PantallaDeDireccionNueva() {
   // Solo números, hasta cinco. Si cambia, la colonia elegida de la lista del código postal anterior se quita.
   function cambiarElCodigoPostal(texto: string) {
     const codigo = texto.replace(/\D/g, '').slice(0, LARGO_DEL_CODIGO_POSTAL);
-    const cambio = codigo !== senas.codigo_postal;
-    const quitarLaColonia = cambio && coloniaDeLaLista !== null;
     // Aunque no cambie, se vuelve a dibujar: así el campo borra lo que no era número.
-    setSenas((anteriores) => ({
-      ...anteriores,
-      codigo_postal: codigo,
-      colonia: quitarLaColonia ? '' : anteriores.colonia,
-    }));
-    if (cambio) {
-      setColoniaDeLaLista(null);
-      setFormaDeLaColonia('segun-lo-escrito');
-    }
+    setCaptura((anterior) => {
+      const cambio = codigo !== anterior.senas.codigo_postal;
+      const quitarLaColonia = cambio && anterior.coloniaDeLaLista !== null;
+      const siguiente = escribir(anterior, 'codigo_postal', codigo);
+      return {
+        ...siguiente,
+        senas: { ...siguiente.senas, colonia: quitarLaColonia ? '' : siguiente.senas.colonia },
+        coloniaDeLaLista: cambio ? null : siguiente.coloniaDeLaLista,
+        formaDeLaColonia: cambio ? 'segun-lo-escrito' : siguiente.formaDeLaColonia,
+      };
+    });
   }
 
   function escribirLaColonia(texto: string) {
-    setSenas((anteriores) => ({ ...anteriores, colonia: texto }));
-    setColoniaDeLaLista(null);
+    setCaptura((anterior) => ({ ...escribir(anterior, 'colonia', texto), coloniaDeLaLista: null }));
   }
 
   // La colonia elegida de la lista: su nombre del catálogo y, si la persona no eligió municipio, el suyo
   // (direcciones-E19).
   function elegirLaColonia(clave: string, colonia: ColoniaDelCatalogo) {
-    setSenas((anteriores) => ({ ...anteriores, colonia: colonia.nombre }));
-    setColoniaDeLaLista(clave);
-    setFormaDeLaColonia('de-la-lista');
-    if (municipio && !municipio.porLaColonia) {
+    const conLaColonia: Captura = {
+      ...escribir(captura, 'colonia', colonia.nombre),
+      coloniaDeLaLista: clave,
+      formaDeLaColonia: 'de-la-lista',
+    };
+    if (municipio && !municipio.porLaApp) {
+      setCaptura(conLaColonia);
       return;
     }
     const delCatalogo =
@@ -220,7 +224,7 @@ export default function PantallaDeDireccionNueva() {
         ? municipios.estado.municipios.find((uno) => uno.codigo === colonia.municipio.codigo)
         : undefined;
     const texto = delCatalogo ? municipioEnTexto(delCatalogo) : colonia.municipio.nombre;
-    setMunicipio({ codigo: colonia.municipio.codigo, texto, porLaColonia: true });
+    setCaptura({ ...conLaColonia, municipio: { codigo: colonia.municipio.codigo, texto, porLaApp: true } });
     if (municipio?.codigo !== colonia.municipio.codigo) {
       anunciar(`${ETIQUETAS[forma].municipio}: ${texto}`);
     }
@@ -228,11 +232,11 @@ export default function PantallaDeDireccionNueva() {
 
   // "No aparece mi colonia": se escribe a mano, empezando con lo que buscó (direcciones-E20).
   function escribirlaAMano(busqueda: string) {
-    setFormaDeLaColonia('a-mano');
-    setColoniaDeLaLista(null);
-    if (busqueda) {
-      setSenas((anteriores) => ({ ...anteriores, colonia: busqueda }));
-    }
+    setCaptura((anterior) => ({
+      ...(busqueda ? escribir(anterior, 'colonia', busqueda) : anterior),
+      formaDeLaColonia: 'a-mano',
+      coloniaDeLaLista: null,
+    }));
   }
 
   // La colonia: de la lista de su código postal, o escrita, con lo que diga el catálogo de ese código postal.
@@ -276,7 +280,10 @@ export default function PantallaDeDireccionNueva() {
           </Text>
         ) : null}
         {colonias.fase === 'con-colonias' ? (
-          <Enlace texto={TEXTOS_DE_DIRECCIONES.elegirDeLaLista} alTocar={() => setFormaDeLaColonia('de-la-lista')} />
+          <Enlace
+            texto={TEXTOS_DE_DIRECCIONES.elegirDeLaLista}
+            alTocar={() => setCaptura((anterior) => ({ ...anterior, formaDeLaColonia: 'de-la-lista' }))}
+          />
         ) : null}
       </View>
     );
@@ -306,7 +313,11 @@ export default function PantallaDeDireccionNueva() {
           etiquetaDeLaBusqueda={TEXTOS_DE_DIRECCIONES.buscarMunicipio}
           opciones={opciones}
           elegida={municipio?.codigo ?? null}
-          alElegir={({ clave, texto }) => setMunicipio({ codigo: clave, texto, porLaColonia: false })}
+          alElegir={({ clave, texto }) =>
+            setCaptura((anterior) =>
+              marcarEscrito({ ...anterior, municipio: { codigo: clave, texto, porLaApp: false } }, 'municipio'),
+            )
+          }
           // El error del servidor manda; sin él, el aviso de la lista que no llegó.
           error={errores.municipio?.[0] ?? (sinLista ? aviso : undefined)}
           deshabilitado={estado.fase !== 'listos'}
@@ -359,7 +370,14 @@ export default function PantallaDeDireccionNueva() {
       }
     >
       <Pestanas pestanas={FORMAS} elegida={forma} alElegir={cambiarForma} />
-      {forma === 'mapa' ? <ElMapa inicio={inicio} alMover={setPinMovido} /> : null}
+      {forma === 'mapa' ? <ElMapa inicio={inicio} alMover={moverElPin} /> : null}
+      {forma === 'mapa' ? (
+        <AvisoDeLaSugerencia
+          buscando={sugerenciaDelPin.buscando}
+          sugerida={captura.sugerida}
+          textoAlBuscar={TEXTOS_DE_DIRECCIONES.buscandoLaDireccionDelPin}
+        />
+      ) : null}
       <View style={estilos.campos}>
         {campo('calle')}
         {campo('numero_exterior')}
