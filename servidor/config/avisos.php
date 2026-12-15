@@ -31,6 +31,14 @@ return [
     'esperas' => [60, 300, 900, 3600],
 
     /*
+     * Cuántos envíos de un aviso masivo salen por minuto: el primer minuto, los primeros; cada minuto después, la tanda
+     * siguiente (App\Avisos\MandarAvisoMasivo). Es un límite técnico para no mandar de golpe a todos los teléfonos, no
+     * una regla del negocio, y su valor es provisional (grado D, openspec/changes/administracion/design.md, "Avisos a un
+     * segmento"): la cuota de FCM del proyecto del cliente no se ha consultado (DD-072).
+     */
+    'masivo_por_minuto' => (int) env('AVISOS_MASIVO_POR_MINUTO', 600),
+
+    /*
      * Los momentos de aviso del pedido: la única lista (ADR-0008, "se programa el mecanismo y la lista se llena
      * después"), por el código del estado que los dispara (estados_pedido.codigo; ADR-0021).
      *

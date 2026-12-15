@@ -297,6 +297,8 @@ class AvisosMasivosTest extends TestCase
                 'mensaje' => 'La app no estará disponible el domingo.',
                 'enviado_en' => '2027-03-15T09:05:00Z',
                 'enviado_por_esta_cuenta' => true,
+                'segmento' => ['papel' => null, 'plaza' => null],
+                'cuentas' => null,
                 'destinatarios' => null,
             ],
             [
@@ -304,6 +306,8 @@ class AvisosMasivosTest extends TestCase
                 'mensaje' => 'Lavado con 10% menos esta semana.',
                 'enviado_en' => '2027-03-14T18:30:00Z',
                 'enviado_por_esta_cuenta' => true,
+                'segmento' => ['papel' => null, 'plaza' => null],
+                'cuentas' => 3,
                 'destinatarios' => 3,
             ],
         ], $avisos);

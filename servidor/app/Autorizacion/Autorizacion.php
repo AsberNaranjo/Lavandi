@@ -2,6 +2,7 @@
 
 namespace App\Autorizacion;
 
+use App\Avisos\SegmentoDelAviso;
 use App\Exportacion\Exportacion;
 use App\Models\AvisoMasivo;
 use App\Models\Direccion;
@@ -754,27 +755,29 @@ final class Autorizacion
      * Los teléfonos que reciben un aviso masivo (administracion-E23; ADR-0008). Todo envío del aviso parte de aquí,
      * también al correr en la cola.
      *
-     * - El aviso global, sin plaza ni segmento, va a los teléfonos registrados de todas las cuentas de la app que pueden
-     *   usarla: no a una bloqueada desde el panel ni a la de un repartidor dado de baja (puedeIniciarSesion()), ni a una
-     *   borrada. Una cuenta sin teléfono no tiene a dónde recibirlo.
-     * - Un aviso con plaza o con segmento no va a ningún teléfono mientras DD-113 no defina los segmentos
-     *   (administracion-E24).
+     * - Va a los teléfonos registrados de las cuentas de la app que pueden usarla: no a una bloqueada desde el panel ni a
+     *   la de un repartidor dado de baja (puedeIniciarSesion()), ni a una borrada. Una cuenta sin teléfono no tiene a
+     *   dónde recibirlo.
+     * - De ellas, solo a las de su segmento, papel y plaza (App\Avisos\SegmentoDelAviso; administracion-E24, lectura
+     *   provisional de DD-113). Sin segmento, a todas: es global. Un segmento guardado que no se reconoce no va a ningún
+     *   teléfono.
      *
      * @return Builder<Dispositivo>
      */
     public function telefonosQueRecibenElAvisoMasivo(AvisoMasivo $aviso): Builder
     {
         $consulta = Dispositivo::query();
+        $segmento = SegmentoDelAviso::delAviso($aviso);
 
-        if ($aviso->id_plazas !== null || $aviso->segmento !== null) {
+        if ($segmento === null) {
             return $consulta->whereRaw('false');
         }
 
-        return $consulta
+        return $segmento->acotar($consulta
             ->whereHas('usuario', fn (Builder $cuenta) => $cuenta->where('usuarios.estado', '<>', Usuario::BLOQUEADO))
             ->whereNotExists(fn ($deBaja) => $deBaja->selectRaw('1')
                 ->from('repartidores')
                 ->whereColumn('repartidores.id_usuarios', 'dispositivos.id_usuarios')
-                ->where('repartidores.estado', Repartidor::BAJA));
+                ->where('repartidores.estado', Repartidor::BAJA)));
     }
 }
