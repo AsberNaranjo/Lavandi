@@ -92,7 +92,11 @@ class DatosDePruebaTest extends TestCase
             'Lavandería de prueba Durango Centro',
             'Lavandería de prueba Durango Norte',
             'Lavandería de prueba Durango Sur',
+            'Lavandería de prueba Gómez Palacio',
+            'Lavandería de prueba Matamoros',
             'Lavandería de prueba suspendida',
+            'Lavandería de prueba Torreón Centro',
+            'Lavandería de prueba Torreón Oriente',
         ], array_keys($lavanderias));
 
         // Cada una con su cuenta de prueba, en el dominio reservado para pruebas, y con su horario de prueba: de lunes a

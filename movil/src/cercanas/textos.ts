@@ -10,8 +10,10 @@ export const TEXTOS = {
   // La lista que abre "Pedido nuevo" (cercanas-E15), con el título del tablero "Búsqueda" de la Propuesta 5 corregida.
   tituloDeLaLista: 'Elige tu lavandería',
   pedidoNuevo: 'Pedido nuevo',
-  // El estado vacío (cercanas-E14).
-  sinLavanderias: 'No hay lavanderías cerca de ti.',
+  // El estado vacío (cercanas-E14 y E26): el punto está fuera de la zona de servicio, o el servidor no lo dijo, y no
+  // hay servicio ahí; o el punto está en la zona, pero todavía no hay lavanderías activas en ella (C-293).
+  sinServicio: 'No hay servicio cerca de ti todavía.',
+  sinLavanderiasEnLaZona: 'Aún no hay lavanderías en tu zona.',
   // Para qué se usa la ubicación, antes de pedirla (cercanas-E03).
   permiso: permisoDeUbicacion.texto,
   buscando: 'Buscando lavanderías cercanas…',
@@ -63,13 +65,21 @@ export function corteDeCalificacion(estrellas: number): string {
 }
 
 /**
- * Cuántas lavanderías hay, bajo el mapa: sin ninguna, el estado vacío (cercanas-E14); con alguna, que se toque un pin
- * para ver su tarjeta (cercanas-E12). Siempre hay mapa: el nativo, o el alterno en Android sin la llave
+ * Sin lavanderías, qué decir (cercanas-E14 y E26): en la zona de servicio, que aún no hay lavanderías en ella; fuera,
+ * o si el servidor no lo dijo, que no hay servicio cerca.
+ */
+export function textoSinLavanderias(enZonaDeServicio: boolean | null): string {
+  return enZonaDeServicio === true ? TEXTOS.sinLavanderiasEnLaZona : TEXTOS.sinServicio;
+}
+
+/**
+ * Cuántas lavanderías hay, bajo el mapa: sin ninguna, el estado vacío (cercanas-E14 y E26); con alguna, que se toque
+ * un pin para ver su tarjeta (cercanas-E12). Siempre hay mapa: el nativo, o el alterno en Android sin la llave
  * (src/cercanas/mapa.ts).
  */
-export function resumenDeLasCercanas(cuantas: number): string {
+export function resumenDeLasCercanas(cuantas: number, enZonaDeServicio: boolean | null = null): string {
   if (cuantas === 0) {
-    return TEXTOS.sinLavanderias;
+    return textoSinLavanderias(enZonaDeServicio);
   }
   const hay = cuantas === 1 ? '1 lavandería cerca de ti.' : `${cuantas} lavanderías cerca de ti.`;
   return `${hay} ${cuantas === 1 ? 'Toca el pin.' : 'Toca un pin.'}`;

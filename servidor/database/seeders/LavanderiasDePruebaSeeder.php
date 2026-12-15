@@ -20,8 +20,9 @@ use Illuminate\Support\Str;
  * (openspec/changes/perfil-de-lavanderia/design.md, "Tablas y migración"; lavanderias-cercanas, tareas 1.1 y 1.3). "Aún
  * no hay precios" (C-131): ninguno de estos es un precio real.
  *
- * Cada punto cae dentro de una zona de las plazas de prueba, en el océano Pacífico, y la plaza sale de resolver ese
- * punto, como saldrá la de una lavandería real. Si las plazas de prueba no están sembradas, la lavandería no se crea.
+ * Cada punto cae dentro de una zona de las plazas de prueba: las de número, en el océano Pacífico; las de Durango y las
+ * de La Laguna, en tierra (plazas-E16; C-293). La plaza sale de resolver ese punto, como saldrá la de una lavandería
+ * real. Si las plazas de prueba no están sembradas, la lavandería no se crea.
  *
  * Todas llevan el mismo horario de prueba (HORARIO), para la agenda (agenda-de-recoleccion, tarea 1.1). Se siembra solo
  * si la lavandería todavía no tiene horario.
@@ -36,10 +37,10 @@ use Illuminate\Support\Str;
  * entorno (config/fotos.php), como las reales; no se descarga ni se versiona ninguna imagen. Solo se siembran si la
  * lavandería todavía no tiene fotos: así no se pisa la que el socio haya subido desde la app.
  *
- * Las tres de Durango, en local, las administra una cuenta de socio lavandería que sí entra a la app, con su correo de
- * CUENTA y la contraseña CONTRASENA_DE_PRUEBA, para probar el Módulo B en un teléfono (pedidos-de-la-lavanderia y
- * estados-del-pedido). Fuera de local, como las demás, la administra una cuenta sin contraseña. No son secretos: son
- * cuentas ficticias que solo existen en la máquina de desarrollo.
+ * Las tres de Durango y las cuatro de La Laguna, en local, las administra una cuenta de socio lavandería que sí entra a
+ * la app, con su correo de CUENTA y la contraseña CONTRASENA_DE_PRUEBA, para probar el Módulo B en un teléfono
+ * (pedidos-de-la-lavanderia y estados-del-pedido). Fuera de local, como las demás, la administra una cuenta sin
+ * contraseña. No son secretos: son cuentas ficticias que solo existen en la máquina de desarrollo.
  *
  * Solo se siembran en local y en prueba, nunca en producción (ADR-0012; cercanas-E22). Sembrar dos veces no las
  * duplica: la lavandería se reconoce por su plaza y su nombre, y la cuenta por su correo.
@@ -48,7 +49,8 @@ class LavanderiasDePruebaSeeder extends Seeder
 {
     /**
      * Las lavanderías de prueba. Las tres primeras quedan en línea recta a unos 2 y 5 km entre sí, en la zona de
-     * prueba 1 Centro; la suspendida, a unos 2 km al norte de la primera; la última, en la plaza de prueba 2.
+     * prueba 1 Centro; la suspendida, a unos 2 km al norte de la primera; la cuarta, en la plaza de prueba 2. Siguen
+     * las de Durango y las de La Laguna. Una nueva va al final: el número de cada una nombra su cuenta fuera de local.
      */
     private const LAVANDERIAS = [
         [
@@ -121,6 +123,50 @@ class LavanderiasDePruebaSeeder extends Seeder
             'servicios' => [TipoServicio::ESTANDAR => '12.00', TipoServicio::PLANCHADO => '16.00'],
             'estrellas' => [],
         ],
+        // Cuatro en la zona de la plaza de prueba La Laguna, para probar la app desde Torreón, Gómez Palacio o
+        // Matamoros (C-293): dos en Torreón, en rumbos distintos, una en Gómez Palacio y una en Matamoros. Cada punto
+        // está sobre una calle real, sin ningún negocio en él (OpenStreetMap, consultado el 2026-12-14); la lavandería
+        // es tan ficticia como las de Durango y no es el territorio inicial (DD-093, DD-094).
+        [
+            // Boulevard Revolución, Torreón.
+            'nombre' => 'Lavandería de prueba Torreón Centro',
+            'cuenta' => 'lavanderia.torreon.centro@ejemplo.com',
+            'latitud' => 25.5355,
+            'longitud' => -103.4520,
+            'estado' => Lavanderia::ACTIVA,
+            'servicios' => [TipoServicio::ESTANDAR => '10.00', TipoServicio::PLANCHADO => '15.00'],
+            'estrellas' => [5, 4, 4],
+        ],
+        [
+            // Circuito Loma del Pedregal, Las Lomas, Torreón.
+            'nombre' => 'Lavandería de prueba Torreón Oriente',
+            'cuenta' => 'lavanderia.torreon.oriente@ejemplo.com',
+            'latitud' => 25.5450,
+            'longitud' => -103.3800,
+            'estado' => Lavanderia::ACTIVA,
+            'servicios' => [TipoServicio::ESTANDAR => '11.00', TipoServicio::PLANCHADO => '16.00'],
+            'estrellas' => [5, 5, 4, 4],
+        ],
+        [
+            // Calle Melchor Ocampo, Centro de Gómez Palacio.
+            'nombre' => 'Lavandería de prueba Gómez Palacio',
+            'cuenta' => 'lavanderia.gomez.palacio@ejemplo.com',
+            'latitud' => 25.5650,
+            'longitud' => -103.4980,
+            'estado' => Lavanderia::ACTIVA,
+            'servicios' => [TipoServicio::ESTANDAR => '10.00'],
+            'estrellas' => [4, 3],
+        ],
+        [
+            // Calle Pabellón, Matamoros, Coahuila.
+            'nombre' => 'Lavandería de prueba Matamoros',
+            'cuenta' => 'lavanderia.matamoros@ejemplo.com',
+            'latitud' => 25.5290,
+            'longitud' => -103.2300,
+            'estado' => Lavanderia::ACTIVA,
+            'servicios' => [TipoServicio::ESTANDAR => '12.00', TipoServicio::PLANCHADO => '16.00'],
+            'estrellas' => [],
+        ],
     ];
 
     /**
@@ -155,8 +201,8 @@ class LavanderiasDePruebaSeeder extends Seeder
     private const DOMINIO_DE_PRUEBA = 'prueba.test';
 
     /**
-     * La contraseña de prueba de las cuentas de las lavanderías de Durango, solo en local. Cumple el mínimo de
-     * config/acceso.php.
+     * La contraseña de prueba de las cuentas de las lavanderías de Durango y de La Laguna, solo en local. Cumple el
+     * mínimo de config/acceso.php.
      */
     public const CONTRASENA_DE_PRUEBA = 'lavanderia-de-prueba';
 

@@ -43,6 +43,20 @@ una sesión de mapa por búsqueda y distancia en línea recta. Lo que falta es d
 7. **La consulta pasa por el componente único de autorización** (`CLAUDE.md` §9.5), con el rol de usuario.
 8. **La API identifica cada lavandería por su `id_publico`** (ULID), nunca por `id_lavanderias` (`modelo-de-datos`,
    modelo-E15). Es el que lleva la tarjeta al perfil.
+9. **"Cercana" es, por ahora, "de la plaza que da servicio en el punto"** (cercanas-E08; C-293). Recomendación de Claude
+   que aceptó Arthur, sin ningún número: el punto se resuelve a la plaza activa cuya zona activa lo contiene, con
+   `App\Plazas\ResolucionDePunto`, y solo salen sus lavanderías; fuera de toda zona, ninguna. La respuesta lleva
+   `en_zona_de_servicio`, un campo nuevo que una app anterior ignora sin romperse, para que la app diga "no hay
+   servicio" fuera de zona y otra cosa en la zona sin lavanderías (cercanas-E14, E23, E24 y E26). Encima de la zona
+   queda un radio en metros en `servidor/config/cercanas.php` (`CERCANAS_RADIO_MAXIMO_METROS`), vacío: su valor es de
+   DD-083. Si DD-083 lo pide por plaza, pasa a `parametros_plaza`, como la agenda.
+10. **La siembra de La Laguna** (cercanas-E25; C-293): la plaza de prueba La Laguna, en
+    `servidor/database/datos/plazas-de-prueba/plaza-de-prueba-la-laguna.geojson`, con una zona rectangular de unos 43
+    por 23 km que envuelve las manchas urbanas de Torreón, Matamoros, Gómez Palacio y Lerdo, y cuatro lavanderías de
+    prueba en `LavanderiasDePruebaSeeder`. Cada punto está sobre una calle real, sin negocio en él (OpenStreetMap,
+    consultado el 2026-12-14). La zona no es la zona de servicio real, que espera DD-093 y DD-094. Con el límite por
+    zona, la de la plaza de prueba de Durango, un cuadro de unos 6 por 6 km sobre el centro, dejaba fuera colonias de
+    la ciudad como San José; ahora envuelve la ciudad, de la caja del límite de la localidad en OpenStreetMap.
 
 ## Tablas y migración
 
@@ -55,7 +69,7 @@ revisar. Usa tablas de otros cambios (`vault/arquitectura/modelo-de-datos.md`, c
 | `plazas` | `activa`: una plaza que no está activa no da lavanderías (cercanas-E07) | `plazas-y-zonas` |
 | `calificaciones` | El promedio de la tarjeta y del filtro (cercanas-E12, E17, E18), solo las de lavandería. Siembra las de prueba | `perfil-de-lavanderia`, tarea 1.1 |
 | `lavanderia_horarios` | Solo cuando DD-083 y DD-078 respondan: el horario como parte de "activa" o de "disponibilidad" (cercanas-E09, E13, E19) | `perfil-de-lavanderia`, tarea 1.1 |
-| `zonas` | Solo si DD-083 define "cercana" por zona y no por distancia; hoy la consulta no la lee | `plazas-y-zonas` |
+| `zonas` | El límite de cercanía provisional (cercanas-E08; C-293): el punto se resuelve a la plaza activa cuya zona activa lo contiene, con `App\Plazas\ResolucionDePunto`, y solo salen sus lavanderías | `plazas-y-zonas` |
 
 - **`lavanderia_servicios` y `lavanderia_fotos` no se leen aquí:** según cercanas-E12, la tarjeta lleva nombre,
   distancia y calificación. Si debe llevar foto o precio, es pregunta de pantalla para Arthur, y se leerían de esas dos

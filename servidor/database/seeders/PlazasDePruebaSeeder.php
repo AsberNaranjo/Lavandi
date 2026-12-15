@@ -13,9 +13,16 @@ use Illuminate\Database\Seeder;
  * decisión 6). Sus archivos están en database/datos/plazas-de-prueba/.
  *
  * Las de número tienen sus zonas en cuadrados del océano Pacífico, lejos de cualquier domicilio. La Plaza de prueba
- * Durango está en tierra, con una zona de unos 6 por 6 km sobre el centro de la ciudad de Durango, para probar la app
- * desde un teléfono (plazas-E16; DD-134, punto 7). Ninguna es el territorio inicial, que espera DD-093 y DD-094, ni
- * cuenta para plazas-E10.
+ * Durango está en tierra, para probar la app desde un teléfono (plazas-E16; DD-134, punto 7). Su zona era un cuadro de
+ * unos 6 por 6 km sobre el centro y dejaba fuera colonias de la ciudad, como San José; desde C-293 es un rectángulo de
+ * unos 23 por 18 km que envuelve la ciudad de Durango, de la caja del límite de la localidad en OpenStreetMap
+ * (consultado el 2026-12-14). Conserva su nombre, "Zona de prueba Durango Centro", para que volver a sembrar actualice
+ * la misma zona: con otro nombre, la carga la compararía con la anterior, ya guardada, y la rechazaría por encimada
+ * (plazas-E12). La Plaza de prueba La Laguna también está en tierra, con una zona rectangular de unos 43 por 23 km que
+ * envuelve las manchas urbanas de Torreón y Matamoros, en Coahuila, y de Gómez Palacio y Lerdo, en Durango, para probar
+ * desde ahí (C-293); su zona horaria es America/Monterrey, la de la base IANA para Durango y Coahuila (grado E,
+ * zone1970.tab de github.com/eggert/tz, consultado el 2026-12-14, SIN VERIFICAR). Ninguna es el territorio inicial, que
+ * espera DD-093 y DD-094, ni cuenta para plazas-E10.
  *
  * Cada una lleva la agenda de prueba (AGENDA), para que la app pida ventanas (agenda-de-recoleccion, tarea 1.2).
  *

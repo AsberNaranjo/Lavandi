@@ -248,6 +248,8 @@ class VentanasTest extends TestCase
 
         // Las tres de Durango, en la plaza de prueba con tierra, también (plazas-E16).
         $this->assertSame(3, $lavanderias->filter(fn (Lavanderia $lavanderia): bool => Str::contains($lavanderia->nombre, 'Durango'))->count());
+        // Y las cuatro de La Laguna, en la hora de Monterrey, que también es UTC-6 (C-293).
+        $this->assertSame(4, $lavanderias->filter(fn (Lavanderia $lavanderia): bool => $lavanderia->plaza->nombre === 'Plaza de prueba La Laguna')->count());
     }
 
     #[TestDox('agenda-E01: sin sesión responde que no hay sesión, y una cuenta sin el rol de usuario no ve la agenda')]

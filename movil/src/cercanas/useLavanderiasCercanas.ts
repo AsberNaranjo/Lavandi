@@ -1,7 +1,8 @@
 // El recorrido de la búsqueda de lavanderías cercanas: el permiso de ubicación, la ubicación del teléfono y la consulta
-// con la sesión (cercanas-E03 y E04). Con un punto dado, como el que la pantalla principal le pasa a la lista de
-// "Pedido nuevo" (cercanas-E15), consulta con él sin volver a leer la ubicación. Con filtros (cercanas-E21), la consulta
-// los lleva, y al cambiarlos se vuelve a consultar.
+// con la sesión (cercanas-E03 y E04). La lista llega con lo que dijo el servidor de la zona de servicio del punto, para
+// que la pantalla diga si no hay servicio ahí o si no hay lavanderías todavía (cercanas-E14, E23 y E26). Con un punto
+// dado, como el que la pantalla principal le pasa a la lista de "Pedido nuevo" (cercanas-E15), consulta con él sin
+// volver a leer la ubicación. Con filtros (cercanas-E21), la consulta los lleva, y al cambiarlos se vuelve a consultar.
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Falla } from '../configuracion/api';
@@ -20,7 +21,7 @@ export type EstadoDeCercanas =
   | { fase: 'sin-permiso' }
   | { fase: 'sin-ubicacion' }
   | { fase: 'consultando'; punto: Punto }
-  | { fase: 'lista'; punto: Punto; lavanderias: LavanderiaCercana[] }
+  | { fase: 'lista'; punto: Punto; lavanderias: LavanderiaCercana[]; enZonaDeServicio: boolean | null }
   | { fase: 'error'; punto: Punto; falla: Falla };
 
 export interface BusquedaDeCercanas {
@@ -69,9 +70,7 @@ export function useLavanderiasCercanas(
       }
       poner({ fase: 'consultando', punto });
       const resultado = await consultarCercanas(conToken, punto, { distanciaMaximaMetros, calificacionMinima });
-      poner(
-        resultado.ok ? { fase: 'lista', punto, lavanderias: resultado.datos } : { fase: 'error', punto, falla: resultado },
-      );
+      poner(resultado.ok ? { fase: 'lista', punto, ...resultado.datos } : { fase: 'error', punto, falla: resultado });
     }
 
     // Solo el permiso y la ubicación pueden lanzar (la consulta devuelve su falla): el teléfono no dio la ubicación.

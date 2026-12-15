@@ -3,42 +3,57 @@
 namespace App\Lavanderias;
 
 use App\Models\Lavanderia;
+use App\Plazas\ResolucionDePunto;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
- * Las lavanderías cercanas a un punto: las que ve el usuario (Lavanderia::visiblesParaElUsuario()), cada una con su
- * distancia en línea recta desde el punto, calculada en la base con PostGIS sobre lavanderias.ubicacion, y con el
- * promedio y el número de sus calificaciones (openspec/changes/lavanderias-cercanas/design.md, decisiones 2, 3 y 4;
- * ADR-0004; ADR-0009).
+ * Las lavanderías cercanas a un punto: las que ve el usuario (Lavanderia::visiblesParaElUsuario()) de la plaza que da
+ * servicio en ese punto, cada una con su distancia en línea recta desde el punto, calculada en la base con PostGIS
+ * sobre lavanderias.ubicacion, y con el promedio y el número de sus calificaciones
+ * (openspec/changes/lavanderias-cercanas/design.md, decisiones 2, 3 y 4; ADR-0004; ADR-0009).
+ *
+ * El límite de cercanía (cercanas-E08), en su forma provisional (C-293): el punto se resuelve a la plaza activa cuya
+ * zona activa lo contiene (App\Plazas\ResolucionDePunto), y solo salen las lavanderías de esa plaza. Si el punto no
+ * cae en ninguna zona, la lista va vacía, sin error (cercanas-E11), y la respuesta lo dice. Encima de la zona puede ir
+ * un radio en metros (config/cercanas.php); hoy va vacío, porque su valor lo fija DD-083.
  *
  * No llama a ningún servicio externo de rutas ni de mapas (cercanas-E06), y el punto de la persona no se guarda ni se
  * registra (decisión 6): viaja solo en la consulta.
  *
  * Los filtros se combinan (cercanas-E18):
  * - la distancia máxima, en metros, contra la distancia que se responde: medida sobre el esferoide, como ST_Distance de
- *   geography, y redondeada al metro, así que una lavandería a 3 km pasa el filtro de 3,000 m (cercanas-E16);
+ *   geography, y redondeada al metro, así que una lavandería a 3 km pasa el filtro de 3,000 m (cercanas-E16). Con el
+ *   radio de la configuración, rige el menor de los dos;
  * - la calificación mínima, contra el promedio de las calificaciones que tienen id_lavanderias (cercanas-E17). Una
  *   lavandería sin calificaciones no tiene promedio y no pasa este filtro; si debe pasarlo es pregunta de DD-083.
  *
- * Pendiente de DD-083 (tarea 1.4): el límite de cercanía (cercanas-E08), el resto de "activa" (E09), la disponibilidad
- * (E19) y el orden por defecto (E20). Mientras tanto no hay límite y el orden es de la más cercana a la más lejana, con
- * el identificador público como desempate, solo para que la respuesta sea estable.
+ * Pendiente de DD-083 (tarea 1.4): el valor del radio (cercanas-E08), el resto de "activa" (E09), la disponibilidad
+ * (E19) y el orden por defecto (E20). Mientras tanto el orden es de la más cercana a la más lejana, con el
+ * identificador público como desempate, solo para que la respuesta sea estable.
  */
 final class ConsultaDeCercanas
 {
+    public function __construct(private readonly ResolucionDePunto $resolucion) {}
+
     /**
      * @param  int|null  $distanciaMaximaMetros  Sin filtro si es null.
      * @param  float|null  $calificacionMinima  De 1 a 5; sin filtro si es null.
-     * @return Collection<int, LavanderiaCercana>
      */
     public function buscar(
         float $latitud,
         float $longitud,
         ?int $distanciaMaximaMetros = null,
         ?float $calificacionMinima = null,
-    ): Collection {
+    ): CercanasDelPunto {
+        $enPlaza = $this->resolucion->resolver($latitud, $longitud);
+
+        if ($enPlaza === null) {
+            return CercanasDelPunto::fueraDeZona();
+        }
+
+        $distanciaMaximaMetros = $this->distanciaMaxima($distanciaMaximaMetros);
         $punto = Lavanderia::punto($latitud, $longitud)->getValue(DB::connection()->getQueryGrammar());
 
         $calificaciones = DB::table('calificaciones')
@@ -50,6 +65,7 @@ final class ConsultaDeCercanas
 
         $lavanderias = Lavanderia::query()
             ->visiblesParaElUsuario()
+            ->where('lavanderias.id_plazas', $enPlaza->plaza->getKey())
             ->leftJoinSub($calificaciones, 'resumen', 'resumen.id_lavanderias', '=', 'lavanderias.id_lavanderias')
             ->select('lavanderias.id_publico', 'lavanderias.nombre')
             ->selectRaw('ST_Y(lavanderias.ubicacion::geometry) as latitud')
@@ -69,7 +85,7 @@ final class ConsultaDeCercanas
                 $calificacionMinima,
             ));
 
-        return DB::query()
+        $cercanas = DB::query()
             ->fromSub($lavanderias->toBase(), 'cercanas')
             ->when($distanciaMaximaMetros !== null, fn ($consulta) => $consulta->where(
                 'distancia_metros',
@@ -90,5 +106,44 @@ final class ConsultaDeCercanas
                     : round((float) $fila->calificacion_promedio, 2),
                 numeroDeCalificaciones: (int) $fila->numero_de_calificaciones,
             ));
+
+        return new CercanasDelPunto(true, $cercanas);
+    }
+
+    /**
+     * La distancia que limita la consulta: la que pide la app, el radio de la configuración, o el menor de los dos.
+     */
+    private function distanciaMaxima(?int $pedida): ?int
+    {
+        $radio = $this->radioConfigurado();
+
+        if ($radio === null || $pedida === null) {
+            return $radio ?? $pedida;
+        }
+
+        return min($radio, $pedida);
+    }
+
+    /**
+     * El radio de cercanía de config/cercanas.php, o null si no hay. Vacío mientras DD-083 no responda. Un valor que no
+     * es un entero de 1 en adelante no se aplica: se anota, para que no pase desapercibido.
+     */
+    private function radioConfigurado(): ?int
+    {
+        $valor = config('cercanas.radio_maximo_metros');
+
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+
+        $radio = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($radio === false) {
+            Log::warning('El radio de cercanía de config/cercanas.php no es un entero de 1 en adelante; no se aplica.');
+
+            return null;
+        }
+
+        return $radio;
     }
 }

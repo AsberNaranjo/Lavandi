@@ -7,7 +7,8 @@ import { esObjeto, numero, numeroOVacio } from '../configuracion/lectura';
 /**
  * El contrato de la consulta con el servidor (tareas 1.1 y 1.3 de lavanderias-cercanas), en un solo lugar para
  * ajustarlo: GET <ruta>?<latitud>=..&<longitud>=.., y los filtros que se pidan (<distanciaMaxima>=.. y
- * <calificacionMinima>=..), con la sesión, que contesta { "<lista>": [ LavanderiaCercana, … ] }.
+ * <calificacionMinima>=..), con la sesión, que contesta { "<lista>": [ LavanderiaCercana, … ], "<enZona>": true }.
+ * <enZona> dice si el punto cae en la zona de servicio de una plaza activa (cercanas-E08 y E23; C-293).
  */
 export const CONTRATO_DE_CERCANAS = {
   ruta: 'lavanderias/cercanas',
@@ -16,6 +17,7 @@ export const CONTRATO_DE_CERCANAS = {
   distanciaMaxima: 'distancia_maxima_metros',
   calificacionMinima: 'calificacion_minima',
   lista: 'lavanderias',
+  enZona: 'en_zona_de_servicio',
 } as const;
 
 /** Un punto del mapa, en grados. */
@@ -42,6 +44,16 @@ export interface LavanderiaCercana {
 }
 
 /**
+ * Lo que responde la consulta para un punto: sus lavanderías y si el punto está en la zona de servicio. Fuera de zona
+ * la lista llega vacía (cercanas-E23); en zona puede llegar vacía también (cercanas-E24). null en enZonaDeServicio: el
+ * servidor no lo dijo, como uno anterior a C-293, y la app no distingue los dos casos.
+ */
+export interface CercanasDelPunto {
+  lavanderias: LavanderiaCercana[];
+  enZonaDeServicio: boolean | null;
+}
+
+/**
  * Los filtros de la búsqueda (cercanas-E16 a E18 y E21): la distancia máxima en línea recta, en metros, y la
  * calificación promedio mínima, de 1 a 5. Sin uno, o en null, la consulta no lo lleva. Se combinan.
  */
@@ -55,7 +67,7 @@ export async function consultarCercanas(
   token: string,
   punto: Punto,
   { distanciaMaximaMetros = null, calificacionMinima = null }: FiltrosDeCercanas = {},
-): Promise<Resultado<LavanderiaCercana[]>> {
+): Promise<Resultado<CercanasDelPunto>> {
   const contrato = CONTRATO_DE_CERCANAS;
   const parametros: [string, number | null][] = [
     [contrato.latitud, punto.latitud],
@@ -72,8 +84,22 @@ export async function consultarCercanas(
     return resultado;
   }
   const lavanderias = leerLista(resultado.datos);
+  const enZonaDeServicio = leerEnZona(resultado.datos);
   // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
-  return lavanderias ? { ok: true, datos: lavanderias } : { ok: false, motivo: 'servidor' };
+  return lavanderias && enZonaDeServicio !== undefined
+    ? { ok: true, datos: { lavanderias, enZonaDeServicio } }
+    : { ok: false, motivo: 'servidor' };
+}
+
+/**
+ * Si el punto está en la zona de servicio; null si el servidor no lo dice, undefined si dice algo fuera del contrato.
+ */
+function leerEnZona(datos: unknown): boolean | null | undefined {
+  const valor = esObjeto(datos) ? datos[CONTRATO_DE_CERCANAS.enZona] : undefined;
+  if (valor === undefined || valor === null) {
+    return null;
+  }
+  return typeof valor === 'boolean' ? valor : undefined;
 }
 
 function leerLista(datos: unknown): LavanderiaCercana[] | null {

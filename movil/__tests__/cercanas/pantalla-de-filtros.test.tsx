@@ -1,4 +1,5 @@
-// Spec: openspec/changes/lavanderias-cercanas/specs/cercanas/spec.md, cercanas-E21 (tarea 4.1). La búsqueda ofrece los
+// Spec: openspec/changes/lavanderias-cercanas/specs/cercanas/spec.md, cercanas-E21 (tarea 4.1), y cercanas-E23 y
+// cercanas-E26 con los filtros (tarea 3.3: fuera de la zona de servicio no hay filtros, C-293). La búsqueda ofrece los
 // filtros de distancia máxima y de calificación mínima, combinables, con los cortes de la configuración y no escritos en
 // la pantalla; la lista muestra lo que el servidor devuelve con esos filtros, y si no queda ninguna lavandería lo dice y
 // deja quitar los filtros. Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android; el
@@ -68,8 +69,9 @@ function respuesta(status: number, cuerpo: unknown) {
 }
 
 // El servidor falso aplica los filtros de la consulta como el de verdad (cercanas-E16 a E18): distancia máxima en
-// metros y calificación mínima, que una lavandería sin calificaciones no pasa.
-function servidor(lavanderias: ReturnType<typeof lavanderia>[] = TODAS) {
+// metros y calificación mínima, que una lavandería sin calificaciones no pasa. Dice si el punto está en la zona de
+// servicio (C-293); fuera de ella no devuelve ninguna, con filtros o sin ellos (cercanas-E23).
+function servidor(lavanderias: ReturnType<typeof lavanderia>[] = TODAS, enZonaDeServicio = true) {
   fetchFalso.mockImplementation(async (url: string) => {
     const ruta = url.slice(BASE.length);
     if (ruta === '/cuenta') {
@@ -80,9 +82,11 @@ function servidor(lavanderias: ReturnType<typeof lavanderia>[] = TODAS) {
       return respuesta(200, {
         lavanderias: lavanderias.filter(
           (una) =>
+            enZonaDeServicio &&
             (distancia === null || una.distancia_metros <= distancia) &&
             (calificacion === null || (una.calificacion_promedio !== null && una.calificacion_promedio >= calificacion)),
         ),
+        en_zona_de_servicio: enZonaDeServicio,
       });
     }
     throw new Error(`El servidor falso no esperaba ${ruta}`);
@@ -204,7 +208,8 @@ describe('cercanas-E21: elegir filtros y quitarlos', () => {
 
       expect(tarjetasALaVista()).toEqual([]);
       expect(screen.getByText('Ninguna lavandería coincide con estos filtros.')).toBeOnTheScreen();
-      expect(screen.queryByText('No hay lavanderías cerca de ti.')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Aún no hay lavanderías en tu zona.')).not.toBeOnTheScreen();
+      expect(screen.queryByText('No hay servicio cerca de ti todavía.')).not.toBeOnTheScreen();
 
       await tocar('Quitar filtros');
 
@@ -243,7 +248,7 @@ describe('cercanas-E21: elegir filtros y quitarlos', () => {
     expect(tarjetasALaVista()).toEqual(TODAS.map((una) => una.id_publico));
   });
 
-  test('cercanas-E14 y cercanas-E21 — sin filtros y sin lavanderías, el aviso es el de que no hay cercanas, sin "Quitar filtros"', async () => {
+  test('cercanas-E26 y cercanas-E21 — en la zona, sin filtros y sin lavanderías, el aviso es el de la zona sin lavanderías, sin "Quitar filtros"', async () => {
     servidor([]);
     jest.replaceProperty(Platform, 'OS', 'ios');
     await comprobarInstalacion();
@@ -252,10 +257,29 @@ describe('cercanas-E21: elegir filtros y quitarlos', () => {
 
     await renderRouter(APP, { initialUrl: LISTA });
 
-    expect(await screen.findByText('No hay lavanderías cerca de ti.')).toBeOnTheScreen();
+    expect(await screen.findByText('Aún no hay lavanderías en tu zona.')).toBeOnTheScreen();
     expect(screen.queryByText('Ninguna lavandería coincide con estos filtros.')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Quitar filtros' })).not.toBeOnTheScreen();
   });
+
+  test.each(PLATAFORMAS)(
+    'cercanas-E23 y cercanas-E21 — (%s) fuera de la zona de servicio, la lista dice que no hay servicio y no ofrece filtros ni "Quitar filtros"',
+    async (plataforma) => {
+      servidor(TODAS, false);
+      jest.replaceProperty(Platform, 'OS', plataforma);
+      await comprobarInstalacion();
+      await marcarBienvenidaVista();
+      await guardarToken(TOKEN);
+
+      await renderRouter(APP, { initialUrl: LISTA });
+
+      expect(await screen.findByText('No hay servicio cerca de ti todavía.')).toBeOnTheScreen();
+      expect(screen.queryByTestId('filtros')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Ninguna lavandería coincide con estos filtros.')).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Quitar filtros' })).not.toBeOnTheScreen();
+      expect(tarjetasALaVista()).toEqual([]);
+    },
+  );
 });
 
 describe('cercanas-E21: los cortes viven en la configuración', () => {

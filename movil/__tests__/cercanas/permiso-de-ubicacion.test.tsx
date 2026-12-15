@@ -333,7 +333,10 @@ describe('cercanas-E04: con permiso, la consulta usa la ubicación del teléfono
     const PUNTO = { latitud: 24.0277, longitud: -104.6532 };
 
     test('cercanas-E04 — va a la ruta del contrato con el punto y el token, y lee la lista', async () => {
-      await expect(consultarCercanas(TOKEN, PUNTO)).resolves.toEqual({ ok: true, datos: [LAVANDERIA] });
+      await expect(consultarCercanas(TOKEN, PUNTO)).resolves.toEqual({
+        ok: true,
+        datos: { lavanderias: [LAVANDERIA], enZonaDeServicio: null },
+      });
       expect(fetchFalso).toHaveBeenCalledTimes(1);
       const [url, opciones] = fetchFalso.mock.calls[0] as [string, RequestInit];
       expect(url).toBe(URL_ESPERADA);
@@ -343,7 +346,10 @@ describe('cercanas-E04: con permiso, la consulta usa la ubicación del teléfono
     test('cercanas-E04 — si el servidor manda los números como texto, la app los lee como números', async () => {
       servidor([{ ...LAVANDERIA, latitud: '24.03', longitud: '-104.66', distancia_metros: '700', calificacion_promedio: '4.60' }]);
 
-      await expect(consultarCercanas(TOKEN, PUNTO)).resolves.toEqual({ ok: true, datos: [LAVANDERIA] });
+      await expect(consultarCercanas(TOKEN, PUNTO)).resolves.toEqual({
+        ok: true,
+        datos: { lavanderias: [LAVANDERIA], enZonaDeServicio: null },
+      });
     });
 
     test('cercanas-E04 — una lavandería sin calificaciones llega con la calificación vacía', async () => {
@@ -351,8 +357,32 @@ describe('cercanas-E04: con permiso, la consulta usa la ubicación del teléfono
 
       await expect(consultarCercanas(TOKEN, PUNTO)).resolves.toEqual({
         ok: true,
-        datos: [{ ...LAVANDERIA, calificacion_promedio: null, numero_de_calificaciones: 0 }],
+        datos: {
+          lavanderias: [{ ...LAVANDERIA, calificacion_promedio: null, numero_de_calificaciones: 0 }],
+          enZonaDeServicio: null,
+        },
       });
+    });
+
+    // La respuesta dice si el punto está en la zona de servicio de una plaza activa (C-293). Un servidor que no lo dice
+    // deja el dato vacío; uno que dice otra cosa que sí o no está fuera del contrato.
+    test.each([
+      [true, true],
+      [false, false],
+      [null, null],
+    ])('cercanas-E23 y cercanas-E24 — con en_zona_de_servicio en %s, la app lo lee como %s', async (valor, leido) => {
+      fetchFalso.mockResolvedValue(respuesta(200, { lavanderias: [], en_zona_de_servicio: valor }));
+
+      await expect(consultarCercanas(TOKEN, PUNTO)).resolves.toEqual({
+        ok: true,
+        datos: { lavanderias: [], enZonaDeServicio: leido },
+      });
+    });
+
+    test('cercanas-E23 — un en_zona_de_servicio que no es sí o no cuenta como falla del servidor', async () => {
+      fetchFalso.mockResolvedValue(respuesta(200, { lavanderias: [], en_zona_de_servicio: 'fuera' }));
+
+      await expect(consultarCercanas(TOKEN, PUNTO)).resolves.toMatchObject({ ok: false, motivo: 'servidor' });
     });
 
     test('cercanas-E04 — una respuesta que no trae la lista del contrato cuenta como falla del servidor', async () => {

@@ -16,7 +16,15 @@ después (ver `design.md`, Open Questions). Este cambio no crea tablas.
   tienen `id_lavanderias` — test: `servidor/tests/Feature/Cercanas/FiltrosTest.php` — tamaño S
 - [ ] 1.4 cercanas-E08, cercanas-E09, cercanas-E19, cercanas-E20 (`servidor/`): límite de cercanía configurable, resto
   de "activa", disponibilidad y orden por defecto — test: `servidor/tests/Feature/Cercanas/DefinicionDeCercanaTest.php`
-  — tamaño S. **No entra al sprint** mientras DD-083 y DD-078 sigan abiertas
+  — tamaño S. **No entra al sprint** mientras DD-083 y DD-078 sigan abiertas. De cercanas-E08 ya está la forma
+  provisional por zona, con el radio como configuración vacía (tarea 1.5); falta su valor
+- [x] 1.5 cercanas-E08, cercanas-E23, cercanas-E24 (`servidor/`): la consulta resuelve el punto a la plaza activa cuya
+  zona activa lo contiene y devuelve solo sus lavanderías, con los filtros de siempre; fuera de toda zona, lista vacía y
+  `en_zona_de_servicio` en `false`; el radio de `config/cercanas.php`, vacío hasta DD-083 (C-293) — test:
+  `servidor/tests/Feature/Cercanas/SoloEnLaZonaTest.php` — tamaño S
+- [x] 1.6 cercanas-E22, cercanas-E25 (`servidor/`): la plaza de prueba La Laguna con su zona y cuatro lavanderías de
+  prueba en Torreón, Gómez Palacio y Matamoros, con horario, servicios y cuenta de prueba en local; nunca en producción
+  (C-293) — test: `servidor/tests/Feature/Cercanas/LaLagunaDePruebaTest.php` — tamaño S
 
 ## 2. Mapa y ubicación en la app
 
@@ -36,6 +44,11 @@ después (ver `design.md`, Open Questions). Este cambio no crea tablas.
 - [ ] 3.2 cercanas-E13 (`movil/`): el estado de disponibilidad en la tarjeta — test:
   `movil/__tests__/cercanas/pantalla-principal.test.tsx` — tamaño S. **No entra al sprint** mientras DD-083 y DD-078
   sigan abiertas
+- [x] 3.3 cercanas-E14, cercanas-E23, cercanas-E26 (`movil/`): sin lavanderías, "No hay servicio cerca de ti
+  todavía." fuera de la zona de servicio y "Aún no hay lavanderías en tu zona." en ella, en la pantalla principal y en
+  la lista de "Pedido nuevo", que fuera de zona no ofrece filtros (C-293) — tests:
+  `movil/__tests__/cercanas/pantalla-principal.test.tsx` y `movil/__tests__/cercanas/pantalla-de-filtros.test.tsx` —
+  tamaño S
 
 ## 4. Pantalla de filtros
 
@@ -47,6 +60,7 @@ después (ver `design.md`, Open Questions). Este cambio no crea tablas.
 ## Horas
 
 - Listas: 23 h (1.1, 1.2, 1.3, 2.1, 2.2, 3.1 y 4.1). Bloqueadas: 6 h (1.4, 2.3 y 3.2). Total: 29 h.
+- Agregadas por C-293: 6 h (1.5, 1.6 y 3.3, tamaño S cada una), fuera del plan.
 - El plan da 22 h a este cambio (F-T03 M, F-A03 L y F-A04 M). Diferencia: +7 h. Las listas quedan 1 h arriba del plan;
   el resto es lo que espera DD-083 y DD-078.
 - **Con el modelo de datos (C-193) las horas no cambian.** Las tareas 1.1 y 1.3 ya no crean tablas, pero conservan su
