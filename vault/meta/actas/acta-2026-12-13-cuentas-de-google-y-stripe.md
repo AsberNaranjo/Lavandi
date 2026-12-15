@@ -76,6 +76,9 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   Matamoros y también en Gómez Palacio." Pide limitar la consulta de cercanas y sembrar lavanderías de prueba en La
   Laguna. La forma provisional del límite es la zona de servicio de la plaza, recomendación de Claude que no pone un
   radio en kilómetros: ese valor sigue abierto en DD-083, que responde EL CLIENTE vía Nadir.
+- C-294 (Arthur Naranjo, 2026-12-15). Al abrir la app en su teléfono, la pantalla de arranque mostraba el ícono de la
+  plantilla de Expo: "Cuando se abre hay que dejar el logo de Lavandi, porfa". La pantalla de arranque lleva el
+  logotipo de la app sobre el fondo del tema (rama `feat/app-pantalla-de-arranque`).
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
