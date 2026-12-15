@@ -73,7 +73,7 @@ final class EntradaConGoogle
         $usuario = Usuario::withTrashed()->conCorreo($identidad->correo)->first();
 
         if ($usuario === null) {
-            $usuario = $this->alta->deUsuario($identidad->correo, null);
+            $usuario = $this->alta->deUsuario($identidad->correo, null, $identidad->nombre);
         } elseif ($usuario->trashed()) {
             throw EntradaConGoogleRechazada::noValida();
         } else {

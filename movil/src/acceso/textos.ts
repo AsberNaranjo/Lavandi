@@ -29,4 +29,7 @@ export const TEXTOS_DE_LA_ENTRADA = {
     `Crea tu cuenta para pedir en ${nombreDeLaApp}. Si ya tienes una, entra con tu correo.`,
   crearCuenta: 'Crear cuenta',
   oEntra: 'o entra con tu cuenta',
+
+  // El nombre en el registro del usuario (registro-E36): la lavandería y el repartidor necesitan saber a quién recogen.
+  nombre: 'Tu nombre',
 } as const;

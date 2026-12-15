@@ -32,9 +32,14 @@ export interface Credenciales {
   password: string;
 }
 
-/** POST /registro: crea la cuenta con el rol de usuario y abre su sesión (registro-E01 y E04). */
-export function registrar(credenciales: Credenciales): Promise<Resultado<SesionNueva>> {
-  return pedir<SesionNueva>('registro', { metodo: 'POST', cuerpo: soloCredenciales(credenciales) });
+/** Lo que pide el registro: el nombre, obligatorio desde el 2026-12-15 (registro-E36), y las credenciales. */
+export interface DatosDelRegistro extends Credenciales {
+  nombre: string;
+}
+
+/** POST /registro: crea la cuenta con el rol de usuario y abre su sesión (registro-E01, E04 y E36). */
+export function registrar({ nombre, ...credenciales }: DatosDelRegistro): Promise<Resultado<SesionNueva>> {
+  return pedir<SesionNueva>('registro', { metodo: 'POST', cuerpo: { nombre, ...soloCredenciales(credenciales) } });
 }
 
 /** POST /sesion: abre la sesión con el correo y la contraseña (registro-E07 y E09). */

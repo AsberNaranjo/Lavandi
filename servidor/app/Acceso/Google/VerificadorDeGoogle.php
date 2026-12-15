@@ -84,7 +84,14 @@ final class VerificadorDeGoogle
             throw IdTokenDeGoogleNoValido::porque('Google no da el correo por verificado');
         }
 
-        return new IdentidadDeGoogle(sujeto: $reclamos->sub, correo: $reclamos->email);
+        // El nombre es opcional: sin él, o en blanco, la cuenta nace sin nombre y la persona lo escribe en su perfil.
+        $nombre = is_string($reclamos->name ?? null) ? trim($reclamos->name) : '';
+
+        return new IdentidadDeGoogle(
+            sujeto: $reclamos->sub,
+            correo: $reclamos->email,
+            nombre: $nombre === '' ? null : mb_substr($nombre, 0, 255),
+        );
     }
 
     /**

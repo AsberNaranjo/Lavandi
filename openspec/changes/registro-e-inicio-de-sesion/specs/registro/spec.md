@@ -386,3 +386,21 @@ D → lectura provisional de DD-053, recomendación de Claude; la DD sigue abier
   pantallas: "atrás" vuelve a la pantalla que abrió el registro
 - **Y** debajo dice que la cuenta de quien tiene una lavandería la da la administración
 - **Y** los textos viven en el archivo de textos de la entrada, sin el nombre del producto
+
+### Requirement: El registro pide el nombre
+
+El registro con correo DEBE (MUST) pedir el nombre de la persona, obligatorio, junto con el correo y la contraseña: la
+lavandería y el repartidor necesitan saber a quién recogen. La cuenta que nace con Google DEBE (MUST) tomar el nombre
+de su cuenta de Google si lo trae.
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #2) · D → `design.md`, decisión del 2026-12-15
+
+#### Scenario: registro-E36 — El nombre es obligatorio al registrarse
+
+- **DADO** la pantalla de registro de la app
+- **CUANDO** se abre
+- **ENTONCES** pide "Tu nombre", el correo y la contraseña, en ese orden
+- **Y** el servidor guarda el nombre sin los espacios de los lados, y rechaza el registro sin nombre, o con uno de puros
+  espacios, con "Escribe tu nombre." en el campo del nombre
+- **Y** la cuenta que nace al entrar con Google guarda el nombre de la cuenta de Google, si lo trae; sin él, la persona
+  lo escribe en su perfil (perfil-usuario-E02)

@@ -66,10 +66,10 @@ describe('registro: cliente de la API de acceso', () => {
   }
 
   describe('registro-E04: el registro va al servidor y su respuesta se lee', () => {
-    test('registro-E04 — manda el correo y la contraseña, y nada más, a la ruta de registro', async () => {
+    test('registro-E04 y registro-E36 — manda el nombre, el correo y la contraseña, y nada más, a la ruta de registro', async () => {
       fetchFalso.mockResolvedValue(respuesta(201, { token: 'token-1', usuario: USUARIO }));
 
-      await registrar({ correo: 'persona@ejemplo.com', password: 'secreta123' });
+      await registrar({ nombre: 'Persona', correo: 'persona@ejemplo.com', password: 'secreta123' });
 
       const { url, opciones, cuerpo } = llamada();
       expect(url).toBe(`${BASE}/registro`);
@@ -78,13 +78,13 @@ describe('registro: cliente de la API de acceso', () => {
         Accept: 'application/json',
         'Content-Type': 'application/json',
       });
-      expect(cuerpo).toEqual({ correo: 'persona@ejemplo.com', password: 'secreta123' });
+      expect(cuerpo).toEqual({ nombre: 'Persona', correo: 'persona@ejemplo.com', password: 'secreta123' });
     });
 
     test('registro-E04 — con 201 entrega el token y la cuenta', async () => {
       fetchFalso.mockResolvedValue(respuesta(201, { token: 'token-1', usuario: USUARIO }));
 
-      const resultado = await registrar({ correo: 'persona@ejemplo.com', password: 'secreta123' });
+      const resultado = await registrar({ nombre: 'Persona', correo: 'persona@ejemplo.com', password: 'secreta123' });
 
       expect(resultado).toEqual({ ok: true, datos: { token: 'token-1', usuario: USUARIO } });
     });
@@ -97,7 +97,7 @@ describe('registro: cliente de la API de acceso', () => {
         }),
       );
 
-      const resultado = await registrar({ correo: 'persona@ejemplo.com', password: 'corta' });
+      const resultado = await registrar({ nombre: 'Persona', correo: 'persona@ejemplo.com', password: 'corta' });
 
       expect(resultado).toEqual({
         ok: false,
@@ -110,7 +110,7 @@ describe('registro: cliente de la API de acceso', () => {
     test('registro-E04 — sin conexión con el servidor, lo dice sin lanzar el error', async () => {
       fetchFalso.mockRejectedValue(new TypeError('Network request failed'));
 
-      const resultado = await registrar({ correo: 'persona@ejemplo.com', password: 'secreta123' });
+      const resultado = await registrar({ nombre: 'Persona', correo: 'persona@ejemplo.com', password: 'secreta123' });
 
       expect(resultado).toEqual({ ok: false, motivo: 'sin-conexion' });
     });

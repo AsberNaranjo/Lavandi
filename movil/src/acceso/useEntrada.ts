@@ -10,9 +10,9 @@
 //
 // El registro del repartidor también abre su sesión al registrarse (repartidor-E01) y muestra más campos: los suyos se
 // le pasan a useEntrada, para que sus errores vayan junto a cada uno y no se repitan arriba del botón.
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { useAbrirComoPrimera } from '../navegacion/regresar';
 import { INICIO_DEL_MODULO } from '../sesion/modulos';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 import { iniciarSesionConGoogle, type Falla, type ResultadoDeEntrada, type SesionNueva } from './api';
@@ -28,7 +28,7 @@ const CAMPOS = ['correo', 'password', 'id_token'] as const;
  * idToken de Google.
  */
 export function useEntrada(campos: readonly string[] = CAMPOS) {
-  const abrirComoPrimera = useAbrirComoPrimera();
+  const router = useRouter();
   const { iniciar, aviso, olvidarAviso } = useSesion();
   const [falla, setFalla] = useState<Falla>();
   const [errorGeneral, setErrorGeneral] = useState<string>();
@@ -48,8 +48,12 @@ export function useEntrada(campos: readonly string[] = CAMPOS) {
     if (resultado.ok) {
       const modulo = await iniciar(resultado.datos.token, resultado.datos.usuario.rol);
       if (modulo) {
-        // Se vacía la pila: "atrás" ya no regresa al formulario con la sesión abierta.
-        abrirComoPrimera(INICIO_DEL_MODULO[modulo]);
+        // La pila la vacía la sesión que se acaba de abrir: las pantallas de entrada solo existen sin sesión
+        // (Stack.Protected de app/_layout.tsx), así que salen de la historia y "atrás" ya no regresa al formulario. Por
+        // eso aquí no se pide además vaciarla: esa orden llegaba a una pila que ya no tenía a dónde volver y dejaba el
+        // aviso de desarrollo "The action 'POP_TO_TOP' was not handled by any navigator" (D2 de la prueba como cliente
+        // nuevo del 2026-12-15).
+        router.replace(INICIO_DEL_MODULO[modulo]);
         return;
       }
       // La cuenta no usa la app: la sesión no se abrió y la pantalla muestra el aviso.

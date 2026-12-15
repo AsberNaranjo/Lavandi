@@ -92,6 +92,22 @@ class GoogleTest extends TestCase
             ->assertJsonPath('usuario.id_publico', $usuario->id_publico);
     }
 
+    #[TestDox('registro-E36: la cuenta que nace con Google guarda el nombre de la cuenta de Google, sin los espacios de los lados')]
+    public function test_registro_e36_la_cuenta_que_nace_con_google_guarda_el_nombre_de_google(): void
+    {
+        $this->entrarConGoogle($this->idTokenDeGoogle(['name' => '  Rosa Prueba Laguna  ']))->assertOk();
+
+        $this->assertSame('Rosa Prueba Laguna', Usuario::sole()->nombre);
+    }
+
+    #[TestDox('registro-E36: si Google no trae el nombre, o lo trae en blanco, la cuenta nace sin nombre')]
+    public function test_registro_e36_si_google_no_trae_el_nombre_la_cuenta_nace_sin_nombre(): void
+    {
+        $this->entrarConGoogle($this->idTokenDeGoogle(['name' => '   ']))->assertOk();
+
+        $this->assertNull(Usuario::sole()->nombre);
+    }
+
     #[TestDox('registro-E16: si la petición trae otro rol, la cuenta queda igual con el rol de usuario')]
     public function test_registro_e16_si_la_peticion_trae_otro_rol_la_cuenta_queda_igual_con_el_rol_de_usuario(): void
     {
