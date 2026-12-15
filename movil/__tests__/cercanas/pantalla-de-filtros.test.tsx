@@ -1,15 +1,17 @@
-// Spec: openspec/changes/lavanderias-cercanas/specs/cercanas/spec.md, cercanas-E21 (tarea 4.1), y cercanas-E23 y
-// cercanas-E26 con los filtros (tarea 3.3: fuera de la zona de servicio no hay filtros, C-293). La búsqueda ofrece los
-// filtros de distancia máxima y de calificación mínima, combinables, con los cortes de la configuración y no escritos en
-// la pantalla; la lista muestra lo que el servidor devuelve con esos filtros, y si no queda ninguna lavandería lo dice y
-// deja quitar los filtros. Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android; el
-// servidor va simulado con el contrato de GET /api/lavanderias/cercanas (distancia_maxima_metros y calificacion_minima,
+// Spec: openspec/changes/lavanderias-cercanas/specs/cercanas/spec.md, cercanas-E21 (tarea 4.1), cercanas-E19 en la app
+// (tarea 4.2) y cercanas-E23 y cercanas-E26 con los filtros (tarea 3.3: fuera de la zona de servicio no hay filtros,
+// C-293). La búsqueda ofrece los filtros de distancia máxima, de calificación mínima y de disponibilidad, combinables,
+// con los cortes de la configuración y no escritos en la pantalla; la lista muestra lo que el servidor devuelve con esos
+// filtros, y si no queda ninguna lavandería lo dice y deja quitar los filtros. Se abre la app real, con las rutas de
+// movil/app/ (ADR-0017), en iPhone y en Android; el servidor va simulado con el contrato de GET /api/lavanderias/cercanas
+// (distancia_maxima_metros, calificacion_minima y disponible,
 // servidor/app/Http/Controllers/Api/LavanderiasCercanasController.php).
 //
 // "Dado cortes de distancia y de calificación en la configuración de prueba": esta prueba reemplaza la configuración de
 // los cortes (src/configuracion/filtros.ts) por unos de prueba, distintos de los de la app, para comprobar que la
-// pantalla los toma de ahí. Los valores reales los fija DD-083. El filtro de disponibilidad es cercanas-E19, que espera
-// a DD-083 y DD-078.
+// pantalla los toma de ahí. Los valores reales los fija DD-083. Qué es "disponible" lo decide el servidor, en la lectura
+// provisional de DD-083 (la agenda le ofrece una hora de recolección en el plazo de su plaza); la app solo pide el
+// filtro.
 import path from 'node:path';
 
 import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
@@ -56,6 +58,9 @@ const SOLO_DISTANCIA = lavanderia('2', 1500, 3.8);
 const SOLO_CALIFICACION = lavanderia('3', 6000, 4.9);
 const NINGUNA = lavanderia('4', 9000, 3.1);
 const TODAS = [LAS_DOS, SOLO_DISTANCIA, SOLO_CALIFICACION, NINGUNA];
+// Las que el servidor falso da por disponibles (cercanas-E19): la que cumple las dos y la que solo cumple la
+// calificación.
+const DISPONIBLES = new Set([LAS_DOS.id_publico, SOLO_CALIFICACION.id_publico]);
 
 // La simulación de __mocks__/, la misma instancia que importa la app.
 const almacen = SecureStore as unknown as { __vaciar(): void };
@@ -68,9 +73,10 @@ function respuesta(status: number, cuerpo: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => cuerpo };
 }
 
-// El servidor falso aplica los filtros de la consulta como el de verdad (cercanas-E16 a E18): distancia máxima en
-// metros y calificación mínima, que una lavandería sin calificaciones no pasa. Dice si el punto está en la zona de
-// servicio (C-293); fuera de ella no devuelve ninguna, con filtros o sin ellos (cercanas-E23).
+// El servidor falso aplica los filtros de la consulta como el de verdad (cercanas-E16 a E19): distancia máxima en
+// metros, calificación mínima, que una lavandería sin calificaciones no pasa, y disponibilidad, con las de DISPONIBLES.
+// Dice si el punto está en la zona de servicio (C-293); fuera de ella no devuelve ninguna, con filtros o sin ellos
+// (cercanas-E23).
 function servidor(lavanderias: ReturnType<typeof lavanderia>[] = TODAS, enZonaDeServicio = true) {
   fetchFalso.mockImplementation(async (url: string) => {
     const ruta = url.slice(BASE.length);
@@ -78,13 +84,14 @@ function servidor(lavanderias: ReturnType<typeof lavanderia>[] = TODAS, enZonaDe
       return respuesta(200, { usuario: USUARIO });
     }
     if (ruta.startsWith('/lavanderias/cercanas')) {
-      const { distancia, calificacion } = filtrosDe(url);
+      const { distancia, calificacion, disponible } = filtrosDe(url);
       return respuesta(200, {
         lavanderias: lavanderias.filter(
           (una) =>
             enZonaDeServicio &&
             (distancia === null || una.distancia_metros <= distancia) &&
-            (calificacion === null || (una.calificacion_promedio !== null && una.calificacion_promedio >= calificacion)),
+            (calificacion === null || (una.calificacion_promedio !== null && una.calificacion_promedio >= calificacion)) &&
+            (!disponible || DISPONIBLES.has(una.id_publico)),
         ),
         en_zona_de_servicio: enZonaDeServicio,
       });
@@ -93,13 +100,14 @@ function servidor(lavanderias: ReturnType<typeof lavanderia>[] = TODAS, enZonaDe
   });
 }
 
-function filtrosDe(url: string): { distancia: number | null; calificacion: number | null } {
+function filtrosDe(url: string): { distancia: number | null; calificacion: number | null; disponible: boolean } {
   const parametros = new URL(url).searchParams;
   const distancia = parametros.get('distancia_maxima_metros');
   const calificacion = parametros.get('calificacion_minima');
   return {
     distancia: distancia === null ? null : Number(distancia),
     calificacion: calificacion === null ? null : Number(calificacion),
+    disponible: parametros.get('disponible') === '1',
   };
 }
 
@@ -161,12 +169,14 @@ describe('cercanas-E21: elegir filtros y quitarlos', () => {
       const filtros = screen.getByTestId('filtros');
       expect(within(filtros).getByText('Distancia')).toBeOnTheScreen();
       expect(within(filtros).getByText('Calificación')).toBeOnTheScreen();
+      expect(within(filtros).getByText('Disponibilidad')).toBeOnTheScreen();
       const cortes = within(filtros).getAllByRole('button');
       expect(cortes.map((corte) => within(corte).getByText(/.+/).props.children)).toEqual([
         'Hasta 500 m',
         'Hasta 2 km',
         '4 o más',
         '4.5 o más',
+        'Con horario para recoger',
       ]);
       for (const corte of cortes) {
         expect(corte).not.toBeSelected();
@@ -174,6 +184,7 @@ describe('cercanas-E21: elegir filtros y quitarlos', () => {
       // Sin filtros elegidos, la consulta no lleva ninguno.
       expect(ultimaConsulta().has('distancia_maxima_metros')).toBe(false);
       expect(ultimaConsulta().has('calificacion_minima')).toBe(false);
+      expect(ultimaConsulta().has('disponible')).toBe(false);
       expect(tarjetasALaVista()).toEqual(TODAS.map((una) => una.id_publico));
     },
   );
@@ -280,6 +291,57 @@ describe('cercanas-E21: elegir filtros y quitarlos', () => {
       expect(tarjetasALaVista()).toEqual([]);
     },
   );
+});
+
+describe('cercanas-E19: el filtro de disponibilidad', () => {
+  test.each(PLATAFORMAS)(
+    'cercanas-E19 — (%s) "Con horario para recoger" pide solo las disponibles, y la lista muestra las que devuelve el servidor',
+    async (plataforma) => {
+      await abrirLaBusqueda(plataforma);
+
+      await tocar('Con horario para recoger');
+
+      expect(ultimaConsulta().get('disponible')).toBe('1');
+      expect(screen.getByRole('button', { name: 'Con horario para recoger' })).toBeSelected();
+      expect(tarjetasALaVista()).toEqual([LAS_DOS.id_publico, SOLO_CALIFICACION.id_publico]);
+
+      // Volver a tocarlo lo quita: la consulta ya no lo lleva y salen todas.
+      await tocar('Con horario para recoger');
+
+      expect(ultimaConsulta().has('disponible')).toBe(false);
+      expect(screen.getByRole('button', { name: 'Con horario para recoger' })).not.toBeSelected();
+      expect(tarjetasALaVista()).toEqual(TODAS.map((una) => una.id_publico));
+    },
+  );
+
+  test('cercanas-E18 y cercanas-E19 — la disponibilidad se combina con la distancia y la calificación', async () => {
+    await abrirLaBusqueda('ios');
+
+    await tocar('Con horario para recoger');
+    await tocar('Hasta 2 km');
+    await tocar('4 o más');
+
+    expect(ultimaConsulta().get('disponible')).toBe('1');
+    expect(ultimaConsulta().get('distancia_maxima_metros')).toBe('2000');
+    expect(ultimaConsulta().get('calificacion_minima')).toBe('4');
+    expect(tarjetasALaVista()).toEqual([LAS_DOS.id_publico]);
+  });
+
+  test('cercanas-E19 y cercanas-E21 — si ninguna está disponible, la app lo dice y "Quitar filtros" quita también la disponibilidad', async () => {
+    servidor([SOLO_DISTANCIA, NINGUNA]);
+    await abrirLaBusqueda('android', SOLO_DISTANCIA);
+
+    await tocar('Con horario para recoger');
+
+    expect(tarjetasALaVista()).toEqual([]);
+    expect(screen.getByText('Ninguna lavandería coincide con estos filtros.')).toBeOnTheScreen();
+
+    await tocar('Quitar filtros');
+
+    expect(ultimaConsulta().has('disponible')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Con horario para recoger' })).not.toBeSelected();
+    expect(tarjetasALaVista()).toEqual([SOLO_DISTANCIA.id_publico, NINGUNA.id_publico]);
+  });
 });
 
 describe('cercanas-E21: los cortes viven en la configuración', () => {
