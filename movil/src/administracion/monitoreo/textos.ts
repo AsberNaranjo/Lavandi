@@ -27,6 +27,10 @@ export const TEXTOS_DEL_MONITOREO = {
   recolecciones: 'Recolecciones',
   // En el pedido rechazado, antes de su marca (P7-10).
   quePasaConEl: 'Qué pasa con él:',
+  // Provisional: en el pedido que nadie puede seguir atendiendo, porque su lavandería o su repartidor está suspendido o
+  // dado de baja (lectura provisional de DD-104), con la marca del monitoreo del panel
+  // (servidor/app/Filament/Pages/MonitoreoDePedidos.php, PARA_REASIGNAR). Ninguna propuesta de los mocks la dibuja.
+  paraReasignar: 'Para reasignar',
   // Bajo el mapa, lo que dice cada letra (imagen 25).
   leyenda: 'R: recolección · E: entrega en otra dirección',
   // Para el lector de pantalla, como en la imagen 25.
@@ -84,14 +88,15 @@ export function ahoraALas(hora: string): string {
 
 /**
  * Lo que lee el lector de pantalla en una fila del horario, en el orden de la vista: "Recolección de 09:00 a 10:00.
- * Pedido 7K2M9QXA, En proceso, Plaza de prueba Durango"; el rechazado sigue con su marca: ". Qué pasa con él: Por
- * confirmar · DD-103, DD-016".
+ * Pedido 7K2M9QXA, En proceso, Plaza de prueba Durango"; el que está para reasignar, con su marca: ", Para reasignar";
+ * el rechazado sigue con la suya: ". Qué pasa con él: Por confirmar · DD-103, DD-016".
  */
 export function filaDelHorarioParaLeer(
-  { folio, estado, plaza, ventana }: PedidoDelMonitoreo,
+  { folio, estado, plaza, para_reasignar: paraReasignar, ventana }: PedidoDelMonitoreo,
   conLaMarcaDelRechazado: boolean,
 ): string {
-  const fila = `${recoleccionParaLeer(ventana)}. ${[pedidoConFolio(folio), estado.nombre, plaza].join(', ')}`;
+  const datos = [pedidoConFolio(folio), estado.nombre, plaza, ...(paraReasignar ? [TEXTOS_DEL_MONITOREO.paraReasignar] : [])];
+  const fila = `${recoleccionParaLeer(ventana)}. ${datos.join(', ')}`;
   return conLaMarcaDelRechazado
     ? `${fila}. ${TEXTOS_DEL_MONITOREO.quePasaConEl} ${porConfirmar(DDS_DEL_RECHAZADO)}`
     : fila;

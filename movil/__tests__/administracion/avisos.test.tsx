@@ -250,7 +250,7 @@ describe('administracion-app-E42: mandar un aviso global', () => {
       expect(screen.getByTestId('contador-mensaje')).toHaveTextContent('43 de 1000 caracteres');
       expect(screen.getByText('A quién le llega')).toBeOnTheScreen();
       expect(
-        screen.getByText('A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas.'),
+        screen.getByText('A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas y las de socios suspendidos o dados de baja.'),
       ).toBeOnTheScreen();
       const segmento = screen.getByTestId('aviso-a-un-segmento');
       expect(within(segmento).getByText('Aviso a un grupo')).toBeOnTheScreen();

@@ -2,8 +2,8 @@
 // administracion-app-E14; tarea 4.3; design.md del cambio, F-D01). En cualquier estado, como el panel. Con el formulario
 // del perfil y horarios del socio (src/alta-lavanderias/FormularioDeLaLavanderia.tsx), en su orden: los datos y la
 // dirección, el municipio y las fotos, los servicios y precios, y las ventanas de disponibilidad. Sus instrucciones
-// hablan de la lavandería y no de tú (design.md, sección 5), y el lavado en seco va en ámbar en su lugar, sin
-// interruptor, mientras DD-010 no fije su unidad (alta-lavanderias-E07).
+// hablan de la lavandería y no de tú (design.md, sección 5). El lavado en seco es uno de sus tres servicios, con su
+// interruptor y su precio por kilo, como los otros dos (alta-lavanderias-E07).
 //
 // "Guardar cambios", fijo abajo, manda solo lo que cambió (PATCH /api/administracion/lavanderias/{id_publico}); con una
 // foto nueva, en multipart por POST con _method=PATCH. Las reglas son las del registro y las aplica el servidor: cada
@@ -21,10 +21,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { PorConfirmar } from '../../../../src/administracion/lavanderias/PorConfirmar';
 import { rutaDeLaFicha } from '../../../../src/administracion/lavanderias/rutas';
 import {
-  DECISIONES,
   mensajeDeLaAdministracion,
   TEXTOS_DE_LAS_LAVANDERIAS as TEXTOS,
   TEXTOS_DEL_FORMULARIO,
@@ -84,15 +82,6 @@ export default function EdicionDeLaLavanderia() {
           errores={errores.campos}
           edicion={{ maximoDeFotos: edicion.maximoDeFotos }}
           textos={TEXTOS_DEL_FORMULARIO}
-          alFinalDeLosServicios={
-            <PorConfirmar
-              enTarjeta
-              etiqueta={TEXTOS.lavadoEnSeco}
-              dd={DECISIONES.lavadoEnSeco}
-              texto={TEXTOS.sinLavadoEnSeco}
-              testID="lavado-en-seco"
-            />
-          }
         />
       ) : null}
       <MensajeDeError texto={errores.general} />

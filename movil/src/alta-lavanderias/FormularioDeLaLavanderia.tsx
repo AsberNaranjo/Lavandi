@@ -17,14 +17,14 @@
 // servidor. El registro conserva su foto única y no pide descripción (Módulo B #1).
 //
 // La administración edita cualquier lavandería con este mismo formulario, el del perfil y horarios
-// (administracion-app-E14): pone sus textos, que hablan de la lavandería y no de tú, y lo que la pantalla dice en lugar
-// del lavado en seco, al final de los servicios. Sin ellos, el formulario es el del socio, como siempre.
+// (administracion-app-E14): pone sus textos, que hablan de la lavandería y no de tú. Sin ellos, el formulario es el del
+// socio, como siempre.
 //
 // La composición sigue las imágenes b01-registro y b06-perfil de la Propuesta 04, por secciones. Ni el registro ni el
 // perfil tienen componente en el design system (design.md del cambio, pregunta abierta 4): se arman con las piezas y los
 // tokens (ADR-0013), como las demás pantallas. Del mock no entran el cupo por ventana ("Sin cupo", DD-099 y
 // alta-lavanderias-E23) ni el horario de atención aparte de las ventanas (DD-078 y alta-lavanderias-E24).
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { municipioEnTexto } from '../direcciones/textos';
@@ -79,11 +79,6 @@ interface Propiedades {
   edicion?: { maximoDeFotos: number };
   /** Los textos que le hablan a quien edita, si no es el socio (TextosDeQuienEdita, abajo). Sin ellos, los del socio. */
   textos?: TextosDeQuienEdita;
-  /**
-   * Lo que va al final de la sección de servicios y precios, antes de su aviso: en la edición de la administración, el
-   * lavado en seco en espera de DD-010 (administracion-app-E14). Sin él, nada.
-   */
-  alFinalDeLosServicios?: ReactNode;
 }
 
 // Las partes de la dirección que se escriben, con su nombre en la API.
@@ -102,7 +97,6 @@ export function FormularioDeLaLavanderia({
   errores,
   edicion,
   textos = TEXTOS_DEL_SOCIO,
-  alFinalDeLosServicios = null,
 }: Propiedades) {
   const municipios = useMunicipios();
   // El día cuyas ventanas se ven: al abrir, el primero que tiene alguna.
@@ -327,7 +321,6 @@ export function FormularioDeLaLavanderia({
             </View>
           );
         })}
-        {alFinalDeLosServicios}
         <AvisoDeLaSeccion testID="campo-servicios" texto={errores.servicios} />
       </View>
 

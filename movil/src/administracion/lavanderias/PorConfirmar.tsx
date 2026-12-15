@@ -2,8 +2,8 @@
 // a un lado, la marca "Por confirmar" del resumen del pedido (src/pedido/ResumenDelPedido.tsx, RenglonReservado),
 // seguida de su DD: "Por confirmar · DD-104". Con el texto, lo que eso significa para quien lo ve, debajo.
 //
-// En tarjeta, como el alta de la lista (DD-053, imagen 06 de la Propuesta 06) y el lavado en seco de la edición (DD-010,
-// imagen 13); sin ella, como los pedidos en curso sobre los botones de la ficha (DD-104, imágenes 07 y 10). Ninguna
+// En tarjeta, como el alta de la lista (DD-053, imagen 06 de la Propuesta 06); sin ella, como los pedidos en curso sobre
+// los botones de la ficha (DD-104, imágenes 07 y 10). Ninguna
 // pieza de src/piezas/ lleva el número de la decisión: RenglonReservado solo dice "Por confirmar". Colores y medidas de
 // theme.ts (ADR-0013); la marca lleva su borde además del color (design system, reglas transversales).
 //

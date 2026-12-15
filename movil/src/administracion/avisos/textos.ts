@@ -28,7 +28,7 @@ export const TEXTOS_DE_LOS_AVISOS = {
   etiquetaDelTitulo: 'Título',
   etiquetaDelTexto: 'Texto',
   aQuienLeLlega: 'A quién le llega',
-  destinatarios: 'A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas.',
+  destinatarios: 'A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas y las de socios suspendidos o dados de baja.',
   // El aviso a un segmento espera DD-113 (administracion-app-E44): en ámbar, sin ofrecerlo.
   // "Grupo" y no "segmento", que es jerga (B11 de la auditoría del 2026-12-07; C-263).
   avisoAUnSegmento: 'Aviso a un grupo',

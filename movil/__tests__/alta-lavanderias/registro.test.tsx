@@ -360,16 +360,35 @@ describe('alta-lavanderias-E03: el registro en la app', () => {
       expect(screen.queryByLabelText('Foto de la lavandería')).not.toBeOnTheScreen();
     });
 
-    test('alta-lavanderias-E03 — los servicios son los dos que se registran hoy, cada uno con su precio por kilo; el lavado en seco espera DD-010', async () => {
+    test('alta-lavanderias-E03 y E07 — los servicios son los tres del contrato, cada uno con su precio por kilo, también el lavado en seco', async () => {
       await abrirElRegistro('ios');
 
       expect(screen.getByRole('switch', { name: 'Lavado estándar' })).toBeOnTheScreen();
       expect(screen.getByRole('switch', { name: 'Lavado con planchado' })).toBeOnTheScreen();
-      expect(screen.queryByRole('switch', { name: 'Lavado en seco' })).not.toBeOnTheScreen();
+      expect(screen.getByRole('switch', { name: 'Lavado en seco' })).toBeOnTheScreen();
       // El precio se pide al ofrecer el servicio.
       expect(screen.queryByLabelText('Precio por kilo de lavado estándar')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Precio por kilo de lavado en seco')).not.toBeOnTheScreen();
       await marcar('Lavado estándar');
+      await marcar('Lavado en seco');
       expect(screen.getByLabelText('Precio por kilo de lavado estándar')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Precio por kilo de lavado en seco')).toBeOnTheScreen();
+    });
+
+    test('alta-lavanderias-E07 — el lavado en seco se manda con su precio por kilo, después de los otros dos', async () => {
+      await abrirElRegistro('android');
+      await llenarLosDatos();
+      await marcar('Lavado en seco');
+      await escribir('Precio por kilo de lavado en seco', '30');
+      await tomarLaFoto();
+      await enviar();
+
+      await waitFor(() => expect(registros()).toHaveLength(1));
+      expect((registros()[0].cuerpo as { servicios: unknown }).servicios).toEqual([
+        { tipo: 'estandar', precio: '18.50' },
+        { tipo: 'planchado', precio: '22' },
+        { tipo: 'seco', precio: '30' },
+      ]);
     });
 
     // M15 de la auditoría del 2026-12-07 (C-263): un rango por día, no 24 interruptores.

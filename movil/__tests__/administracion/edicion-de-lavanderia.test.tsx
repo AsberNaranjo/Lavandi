@@ -132,7 +132,7 @@ describe('administracion-app-E03: la edición se abre dentro de la app', () => {
 
 describe('administracion-app-E14: editar una lavandería', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E14 — (%s) la edición trae sus datos en el orden del formulario del registro, con las instrucciones que hablan de la lavandería y el lavado en seco en espera de DD-010',
+    'administracion-app-E14 y alta-lavanderias-E07 — (%s) la edición trae sus datos en el orden del formulario del registro, con las instrucciones que hablan de la lavandería y los tres servicios por kilo, también el lavado en seco',
     async (plataforma) => {
       await abrirLaEdicion(plataforma);
 
@@ -168,12 +168,10 @@ describe('administracion-app-E14: editar una lavandería', () => {
       ).toBeOnTheScreen();
       expect(screen.queryByText(/Puedes tener hasta|puedes recolectar|Tu lavandería/)).not.toBeOnTheScreen();
 
-      // El lavado en seco, en su lugar al final de los servicios, sin interruptor.
-      const lavadoEnSeco = within(screen.getByTestId('lavado-en-seco'));
-      expect(lavadoEnSeco.getByText('Lavado en seco')).toBeOnTheScreen();
-      expect(lavadoEnSeco.getByText('Todavía no está definido')).toBeOnTheScreen();
-      expect(lavadoEnSeco.getByText('La app no lo ofrece mientras no se fije su unidad.')).toBeOnTheScreen();
-      expect(screen.queryByRole('switch', { name: 'Lavado en seco' })).not.toBeOnTheScreen();
+      // El lavado en seco, al final de los servicios, con su interruptor y su precio por kilo, como los otros dos.
+      expect(screen.getByRole('switch', { name: 'Lavado en seco' })).not.toBeChecked();
+      expect(screen.queryByTestId('lavado-en-seco')).not.toBeOnTheScreen();
+      expect(screen.queryByText('La app no lo ofrece mientras no se fije su unidad.')).not.toBeOnTheScreen();
 
       // "Guardar cambios", fijo abajo.
       expect(within(screen.getByTestId('acciones')).getByRole('button', { name: 'Guardar cambios' })).toBeOnTheScreen();

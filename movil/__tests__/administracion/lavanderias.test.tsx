@@ -398,7 +398,7 @@ describe('administracion-app-E13: la lista y la ficha de las lavanderías', () =
     expect(botonesDeLaFicha()).toEqual(['Levantar la suspensión', 'Editar', 'Dar de baja']);
     expect(
       screen.getByText(
-        'Al levantar la suspensión, la lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no.',
+        'Al levantar la suspensión, la lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no. Su socio vuelve a entrar a la app.',
       ),
     ).toBeOnTheScreen();
 
@@ -434,7 +434,7 @@ describe('administracion-app-E15: suspender una lavandería y levantar la suspen
       await tocar('Suspender');
       expect(ultimoDialogo().titulo).toBe('Suspender la lavandería');
       expect(ultimoDialogo().texto).toBe(
-        'Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos. Lo que pasa con sus pedidos en curso todavía no está definido.',
+        'Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos, y su socio no entra a la app si no tiene otra lavandería activa. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo.',
       );
       // Suspender va en rojo (B9 de la auditoría del 2026-12-07).
       expect(ultimoDialogo().botones.map(({ text, style }) => [text, style])).toEqual([
@@ -453,7 +453,7 @@ describe('administracion-app-E15: suspender una lavandería y levantar la suspen
       await tocar('Levantar la suspensión');
       expect(ultimoDialogo().titulo).toBe('Levantar la suspensión');
       expect(ultimoDialogo().texto).toBe(
-        'La lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no.',
+        'La lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no. Su socio vuelve a entrar a la app.',
       );
       await responder('Levantar la suspensión');
 
@@ -562,7 +562,7 @@ describe('administracion-app-E16: dar de baja una lavandería', () => {
       await tocar('Dar de baja');
       expect(ultimoDialogo().titulo).toBe('Dar de baja la lavandería');
       expect(ultimoDialogo().texto).toBe(
-        'Deja de aparecer a los usuarios y de recibir pedidos. Sus datos y sus pedidos pasados se quedan en la base. La baja no se deshace desde la app.',
+        'Deja de aparecer a los usuarios y de recibir pedidos, y su socio no entra a la app si no tiene otra lavandería activa. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo. Sus datos y sus pedidos pasados se quedan en la base. La baja no se deshace desde la app.',
       );
       expect(ultimoDialogo().botones.map(({ text }) => text)).toEqual(['Cancelar', 'Dar de baja']);
       await responder('Dar de baja');
@@ -720,21 +720,26 @@ describe('administracion-app-E17: el alta de una lavandería', () => {
   });
 });
 
-describe('administracion-app-E18 (en espera de DD-104): los pedidos en curso al suspender o dar de baja', () => {
+describe('administracion-app-E18 (DD-104, lectura provisional): los pedidos en curso al suspender o dar de baja', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E18 — (%s) la ficha lo marca en ámbar sobre los botones, con su DD, y la confirmación no dice qué pasa con ellos',
+    'administracion-app-E18 — (%s) la ficha lo marca en ámbar sobre los botones, con lo que pasa mientras se define, y las confirmaciones dicen qué pasa con ellos, sin el número de la DD',
     async (plataforma) => {
       await abrirLaFicha(plataforma, ACTIVA);
 
       const enEspera = within(screen.getByTestId('acciones')).getByTestId('pedidos-en-curso');
       expect(within(enEspera).getByText('Pedidos en curso al suspender o dar de baja')).toBeOnTheScreen();
       expect(within(enEspera).getByText('Todavía no está definido')).toBeOnTheScreen();
+      expect(
+        within(enEspera).getByText('Mientras se define, se quedan en su estado y el monitoreo los marca para reasignar.'),
+      ).toBeOnTheScreen();
 
       await tocar('Suspender');
       expect(ultimoDialogo().texto).not.toMatch(/DD-104/);
+      expect(ultimoDialogo().texto).toMatch(/Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo\./);
       await responder('Cancelar');
       await tocar('Dar de baja');
-      expect(ultimoDialogo().texto).not.toMatch(/DD-104|pedidos en curso/);
+      expect(ultimoDialogo().texto).not.toMatch(/DD-104/);
+      expect(ultimoDialogo().texto).toMatch(/Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo\./);
       await responder('Cancelar');
     },
   );
@@ -1009,7 +1014,9 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
       // Las acciones no cambian: "Editar" y solo las de su estado, fijas abajo, con DD-104 sobre ellas.
       expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']);
       expect(within(screen.getByTestId('acciones')).getByTestId('pedidos-en-curso')).toHaveTextContent(
-        'Pedidos en curso al suspender o dar de baja' + 'Todavía no está definido',
+        'Pedidos en curso al suspender o dar de baja' +
+          'Todavía no está definido' +
+          'Mientras se define, se quedan en su estado y el monitoreo los marca para reasignar.',
       );
 
       // Las peticiones: la ficha y una de cada consulta cruzada, la calificación sin filtros.
@@ -1124,7 +1131,7 @@ describe('administracion-app-E77: la ficha de la lavandería (P7-07)', () => {
     expect(botonesDeLaFicha()).toEqual(['Levantar la suspensión', 'Editar', 'Dar de baja']);
     expect(
       screen.getByText(
-        'Al levantar la suspensión, la lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no.',
+        'Al levantar la suspensión, la lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no. Su socio vuelve a entrar a la app.',
       ),
     ).toBeOnTheScreen();
 
