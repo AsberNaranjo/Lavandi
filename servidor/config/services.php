@@ -52,6 +52,17 @@ return [
     ],
 
     /*
+    | Los servicios públicos de OpenStreetMap, sin llave, mientras no exista la de Google (C-291; ADR-0009, adenda del
+    | 2026-12-14 sobre la dirección del pin): Nominatim, para la dirección del pin. Su política pide que la aplicación
+    | deje de usarlo en cualquier momento si se lo piden: se apaga con OPENSTREETMAP_ACTIVO=false, sin otra versión de la
+    | app, y la sugerencia viene vacía. El User-Agent sale de APP_NAME y APP_URL (App\Direcciones\ClienteDeOpenStreetMap).
+    */
+    'openstreetmap' => [
+        'activo' => (bool) env('OPENSTREETMAP_ACTIVO', true),
+        'nominatim' => env('OPENSTREETMAP_NOMINATIM', 'https://nominatim.openstreetmap.org'),
+    ],
+
+    /*
     | Google Maps JavaScript en el panel de administración, para el mapa de calor de los indicadores (ADR-0009,
     | decisión 3). La llave es de navegador, de cada entorno, restringida a la dirección del panel, y va solo en su .env
     | (ADR-0012). Sin ella, el panel no monta el mapa y dice por qué; las cifras se ven en la tabla.

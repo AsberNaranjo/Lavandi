@@ -69,6 +69,31 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('sesion-con-google', fn (Request $request): Limit => self::limiteDeIntentos(
             (string) $request->ip(),
         ));
+
+        // Las señas sugeridas para la dirección nueva, por cuenta (C-291; direcciones-E25): cada consulta puede ir a un
+        // servicio de mapas, de pago con la llave de Google o público sin ella. La app espera a que el pin se asiente y no
+        // repite un punto, así que una persona no llega al límite marcando su dirección.
+        RateLimiter::for('sugerencia-del-punto', fn (Request $request): Limit => self::limiteDeConsultas(
+            self::SUGERENCIAS_DEL_PUNTO_POR_MINUTO,
+            $request,
+        ));
+    }
+
+    /** Las sugerencias del pin que una cuenta puede pedir por minuto. */
+    private const SUGERENCIAS_DEL_PUNTO_POR_MINUTO = 20;
+
+    /**
+     * Las consultas por minuto de la cuenta de la sesión, con la respuesta de demasiadas consultas.
+     */
+    private static function limiteDeConsultas(int $porMinuto, Request $request): Limit
+    {
+        return Limit::perMinute($porMinuto)
+            ->by('cuenta:'.$request->user()?->getAuthIdentifier())
+            ->response(fn (Request $request, array $encabezados) => response()->json(
+                ['message' => 'Demasiadas consultas. Espera un minuto y vuelve a intentarlo.'],
+                429,
+                $encabezados,
+            ));
     }
 
     /**
