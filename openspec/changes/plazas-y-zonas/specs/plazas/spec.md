@@ -138,6 +138,10 @@ Decisión: DD-134, punto 3 (C-234). No se borra porque las filas de operación q
 Decisión: DD-134, punto 7 (C-234). Es solo para probar desde un teléfono; no es el territorio inicial (DD-093,
 DD-094) y no cuenta para plazas-E10.
 
+C-293 suma otra con el mismo fin: la plaza de prueba La Laguna, con una zona sobre Torreón, Matamoros, Gómez Palacio y
+Lerdo (cercanas-E25, en `lavanderias-cercanas`). Juntar en una plaza de prueba municipios de Coahuila y de Durango no
+responde DD-093, que sigue abierta.
+
 ### Requirement: Toda fila de operación lleva su plaza
 
 El servidor DEBE (MUST) exigir, en cada tabla que describe operación (`zonas`, `parametros_plaza`, `lavanderias`,
