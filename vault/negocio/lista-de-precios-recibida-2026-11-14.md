@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: mixto
-fuente: libreta de precios de EL CLIENTE, seis fotos entregadas por WhatsApp el 2026-11-14 y transmitidas por Arthur Naranjo (cliente/recibido/2026-11-14/; acta-2026-11-18-entorno-y-mocks, C-172 y C-173); lectura de Claude, por confirmar. Grado B porque las fotos están en el repo; la lectura de la libreta manuscrita no es una declaración, y no sube a C hasta que Nadir o Arthur la confirmen en un acta (revisión de Nadir del PR #2). El 2026-12-14 Arthur confirmó que las cifras dudosas sí se leen (C-285, acta-2026-12-13-cuentas-de-google-y-stripe): se releyeron ampliadas y suben a C, salvo la bata de trabajo
+fuente: libreta de precios de EL CLIENTE, seis fotos entregadas por WhatsApp el 2026-11-14 y transmitidas por Arthur Naranjo (cliente/recibido/2026-11-14/; acta-2026-11-18-entorno-y-mocks, C-172 y C-173); lectura de Claude, por confirmar. Grado B porque las fotos están en el repo; la lectura de la libreta manuscrita no es una declaración, y no sube a C hasta que Nadir o Arthur la confirmen en un acta (revisión de Nadir del PR #2). El 2026-12-14 Arthur confirmó que las cifras dudosas sí se leen (C-285, acta-2026-12-13-cuentas-de-google-y-stripe): se releyeron ampliadas y suben a C, salvo la bata de trabajo. Corrigió dos (C-286) y pidió la lista en CSV para fijar él los precios
 fecha: 2026-11-18
 dueño: Arthur Naranjo
 ---
@@ -64,7 +64,7 @@ la CD, de Traje de caballero a Abrigos; la EF, de Gabardinas a Almohada.
 | Suéteres | Angora largo | — | $192 | |
 | Faldas | Normal | — | $117 | |
 | Faldas | Gamuza | — | $246 | |
-| Faldas | Seda o lino | — | $295 | Confirmado (C-285): ampliado, el dígito de en medio es 9, no el 4 de "246" |
+| Faldas | Seda o lino | — | $245 | Arthur lo corrige a 245 (C-286); la lectura de C-285 era 295 |
 | Faldas | Tableada | — | $155 | |
 | Faldas | Tableada larga | — | $165 | |
 | Faldas | Normal larga | — | $155 | |
@@ -128,7 +128,7 @@ la CD, de Traje de caballero a Abrigos; la EF, de Gabardinas a Almohada.
 | Cobertores | Individual | — | $196 | |
 | Cobertores | Matrimonial | — | $223 | |
 | Cobertores | K.S. | — | $255 | |
-| Cobertores | Queen size | — | $246 | Confirmado (C-285): el mismo precio que la colcha queen size |
+| Cobertores | Queen size | — | $192 | Arthur: "cobertor queen es 192" (C-286). En Lavandería el cobertor queen size también es $192.00 y aquí la colcha queen size es $246 |
 | Cobertores | Cubrecolchón | — | $289 | |
 | Cortinas | Gruesa | — | $107 por m² | La libreta escribe "m2": precio por metro cuadrado |
 | Cortinas | Ahulada | — | $87 por m² | |

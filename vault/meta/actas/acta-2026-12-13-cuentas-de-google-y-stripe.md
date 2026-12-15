@@ -37,6 +37,10 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   veían bien sí se ven bien, así que debiera haber quedado ya bien actualizado este tema también". Las cifras dudosas
   de [[lista-de-precios-recibida-2026-11-14]] se releyeron ampliadas y quedan confirmadas, salvo la bata de trabajo,
   cuyo peso y precio están escritos uno encima de otro (0.100 o 0.200 kg; $4.00).
+- C-286 (Arthur Naranjo, 2026-12-14). Corrige dos lecturas de C-285: "falda es 245" (Tintorería, seda o lino) y
+  "cobertor queen es 192". Confirma la falda normal larga y el traje de dama bordado. Después: "Para no batallar,
+  házmelos en un CSV para poner los precios yo". El CSV es un archivo de trabajo, fuera del repositorio; los precios
+  que Arthur fije ahí entran al vault cuando los regrese.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
