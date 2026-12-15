@@ -60,6 +60,15 @@ export const RUTA_DE_LAS_LAVANDERIAS = '/administracion/lavanderias';
 /** El mensaje del 404 de una lavandería que no existe. */
 export const NO_EXISTE_LA_LAVANDERIA = 'No existe la lavandería.';
 
+/** La invitación del socio lavandería (administracion-app-E82). */
+export const RUTA_DE_LAS_INVITACIONES = `${RUTA_DE_LAS_LAVANDERIAS}/invitaciones`;
+/** Los mensajes del servidor (InvitacionDeSocioLavanderia y CorreoSinCuenta). */
+export const SIN_CORREO = 'Escribe el correo del socio.';
+export const CORREO_NO_VALIDO = 'El correo no es válido.';
+export const CORREO_CON_CUENTA = 'Ese correo ya tiene una cuenta.';
+/** El correo de una cuenta de usuario, que no se puede invitar. */
+export const CORREO_DE_OTRA_CUENTA = 'persona@ejemplo.com';
+
 /** El 422 de una lista de fotos que ya no es la que se leyó (FotosDeLaLavanderia::FOTOS_QUE_CAMBIARON). */
 export const FOTOS_QUE_CAMBIARON =
   'Las fotos de la lavandería cambiaron desde que abriste la página. Vuelve a abrirla y haz el cambio otra vez.';
@@ -234,6 +243,12 @@ export class LavanderiasDelServidor {
   lavanderias: LavanderiaDelServidor[];
   /** El 422 con que el servidor contesta la próxima edición, sin cambiar nada; null, la guarda. */
   rechazo: Record<string, unknown> | null = null;
+  /** Las cuentas de socio lavandería por su correo, con su nombre: las que crearon las invitaciones. */
+  readonly socios = new Map<string, string | null>();
+  /** Los correos de cuentas de otro rol: invitarlos responde 422 (alta-lavanderias-E34). */
+  correosDeOtrasCuentas: string[] = [CORREO_DE_OTRA_CUENTA];
+  /** Cuántos correos de invitación salieron. */
+  invitacionesMandadas = 0;
 
   constructor(
     private readonly servidor: ServidorDeLaAdministracion,
@@ -276,6 +291,9 @@ export class LavanderiasDelServidor {
     const [camino, consulta = ''] = ruta.split('?');
     if (camino === RUTA_DE_LAS_LAVANDERIAS && metodo === 'GET') {
       return this.lista(new URLSearchParams(consulta).get('buscar') ?? '');
+    }
+    if (camino === RUTA_DE_LAS_INVITACIONES && metodo === 'POST') {
+      return this.invitar(cuerpo);
     }
     if (!camino.startsWith(`${RUTA_DE_LAS_LAVANDERIAS}/`)) {
       return undefined;
@@ -324,6 +342,33 @@ export class LavanderiasDelServidor {
       return this.cambiar(lavanderia, 'dar de baja', ['pendiente', 'activa', 'suspendida'], () => 'baja');
     }
     return undefined;
+  }
+
+  // La invitación del socio, como InvitacionDeSocioLavanderia: recorta, toma el nombre vacío como ninguno, valida el
+  // correo y crea la cuenta (201) o reenvía a la del socio que ya existe (200).
+  private invitar(cuerpo: unknown) {
+    const datos = typeof cuerpo === 'object' && cuerpo !== null ? (cuerpo as Record<string, unknown>) : {};
+    const correo = typeof datos.correo === 'string' ? datos.correo.trim().toLocaleLowerCase('es') : '';
+    const nombre = typeof datos.nombre === 'string' && datos.nombre.trim() !== '' ? datos.nombre.trim() : null;
+    const error =
+      correo === ''
+        ? SIN_CORREO
+        : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)
+          ? CORREO_NO_VALIDO
+          : this.correosDeOtrasCuentas.includes(correo)
+            ? CORREO_CON_CUENTA
+            : null;
+    if (error) {
+      return respuesta(422, { message: error, errors: { correo: [error] } });
+    }
+    const nueva = !this.socios.has(correo);
+    if (nueva || nombre !== null) {
+      this.socios.set(correo, nombre ?? this.socios.get(correo) ?? null);
+    }
+    this.invitacionesMandadas += 1;
+    return respuesta(nueva ? 201 : 200, {
+      invitacion: { correo, nombre: this.socios.get(correo) ?? null, cuenta_nueva: nueva },
+    });
   }
 
   // Todas, por nombre; con la búsqueda, solo las que la llevan en su nombre, sin distinguir mayúsculas.

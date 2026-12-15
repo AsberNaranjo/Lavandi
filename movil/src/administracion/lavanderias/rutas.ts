@@ -12,3 +12,6 @@ export function rutaDeLaFicha(idPublico: string): Href {
 export function rutaDeLaEdicion(idPublico: string): Href {
   return { pathname: '/administracion/lavanderias/editar/[id]', params: { id: idPublico } };
 }
+
+/** La invitación del socio lavandería, que se abre desde la lista (administracion-app-E82). */
+export const RUTA_DE_LA_INVITACION: Href = '/administracion/lavanderias/invitar';

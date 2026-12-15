@@ -8,6 +8,10 @@
 // botón de Google el mismo mensaje que en el inicio de sesión (administracion-app-E08). Nada de esta pantalla lleva al
 // panel web (administracion-app-E09).
 //
+// Arriba, la elección "¿Quieres pedir o repartir?" (C-256; registro-E35): este es el registro de "Pedir", el del
+// usuario; "Repartir" lo cambia por el del repartidor (src/acceso/EleccionDeRegistro.tsx). La lavandería no se registra
+// aquí: la da de alta la administración (alta-lavanderias-E32), y la nota de la elección lo dice.
+//
 // El aspecto es el de la imagen a02-registro de la Propuesta 04 de los mocks (tarea 2.3, C-230): encabezado con
 // regreso, título grande, subtítulo, Google arriba con la "G" de Google en lugar de la de relleno del mock (DD-133, punto
 // 3), "o con tu correo", los campos y el botón a todo lo ancho. Del mock no entran el campo "Nombre" (C-225: va en el
@@ -17,6 +21,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { registrar } from '../src/acceso/api';
+import { EleccionDeRegistro } from '../src/acceso/EleccionDeRegistro';
 import { googleDisponible } from '../src/acceso/google';
 import { useEntrada } from '../src/acceso/useEntrada';
 import { useRegresar } from '../src/navegacion/regresar';
@@ -43,6 +48,7 @@ export default function Registro() {
 
   return (
     <Pantalla desplazable encabezado={{ titulo: 'Crear cuenta', alRegresar: regresar }}>
+      <EleccionDeRegistro elegida="pedir" />
       <Presentacion
         titulo="Crea tu cuenta"
         texto={conGoogle ? 'Con tu correo o con tu cuenta de Google.' : 'Con tu correo.'}

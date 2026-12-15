@@ -3,7 +3,8 @@
 /*
  * F-D01, gestión de lavanderías (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1), en la API de la
  * administración: administracion-app-E12 a E18. El alta, E17, de pendiente a activa (C-256; A9 de la auditoría del
- * 2026-12-07, C-263). Los pedidos en curso, E18, esperan DD-104: no tienen ruta.
+ * 2026-12-07, C-263). Los pedidos en curso, E18, esperan DD-104: no tienen ruta. La invitación del socio, E82, cierra el
+ * hallazgo A7 de la misma auditoría.
  *
  * Las rutas son de las tareas 3.1, 3.3 y 3.4 de openspec/changes/administracion-en-la-app/tasks.md, con el contrato de
  * design.md, sección 4, F-D01; el detalle de cada una está en su controlador. Lo carga el grupo de /api/administracion
@@ -16,6 +17,11 @@ use Illuminate\Support\Facades\Route;
 
 // Todas, de todas las plazas, con búsqueda por nombre (administracion-app-E13).
 Route::get('lavanderias', [LavanderiasController::class, 'lista'])->name('lavanderias.lista');
+
+// El alta del socio lavandería: su cuenta y el correo con el enlace para fijar su contraseña (administracion-app-E82;
+// alta-lavanderias-E32 a E35; lectura provisional de DD-053). Su lavandería la registra él desde la app.
+Route::post('lavanderias/invitaciones', [LavanderiasController::class, 'invitarSocio'])
+    ->name('lavanderias.invitaciones');
 
 // Cada una por su ULID. Una que no existe, y un valor que no es ULID, responden 404 (administracion-app-E12).
 Route::get('lavanderias/{lavanderia}', [LavanderiasController::class, 'mostrar'])

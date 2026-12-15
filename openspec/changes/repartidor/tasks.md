@@ -38,8 +38,8 @@ fábrica.
 
 ## 3. Bloqueadas: no entran al sprint hasta cerrar su fila
 
-- [ ] 3.1 repartidor-E04 (bloqueada: DD-053): roles de la cuenta del repartidor — test: `servidor/tests/Feature/Repartidor/EntradaDelRolTest.php` — tamaño S
-- [ ] 3.2 repartidor-E04 (bloqueada: DD-053): entrada al registro del repartidor en la app — test: `movil/__tests__/repartidor/entrada-del-rol.test.tsx` — tamaño S
+- [x] 3.1 repartidor-E04, con la lectura provisional de DD-053 (la DD sigue abierta): la cuenta del repartidor lleva solo su rol, como ya hacía el registro (`App\Repartidores\RegistroDeRepartidor`), y entra a su módulo — test: `servidor/tests/Feature/Repartidor/RegistroTest.php` y `servidor/tests/Feature/Registro/CuentasDePruebaPorPapelTest.php` — tamaño S
+- [x] 3.2 repartidor-E04, con la lectura provisional de DD-053: la entrada al registro del repartidor en la app, con la pestaña "Repartir" de "¿Quieres pedir o repartir?" (C-256; A8 de la auditoría del 2026-12-07) — test: `movil/__tests__/registro/eleccion.test.tsx` y `movil/__tests__/repartidor/registro.test.tsx` — tamaño S
 - [ ] 3.3 repartidor-E13 (bloqueada: DD-014): asignar un pedido a un repartidor, a mano y sin algoritmo — test: `servidor/tests/Feature/Repartidor/AsignacionTest.php` — tamaño M
 - [ ] 3.4 repartidor-E14 (bloqueada: DD-054): aviso FCM al repartidor cuando se le asigna un pedido — test: `servidor/tests/Feature/Repartidor/AvisoDeAsignacionTest.php` — tamaño S
 - [ ] 3.5 repartidor-E14 (bloqueada: DD-054): recibir el aviso y abrir la lista — test: `movil/__tests__/repartidor/aviso-de-asignacion.test.tsx` — tamaño S

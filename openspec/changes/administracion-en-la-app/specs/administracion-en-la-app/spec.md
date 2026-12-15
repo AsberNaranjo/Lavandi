@@ -340,7 +340,28 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "baja"
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta"); C → C-256 (la administración gestiona
 y aprueba a las lavanderías); C → C-263 (hallazgo A9 de la auditoría del 2026-12-07)
 
-Desbloqueado el 2026-12-07. Cómo obtiene su cuenta el socio sigue en DD-053.
+Desbloqueado el 2026-12-07. Cómo obtiene su cuenta el socio lo cubre administracion-app-E82, con la lectura
+provisional de DD-053.
+
+#### Scenario: administracion-app-E82 — Invitar al socio lavandería
+
+- **DADO** la lista de lavanderías de la app
+- **CUANDO** la administración toca "Invitar socio lavandería", escribe el correo del socio y, si quiere, su nombre, y
+  toca "Mandar invitación"
+- **ENTONCES** la app manda los dos como se escribieron a `POST /api/administracion/lavanderias/invitaciones`, que aplica
+  la invitación del panel (alta-lavanderias-E32 a E35): 201 con la cuenta nueva, 200 si el correo ya era de un socio y
+  solo se le reenvió el enlace, 422 con el error de cada campo
+- **Y** con la invitación mandada, la pantalla dice a quién salió, o que el socio ya tenía cuenta, y vacía los campos;
+  con el 422, el error va junto a su campo y lo escrito se queda
+- **Y** solo la administración, con su token, abre la ruta (administracion-app-E06 y E07)
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta, baja, suspensión y edición de socios."); C
+→ C-256 (las lavanderías se unen desde la administración); C → hallazgo A7 de la auditoría del 2026-12-07; D →
+ADR-0022, decisión 9 (una sola clase para el panel y la API); D → `openspec/changes/alta-de-lavanderias/design.md`,
+«La invitación del socio»
+
+Implementación provisional, recomendación de Claude; DD-053 sigue abierta. Las propuestas de los mocks no dibujan esta
+pantalla: sus textos son provisionales.
 
 #### Scenario: administracion-app-E18 — Pedidos en curso al suspender o dar de baja
 

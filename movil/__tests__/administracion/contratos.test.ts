@@ -33,6 +33,7 @@ import {
   consultarLavanderia,
   consultarLavanderias,
   editarLavanderia,
+  invitarSocio,
 } from '../../src/administracion/lavanderias/api';
 import { consultarElMonitoreo } from '../../src/administracion/monitoreo/api';
 import {
@@ -244,6 +245,23 @@ const CASOS: Record<string, Caso> = {
   'lavanderias.baja': {
     escenario: 'administracion-app-E16',
     leer: (pedir) => cambiarElEstado(pedir, ACTIVA.datos.id_publico, 'dar_de_baja'),
+    simulado: lavanderias,
+  },
+  'lavanderias.invitacion': {
+    escenario: 'administracion-app-E82',
+    leer: (pedir) => invitarSocio(pedir, { correo: 'socio.nuevo@ejemplo.com', nombre: 'Ana Pérez' }),
+    simulado: lavanderias,
+  },
+  'lavanderias.invitacion-reenviada': {
+    escenario: 'administracion-app-E82',
+    leer: (pedir) => invitarSocio(pedir, { correo: 'socio.nuevo@ejemplo.com', nombre: '' }),
+    // El correo ya es de un socio: el simulado lo reenvía, como el real.
+    simulado: (servidor) => new LavanderiasDelServidor(servidor).socios.set('socio.nuevo@ejemplo.com', null),
+  },
+  'lavanderias.invitacion-invalida': {
+    escenario: 'administracion-app-E82',
+    leer: (pedir) => invitarSocio(pedir, { correo: '', nombre: '' }),
+    campo: 'correo',
     simulado: lavanderias,
   },
 

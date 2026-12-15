@@ -6,6 +6,7 @@ use App\Autorizacion\Autorizacion;
 use App\Direcciones\GeocodificacionNoDisponible;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Administracion\LavanderiaDeLaAdministracionResource;
+use App\Identidad\InvitacionDeSocioLavanderia;
 use App\Lavanderias\EdicionDeLavanderia;
 use App\Lavanderias\EstadoDeLaLavanderia;
 use App\Lavanderias\FotosDeLaLavanderia;
@@ -177,6 +178,28 @@ use Illuminate\Support\Str;
  *          dar de alta." }
  *          Su estado ya no permite el cambio, por ejemplo porque otra sesión la dio de baja. El mensaje es el de
  *          EstadoDeLaLavanderia. Nada cambia; la app vuelve a pedir la ficha (administracion-app-E12).
+ *
+ * ---------------------------------------------------------------------------------------------------------------------
+ *
+ *     POST /api/administracion/lavanderias/invitaciones    Da de alta al socio lavandería: crea su cuenta, con el rol
+ *                                                          de socio lavandería y sin contraseña, y le manda el correo
+ *                                                          con el enlace para fijarla (administracion-app-E82;
+ *                                                          alta-lavanderias-E32 a E35; lectura provisional de DD-053)
+ *
+ *     { "correo": "socio@ejemplo.com", "nombre": "Ana Pérez" }     nombre, opcional: el de la persona, no el de la
+ *                                                                  lavandería, que la registra el socio en la app
+ *
+ *     201  { "invitacion": { "correo": "socio@ejemplo.com", "nombre": "Ana Pérez" | null, "cuenta_nueva": true } }
+ *          La cuenta quedó creada y el enlace salió. Con su contraseña, el socio entra a la app y registra su
+ *          lavandería, que nace pendiente (alta-lavanderias-E01 y E04).
+ *     200  { "invitacion": { ...lo mismo..., "cuenta_nueva": false } }
+ *          El correo ya era de una cuenta de socio lavandería: no se crea otra, se le vuelve a mandar el enlace y, si
+ *          llegó el nombre, se actualiza (alta-lavanderias-E34). Así se reenvía una invitación vencida.
+ *     422  { "message": "...", "errors": { "correo": ["Ese correo ya tiene una cuenta."] } }
+ *          Falta el correo, no es válido, pasa de 255, o es de una cuenta que no es de socio lavandería (también una
+ *          borrada); o el nombre pasa de 255. Nada cambia y no sale ningún correo.
+ *     500  El correo no salió por el transporte. La cuenta, si era nueva, se queda; se vuelve a invitar con el mismo
+ *          correo.
  */
 class LavanderiasController extends Controller
 {
@@ -205,6 +228,22 @@ class LavanderiasController extends Controller
     public function mostrar(Request $peticion, string $lavanderia): JsonResponse
     {
         return $this->ficha($this->delPanel($peticion, $lavanderia));
+    }
+
+    /**
+     * La misma invitación del panel, con su validación (InvitacionDeSocioLavanderia; ADR-0022, decisión 9).
+     */
+    public function invitarSocio(Request $peticion, InvitacionDeSocioLavanderia $invitacion): JsonResponse
+    {
+        $invitado = $invitacion->invitar($invitacion->validar($peticion->all()));
+
+        return response()->json([
+            'invitacion' => [
+                'correo' => $invitado->cuenta->correo,
+                'nombre' => $invitado->cuenta->nombre,
+                'cuenta_nueva' => $invitado->cuentaNueva,
+            ],
+        ], $invitado->cuentaNueva ? 201 : 200);
     }
 
     /**

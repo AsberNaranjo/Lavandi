@@ -568,6 +568,17 @@ final class Autorizacion
     }
 
     /**
+     * Si la cuenta da de alta a un socio lavandería, con su invitación por correo: solo la administración, que gestiona a
+     * los socios (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1; C-256; alta-lavanderias-E35). La acción del
+     * panel pregunta aquí; la ruta de la API ya va por autorizar:administracion. Ningún registro de la app crea una cuenta
+     * de socio lavandería (registro-E01).
+     */
+    public function puedeInvitarSociosLavanderia(Usuario $usuario): bool
+    {
+        return $this->puedeEntrarAlPanel($usuario);
+    }
+
+    /**
      * Las cuentas de usuario que la cuenta ve en la gestión de usuarios del panel: todas las que tienen el rol de usuario,
      * si es de administración (administracion-E01; NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #3); ninguna si
      * no lo es. Las de los socios se gestionan con su lavandería y su repartidor (Módulo D #1 y #2), y las de la

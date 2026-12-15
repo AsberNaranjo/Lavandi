@@ -23,7 +23,9 @@ use Illuminate\Database\Eloquent\Model;
  * ADR-0003; openspec/changes/alta-de-lavanderias/, tareas 3.1 a 3.3): la lista con su estado y su plaza, la edición de
  * sus datos de registro con las validaciones de la app, y la suspensión, su levantamiento y la baja como acciones.
  *
- * - No tiene alta: espera DD-053 (alta-lavanderias-E11).
+ * - No tiene página de crear: la lavandería la registra su socio desde la app (Módulo B #1). La administración da de
+ *   alta al socio con la acción "Invitar socio lavandería" de la lista (ListLavanderias; alta-lavanderias-E32 a E35,
+ *   lectura provisional de DD-053) y a la lavandería pendiente con la acción "Dar de alta" (alta-lavanderias-E11).
  * - No borra: la baja deja la fila con estado baja, y el historial se queda (alta-lavanderias-E17).
  * - Las lavanderías salen del componente único de autorización (Autorizacion::lavanderiasDelPanel()), no de una
  *   Policy de Filament (ADR-0019, consecuencias). La URL las nombra por su id_publico.

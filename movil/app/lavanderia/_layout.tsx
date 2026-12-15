@@ -7,8 +7,9 @@
 // única pantalla es el registro (alta-lavanderias-E03); con ella, sus pedidos, su historial y sus estadísticas
 // (historial-de-la-lavanderia) y su perfil y horarios (alta-lavanderias-E19), y el registro ya no se abre. Las pantallas de una y otra llevan a la que corresponde.
 // Mientras se lee no se muestra ninguna; si no llega, sin escenario propio, lo dice con los mensajes generales de la
-// app, deja intentarlo de nuevo y cerrar la sesión. Cómo llega la persona a tener la cuenta es DD-053
-// (alta-lavanderias-E04).
+// app, deja intentarlo de nuevo y cerrar la sesión. La cuenta la crea la administración con su invitación por correo;
+// con la contraseña que fija el socio, inicia sesión y llega aquí, al registro (alta-lavanderias-E04 y E32; lectura
+// provisional de DD-053).
 import { Stack } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 

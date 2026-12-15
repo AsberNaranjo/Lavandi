@@ -6,8 +6,8 @@
 // (POST /api/repartidor/registro). El servidor abre la sesión y deja el registro pendiente: la app muestra que espera la
 // autorización. Un repartidor pendiente o suspendido ve esa espera y no sus pedidos; uno activo, su lista.
 //
-// Cómo llega la persona al registro desde la app es DD-053 (repartidor-E04): aquí la prueba abre su ruta directo, y
-// comprueba que ni la bienvenida ni el inicio de sesión llevan a él. Se abre la app real en iPhone y en Android, con el
+// La persona llega al registro desde el registro de la entrada, con la pestaña "Repartir" (repartidor-E04; C-256;
+// lectura provisional de DD-053): aquí casi todas las pruebas abren su ruta directo. Se abre la app real en iPhone y en Android, con el
 // servidor simulado con el "Contrato de la API" de openspec/changes/repartidor/design.md (__tests__/apoyo/repartidor.ts)
 // y la cámara, la galería y la compresión simuladas (__mocks__/).
 import { userEvent } from '@testing-library/react-native';
@@ -386,13 +386,35 @@ describe('repartidor-E03: un repartidor pendiente no opera', () => {
   });
 });
 
-describe('repartidor-E04 (bloqueado por DD-053): el registro no tiene entrada desde la app', () => {
-  test('repartidor-E04 — el inicio de sesión no lleva al registro del repartidor', async () => {
-    await abrirLaAppSinSesion('android');
-    await screen.findByLabelText('Correo electrónico');
+// La entrada desde el registro, con "¿Quieres pedir o repartir?", la prueba __tests__/registro/eleccion.test.tsx
+// (C-256; lectura provisional de DD-053).
+describe('repartidor-E04: la entrada al registro del repartidor', () => {
+  test('repartidor-E04 — se llega desde el registro, con la pestaña "Repartir"', async () => {
+    const persona = userEvent.setup();
+    await abrirLaAppSinSesion('android', '/inicio-de-sesion');
+    await persona.press(await screen.findByRole('link', { name: '¿No tienes cuenta? Regístrate' }));
 
-    expect(screen.queryByText(/repartidor/i)).not.toBeOnTheScreen();
+    await persona.press(await screen.findByRole('tab', { name: 'Repartir' }));
+
+    await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_REGISTRO));
+    expect(await screen.findByRole('header', { name: 'Registro de repartidor' })).toBeOnTheScreen();
   });
+
+  test.each(PLATAFORMAS)(
+    'repartidor-E04 y registro-E33 — (%s) el repartidor ya dado de alta inicia sesión y entra a sus pedidos asignados',
+    async (plataforma) => {
+      await abrirLaAppSinSesion(plataforma);
+      const persona = userEvent.setup();
+
+      await persona.type(await screen.findByLabelText('Correo electrónico'), 'repartidor@ejemplo.com');
+      await persona.type(screen.getByLabelText('Contraseña'), 'contrasena-de-prueba');
+      await persona.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
+
+      await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
+      expect(await screen.findByRole('header', { name: 'Pedidos asignados' })).toBeOnTheScreen();
+      await expect(leerRol()).resolves.toBe('repartidor');
+    },
+  );
 
   test('repartidor-E04 — con la sesión abierta, el registro del repartidor lleva al módulo de la cuenta', async () => {
     await abrirLaAppConSesion('ios', RUTA_DEL_REGISTRO);

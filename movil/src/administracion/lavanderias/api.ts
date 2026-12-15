@@ -153,6 +153,26 @@
 //          dar de alta." }
 //          Su estado ya no permite el cambio, por ejemplo porque otra sesión la dio de baja. El mensaje es el de
 //          EstadoDeLaLavanderia. Nada cambia; la app vuelve a pedir la ficha (administracion-app-E12).
+//
+// ---------------------------------------------------------------------------------------------------------------------
+//
+//     POST /api/administracion/lavanderias/invitaciones    Da de alta al socio lavandería: crea su cuenta, con el rol
+//                                                          de socio lavandería y sin contraseña, y le manda el correo
+//                                                          con el enlace para fijarla (administracion-app-E82;
+//                                                          alta-lavanderias-E32 a E35; lectura provisional de DD-053)
+//
+//     { "correo": "socio@ejemplo.com", "nombre": "Ana Pérez" }     nombre, opcional: el de la persona, no el de la
+//                                                                  lavandería, que la registra el socio en la app
+//
+//     201  { "invitacion": { "correo": "socio@ejemplo.com", "nombre": "Ana Pérez" | null, "cuenta_nueva": true } }
+//          La cuenta quedó creada y el enlace salió. Con su contraseña, el socio entra a la app y registra su
+//          lavandería, que nace pendiente (alta-lavanderias-E01 y E04).
+//     200  { "invitacion": { ...lo mismo..., "cuenta_nueva": false } }
+//          El correo ya era de una cuenta de socio lavandería: no se crea otra, se le vuelve a mandar el enlace y, si
+//          llegó el nombre, se actualiza (alta-lavanderias-E34). Así se reenvía una invitación vencida.
+//     422  { "message": "...", "errors": { "correo": ["Ese correo ya tiene una cuenta."] } }
+//          Falta el correo, no es válido, pasa de 255, o es de una cuenta que no es de socio lavandería (también una
+//          borrada); o el nombre pasa de 255. Nada cambia y no sale ningún correo.
 import {
   leerLavanderiaDelSocio,
   peticionDeLaEdicion,
@@ -335,4 +355,59 @@ function leerLaFicha(datos: unknown): LavanderiaDeLaAdministracion | null {
     return null;
   }
   return { ...delSocio, estado, plaza, transiciones, fotos_leidas: fotosLeidas };
+}
+
+/** El contrato de la invitación del socio lavandería (administracion-app-E82), en un solo lugar para ajustarlo. */
+export const CONTRATO_DE_LA_INVITACION = {
+  /** POST, bajo la ruta de las lavanderías. */
+  ruta: `${CONTRATO_DE_LAS_LAVANDERIAS.ruta}/invitaciones`,
+  /** Lo que devuelve: { "<clave>": InvitacionDeSocio }. */
+  clave: 'invitacion',
+  correo: 'correo',
+  nombre: 'nombre',
+} as const;
+
+/** Lo que la administración escribe para invitar al socio: su correo y, si quiere, su nombre. */
+export interface DatosDeLaInvitacion {
+  correo: string;
+  nombre: string;
+}
+
+/** La invitación que mandó el servidor: a qué correo, con qué nombre, y si la cuenta es nueva o ya existía. */
+export interface InvitacionDeSocio {
+  correo: string;
+  nombre: string | null;
+  cuenta_nueva: boolean;
+}
+
+/**
+ * POST de la invitación (administracion-app-E82): manda el correo y el nombre como se escribieron; el servidor los
+ * recorta, toma el nombre vacío como ninguno y valida. Con el 201 o el 200, la invitación; con el 422, el error de cada
+ * campo.
+ */
+export async function invitarSocio(
+  pedir: PedirALaAdministracion,
+  { correo, nombre }: DatosDeLaInvitacion,
+): Promise<ResultadoDeLaAdministracion<InvitacionDeSocio>> {
+  const { ruta, clave, correo: campoCorreo, nombre: campoNombre } = CONTRATO_DE_LA_INVITACION;
+  const resultado = await pedir<unknown>(ruta, { metodo: 'POST', cuerpo: { [campoCorreo]: correo, [campoNombre]: nombre } });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const invitacion = esObjeto(resultado.datos) ? leerLaInvitacion(resultado.datos[clave]) : null;
+  // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
+  return invitacion ? { ok: true, datos: invitacion } : { ok: false, motivo: 'servidor' };
+}
+
+/** La invitación leída campo por campo; null si no es del contrato. */
+function leerLaInvitacion(datos: unknown): InvitacionDeSocio | null {
+  if (
+    !esObjeto(datos) ||
+    typeof datos.correo !== 'string' ||
+    !(datos.nombre === null || typeof datos.nombre === 'string') ||
+    typeof datos.cuenta_nueva !== 'boolean'
+  ) {
+    return null;
+  }
+  return { correo: datos.correo, nombre: datos.nombre, cuenta_nueva: datos.cuenta_nueva };
 }

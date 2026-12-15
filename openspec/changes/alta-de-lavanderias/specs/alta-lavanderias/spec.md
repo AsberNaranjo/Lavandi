@@ -28,11 +28,16 @@ Criterio: A43-6
 - **Y** si el servidor rechaza un dato, la app lo muestra junto al campo que corresponde
 
 #### Scenario: alta-lavanderias-E04 — Cómo llega la lavandería a su registro
-- **DADO** una persona que quiere registrar su lavandería desde la app
-- **CUANDO** busca dónde hacerlo
-- **ENTONCES** llega al registro de lavandería por la entrada, con la cuenta y con el rol que fije DD-053
+- **DADO** una persona con la cuenta de socio lavandería que le creó la administración (E32) y la contraseña que fijó
+  con el enlace de su correo (E33)
+- **CUANDO** inicia sesión en la app con su correo y esa contraseña
+- **ENTONCES** la app la lleva a su módulo por su rol y, mientras la cuenta no tenga lavandería, al registro de la
+  lavandería (E03)
+- **Y** el registro de la entrada no ofrece la lavandería: su nota dice que la cuenta la da la administración
+  (registro-E35)
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E04 (DD-053)
+Implementación provisional, recomendación de Claude; DD-053 sigue abierta. Sigue a C-256: las lavanderías se unen desde
+la administración, no desde el registro de la app. Si DD-053 decide otra entrada, cambian este escenario y E32 a E35.
 
 ### Requirement: Servicios y precio por kilo
 El registro DEBE (MUST) indicar cuáles de los tres tipos de servicio del contrato ofrece la lavandería —lavado
@@ -309,3 +314,45 @@ SIN RESPUESTA — bloquea: alta-lavanderias-E23 (BR-17; DD-099)
   cliente
 
 SIN RESPUESTA — bloquea: alta-lavanderias-E24 (DD-078)
+
+### Requirement: Alta del socio lavandería por la administración
+La administración, y solo ella, DEBE (MUST) poder dar de alta al socio lavandería, desde el panel y desde la
+administración en la app: el servidor DEBE (MUST) crear su cuenta con el rol de socio lavandería, sin contraseña, y
+mandarle por correo el enlace para fijarla. La lavandería la registra el socio desde la app (E01 y E04).
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` ("Alta, baja, suspensión y edición de socios."); A
+→ `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1`; A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` (los
+cuatro módulos accesibles); C → C-256 (las lavanderías se unen desde la administración); D → `design.md`, «La
+invitación del socio» (lectura provisional de DD-053)
+
+#### Scenario: alta-lavanderias-E32 — La administración invita al socio
+- **DADO** un correo sin cuenta
+- **CUANDO** la administración invita al socio con ese correo y, si quiere, su nombre
+- **ENTONCES** queda una cuenta con el rol de socio lavandería, ese correo y ese nombre, sin contraseña y sin lavandería
+- **Y** sale a ese correo el mensaje de la invitación: que lo dieron de alta como socio lavandería, el enlace para crear
+  su contraseña con el plazo de la recuperación, y que después registra su lavandería en la app; el nombre del producto
+  sale de la configuración
+
+Criterio: A43-6
+
+#### Scenario: alta-lavanderias-E33 — El socio fija su contraseña y entra
+- **DADO** la cuenta que creó la invitación
+- **CUANDO** el socio abre el enlace, fija su contraseña en la página de la recuperación e inicia sesión en la app
+- **ENTONCES** entra con el rol de socio lavandería y su cuenta no tiene lavandería
+- **Y** al registrarla, la lavandería queda pendiente, a nombre de su cuenta, y la administración la ve para darle de
+  alta (E11)
+- **Y** sin fijar su contraseña, la cuenta no inicia sesión
+
+#### Scenario: alta-lavanderias-E34 — Invitar otra vez, y los correos que no se pueden invitar
+- **DADO** una cuenta de socio lavandería con un correo
+- **CUANDO** la administración invita otra vez ese correo
+- **ENTONCES** no se crea otra cuenta: le vuelve a salir el enlace y, si llegó el nombre, se actualiza
+- **Y** el correo de una cuenta de otro rol, o de una cuenta borrada, se rechaza en el campo del correo, sin cambiar nada
+  ni mandar correo; también uno vacío o que no es correo, y un nombre de más de 255 caracteres
+
+#### Scenario: alta-lavanderias-E35 — Solo la administración invita
+- **DADO** una cuenta de usuario, de socio lavandería o de socio repartidor
+- **CUANDO** intenta invitar a un socio, por el panel o por la API
+- **ENTONCES** se le rechaza, sin cambiar nada ni mandar correo
+- **Y** ningún registro de la app crea una cuenta de socio lavandería (registro-E01)
+

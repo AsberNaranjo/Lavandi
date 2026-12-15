@@ -34,13 +34,17 @@ M = 5 h, L = 12 h.
 
 ## 5. Bloqueadas: no entran al sprint mientras su fila siga abierta
 
-- [ ] 5.1 alta-lavanderias-E04: entrada al registro de lavandería, bloqueada por DD-053 — test: `movil/__tests__/alta-lavanderias/entrada.test.tsx` — tamaño S
+- [x] 5.1 alta-lavanderias-E04: entrada al registro de lavandería, con la lectura provisional de DD-053 (la DD sigue abierta; A7 de la auditoría del 2026-12-07): el socio invitado inicia sesión y su módulo le abre el registro — test: `movil/__tests__/alta-lavanderias/entrada.test.tsx` y `servidor/tests/Feature/AltaLavanderias/InvitacionDeSociosTest.php` — tamaño S
 - [x] 5.2 alta-lavanderias-E11, alta-lavanderias-E12: alta en el panel y lavandería registrada sin alta, desbloqueadas el 2026-12-07 (C-256; A9 de la auditoría, C-263) — test: `servidor/tests/Feature/AltaLavanderias/PanelAltaTest.php` — tamaño M
 - [ ] 5.3 alta-lavanderias-E07: precio del lavado en seco en su unidad, bloqueada por DD-010 y BR-16 — test: `servidor/tests/Feature/AltaLavanderias/ServiciosYPreciosTest.php` — tamaño S
 - [ ] 5.4 alta-lavanderias-E08: reglas del precio, bloqueada por DD-010 — test: `servidor/tests/Feature/AltaLavanderias/ServiciosYPreciosTest.php` — tamaño S
 - [ ] 5.5 alta-lavanderias-E16: pedidos en curso al suspender o dar de baja, bloqueada por DD-104 — test: `servidor/tests/Feature/AltaLavanderias/PanelSuspensionTest.php` — tamaño M
 - [ ] 5.6 alta-lavanderias-E23: cupo por ventana, bloqueada por BR-17 y DD-099 — test: `servidor/tests/Feature/AltaLavanderias/VentanasTest.php` — tamaño S
 - [ ] 5.7 alta-lavanderias-E24: ventanas fuera del horario de atención, bloqueada por DD-078 — test: `servidor/tests/Feature/AltaLavanderias/VentanasTest.php` — tamaño S
+
+## 6. La invitación del socio (A7 de la auditoría del 2026-12-07; lectura provisional de DD-053)
+
+- [x] 6.1 alta-lavanderias-E32 a E35: `App\Identidad\InvitacionDeSocioLavanderia`, con su validación y su alta compartidas por el panel (acción "Invitar socio lavandería" de la lista) y la API (`POST /api/administracion/lavanderias/invitaciones`, administracion-app-E82); el correo `EnlaceDeInvitacion`, con el token y la página de la recuperación — test: `servidor/tests/Feature/AltaLavanderias/InvitacionDeSociosTest.php` y `servidor/tests/Feature/AdministracionEnLaApp/InvitacionDeSociosTest.php` — tamaño M
 
 ## Horas
 
