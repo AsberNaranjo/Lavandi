@@ -11,7 +11,8 @@
 //
 // Debajo del seguimiento, el lugar que el mock A12 reservaba para "Cancelar pedido", con la regla de C-259 y C-289
 // (src/estados/CancelacionDelPedido.tsx): el botón con su confirmación si el servidor dice que se puede, por qué ya no
-// si pasó la hora, o el pedido cancelado con su devolución (estados-E20, E31 y E32).
+// si pasó la hora, o el pedido cancelado con su devolución (estados-E20, E31 y E32). Si la lavandería lo rechazó, su
+// motivo y su devolución (src/estados/PedidoRechazado.tsx; estados-E19, pago-E25).
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -19,6 +20,7 @@ import { mensajeDeLaFalla } from '../../../src/cercanas/textos';
 import { pasosALaVista } from '../../../src/estados/seguimiento';
 import { TEXTOS_DEL_SEGUIMIENTO } from '../../../src/estados/textos';
 import { CancelacionDelPedido } from '../../../src/estados/CancelacionDelPedido';
+import { PedidoRechazado } from '../../../src/estados/PedidoRechazado';
 import { useSeguimiento } from '../../../src/estados/useSeguimiento';
 import { useRegresar } from '../../../src/navegacion/regresar';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
@@ -43,6 +45,7 @@ export default function Seguimiento() {
       {pedido ? (
         <View style={estilos.detalle}>
           <SeguimientoDelPedido folio={pedido.folio} lavanderia={pedido.lavanderia.nombre} pasos={pasosALaVista(pedido)} />
+          <PedidoRechazado pedido={pedido} />
           <CancelacionDelPedido pedido={pedido} alCancelar={ponerAlDia} alNoPoder={consultarDeNuevo} />
         </View>
       ) : null}

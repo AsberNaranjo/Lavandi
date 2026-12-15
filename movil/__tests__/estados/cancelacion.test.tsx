@@ -300,6 +300,8 @@ describe('estados-E20: lo que ve el usuario de su pedido cancelado', () => {
       true,
     ],
     [{ estado: 'fallido', metodo: 'tarjeta' }, 'No se pudo hacer la devolución de $180.00. Escríbenos en Ayuda para resolverlo.', true],
+    // La administración ya la resolvió a mano (pago-E27).
+    [{ estado: 'reembolsado', metodo: 'efectivo' }, 'Ya te devolvimos los $180.00 que pagaste en efectivo.', false],
   ] as const)(
     'estados-E20 — con la devolución %o dice cómo va, y lleva a Ayuda si no es automática o falló',
     async (reembolso, texto, conAyuda) => {

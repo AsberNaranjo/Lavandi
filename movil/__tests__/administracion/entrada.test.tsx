@@ -10,7 +10,7 @@
 //
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
 // administración (__tests__/apoyo/administracion.ts), y para el tablero del inicio y sus dos renglones de estado, sus
-// seis rutas (__tests__/apoyo/administracion/tablero.ts), con los datos de la Propuesta 7. Lo demás del tablero lo prueba
+// siete rutas (__tests__/apoyo/administracion/tablero.ts), con los datos de la Propuesta 7. Lo demás del tablero lo prueba
 // tablero.test.tsx (administracion-app-E64 a E73), y que cada sección del inicio abra su pantalla, cada función en la
 // suya. Cerrar la sesión lo prueba sesion.test.tsx; aquí, que "Cerrar sesión" va al final del desplazamiento, con su
 // confirmación (administracion-app-E04).
@@ -136,7 +136,7 @@ function sinNadaDelPanel() {
   expect(navegador.openBrowserAsync).not.toHaveBeenCalled();
 }
 
-/** Lo que pide la app al abrir el inicio del módulo con la sesión guardada: la cuenta y las seis rutas del tablero. */
+/** Lo que pide la app al abrir el inicio del módulo con la sesión guardada: la cuenta y las siete rutas del tablero. */
 const AL_ABRIR_EL_INICIO = ['GET /cuenta', ...PETICIONES_DEL_TABLERO];
 
 /** Las peticiones que la app hizo, como "GET /cuenta". */
@@ -256,7 +256,7 @@ describe('administracion-app-E02: la app abre el módulo de la administración',
         await abrirLaAppConLaAdministracion(plataforma, otra);
 
         await esperarElInicioDelModulo();
-        // Ninguna pantalla de otro módulo llegó a pedir lo suyo: solo el inicio, sus seis rutas.
+        // Ninguna pantalla de otro módulo llegó a pedir lo suyo: solo el inicio, sus siete rutas.
         await waitFor(() => expect(peticionesHechas()).toEqual(AL_ABRIR_EL_INICIO));
         await screen.unmount();
       }
@@ -279,7 +279,7 @@ describe('administracion-app-E03: el inicio del módulo es un tablero', () => {
       .map((tarjeta) => tarjeta.props.accessibilityLabel as string);
   }
 
-  /** Espera a que lleguen las seis respuestas del tablero. */
+  /** Espera a que lleguen las siete respuestas del tablero. */
   async function esperarElTableroCompleto() {
     await esperarElInicioDelModulo();
     await waitFor(() => expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent(/al día a las/));

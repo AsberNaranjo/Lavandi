@@ -1,8 +1,9 @@
 // La consulta del pedido para su seguimiento (openspec/changes/estados-del-pedido, estados-E02, E15, E16 y E24): por su
 // id_publico, con el token de la sesión. Lee solo lo que usa el seguimiento: el folio, la lavandería, el estado actual
 // y los cinco estados que ve el usuario, con la hora en que el pedido llegó a cada uno; y, para su cancelación, si se
-// puede cancelar y hasta qué hora, y la devolución de su pago si ya se canceló (estados-E20, E31 y E32). El contrato
-// completo está en el comentario de servidor/app/Http/Controllers/Api/PedidosController.php, el de la cancelación en
+// puede cancelar y hasta qué hora, la devolución de su pago si ya se canceló o se rechazó, y el motivo del rechazo
+// (estados-E19, E20, E31 y E32; pago-E25). El contrato completo está en el comentario de
+// servidor/app/Http/Controllers/Api/PedidosController.php, el de la cancelación en
 // servidor/app/Http/Controllers/Api/CancelacionesController.php, y en el design.md del cambio ("Contrato de la API").
 // Como las demás consultas, nunca lanza: devuelve un Resultado.
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
@@ -38,6 +39,20 @@ export interface PasoDelSeguimiento {
 export const CANCELADO = 'cancelado';
 
 /**
+ * El estado del pedido que la lavandería rechazó con su motivo (Módulo B #2): fuera de los cinco, con visible_usuario en
+ * false. Se le devuelve todo lo pagado (pago-E25, lectura provisional de DD-103).
+ */
+export const RECHAZADO = 'rechazado';
+
+/** Por qué la lavandería rechazó el pedido y cuándo (estados-E19). */
+export interface RechazoDelPedido {
+  /** Lo que escribió la lavandería; null si no lo trae. */
+  motivo: string | null;
+  /** Instante ISO 8601 en UTC. */
+  rechazado_en: string;
+}
+
+/**
  * Si su dueño puede cancelar el pedido ahora (estados-E28 y E32). Lo decide el servidor con su hora: la app no lo
  * calcula. fuera_de_plazo: pasó el límite, 30 minutos antes del inicio de la ventana; estado: el pedido no está en un
  * estado que se cancele.
@@ -70,8 +85,10 @@ export interface PedidoEnSeguimiento {
   lavanderia: { nombre: string };
   /** Si se puede cancelar; null si el servidor no lo dice. */
   cancelacion: CancelacionDelPedido | null;
-  /** La devolución de su pago, si se canceló; null si no hay. */
+  /** La devolución de su pago, si se canceló o se rechazó; null si no hay. */
   reembolso: ReembolsoDelPedido | null;
+  /** Si la lavandería lo rechazó, su motivo y la hora; null si no. */
+  rechazo: RechazoDelPedido | null;
 }
 
 // La fecha y la hora al principio de un instante ISO 8601: "2026-12-03T10:05".
@@ -104,7 +121,14 @@ function leerPedido(datos: unknown): PedidoEnSeguimiento | null {
   const seguimiento = datos.seguimiento.map(leerPaso);
   const cancelacion = datos.cancelacion === undefined || datos.cancelacion === null ? null : leerCancelacion(datos.cancelacion);
   const reembolso = datos.reembolso === undefined || datos.reembolso === null ? null : leerReembolso(datos.reembolso);
-  if (!estado || !seguimiento.every((paso) => paso !== null) || cancelacion === undefined || reembolso === undefined) {
+  const rechazo = datos.rechazo === undefined || datos.rechazo === null ? null : leerRechazo(datos.rechazo);
+  if (
+    !estado ||
+    !seguimiento.every((paso) => paso !== null) ||
+    cancelacion === undefined ||
+    reembolso === undefined ||
+    rechazo === undefined
+  ) {
     return null;
   }
   return {
@@ -115,7 +139,16 @@ function leerPedido(datos: unknown): PedidoEnSeguimiento | null {
     lavanderia: { nombre: datos.lavanderia.nombre },
     cancelacion,
     reembolso,
+    rechazo,
   };
+}
+
+/** El rechazo, tal como llega; undefined si no es del contrato. */
+function leerRechazo(datos: unknown): RechazoDelPedido | undefined {
+  if (!esObjeto(datos) || !(datos.motivo === null || typeof datos.motivo === 'string') || !esInstante(datos.rechazado_en)) {
+    return undefined;
+  }
+  return { motivo: datos.motivo, rechazado_en: datos.rechazado_en };
 }
 
 // La hora de la plaza, "10:30".

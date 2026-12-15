@@ -235,6 +235,18 @@ describe('historial-E01: el usuario ve la lista de sus pedidos', () => {
     expect(within(suTarjeta).getByText('Pedido 7KQ2M9XA')).toBeOnTheScreen();
   });
 
+  test('estados-E19 y estados-E20 — el pedido rechazado por la lavandería y el cancelado se nombran, en el color de error', async () => {
+    const rechazado = { ...EN_PROCESO, estado: { codigo: 'rechazado', nombre: 'Rechazado', visible_usuario: false } };
+    conLosPedidos([rechazado]);
+
+    await abrirMisPedidos('android');
+
+    const suTarjeta = await screen.findByTestId(`pedido-${rechazado.id_publico}`);
+    const insignia = within(suTarjeta).getByTestId('estado-del-pedido');
+    expect(within(insignia).getByText('Rechazado')).toHaveStyle({ color: color.estado.error });
+    expect(suTarjeta).toHaveAccessibleName('Pedido 7KQ2M9XA, Lavandería de prueba centro, Lunes 23 de noviembre, Rechazado');
+  });
+
   test.each(PLATAFORMAS)('historial-E01 — (%s) al tocar un pedido se abre su seguimiento', async (plataforma) => {
     await abrirMisPedidos(plataforma);
 

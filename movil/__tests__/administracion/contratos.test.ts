@@ -45,6 +45,11 @@ import {
   levantarLaSuspensionDelRepartidor,
   suspenderAlRepartidor,
 } from '../../src/administracion/repartidores/api';
+import {
+  consultarReembolsos,
+  reintentarReembolso,
+  resolverReembolso,
+} from '../../src/administracion/reembolsos/api';
 import { conciliarPeriodo, consultarIngresos } from '../../src/administracion/reportes-financieros/api';
 import {
   bloquearAlUsuario,
@@ -96,6 +101,12 @@ import {
 } from '../apoyo/administracion/repartidores';
 import { MARZO, MARZO_POR_SEMANA, ReportesFinancierosDelServidor } from '../apoyo/administracion/reportes-financieros';
 import { agregarLosUsuarios, ANA, BETO } from '../apoyo/administracion/usuarios';
+import {
+  reembolsoComoSale,
+  ReembolsosDelServidor,
+  TRES_REEMBOLSOS,
+  type ReembolsoComoSale,
+} from '../apoyo/administracion/reembolsos';
 import {
   diferenciasDeForma,
   formaDe,
@@ -177,6 +188,13 @@ function descargas(conUna: boolean) {
   };
 }
 
+
+function reembolsos(iniciales: readonly ReembolsoComoSale[] = TRES_REEMBOLSOS) {
+  return (servidor: ServidorDeLaAdministracion) => servidor.agregar(new ReembolsosDelServidor(servidor, iniciales).manejador);
+}
+
+/** Uno que ya no espera: otra cuenta lo resolvió (pago-E27). */
+const YA_RESUELTO = reembolsoComoSale({ id_publico: 'reembolso-ya-resuelto', estado: 'reembolsado', razon: null });
 
 /** Los estados activos que la app lee del monitoreo: los del cuerpo real, tal cual (administracion-app-E69). */
 function estadosDelMonitoreo(cuerpo: unknown) {
@@ -356,6 +374,49 @@ const CASOS: Record<string, Caso> = {
     escenario: 'administracion-app-E25',
     leer: (pedir) => levantarElBloqueo(pedir, BETO.id_publico),
     simulado: (servidor) => agregarLosUsuarios(servidor),
+  },
+
+  // Los reembolsos que la pasarela no hizo (pago-E27; tarea 6.4 de openspec/changes/pago/tasks.md).
+  'reembolsos.lista': {
+    escenario: 'pago-E27',
+    leer: (pedir) => consultarReembolsos(pedir),
+    simulado: reembolsos(),
+  },
+  'reembolsos.lista-vacia': {
+    escenario: 'pago-E27',
+    leer: (pedir) => consultarReembolsos(pedir),
+    simulado: reembolsos([]),
+  },
+  'reembolsos.resolucion': {
+    escenario: 'pago-E27',
+    leer: (pedir) => resolverReembolso(pedir, 'reembolso-efectivo', 'Transferencia de prueba.'),
+    simulado: reembolsos(),
+  },
+  'reembolsos.resolucion-invalida': {
+    escenario: 'pago-E27',
+    leer: (pedir) => resolverReembolso(pedir, 'reembolso-efectivo', ''),
+    campo: 'nota',
+    simulado: reembolsos(),
+  },
+  'reembolsos.ya-atendido': {
+    escenario: 'pago-E27',
+    leer: (pedir) => resolverReembolso(pedir, YA_RESUELTO.id_publico, 'Transferencia de prueba.'),
+    simulado: reembolsos([YA_RESUELTO]),
+  },
+  'reembolsos.no-existe': {
+    escenario: 'pago-E27',
+    leer: (pedir) => resolverReembolso(pedir, NINGUNO, 'Transferencia de prueba.'),
+    simulado: reembolsos(),
+  },
+  'reembolsos.reintento': {
+    escenario: 'pago-E26',
+    leer: (pedir) => reintentarReembolso(pedir, 'reembolso-sin-respuesta'),
+    simulado: reembolsos(),
+  },
+  'reembolsos.reintento-no-se-puede': {
+    escenario: 'pago-E26',
+    leer: (pedir) => reintentarReembolso(pedir, 'reembolso-efectivo'),
+    simulado: reembolsos(),
   },
 
   // F-D04, el monitoreo, con los estados activos que cuentan el tablero y el monitoreo: los de la respuesta real, tal
@@ -685,6 +746,7 @@ const POR_OMISION: { consulta: string; leer: Caso['leer']; contrato: string }[] 
     contrato: 'lavanderias.lista-vacia',
   },
   { consulta: 'las comisiones', leer: (pedir) => consultarComisiones(pedir), contrato: 'comisiones.sin-global' },
+  { consulta: 'los reembolsos', leer: (pedir) => consultarReembolsos(pedir), contrato: 'reembolsos.lista-vacia' },
   { consulta: 'los ingresos sin filtros', leer: (pedir) => consultarIngresos(pedir, null), contrato: 'ingresos' },
   {
     consulta: 'los ingresos de marzo por semana',

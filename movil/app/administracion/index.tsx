@@ -6,7 +6,8 @@
 //
 // 1. el encabezado: "Administración", "Todas las plazas · al día a las HH:MM" y "Actualizar" (EncabezadoDelTablero);
 // 2. mirar, cómo va el negocio: cuatro tarjetas de cifra (TarjetasDelNegocio; administracion-app-E64);
-// 3. atender: "Para atender" y "Esperan una decisión" (ListaParaAtender; administracion-app-E65 a E67);
+// 3. atender: "Para atender" y "Esperan una decisión" (ListaParaAtender; administracion-app-E65 a E67), con los
+//    reembolsos que la pasarela no devolvió (pago-E27);
 // 4. ir: las diez secciones en un mosaico de dos columnas, en los dos grupos de antes: "Gestión", el Módulo D en el
 //    orden del contrato, del #1 al #7, con el #6 en Ingresos y Conciliación (NSV-2026-001-v8.pdf:19:ANEXO A, Sección
 //    A.3), y "Estado del negocio", los indicadores y las descargas del A.5 (NSV-2026-001-v8.pdf:22:ANEXO A, Sección
@@ -16,7 +17,7 @@
 // 6. "Cerrar sesión", al final del desplazamiento, ya no fijo abajo, con la confirmación de la app (registro-E13;
 //    administracion-app-E04).
 //
-// Lo pide todo useTablero(): las seis rutas que ya existen, a la vez, al abrir, al volver y con "Actualizar", y
+// Lo pide todo useTablero(): las siete rutas que ya existen, a la vez, al abrir, al volver y con "Actualizar", y
 // GET monitoreo cada 30 s; cada parte se pinta cuando llega la suya y falla por su cuenta (administracion-app-E70 a
 // E73). Con un 401, el cliente del módulo ya cerró la sesión (administracion-app-E05). Ninguna cifra la calcula la app,
 // y ningún texto trae el nombre del producto ni el dominio: no hay logotipo en el encabezado.
@@ -24,7 +25,7 @@ import { useRouter, type Href } from 'expo-router';
 
 import type { Categoria } from '../../src/administracion/indicadores/api';
 import { rutaDeLaFicha } from '../../src/administracion/lavanderias/rutas';
-import { RUTAS_DE_LAS_SECCIONES, type Seccion } from '../../src/administracion/rutas';
+import { RUTA_DE_LOS_REEMBOLSOS, RUTAS_DE_LAS_SECCIONES, type Seccion } from '../../src/administracion/rutas';
 import { AhoraEnElTablero } from '../../src/administracion/tablero/AhoraEnElTablero';
 import { EncabezadoDelTablero } from '../../src/administracion/tablero/EncabezadoDelTablero';
 import { ListaParaAtender } from '../../src/administracion/tablero/ListaParaAtender';
@@ -66,6 +67,7 @@ export default function InicioDeLaAdministracion() {
     lavanderias: () => abrir('lavanderias'),
     ficha: (idPublico) => router.push(rutaDeLaFicha(idPublico)),
     monitoreo: () => abrir('monitoreo'),
+    reembolsos: () => router.push(RUTA_DE_LOS_REEMBOLSOS),
   });
 
   return (

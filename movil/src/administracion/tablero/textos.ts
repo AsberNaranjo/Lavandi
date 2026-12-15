@@ -57,16 +57,19 @@ export const TEXTOS_DEL_TABLERO = {
   revisandoLasComisiones: 'Revisando las comisiones…',
   revisandoLasLavanderias: 'Revisando las lavanderías…',
   revisandoLosPedidosActivos: 'Revisando los pedidos activos…',
+  revisandoLosReembolsos: 'Revisando los reembolsos…',
   noSePudieronRevisarLosRepartidores: 'No se pudieron revisar los repartidores',
   noSePudieronRevisarLasComisiones: 'No se pudieron revisar las comisiones',
   noSePudieronRevisarLasLavanderias: 'No se pudieron revisar las lavanderías',
   noSePudieronRevisarLosPedidosActivos: 'No se pudieron revisar los pedidos activos',
+  noSePudieronRevisarLosReembolsos: 'No se pudieron revisar los reembolsos',
   sinLosPedidosActivos: 'Sin los pedidos activos: no se revisaron los rechazados.',
   // Provisional, como los de las tarjetas: adónde lleva cada renglón.
   abreLosRepartidores: 'Abre los repartidores',
   abreLasComisiones: 'Abre las comisiones',
   abreLaFicha: 'Abre la ficha de la lavandería',
   abreLasLavanderias: 'Abre las lavanderías',
+  abreLosReembolsos: 'Abre los reembolsos por atender',
   // "Ahora" (administracion-app-E68).
   ahora: 'Ahora',
   verElMapa: 'Ver el mapa',
@@ -161,6 +164,8 @@ export const TITULOS_PARA_ATENDER = {
     cuantas === 1 ? 'Lavandería pendiente de alta' : 'Lavanderías pendientes de alta',
   pedidosRechazados: (cuantos: number) =>
     cuantos === 1 ? 'Pedido rechazado que sigue activo' : 'Pedidos rechazados que siguen activos',
+  /** Los que la pasarela no devolvió (pago-E27; tarea 6.4 de openspec/changes/pago/tasks.md). */
+  reembolsos: (cuantos: number) => (cuantos === 1 ? 'Reembolso por atender' : 'Reembolsos por atender'),
 } as const;
 
 /**

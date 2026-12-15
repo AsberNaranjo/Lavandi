@@ -33,7 +33,7 @@ import { horaDelTelefono } from '../fechas';
 import { alDiaALas, TEXTOS_DEL_TABLERO as TEXTOS } from './textos';
 
 interface Propiedades {
-  /** Mientras falta alguna respuesta de las seis que se pidieron a la vez. */
+  /** Mientras falta alguna respuesta de las siete que se pidieron a la vez. */
   consultando: boolean;
   /** La hora del teléfono en que llegó la última respuesta que se pintó; null si todavía no llega ninguna. */
   alDiaA: Date | null;
