@@ -146,6 +146,8 @@ function botonDeCancelar() {
 }
 
 beforeEach(() => {
+  // El día de las horas de prueba en la plaza: las de hoy van sin fecha (estados-E24).
+  jest.useFakeTimers({ now: new Date('2026-12-03T12:00:00-06:00') });
   almacen.__vaciar();
   process.env.EXPO_PUBLIC_API_URL = BASE;
   process.env.EXPO_PUBLIC_NOMBRE_APP = 'Nombre de prueba estados-cancelacion';
@@ -204,8 +206,8 @@ describe('estados-E31: "Cancelar pedido" en el detalle, con la regla', () => {
         within(cancelado).getByText('Ya hicimos la devolución de $180.00 a la tarjeta con que pagaste.'),
       ).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).not.toBeOnTheScreen();
-      // Sin estado actual: el cancelado no es ninguno de los cinco (estados-E20).
-      expect(screen.queryByTestId('estado-actual')).not.toBeOnTheScreen();
+      // El seguimiento queda en "Cancelado", después de lo que sí ocurrió (estados-E20, decisión del 2026-12-15).
+      expect(screen.getByTestId('estado-actual')).toHaveTextContent('Cancelado');
 
       expect(fetchFalso).toHaveBeenCalledWith(
         `${BASE}${RUTA_DE_CANCELAR}`,
@@ -311,10 +313,11 @@ describe('estados-E20: lo que ve el usuario de su pedido cancelado', () => {
       expect(within(cancelado).getByText(texto)).toBeOnTheScreen();
       expect(within(cancelado).queryAllByText('Ir a Ayuda')).toHaveLength(conAyuda ? 1 : 0);
       expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).not.toBeOnTheScreen();
-      // Fuera de los cinco, ningún paso es el actual (estados-E02).
-      CINCO.forEach(([codigo, nombre]) =>
-        expect(screen.getByTestId(`paso-${codigo}`)).toHaveAccessibleName(`${nombre}, pendiente`),
-      );
+      // Lo que ocurrió, cumplido, y al final el cancelado, con la hora de la plaza; nada pendiente (estados-E20).
+      expect(screen.getByTestId('paso-confirmado')).toHaveAccessibleName('Confirmado, cumplido, 09:00');
+      expect(screen.getByTestId('paso-cancelado')).toHaveAccessibleName('Cancelado, estado actual, 10:00');
+      expect(screen.queryByTestId('paso-recolectado')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Pendiente')).not.toBeOnTheScreen();
     },
   );
 });

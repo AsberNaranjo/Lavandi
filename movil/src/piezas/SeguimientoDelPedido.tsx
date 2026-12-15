@@ -7,6 +7,9 @@
 // - actual: la marca con el color del estado, el nombre en fuerte y su hora;
 // - pendiente: la marca vacía, el nombre en texto suave y "Pendiente", sin hora.
 //
+// La hora lleva su día cuando no es de hoy en la plaza ("Ayer, 01:45"). El pedido cancelado es la única excepción a los
+// cinco: muestra los que ocurrieron y, como actual, "Cancelado" (src/estados/seguimiento.ts; estados-E20).
+//
 // El color nunca va solo: cada estado lleva su nombre y su situación en texto, y el lector de pantalla los lee juntos
 // (design system, reglas transversales). La composición es la de la imagen a12-seguimiento de la Propuesta 04 y la
 // muestra del design system; de la imagen no entran el mensaje bajo los pasos, que el contrato no da para cada estado,

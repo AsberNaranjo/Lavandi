@@ -26,6 +26,8 @@ Cita: A → `NSV-2026-001-v8.pdf:16-17:ANEXO A, Sección A.3` (Módulo A, numera
 - **CUANDO** el usuario consulta el pedido o abre su seguimiento
 - **ENTONCES** cada estado cumplido, y el actual, trae la hora en que el pedido llegó a él, en la hora de la plaza
 - **Y** los estados pendientes no traen hora
+- **Y** la hora lleva su día cuando no es de hoy en la plaza: "Ayer, 01:45" o "3 de diciembre, 09:30"; la de hoy va
+  sola (2026-12-15, grado D: `design.md`, decisión del 2026-12-15)
 
 Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo A #12 · C → decisión 25 del acta del 2026-11-20 (DD-135,
 punto 4, por delegación C-236)
@@ -246,7 +248,10 @@ SIN RESPUESTA — bloquea: estados-E19 (BR-22 y BR-26; DD-103)
 - **CUANDO** el usuario lo consulta o abre su detalle
 - **ENTONCES** la api lo entrega fuera de los cinco: `estado.codigo` `cancelado`, `estado.nombre` "Cancelado" y
   `estado.visible_usuario` falso, con `cancelado_en` y la devolución de su pago (`reembolso`)
-- **Y** la app dice que el pedido está cancelado y cómo va la devolución, sin estado actual en el seguimiento
+- **Y** la app dice que el pedido está cancelado y cómo va la devolución
+- **Y** el seguimiento muestra solo los estados que sí ocurrieron, como cumplidos y con su hora, y al final "Cancelado"
+  como el estado actual, con la hora de `cancelado_en` en la de la plaza; ninguno dice "Pendiente" (2026-12-15, grado D:
+  `design.md`, decisión del 2026-12-15; antes decía "sin estado actual en el seguimiento")
 - **Y** el pedido cuenta como cancelado: sale de los pedidos activos de la lavandería, del repartidor y del monitoreo
 
 Cita: C → C-259 y C-289 (DD-016 cerrada) · D → ADR-0021, adenda del 2026-12-14 (el estado `cancelado`, fuera de los
