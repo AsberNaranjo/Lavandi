@@ -1,6 +1,7 @@
 // Spec: openspec/changes/lavanderias-cercanas/specs/cercanas/spec.md, cercanas-E12, cercanas-E14 y cercanas-E15
-// (tarea 3.1). La pantalla principal: un pin por lavandería, su tarjeta (componente 1 de vault/design-system/
-// componentes.md) y el paso al perfil; el estado vacío; y "Pedido nuevo", que abre la lista para elegir lavandería.
+// (tarea 3.1), y cercanas-E23 y cercanas-E26 (tarea 3.3). La pantalla principal: un pin por lavandería, su tarjeta
+// (componente 1 de vault/design-system/componentes.md) y el paso al perfil; el estado vacío, distinto fuera de la zona
+// de servicio y en la zona sin lavanderías (C-293); y "Pedido nuevo", que abre la lista para elegir lavandería.
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android. El mapa, el permiso y el GPS son
 // las simulaciones de __mocks__/, y el servidor va simulado. El estado de disponibilidad de la tarjeta es cercanas-E13,
 // que espera a DD-083 y DD-078 (tarea 3.2).
@@ -72,8 +73,9 @@ function respuesta(status: number, cuerpo: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => cuerpo };
 }
 
-// El servidor falso: reconoce el token, revoca la sesión al cerrarla y contesta la consulta con la lista que se le dé.
-function servidor(lavanderias: unknown[]) {
+// El servidor falso: reconoce el token, revoca la sesión al cerrarla y contesta la consulta con la lista que se le dé y,
+// si se le da, con si el punto está en la zona de servicio (C-293).
+function servidor(lavanderias: unknown[], enZonaDeServicio?: boolean) {
   fetchFalso.mockImplementation(async (url: string, opciones: RequestInit = {}) => {
     const ruta = url.slice(BASE.length);
     if (ruta === '/cuenta') {
@@ -83,7 +85,10 @@ function servidor(lavanderias: unknown[]) {
       return respuesta(204, undefined);
     }
     if (ruta.startsWith('/lavanderias/cercanas')) {
-      return respuesta(200, { lavanderias });
+      return respuesta(
+        200,
+        enZonaDeServicio === undefined ? { lavanderias } : { lavanderias, en_zona_de_servicio: enZonaDeServicio },
+      );
     }
     throw new Error(`El servidor falso no esperaba ${ruta}`);
   });
@@ -98,13 +103,13 @@ function consultasDeCercanas(): string[] {
 async function abrirLaPantallaPrincipal(
   plataforma: Plataforma,
   lavanderias: unknown[] = TRES_LAVANDERIAS,
-  { conLlaveDeMapas = true } = {},
+  { conLlaveDeMapas = true, enZonaDeServicio }: { conLlaveDeMapas?: boolean; enZonaDeServicio?: boolean } = {},
 ) {
   jest.replaceProperty(Platform, 'OS', plataforma);
   configuracionDeLaApp.extra = { mapaDeGoogleEnAndroid: conLlaveDeMapas };
   gps.__permiso(gps.PermissionStatus.GRANTED);
   gps.__ubicacion(UBICACION);
-  servidor(lavanderias);
+  servidor(lavanderias, enZonaDeServicio);
   await comprobarInstalacion();
   await marcarBienvenidaVista();
   await guardarToken(TOKEN);
@@ -209,25 +214,62 @@ describe('cercanas-E12: del pin al perfil', () => {
   });
 });
 
-describe('cercanas-E14: no hay lavanderías cercanas', () => {
+// C-293: en Torreón, sin lavanderías de su zona, la app decía "7 lavanderías cerca de ti" con una de Durango a 212.9 km.
+// Ahora el servidor solo da las de la plaza cuya zona contiene el punto, y dice si el punto está en zona.
+describe('cercanas-E14, cercanas-E23 y cercanas-E26: no hay lavanderías cercanas', () => {
   test.each(PLATAFORMAS)(
-    'cercanas-E14 — (%s) con la lista vacía, la app dice que no hay lavanderías cercanas, con el mapa a la vista',
+    'cercanas-E14 y cercanas-E23 — (%s) fuera de la zona de servicio, la app dice que no hay servicio cerca, con el mapa a la vista',
     async (plataforma) => {
-      await abrirLaPantallaPrincipal(plataforma, []);
+      await abrirLaPantallaPrincipal(plataforma, [], { enZonaDeServicio: false });
 
-      expect(await screen.findByText('No hay lavanderías cerca de ti.')).toBeOnTheScreen();
+      expect(await screen.findByText('No hay servicio cerca de ti todavía.')).toBeOnTheScreen();
+      expect(screen.queryByText(/lavanderías cerca de ti/)).not.toBeOnTheScreen();
       const mapa = screen.getByTestId('mapa');
       expect(within(mapa).queryAllByTestId(/^pin-/)).toHaveLength(0);
     },
   );
 
-  test('cercanas-E14 — la lista de "Pedido nuevo" vacía también lo dice', async () => {
+  test.each(PLATAFORMAS)(
+    'cercanas-E26 — (%s) en la zona de servicio, sin lavanderías todavía, la app lo dice con otro texto',
+    async (plataforma) => {
+      await abrirLaPantallaPrincipal(plataforma, [], { enZonaDeServicio: true });
+
+      expect(await screen.findByText('Aún no hay lavanderías en tu zona.')).toBeOnTheScreen();
+      expect(screen.queryByText('No hay servicio cerca de ti todavía.')).not.toBeOnTheScreen();
+    },
+  );
+
+  test('cercanas-E14 — si el servidor no dice si el punto está en zona, la lista vacía dice que no hay servicio cerca', async () => {
     await abrirLaPantallaPrincipal('ios', []);
+
+    expect(await screen.findByText('No hay servicio cerca de ti todavía.')).toBeOnTheScreen();
+  });
+
+  test('cercanas-E08 — en la zona, con lavanderías, la pantalla dice cuántas hay, igual que antes', async () => {
+    await abrirLaPantallaPrincipal('ios', TRES_LAVANDERIAS, { enZonaDeServicio: true });
+
+    expect(await screen.findByText('3 lavanderías cerca de ti. Toca un pin.')).toBeOnTheScreen();
+  });
+
+  test('cercanas-E14 y cercanas-E23 — la lista de "Pedido nuevo" fuera de zona dice lo mismo, sin filtros', async () => {
+    await abrirLaPantallaPrincipal('ios', [], { enZonaDeServicio: false });
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Pedido nuevo' }));
 
     await waitFor(() => expect(screen).toHavePathname('/lavanderias'));
-    expect(await screen.findByText('No hay lavanderías cerca de ti.')).toBeOnTheScreen();
+    expect(await screen.findByText('No hay servicio cerca de ti todavía.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('filtros')).not.toBeOnTheScreen();
+    // Con el mismo punto: el servidor la limita igual.
+    expect(consultasDeCercanas()).toEqual([CONSULTA, CONSULTA]);
+  });
+
+  test('cercanas-E26 — la lista de "Pedido nuevo" en la zona sin lavanderías dice lo mismo que la pantalla principal', async () => {
+    await abrirLaPantallaPrincipal('ios', [], { enZonaDeServicio: true });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pedido nuevo' }));
+
+    await waitFor(() => expect(screen).toHavePathname('/lavanderias'));
+    expect(await screen.findByText('Aún no hay lavanderías en tu zona.')).toBeOnTheScreen();
   });
 });
 

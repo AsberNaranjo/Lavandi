@@ -1,8 +1,9 @@
 // La pantalla principal del Módulo A (openspec/changes/lavanderias-cercanas): a donde llega la persona al entrar.
 // Reemplaza al inicio provisional (C-225). Pide la ubicación solo mientras se usa, con su texto (cercanas-E03); con
 // ella consulta las lavanderías cercanas y centra el mapa (cercanas-E04); pinta un pin por lavandería, y al tocar uno
-// muestra su tarjeta, que abre el perfil (cercanas-E12); sin lavanderías lo dice (cercanas-E14); y "Pedido nuevo" abre
-// la lista para elegir lavandería (cercanas-E15).
+// muestra su tarjeta, que abre el perfil (cercanas-E12); sin lavanderías lo dice, distinto si el punto está fuera de
+// la zona de servicio o en ella sin lavanderías todavía (cercanas-E14, E23 y E26; C-293); y "Pedido nuevo" abre la
+// lista para elegir lavandería (cercanas-E15).
 //
 // La composición es la del tablero "Inicio" de la Propuesta 5 corregida y la imagen a03-principal-mapa de la Propuesta
 // 04 (C-230 y C-233): el título, el mapa en una tarjeta con cuántas hay, la tarjeta de la elegida y "Pedido nuevo"
@@ -73,7 +74,7 @@ export default function Inicio() {
           <AvisoDeLaBusqueda estado={estado} permitir={permitir} />
         )}
         {estado.fase === 'lista' ? (
-          <Text style={estilos.resumen}>{resumenDeLasCercanas(lavanderias.length)}</Text>
+          <Text style={estilos.resumen}>{resumenDeLasCercanas(lavanderias.length, estado.enZonaDeServicio)}</Text>
         ) : null}
       </View>
       {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
