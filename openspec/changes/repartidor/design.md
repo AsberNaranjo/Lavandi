@@ -160,19 +160,57 @@ que cumple cada escenario. Ninguna decisión agrega una librería ni un servicio
   `asignaciones` y `pedidos`), `App\Models\PedidoAsignacion` y `App\Models\Evidencia`, que toman la plaza de su pedido
   (`HeredaLaPlazaDelPedido`). `Evidencia` esconde `ruta` del JSON. `Pedido` suma `repartidor`, `asignaciones` y
   `evidencias`, y `Rol` suma `REPARTIDOR`.
-- **Las fábricas:** `RepartidorFactory` (activo en una plaza, con `pendiente()`, `suspendido()` y `deBaja()`) y
-  `PedidoAsignacionFactory`, que crea la oferta directo en la base mientras DD-014 siga abierta (ver "La asignación").
+- **Las fábricas:** `RepartidorFactory` (activo en una plaza, con `pendiente()`, `suspendido()`, `deBaja()` y
+  `deLaLavanderia()`) y `PedidoAsignacionFactory`, para las pruebas que necesitan una oferta ya hecha sin probar quién
+  la hizo (ver "La asignación").
 
-### La asignación espera DD-014
+### La asignación (tareas 4.1 a 4.9, 2026-12-15)
 
-**No hay operación ni ruta que asigne un pedido a un repartidor.** E13 está bloqueado: quién asigna, desde qué pantalla
-y con qué regla es DD-014, de EL CLIENTE. Ninguno de los escenarios que entran (E10 a E12, E15 a E21, E23, E25, E28 y
-E30) necesita una operación de asignar: necesitan una oferta que ya existe. Por eso las pruebas y el sembrado de
-desarrollo la crean con `PedidoAsignacionFactory`, con la fila `ofrecido` directo en la base, como pide `tasks.md`.
+Hasta aquí nadie asignaba: solo la siembra creaba la oferta, y ningún pedido real llegaba a Entregado (hallazgo A6 de la
+auditoría del 2026-12-07; hallazgos D2 e I10 de la de ub-mode del 2026-12-09). C-260 responde en parte DD-014: "pueden
+ser ambos"; la lavandería asigna a sus repartidores directos. Lo que sigue lo decidió Claude al construirlo (grado D),
+con lo mínimo que cumple los escenarios E13, E14, E18 y E38 a E43:
 
-Cuando DD-014 responda, la operación nace como un servicio interno de `servidor/app/Repartidores/` que crea la fila
-`ofrecido`, y **quién lo llama** (una acción del panel en el Módulo D, o una de la lavandería en el Módulo B) es esa
-respuesta, con su cita. Lo que pasa con un pedido rechazado (E18) también espera DD-014.
+1. **Una sola operación:** `App\Repartidores\AsignacionDeRepartidor::asignar($pedido, $repartidor, $quien)`. La llaman
+   la API de la administración (`POST /api/administracion/monitoreo/{id}/asignacion`), la acción "Asignar repartidor"
+   del monitoreo del panel, la API de la lavandería (`POST /api/lavanderia/pedidos/{id}/asignacion`) y la siembra de
+   desarrollo. Bloquea el pedido y el repartidor; solo asigna un pedido pagado de Confirmado a En proceso de entrega
+   (`Pedido::seAsigna()`, con la misma lista que la del repartidor, `ESTADOS_ACTIVOS_DEL_REPARTIDOR`) a un repartidor que
+   opera en su plaza. Si no, 409 (`AsignacionNoPermitida`).
+2. **Quién asigna a quién** vive en `Autorizacion::repartidoresQueAsigna()`: la administración, a cualquiera activo de la
+   plaza; la lavandería, solo a los ligados a ella. Un repartidor fuera de esa lista responde 422 en `repartidor`, igual
+   para uno ajeno, suspendido o que no existe (`RepartidorElegido`). El pedido se busca primero: uno ajeno responde 404.
+   Que la administración también asigne es la lectura provisional para los repartidores sin lavandería; la toma por
+   externos de C-260 no se construye (exclusión de la asignación automática, p. 18).
+3. **Ligar al repartidor con su lavandería:** `repartidores.id_lavanderias`, opcional, con su llave compuesta con la plaza
+   y un `CHECK` que pide la plaza (migración `2026_12_15_100000_asignar_pedidos_a_repartidores`). La liga la
+   administración con la acción "Lavandería" del panel (`LavanderiaDelRepartidor`).
+4. **Idempotente:** si el repartidor ya tiene la oferta abierta (ofrecida o aceptada), no se crea otra ni se avisa de
+   nuevo (E39).
+5. **Reasignar retira:** la oferta abierta de otro, aun aceptada, queda `retirado` con `retirado_en`, y
+   `pedidos.id_repartidores` vuelve a vacío hasta que el nuevo acepte (E40). `respondido_en` sigue diciendo si el primero
+   alcanzó a responder. Así se atiende el hallazgo M8 (el repartidor no suelta el pedido y nadie lo reasigna) y la
+   suspensión de un repartidor con pedidos en curso.
+6. **Una sola aceptada por pedido:** índice único parcial `pedido_asignaciones_una_aceptada_por_pedido`
+   (`(id_pedidos) where estado = 'aceptado'`). Se queda sin único el resto: cada intento es una fila.
+7. **Quién la hizo:** `pedido_asignaciones.id_usuarios`, vacía en las ofertas sembradas antes de la migración.
+8. **El aviso al repartidor:** `PedidoAsignado`, que se entrega al confirmarse la transacción, y `AvisarAlRepartidor`,
+   que pone en cola un envío por teléfono (`MandarAvisoDeAsignacion`); al correr, vuelve a preguntar si la oferta sigue
+   ofrecida y si el repartidor opera. El repartidor registra su teléfono por `POST /api/dispositivos`, que ahora admite
+   su rol. Lectura provisional de DD-054.
+9. **Quién lleva el pedido** sale en el monitoreo (panel y app) y en los pedidos de la lavandería como `repartidor`
+   (`RepartidorDelPedido`: id_publico, nombre, asignación y motivo del rechazo) y `asignable`. administracion-app-E28 ya
+   no niega el nombre y el identificador de quien lleva un pedido activo: el monitoreo los necesita para reasignar; sigue
+   sin la posición (DD-077), el teléfono y el correo.
+
+### Lo mínimo para atender el pedido (tarea 4.10, 2026-12-15)
+
+Tras la prueba en el teléfono de Arthur, el coordinador pidió que la lavandería que acepta vea a dónde ir: desde que
+acepta y mientras lo atiende (Aceptado a En proceso de entrega), su pedido trae `cliente` (nombre y teléfono),
+`recogida` y `entrega` completas con su punto, y `entrega_en_la_recogida`; antes, en null (pedidos-lavanderia-E04).
+El repartidor que aceptó, mientras el pedido sigue en curso, trae `cliente` (E43); la dirección completa ya la traía. La
+regla vive en `App\Pedidos\DatosParaAtenderElPedido`. La app los muestra con "Llamar" (`tel:`) y "Abrir en el mapa"
+(el de Apple en iPhone y el de Google en Android). Lectura provisional de DD-022.
 
 ### El registro y el acceso (tarea 1.1)
 

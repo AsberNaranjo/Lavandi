@@ -12,7 +12,6 @@ use App\Models\Direccion;
 use App\Models\EstadoPedido;
 use App\Models\Lavanderia;
 use App\Models\Pedido;
-use App\Models\PedidoAsignacion;
 use App\Models\Repartidor;
 use App\Models\Rol;
 use App\Models\Usuario;
@@ -21,6 +20,8 @@ use App\Pedidos\CreacionDePedido;
 use App\Pedidos\EstadoDelPedidoCambiado;
 use App\Pedidos\PedidoConfirmado;
 use App\Plazas\ResolucionDePunto;
+use App\Repartidores\AsignacionDeRepartidor;
+use App\Repartidores\PedidoAsignado;
 use Carbon\CarbonImmutable;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Database\Seeder;
@@ -31,21 +32,25 @@ use Illuminate\Support\Facades\Event;
  * El repartidor de desarrollo, para probar a mano la app del Módulo C (openspec/changes/repartidor/design.md, "Cómo se
  * prueba en local"):
  *
- * - repartidor@ejemplo.com, con el rol de repartidor, activo en la plaza de prueba de Durango, con la contraseña de las
- *   cuentas de prueba (UsuarioFactory::CONTRASENA) guardada con hash;
+ * - repartidor@ejemplo.com, con el rol de repartidor, activo en la plaza de prueba de Durango y ligado a la lavandería
+ *   de prueba Durango Norte, con la contraseña de las cuentas de prueba (UsuarioFactory::CONTRASENA) guardada con hash;
  * - tres pedidos de prueba de usuario.de.prueba@ejemplo.com a la lavandería de prueba Durango Norte, ofrecidos a él: uno
  *   que la lavandería todavía no responde, uno que ya aceptó y uno listo para el reparto. Así se prueban aceptar,
- *   rechazar con motivo y los tres botones (repartidor-E10, E15 a E21 y E23).
+ *   rechazar con motivo y los tres botones (repartidor-E10, E15 a E21 y E23);
+ * - un repartidor de prueba más por cada otra lavandería de prueba de Durango y de La Laguna, ligado a ella, activo en su
+ *   plaza y con la misma contraseña (REPARTIDORES_DE_LAS_LAVANDERIAS): así cada lavandería tiene a quién asignar sus
+ *   pedidos desde la app (C-260; repartidor-E41).
  *
  * Los pedidos nacen por el camino real: el resumen aceptado (CreacionDePedido) en la primera ventana que ofrece la
  * agenda, el pago con la pasarela simulada, cuyo aviso deja el cobro pagado y confirma el pedido (CobroSimulado, C-188;
- * pago-E18), y los botones de la lavandería (CambioDeEstado), sin mandar avisos ni correos. El cobro necesita
- * PASARELA=simulada y PASARELA_SIMULADA_LLAVE en el .env; sin ellos se siembra el repartidor sin pedidos. La oferta al repartidor se crea directo en la base: quién asigna espera
- * DD-014 (repartidor-E13).
+ * pago-E18), los botones de la lavandería (CambioDeEstado) y la asignación de la lavandería a su repartidor
+ * (AsignacionDeRepartidor, repartidor-E38), sin mandar avisos ni correos. El cobro necesita PASARELA=simulada y
+ * PASARELA_SIMULADA_LLAVE en el .env; sin ellos se siembra el repartidor sin pedidos.
  *
  * Solo en local: nunca en el entorno de prueba, que está en internet, ni en producción (ADR-0012). Necesita las plazas y
  * las lavanderías de prueba (PlazasDePruebaSeeder y LavanderiasDePruebaSeeder). Sembrar dos veces no duplica nada: si el
- * repartidor ya tiene pedidos ofrecidos, no se crean otros. Son cuentas ficticias, no secretos.
+ * repartidor ya tiene pedidos ofrecidos, no se crean otros, y cada repartidor de prueba se reconoce por su correo. No
+ * borra nada ni cambia la lavandería de un repartidor que ya tiene una. Son cuentas ficticias, no secretos.
  */
 class RepartidorDeDesarrolloSeeder extends Seeder
 {
@@ -54,6 +59,22 @@ class RepartidorDeDesarrolloSeeder extends Seeder
     public const CORREO_DEL_USUARIO = 'usuario.de.prueba@ejemplo.com';
 
     private const LAVANDERIA = 'Lavandería de prueba Durango Norte';
+
+    /**
+     * El repartidor de prueba de cada otra lavandería de prueba de Durango y de La Laguna, por el nombre de la lavandería:
+     * el correo de su cuenta y su nombre. La de Durango Norte tiene a repartidor@ejemplo.com (CORREO). Correos del
+     * dominio de ejemplo (RFC 2606): no llegan a nadie.
+     *
+     * @var array<string, array{string, string}>
+     */
+    public const REPARTIDORES_DE_LAS_LAVANDERIAS = [
+        'Lavandería de prueba Durango Centro' => ['repartidor.durango.centro@ejemplo.com', 'Repartidor de prueba Durango Centro'],
+        'Lavandería de prueba Durango Sur' => ['repartidor.durango.sur@ejemplo.com', 'Repartidor de prueba Durango Sur'],
+        'Lavandería de prueba Torreón Centro' => ['repartidor.torreon.centro@ejemplo.com', 'Repartidor de prueba Torreón Centro'],
+        'Lavandería de prueba Torreón Oriente' => ['repartidor.torreon.oriente@ejemplo.com', 'Repartidor de prueba Torreón Oriente'],
+        'Lavandería de prueba Gómez Palacio' => ['repartidor.gomez.palacio@ejemplo.com', 'Repartidor de prueba Gómez Palacio'],
+        'Lavandería de prueba Matamoros' => ['repartidor.matamoros@ejemplo.com', 'Repartidor de prueba Matamoros'],
+    ];
 
     /** Un punto de la zona de prueba Durango Centro, cerca de la lavandería de prueba Durango Norte. */
     private const RECOGIDA = ['latitud' => 24.0420, 'longitud' => -104.6550];
@@ -67,12 +88,15 @@ class RepartidorDeDesarrolloSeeder extends Seeder
         CreacionDePedido $creacion,
         CobroSimulado $cobro,
         CambioDeEstado $cambio,
+        AsignacionDeRepartidor $asignacion,
     ): void {
         if (! app()->isLocal()) {
             $this->command?->warn('El repartidor de desarrollo solo se siembra en local.');
 
             return;
         }
+
+        $this->sembrarRepartidoresDeLasLavanderias();
 
         $lavanderia = Lavanderia::query()->where('nombre', self::LAVANDERIA)->with('plaza')->first();
         $punto = $resolucion->resolver(self::RECOGIDA['latitud'], self::RECOGIDA['longitud']);
@@ -98,7 +122,7 @@ class RepartidorDeDesarrolloSeeder extends Seeder
         }
 
         try {
-            $this->sembrarPedidos($lavanderia, $repartidor, $ventana, $punto->plaza->getKey(), $creacion, $cobro, $cambio);
+            $this->sembrarPedidos($lavanderia, $repartidor, $ventana, $punto->plaza->getKey(), $creacion, $cobro, $cambio, $asignacion);
         } catch (PasarelaNoDisponible) {
             $this->command?->warn('Sin la pasarela simulada (PASARELA=simulada y PASARELA_SIMULADA_LLAVE) no se siembran pedidos.');
         }
@@ -118,10 +142,11 @@ class RepartidorDeDesarrolloSeeder extends Seeder
         CreacionDePedido $creacion,
         CobroSimulado $cobro,
         CambioDeEstado $cambio,
+        AsignacionDeRepartidor $asignacion,
     ): void {
         // Sin avisos al teléfono ni correo de confirmación: son pedidos de prueba.
-        Event::fakeFor(function () use ($lavanderia, $repartidor, $ventana, $plaza, $creacion, $cobro, $cambio): void {
-            DB::transaction(function () use ($lavanderia, $repartidor, $ventana, $plaza, $creacion, $cobro, $cambio): void {
+        Event::fakeFor(function () use ($lavanderia, $repartidor, $ventana, $plaza, $creacion, $cobro, $cambio, $asignacion): void {
+            DB::transaction(function () use ($lavanderia, $repartidor, $ventana, $plaza, $creacion, $cobro, $cambio, $asignacion): void {
                 $usuario = $this->cuenta(self::CORREO_DEL_USUARIO, Rol::USUARIO, 'Usuario de prueba');
                 $direccion = $this->direccion($usuario, $plaza);
                 $direcciones = new DireccionesDelPedido($direccion, $direccion, true);
@@ -142,11 +167,52 @@ class RepartidorDeDesarrolloSeeder extends Seeder
                 $cambio->marcar($listo, $socio, EstadoPedido::EN_PROCESO);
                 $cambio->marcar($listo, $socio, EstadoPedido::LISTO);
 
+                // La lavandería se los asigna a su repartidor, con la operación real (repartidor-E38 y E41).
                 foreach ([$porResponder, $aceptado, $listo] as $pedido) {
-                    PedidoAsignacion::factory()->para($pedido, $repartidor)->create();
+                    $asignacion->asignar($pedido, $repartidor, $socio);
                 }
             });
-        }, [PedidoConfirmado::class, EstadoDelPedidoCambiado::class]);
+        }, [PedidoConfirmado::class, EstadoDelPedidoCambiado::class, PedidoAsignado::class]);
+    }
+
+    /**
+     * Un repartidor de prueba por cada otra lavandería de prueba de Durango y de La Laguna, ligado a ella y activo en su
+     * plaza. Uno que ya existe con ese correo no se duplica ni se cambia, salvo para ligarlo si todavía no tiene
+     * lavandería y es de su plaza. Si la lavandería no está sembrada, no se crea su repartidor.
+     */
+    private function sembrarRepartidoresDeLasLavanderias(): void
+    {
+        foreach (self::REPARTIDORES_DE_LAS_LAVANDERIAS as $nombreDeLaLavanderia => [$correo, $nombre]) {
+            $lavanderia = Lavanderia::query()->where('nombre', $nombreDeLaLavanderia)->first();
+
+            if ($lavanderia === null) {
+                $this->command?->warn("{$nombreDeLaLavanderia} no está sembrada; no se siembra su repartidor.");
+
+                continue;
+            }
+
+            $cuenta = $this->cuenta($correo, Rol::REPARTIDOR, $nombre);
+            /** @var Repartidor|null $repartidor */
+            $repartidor = Repartidor::withTrashed()->where('id_usuarios', $cuenta->getKey())->first();
+
+            if ($repartidor === null) {
+                $repartidor = new Repartidor;
+                $repartidor->forceFill([
+                    'id_usuarios' => $cuenta->getKey(),
+                    'id_plazas' => $lavanderia->id_plazas,
+                    'id_lavanderias' => $lavanderia->getKey(),
+                    'tipo_vehiculo' => 'Motocicleta',
+                    'estado' => Repartidor::ACTIVO,
+                    'aprobado_en' => CarbonImmutable::now()->utc(),
+                ])->save();
+
+                continue;
+            }
+
+            if ($repartidor->id_lavanderias === null && $repartidor->id_plazas === $lavanderia->id_plazas) {
+                $repartidor->forceFill(['id_lavanderias' => $lavanderia->getKey()])->save();
+            }
+        }
     }
 
     /**
@@ -168,7 +234,8 @@ class RepartidorDeDesarrolloSeeder extends Seeder
     }
 
     /**
-     * La cuenta del repartidor y su fila, activa en la plaza de la lavandería de prueba.
+     * La cuenta del repartidor y su fila, activa en la plaza de la lavandería de prueba y ligada a ella si todavía no
+     * tiene lavandería (C-260).
      */
     private function repartidor(Lavanderia $lavanderia): Repartidor
     {
@@ -178,6 +245,7 @@ class RepartidorDeDesarrolloSeeder extends Seeder
         $repartidor = Repartidor::withTrashed()->firstOrNew(['id_usuarios' => $cuenta->getKey()]);
         $repartidor->forceFill([
             'id_plazas' => $lavanderia->id_plazas,
+            'id_lavanderias' => $repartidor->id_lavanderias ?? $lavanderia->getKey(),
             'tipo_vehiculo' => 'Motocicleta',
             'estado' => Repartidor::ACTIVO,
             'aprobado_en' => $repartidor->aprobado_en ?? CarbonImmutable::now()->utc(),

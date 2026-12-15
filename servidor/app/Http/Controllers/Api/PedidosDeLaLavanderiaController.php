@@ -58,10 +58,19 @@ use Illuminate\Support\Str;
  *         "fecha": "2026-12-03",
  *         "hora_inicio": "11:00",
  *         "hora_fin": "12:00"
- *       }
+ *       },
+ *       "repartidor": null | { "id_publico", "nombre", "asignacion", "motivo" },   quién lo reparte (repartidor-E42)
+ *       "asignable": true,                            si se le puede asignar uno de sus repartidores (repartidor-E41)
+ *       "cliente": null | { "nombre": "Ana de prueba", "telefono": "6181234567" },
+ *       "recogida": null | { "alias", "calle", "numero_exterior", "numero_interior", "colonia", "codigo_postal",
+ *                            "municipio", "referencias", "latitud", "longitud" },
+ *       "entrega": null | { …la misma forma… },
+ *       "entrega_en_la_recogida": null | true | false   si se entrega en la misma dirección de la recogida
  *     }
  *
- * No lleva datos del usuario ni direcciones: esperan DD-022 y DD-014 (pedidos-lavanderia-E04).
+ * El cliente y las direcciones llegan solo desde que la lavandería acepta el pedido y mientras lo atiende, de
+ * "aceptado" a "en_entrega"; antes, si lo rechazó, si se canceló o ya entregado, en null (pedidos-lavanderia-E04,
+ * lectura provisional de DD-022; App\Pedidos\DatosParaAtenderElPedido).
  *
  * ---------------------------------------------------------------------------------------------------------------------
  *
@@ -164,7 +173,7 @@ class PedidosDeLaLavanderiaController extends Controller
         $pedidos = $this->autorizacion->pedidosDeLaLavanderia($this->cuenta($peticion))
             ->activosDeLaLavanderia()
             ->deLaRecoleccionMasProxima()
-            ->with(PedidoDeLaLavanderiaResource::RELACIONES)
+            ->with(PedidoDeLaLavanderiaResource::relaciones())
             ->get();
 
         return response()->json(['pedidos' => PedidoDeLaLavanderiaResource::collection($pedidos)]);

@@ -9,6 +9,7 @@ use App\Models\PedidoAsignacion;
 use App\Models\PedidoDireccion;
 use App\Models\Repartidor;
 use App\Pedidos\CambioDeEstado;
+use App\Pedidos\DatosParaAtenderElPedido;
 use App\Pedidos\FotosDeEvidencia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,8 +21,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * repartidor-E10): su folio, su estado, su oferta, su ventana de recolección, la dirección de recogida y la de entrega, y
  * su lavandería. La forma exacta está en openspec/changes/repartidor/design.md, "Contrato de la API".
  *
- * No lleva datos de la cuenta que hizo el pedido, ni la llave interna, la plaza ni los montos: el monto que recibe el
- * repartidor espera DD-019 y DD-013 (repartidor-E26).
+ * De la cuenta que hizo el pedido, solo el nombre y el teléfono, en "cliente", y solo en un pedido que aceptó y que
+ * sigue en curso (repartidor-E43; App\Pedidos\DatosParaAtenderElPedido); si no, null. Nunca la llave interna, la plaza
+ * ni los montos: el monto que recibe el repartidor espera DD-019 y DD-013 (repartidor-E26).
  *
  * Mientras no lo acepta, de cada dirección solo lleva la colonia y el municipio, con las demás llaves vacías: la calle,
  * los números, el código postal, las referencias y las coordenadas van solo en un pedido que aceptó (M6 de la auditoría
@@ -64,6 +66,8 @@ class PedidoDelRepartidorResource extends JsonResource
             'plaza',
             'estado',
             'lavanderia',
+            // El contacto del cliente, para el que aceptó la oferta (repartidor-E43).
+            'usuario',
             'evidencias' => fn (HasMany $evidencias) => $evidencias->orderBy('id_evidencias'),
             'direcciones' => fn (HasMany $direcciones) => $direcciones->conCoordenadas(),
             'asignaciones' => fn (HasMany $asignaciones) => $asignaciones
@@ -192,6 +196,11 @@ class PedidoDelRepartidorResource extends JsonResource
             'recogida' => $aceptado ? $recogida : self::soloLaZona($recogida),
             'entrega' => $aceptado ? $entrega : self::soloLaZona($entrega),
             'entrega_en_la_recogida' => $recogida === $entrega,
+            // El nombre y el teléfono del cliente, solo si aceptó la oferta y el pedido sigue en curso (repartidor-E43;
+            // App\Pedidos\DatosParaAtenderElPedido): antes de aceptarlo y ya entregado, null.
+            'cliente' => $aceptado && in_array($codigo, Pedido::ESTADOS_ACTIVOS_DEL_REPARTIDOR, true)
+                ? DatosParaAtenderElPedido::cliente($this->resource)
+                : null,
             'lavanderia' => [
                 'id_publico' => $this->lavanderia->id_publico,
                 'nombre' => $this->lavanderia->nombre,

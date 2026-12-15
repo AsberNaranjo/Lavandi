@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AsignacionDeLaLavanderiaController;
 use App\Http\Controllers\Api\AvisosDeLaPasarelaController;
 use App\Http\Controllers\Api\BorradoDeCuentaController;
 use App\Http\Controllers\Api\CalificacionesController;
@@ -86,6 +87,13 @@ Route::middleware(['auth:sanctum', 'autorizar:usuario,lavanderia,repartidor'])->
         ->name('codigos-postales.colonias');
 });
 
+// El token de Firebase del teléfono que recibe los avisos de la cuenta (avisos). El contrato está en el controlador; se
+// borra al cerrar la sesión, con DELETE sesion. El usuario recibe los avisos de sus pedidos; el repartidor, el de un
+// pedido que se le asigna (repartidor-E14; lectura provisional de DD-054). La lavandería todavía no (avisos-E19).
+Route::middleware(['auth:sanctum', 'autorizar:usuario,repartidor'])->group(function () {
+    Route::post('dispositivos', [DispositivosController::class, 'registrar'])->name('dispositivos.registrar');
+});
+
 Route::middleware(['auth:sanctum', 'autorizar:usuario'])->group(function () {
 
     // Las lavanderías cercanas a un punto (lavanderias-cercanas).
@@ -155,10 +163,6 @@ Route::middleware(['auth:sanctum', 'autorizar:usuario'])->group(function () {
     // Borrar la cuenta de la sesión desde el perfil (perfil-y-soporte; ADR-0005). El contrato está en el controlador.
     Route::delete('cuenta', BorradoDeCuentaController::class)->name('cuenta.borrar');
 
-    // El token de Firebase del teléfono que recibe los avisos de la cuenta (avisos). El contrato está en el
-    // controlador; se borra al cerrar la sesión, con DELETE sesion.
-    Route::post('dispositivos', [DispositivosController::class, 'registrar'])->name('dispositivos.registrar');
-
     // El cobro del pedido (pago). El contrato está en el controlador y en openspec/changes/pago/design.md. Ninguna de
     // estas rutas da un cobro por pagado: solo el aviso auténtico de la pasarela (pago-E07).
     Route::post('pagos/checkout', [PagosController::class, 'checkout'])->name('pagos.checkout');
@@ -196,6 +200,12 @@ Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('lavanderia'
     // Los botones Recolectado, En proceso, Listo y En proceso de entrega (estados-del-pedido).
     Route::post('pedidos/{pedido}/estado', [PedidosDeLaLavanderiaController::class, 'marcar'])
         ->name('lavanderia.pedidos.estado');
+    // La asignación del pedido a uno de sus repartidores (C-260; repartidor-E38 a E41). El contrato está en el
+    // controlador.
+    Route::get('pedidos/{pedido}/repartidores', [AsignacionDeLaLavanderiaController::class, 'repartidores'])
+        ->name('lavanderia.pedidos.repartidores');
+    Route::post('pedidos/{pedido}/asignacion', [AsignacionDeLaLavanderiaController::class, 'asignar'])
+        ->name('lavanderia.pedidos.asignacion');
     // Sus pedidos completados (historial-de-la-lavanderia). El contrato está en el controlador.
     Route::get('historial', [HistorialDeLaLavanderiaController::class, 'historial'])->name('lavanderia.historial');
     // Sus pedidos completados del día y de la semana, en la hora de la plaza (historial-de-la-lavanderia).

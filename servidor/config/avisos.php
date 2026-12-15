@@ -62,4 +62,14 @@ return [
         ],
     ],
 
+    /*
+     * El aviso al repartidor de un pedido que se le asignó (repartidor-E14; avisos-E20; App\Avisos\MensajeDeAsignacion).
+     * Que lo reciba es la lectura provisional de DD-054, la recomendación de Claude; la DD sigue abierta. El texto es
+     * propuesta, como los de los momentos, hasta que Nadir lo apruebe (DD-106). :folio se cambia por el folio del pedido.
+     */
+    'asignacion' => [
+        'titulo' => 'Pedido asignado',
+        'texto' => 'Te asignaron el pedido :folio. Acéptalo o recházalo en la app.',
+    ],
+
 ];

@@ -14,8 +14,9 @@ export interface Dialogo {
   botones: (string | undefined)[];
 }
 
-// Los diálogos de los pedidos: "¿Aceptar el pedido 7KQ2M9XA?" y "¿Marcar el pedido 7KQ2M9XA como listo?".
-const DE_UN_PEDIDO = /^¿(Aceptar|Marcar) el pedido /;
+// Los diálogos de los pedidos: "¿Aceptar el pedido 7KQ2M9XA?", "¿Marcar el pedido 7KQ2M9XA como listo?" y "¿Asignar el
+// pedido 7KQ2M9XA a Beto de prueba?" (repartidor-E38).
+const DE_UN_PEDIDO = /^¿(Aceptar|Marcar|Asignar) el pedido /;
 
 let mostrados: Dialogo[] = [];
 let respuesta: 'confirmar' | 'cancelar' = 'confirmar';

@@ -42,6 +42,21 @@ class Pedido extends Modelo
         EstadoPedido::EN_ENTREGA,
     ];
 
+    /**
+     * Los estados en que el repartidor ve y responde el pedido, y en que se le asigna: los confirmados que todavía no
+     * llegan a Entregado (repartidor-E10 y E38). Es la única lista: la usan activosDelRepartidor() y seAsigna().
+     *
+     * @var list<string>
+     */
+    public const ESTADOS_ACTIVOS_DEL_REPARTIDOR = [
+        EstadoPedido::CONFIRMADO,
+        EstadoPedido::ACEPTADO,
+        EstadoPedido::RECOLECTADO,
+        EstadoPedido::EN_PROCESO,
+        EstadoPedido::LISTO,
+        EstadoPedido::EN_ENTREGA,
+    ];
+
     protected $table = 'pedidos';
 
     protected $primaryKey = 'id_pedidos';
@@ -110,20 +125,23 @@ class Pedido extends Modelo
      * Los pedidos activos del repartidor, los de su lista en tiempo real: los confirmados que todavía no llegan a
      * Entregado, de confirmado a en_entrega, se los haya ofrecido o los haya aceptado (repartidor-E10). Nunca uno
      * entregado, que va a su historial (repartidor-E25), ni uno que la lavandería rechazó; tampoco uno de un estado que
-     * se agregue después, como cancelado, mientras no se nombre aquí.
+     * se agregue después, como cancelado, mientras no se nombre en ESTADOS_ACTIVOS_DEL_REPARTIDOR.
      *
      * @param  Builder<Pedido>  $consulta
      */
     public function scopeActivosDelRepartidor(Builder $consulta): void
     {
-        $consulta->whereHas('estado', fn (Builder $estado) => $estado->whereIn('codigo', [
-            EstadoPedido::CONFIRMADO,
-            EstadoPedido::ACEPTADO,
-            EstadoPedido::RECOLECTADO,
-            EstadoPedido::EN_PROCESO,
-            EstadoPedido::LISTO,
-            EstadoPedido::EN_ENTREGA,
-        ]));
+        $consulta->whereHas('estado', fn (Builder $estado) => $estado->whereIn('codigo', self::ESTADOS_ACTIVOS_DEL_REPARTIDOR));
+    }
+
+    /**
+     * Si el pedido se puede asignar a un repartidor ahora: está pagado y en uno de los estados en que el repartidor lo
+     * ve y lo responde, ESTADOS_ACTIVOS_DEL_REPARTIDOR (repartidor-E38). Lee el estado ya cargado.
+     */
+    public function seAsigna(): bool
+    {
+        return $this->confirmado_en !== null
+            && in_array($this->estado->codigo, self::ESTADOS_ACTIVOS_DEL_REPARTIDOR, true);
     }
 
     /**
@@ -263,6 +281,22 @@ class Pedido extends Modelo
     public function asignaciones(): HasMany
     {
         return $this->hasMany(PedidoAsignacion::class, 'id_pedidos');
+    }
+
+    /**
+     * La oferta más reciente del pedido, la que dice quién lo lleva o quién lo rechazó (repartidor-E42): la última que
+     * no se retiró. Una oferta solo se retira al pasarle el pedido a otro repartidor, en la misma transacción que crea
+     * la nueva (App\Repartidores\AsignacionDeRepartidor), así que la última nunca es una retirada. Ninguna si nunca se
+     * asignó.
+     *
+     * @return HasOne<PedidoAsignacion, $this>
+     */
+    public function ultimaAsignacion(): HasOne
+    {
+        return $this->hasOne(PedidoAsignacion::class, 'id_pedidos')->ofMany(
+            ['id_pedido_asignaciones' => 'max'],
+            fn (Builder $oferta) => $oferta->where('pedido_asignaciones.estado', '<>', PedidoAsignacion::RETIRADO),
+        );
     }
 
     /**

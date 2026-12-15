@@ -33,11 +33,17 @@ Criterio: SEG-3
 - **Y** solo el pedido que espera respuesta ofrece Aceptar y Rechazar
 
 #### Scenario: pedidos-lavanderia-E04 — Datos de recolección y del usuario
-- **DADO** un pedido aceptado por la lavandería
+- **DADO** un pedido aceptado por la lavandería, que todavía no sale a entrega
 - **CUANDO** la lavandería lo consulta
-- **ENTONCES** ve la dirección de recolección y los datos del usuario que correspondan a quien recoge y entrega
+- **ENTONCES** ve el nombre y el teléfono del cliente, con "Llamar", y la dirección de recogida y la de entrega completas
+  (calle, números, colonia, municipio y referencias), con "Abrir en el mapa"
+- **Y** por aceptar, rechazado, cancelado o entregado, no ve nada del cliente ni sus direcciones; otra lavandería, nunca
 
-SIN RESPUESTA — bloquea: pedidos-lavanderia-E04 (DD-022, DD-014)
+Criterio: SEG-3
+
+Lo pidió el coordinador tras la prueba en el teléfono de Arthur del 2026-12-15: la lavandería que aceptaba no sabía a
+dónde ir. Es la lectura provisional de DD-022, la recomendación de Claude; la DD sigue abierta. La asignación del
+repartidor, que también esperaba DD-014, la responde en parte C-260 (repartidor-E13 y E41).
 
 ### Requirement: Consulta de la lista cada 30 segundos
 Mientras la pantalla de pedidos está visible, la app DEBE (MUST) volver a consultar la lista cada 30 segundos, y DEBE

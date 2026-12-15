@@ -55,8 +55,8 @@ use Illuminate\Support\Str;
  *                                                           hasta pedidos.motivo_de_rechazo_maximo caracteres (500)
  *
  *     200  { "asignacion": { "pedido": "<id_publico>", "estado": "rechazado", "motivo": "…", "respondido_en": "…Z" } }
- *          El pedido deja de estar asignado a él: sale de su lista y pedirlo responde 404. Qué pasa con él espera
- *          DD-014 (repartidor-E18).
+ *          El pedido deja de estar asignado a él: sale de su lista y pedirlo responde 404. Queda para asignar otra
+ *          vez, con quién lo rechazó y su motivo (repartidor-E18).
  *     422  { "message": "Escribe el motivo del rechazo.", "errors": { "motivo": ["Escribe el motivo del rechazo."] } }
  *          Sin motivo, vacío, de puros espacios o que no es texto; o "El motivo no puede pasar de 500 caracteres.".
  *          Se valida antes de buscar el pedido.

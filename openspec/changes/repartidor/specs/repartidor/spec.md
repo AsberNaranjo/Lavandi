@@ -116,16 +116,25 @@ Criterio: SEG-3
 #### Scenario: repartidor-E13 — Quién asigna el pedido al repartidor
 - **DADO** un pedido que necesita repartidor
 - **CUANDO** se asigna
-- **ENTONCES** lo asigna quien fije la respuesta pendiente, desde la pantalla que fije esa misma respuesta, y sin algoritmo
+- **ENTONCES** lo asigna a mano, sin algoritmo, la lavandería del pedido a uno de sus repartidores, desde sus pedidos, o la
+  administración a cualquier repartidor activo de la plaza, desde el monitoreo del panel o de la app (repartidor-E38 y
+  E41)
 
-SIN RESPUESTA — bloquea: repartidor-E13 (DD-014)
+Responde en parte DD-014 con C-260 (`vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`, rama
+`reporte-cliente/lavandi`): "pueden ser ambos"; la lavandería asigna a sus repartidores directos. Que la administración
+también asigne, y que lo haga desde el monitoreo, es la lectura provisional de Claude para los repartidores que no son de
+ninguna lavandería: la toma de pedidos por repartidores externos, "como digamos uber o didi" (C-260), no se construye,
+porque el contrato excluye la asignación automática (`NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`, Módulo C). DD-014
+sigue abierta para esa parte.
 
 #### Scenario: repartidor-E14 — Aviso de un pedido asignado con la app cerrada
-- **DADO** un repartidor con la app cerrada
+- **DADO** un repartidor con su teléfono registrado y la app cerrada
 - **CUANDO** se le asigna un pedido
-- **ENTONCES** recibe o no un aviso en el teléfono, según fije la respuesta pendiente
+- **ENTONCES** recibe un aviso en el teléfono con el folio del pedido, por el mismo servicio de avisos del usuario
+- **Y** si la oferta ya se retiró o el repartidor ya no opera cuando sale el aviso, no se manda; sin credenciales de
+  Firebase, el aviso queda en la bitácora y la asignación se guarda igual
 
-SIN RESPUESTA — bloquea: repartidor-E14 (DD-054)
+Implementación provisional, recomendación de Claude en DD-054; la DD sigue abierta.
 
 ### Requirement: Solo se ofrecen pedidos con pago acreditado
 La API DEBE (MUST) ofrecerle al repartidor solo pedidos con su pago acreditado: un pedido que todavía no se confirma por su pago no aparece en su lista, no se le entrega por su identificador y no se puede aceptar.
@@ -165,11 +174,77 @@ Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #2, "Acept
 - **Y** el pedido sigue asignado a él
 
 #### Scenario: repartidor-E18 — Qué pasa con el pedido rechazado
-- **DADO** un pedido que su repartidor acaba de rechazar
-- **CUANDO** queda sin repartidor
-- **ENTONCES** se reasigna, se avisa o se detiene según fije la respuesta pendiente
+- **DADO** un pedido que su repartidor acaba de rechazar con su motivo
+- **CUANDO** quien lo asignó lo consulta
+- **ENTONCES** el pedido queda otra vez para asignar, con quién lo rechazó y su motivo
+- **Y** la lavandería o la administración lo asigna a otro repartidor, y el que lo rechazó no lo vuelve a ver
 
-SIN RESPUESTA — bloquea: repartidor-E18 (DD-014)
+Lectura provisional de DD-014 (reasignar a mano, sin algoritmo), recomendación de Claude; la DD sigue abierta.
+
+### Requirement: Asignación a mano del pedido
+La plataforma DEBE (MUST) dejar que quien asigna le dé a mano un pedido pagado en curso a un repartidor que opera en la
+plaza del pedido, y que se lo pase a otro. La lavandería DEBE (MUST) asignar solo a sus repartidores; la administración, a
+cualquiera de la plaza. La asignación NO DEBE (MUST NOT) duplicar ofertas, y un pedido DEBE (MUST) tener a lo más una
+oferta aceptada.
+
+Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #2, "Pedidos asignados"; sin asignación automática) y
+`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #2 y #4); C → C-260; D → `openspec/changes/repartidor/design.md`,
+"La asignación"
+
+#### Scenario: repartidor-E38 — Se asigna el pedido a un repartidor
+- **DADO** un pedido pagado, de Confirmado a En proceso de entrega, y un repartidor activo de su plaza
+- **CUANDO** quien asigna lo elige y confirma
+- **ENTONCES** queda una oferta ofrecida a ese repartidor, con la cuenta que asignó, y él la ve en su lista para aceptarla
+  o rechazarla
+- **Y** el pedido no cambia de estado
+- **Y** un pedido entregado, rechazado por la lavandería o cancelado no se asigna, ni a un repartidor suspendido, de baja,
+  pendiente o de otra plaza
+
+Criterio: A43-2, A43-6
+
+#### Scenario: repartidor-E39 — Asignar otra vez no duplica
+- **DADO** un pedido ofrecido o aceptado por un repartidor
+- **CUANDO** se le vuelve a asignar al mismo repartidor
+- **ENTONCES** no se crea otra oferta ni se manda otro aviso
+- **Y** la base rechaza una segunda oferta aceptada del mismo pedido
+
+#### Scenario: repartidor-E40 — Reasignar a otro repartidor
+- **DADO** un pedido ofrecido a un repartidor, o que ya aceptó, y que no lo ha entregado
+- **CUANDO** quien asigna se lo pasa a otro repartidor
+- **ENTONCES** la oferta del primero queda retirada, con la hora del retiro, y el pedido deja de ser suyo
+- **Y** el primero ya no lo ve; el segundo lo ve y lo puede aceptar
+
+#### Scenario: repartidor-E41 — La lavandería asigna solo a sus repartidores
+- **DADO** una lavandería con repartidores ligados a ella por la administración, y otros repartidores de su plaza
+- **CUANDO** abre la asignación de uno de sus pedidos
+- **ENTONCES** solo ve y solo puede asignar a los suyos, activos en su plaza
+- **Y** asignar a uno ajeno responde 422 sin cambiar nada, y el pedido de otra lavandería responde 404
+- **Y** el usuario y el repartidor no asignan: 403
+
+Criterio: SEG-3
+
+#### Scenario: repartidor-E42 — Quién lleva el pedido
+- **DADO** un pedido en el monitoreo de la administración o en los pedidos de la lavandería
+- **CUANDO** lo consultan
+- **ENTONCES** dice quién lo reparte y cómo va su oferta: sin repartidor, por aceptar, aceptado o rechazado con su motivo
+- **Y** si se puede asignar, ofrece "Asignar repartidor", o "Reasignar" si ya lo tiene alguien
+- **Y** nunca la posición del repartidor (DD-077), ni su teléfono ni su correo
+
+### Requirement: Lo mínimo para atender el pedido
+La plataforma DEBE (MUST) darle a quien atiende el pedido el nombre y el teléfono del cliente y las dos direcciones
+completas, con sus referencias y su punto para abrirlas en el mapa, y solo a quien lo atiende.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #2), `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`
+(Módulo C #2) y `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Separación por tipo de usuario)
+
+#### Scenario: repartidor-E43 — El repartidor que aceptó ve el contacto del cliente
+- **DADO** un pedido ofrecido a un repartidor
+- **CUANDO** lo acepta y el pedido sigue en curso
+- **ENTONCES** ve el nombre y el teléfono del cliente, con "Llamar", y cada dirección completa con "Abrir en el mapa"
+- **Y** antes de aceptarlo, o ya entregado, no ve el contacto
+
+Lo pidió el coordinador tras la prueba en el teléfono de Arthur del 2026-12-15; es la lectura provisional de DD-022, la
+recomendación de Claude, y la DD sigue abierta.
 
 ### Requirement: Actualización de estado por el repartidor
 El repartidor DEBE (MUST) mover el pedido que aceptó con los botones Recolectado → En tránsito → Entregado, en ese orden. La API DEBE (MUST) rechazar saltos, retrocesos y cambios de quien no es el repartidor del pedido.

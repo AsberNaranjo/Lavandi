@@ -147,17 +147,65 @@ export const TERCERO: DatosDelPedido = {
   servicio: { codigo: 'seco', nombre: 'Lavado en seco' },
 };
 
+/** El cliente de los pedidos de prueba, como lo ve la lavandería desde que acepta (pedidos-lavanderia-E04). */
+export const CLIENTE_DE_PRUEBA = { nombre: 'Ana de prueba', telefono: '6181234567' } as const;
+
+/** La dirección de recogida de los pedidos de prueba, completa, con su punto (servidor/app/Pedidos/DatosParaAtenderElPedido.php). */
+export const RECOGIDA_DE_PRUEBA = {
+  alias: 'Casa',
+  calle: 'Calle de prueba',
+  numero_exterior: '10',
+  numero_interior: null,
+  colonia: 'Centro',
+  codigo_postal: '34000',
+  municipio: 'Durango',
+  referencias: 'Portón gris',
+  latitud: 24.0277,
+  longitud: -104.6532,
+} as const;
+
+/** Los estados en que la lavandería ve al cliente y sus direcciones: desde que acepta hasta En proceso de entrega. */
+const CON_LOS_DATOS_DEL_CLIENTE: CodigoOperativo[] = ['aceptado', 'recolectado', 'en_proceso', 'listo', 'en_entrega'];
+
+/** Los estados en que el pedido se puede asignar a un repartidor (Pedido::ESTADOS_ACTIVOS_DEL_REPARTIDOR). */
+const ASIGNABLES: CodigoOperativo[] = ['confirmado', 'aceptado', 'recolectado', 'en_proceso', 'listo', 'en_entrega'];
+
+/** Quién reparte el pedido, como sale en "repartidor" (src/asignacion/api.ts). */
+export interface RepartidorDelPedidoDePrueba {
+  id_publico: string;
+  nombre: string | null;
+  asignacion: 'ofrecido' | 'aceptado' | 'rechazado';
+  motivo: string | null;
+}
+
+/** Un repartidor de la lavandería, como sale en "repartidores" de GET …/repartidores. */
+export interface RepartidorDeLaLavanderiaDePrueba {
+  id_publico: string;
+  nombre: string | null;
+  tipo_vehiculo: string;
+  lavanderia: string | null;
+}
+
+/** Los repartidores de la lavandería de prueba, ligados a ella (C-260). */
+export const REPARTIDORES_DE_LA_LAVANDERIA: RepartidorDeLaLavanderiaDePrueba[] = [
+  { id_publico: '01jd8x6m3v2c9q4w5e7r8t0rp1', nombre: 'Beto de prueba', tipo_vehiculo: 'Motocicleta', lavanderia: 'Lavandería de prueba del socio' },
+  { id_publico: '01jd8x6m3v2c9q4w5e7r8t0rp2', nombre: 'Carla de prueba', tipo_vehiculo: 'Bicicleta', lavanderia: 'Lavandería de prueba del socio' },
+];
+
 /**
- * El pedido en ese estado, como sale en todas las respuestas de la API de la lavandería. Sin datos del usuario.
- * Recolectado lleva cuántas fotos pide (estados-E25).
+ * El pedido en ese estado, como sale en todas las respuestas de la API de la lavandería. Recolectado lleva cuántas fotos
+ * pide (estados-E25). Desde que la lavandería lo acepta y mientras lo atiende, el cliente y las dos direcciones
+ * (pedidos-lavanderia-E04); y siempre quién lo reparte y si se le puede asignar uno (repartidor-E41 y E42).
  */
 export function pedidoEn(
   codigo: CodigoOperativo,
   datos: DatosDelPedido,
   fotosDeLaRecoleccion: { minimo: number; maximo: number } = FOTOS_DE_LA_RECOLECCION,
+  repartidor: RepartidorDelPedidoDePrueba | null = null,
 ) {
   const siguiente = SIGUIENTE[codigo];
   const fotos = siguiente === 'recolectado' ? { fotos: { ...fotosDeLaRecoleccion } } : {};
+  const conDatos = CON_LOS_DATOS_DEL_CLIENTE.includes(codigo);
   return {
     id_publico: datos.id_publico,
     folio: datos.folio,
@@ -174,6 +222,12 @@ export function pedidoEn(
       hora_inicio: datos.hora_inicio,
       hora_fin: datos.hora_fin,
     },
+    repartidor: repartidor ? { ...repartidor } : null,
+    asignable: ASIGNABLES.includes(codigo),
+    cliente: conDatos ? { ...CLIENTE_DE_PRUEBA } : null,
+    recogida: conDatos ? { ...RECOGIDA_DE_PRUEBA } : null,
+    entrega: conDatos ? { ...RECOGIDA_DE_PRUEBA } : null,
+    entrega_en_la_recogida: conDatos ? true : null,
   };
 }
 
@@ -322,6 +376,10 @@ export class ServidorDeLaLavanderia {
   lavanderias: LavanderiaDelSocio[] = [copia(LAVANDERIA_DEL_SOCIO)];
   /** Lo que da GET /api/lavanderia/estadisticas. */
   estadisticas: EstadisticasDePrueba = { pedidos_del_dia: 0, pedidos_de_la_semana: 0 };
+  /** Los repartidores de la lavandería, los que da GET /api/lavanderia/pedidos/{id}/repartidores (repartidor-E41). */
+  repartidores: RepartidorDeLaLavanderiaDePrueba[] = copia(REPARTIDORES_DE_LA_LAVANDERIA);
+  /** Quién reparte cada pedido, por su id_publico. */
+  readonly asignaciones = new Map<string, RepartidorDelPedidoDePrueba>();
   readonly fetch: jest.Mock;
   private readonly estados = new Map<string, { codigo: CodigoOperativo; datos: DatosDelPedido }>();
   private readonly entregas = new Map<string, Entrega>();
@@ -418,7 +476,7 @@ export class ServidorDeLaLavanderia {
     }
     if (metodo === 'GET' && ruta === '/lavanderia/pedidos') {
       const activos = [...this.estados.values()].filter(({ codigo }) => ACTIVOS.includes(codigo));
-      return respuesta(200, { pedidos: activos.map(({ codigo, datos }) => pedidoEn(codigo, datos)) });
+      return respuesta(200, { pedidos: activos.map(({ codigo, datos }) => this.comoSale(codigo, datos)) });
     }
     if (metodo === 'GET' && ruta === '/lavanderia/historial') {
       return respuesta(200, { pedidos: this.historial() });
@@ -426,19 +484,58 @@ export class ServidorDeLaLavanderia {
     if (metodo === 'GET' && ruta === '/lavanderia/estadisticas') {
       return respuesta(200, { calificacion_promedio: null, numero_de_calificaciones: 0, ...this.estadisticas });
     }
-    const partes = /^\/lavanderia\/pedidos\/([^/]+)(?:\/(aceptar|rechazar|estado))?$/.exec(ruta);
+    const partes = /^\/lavanderia\/pedidos\/([^/]+)(?:\/(aceptar|rechazar|estado|repartidores|asignacion))?$/.exec(ruta);
     const guardado = partes ? this.estados.get(partes[1]) : undefined;
     if (!partes || !guardado) {
       throw new Error(`El servidor falso no esperaba ${metodo} ${ruta}`);
     }
     const accion = partes[2];
     if (metodo === 'GET' && accion === undefined) {
-      return respuesta(200, { pedido: pedidoEn(guardado.codigo, guardado.datos) });
+      return respuesta(200, { pedido: this.comoSale(guardado.codigo, guardado.datos) });
+    }
+    if (metodo === 'GET' && accion === 'repartidores') {
+      return respuesta(200, { pedido: this.comoSale(guardado.codigo, guardado.datos), repartidores: copia(this.repartidores) });
+    }
+    if (metodo === 'POST' && accion === 'asignacion') {
+      return this.asignar(guardado, cuerpo);
     }
     if (metodo !== 'POST' || accion === undefined) {
       throw new Error(`El servidor falso no esperaba ${metodo} ${ruta}`);
     }
     return this.responder(accion, guardado, cuerpo);
+  }
+
+  /** Quién reparte el pedido en el servidor; null si nunca se asignó. */
+  repartidorDe(datos: DatosDelPedido): RepartidorDelPedidoDePrueba | null {
+    return this.asignaciones.get(datos.id_publico) ?? null;
+  }
+
+  /** El pedido como sale, con quién lo reparte. */
+  private comoSale(codigo: CodigoOperativo, datos: DatosDelPedido) {
+    return pedidoEn(codigo, datos, FOTOS_DE_LA_RECOLECCION, this.repartidorDe(datos));
+  }
+
+  // POST …/asignacion (servidor/app/Http/Controllers/Api/AsignacionDeLaLavanderiaController.php): 422 si no es uno de
+  // sus repartidores, 409 si el pedido ya no se asigna; si no, queda ofrecido a él.
+  private asignar(guardado: { codigo: CodigoOperativo; datos: DatosDelPedido }, cuerpo: unknown) {
+    const id = esObjeto(cuerpo) ? cuerpo.repartidor : undefined;
+    const elegido = this.repartidores.find((repartidor) => repartidor.id_publico === id);
+    if (!elegido) {
+      return error422('repartidor', 'Ese repartidor no se puede asignar a este pedido. Elige otro de la lista.');
+    }
+    if (!ASIGNABLES.includes(guardado.codigo)) {
+      return respuesta(409, { message: 'El pedido ya no se puede asignar.' });
+    }
+    const actual = this.asignaciones.get(guardado.datos.id_publico);
+    if (!actual || actual.id_publico !== elegido.id_publico || actual.asignacion === 'rechazado') {
+      this.asignaciones.set(guardado.datos.id_publico, {
+        id_publico: elegido.id_publico,
+        nombre: elegido.nombre,
+        asignacion: 'ofrecido',
+        motivo: null,
+      });
+    }
+    return respuesta(200, { pedido: this.comoSale(guardado.codigo, guardado.datos) });
   }
 
   // Solo los Entregados, de la entrega más reciente a la más antigua (historial-lavanderia-E01).
@@ -459,7 +556,7 @@ export class ServidorDeLaLavanderia {
     guardado: { codigo: CodigoOperativo; datos: DatosDelPedido },
     cuerpo: unknown,
   ) {
-    const comoEsta = pedidoEn(guardado.codigo, guardado.datos);
+    const comoEsta = this.comoSale(guardado.codigo, guardado.datos);
     if (accion === 'rechazar') {
       const motivo = esObjeto(cuerpo) && typeof cuerpo.motivo === 'string' ? cuerpo.motivo.trim() : '';
       if (motivo === '') {
@@ -497,13 +594,13 @@ export class ServidorDeLaLavanderia {
       if (Array.isArray(fotos)) {
         this.fotos.set(guardado.datos.id_publico, fotos.length);
       }
-      return respuesta(200, { pedido: pedidoEn(guardado.codigo, guardado.datos) });
+      return respuesta(200, { pedido: this.comoSale(guardado.codigo, guardado.datos) });
     }
     if (guardado.codigo !== 'confirmado') {
       return respuesta(409, { message: 'El pedido ya fue respondido.', pedido: comoEsta });
     }
     guardado.codigo = accion === 'aceptar' ? 'aceptado' : 'rechazado';
-    return respuesta(200, { pedido: pedidoEn(guardado.codigo, guardado.datos) });
+    return respuesta(200, { pedido: this.comoSale(guardado.codigo, guardado.datos) });
   }
 
   // /api/socio/lavanderias (alta-de-lavanderias, design.md, "El contrato de la API"). Las validaciones las prueba el

@@ -8,10 +8,10 @@ use App\Models\Repartidor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * Las asignaciones de las pruebas y del sembrado de desarrollo. Quién asigna un pedido a un repartidor, y desde dónde,
- * espera DD-014 (repartidor-E13), así que no hay operación de asignar: mientras tanto, la oferta se crea directo en la
- * base con esta fábrica (openspec/changes/repartidor/tasks.md). Nace ofrecida: aceptarla o rechazarla va por la
- * operación real del repartidor, App\Repartidores\RespuestaDelRepartidor, nunca por la fábrica.
+ * Las asignaciones de las pruebas que necesitan una oferta ya hecha, sin probar quién la hizo. La operación real de
+ * asignar es App\Repartidores\AsignacionDeRepartidor (repartidor-E38), que usan la API, el panel y el sembrado de
+ * desarrollo; las pruebas de la asignación la usan a ella, no a esta fábrica. Nace ofrecida: aceptarla o rechazarla va
+ * por la operación real del repartidor, App\Repartidores\RespuestaDelRepartidor, nunca por la fábrica.
  *
  *     PedidoAsignacion::factory()->para($pedido, $repartidor)->create();
  *

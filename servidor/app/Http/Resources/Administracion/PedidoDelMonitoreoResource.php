@@ -4,6 +4,7 @@ namespace App\Http\Resources\Administracion;
 
 use App\Models\Pedido;
 use App\Pedidos\NombresDelEstado;
+use App\Repartidores\RepartidorDelPedido;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,15 +15,25 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * App\Pedidos\NombresDelEstado, como la tabla y los marcadores del mapa (ADR-0022, decisión 9). La forma exacta está en
  * App\Http\Controllers\Api\Administracion\MonitoreoController.
  *
- * No lleva nada del repartidor, ni las direcciones: el mapa va en los marcadores de App\Pedidos\MarcadoresDelMonitoreo, y
- * la posición del repartidor está fuera del contrato (DD-077). Tampoco la llave interna ni los montos.
+ * Lleva quién lo reparte y si se le puede asignar uno (repartidor-E38 y E42; App\Repartidores\RepartidorDelPedido),
+ * para que la administración lo asigne o lo reasigne desde el monitoreo. No lleva las direcciones: el mapa va en los
+ * marcadores de App\Pedidos\MarcadoresDelMonitoreo, y la posición del repartidor está fuera del contrato (DD-077).
+ * Tampoco la llave interna ni los montos.
  *
  * @mixin Pedido
  */
 class PedidoDelMonitoreoResource extends JsonResource
 {
     /** Lo que la respuesta lee del pedido, para cargarlo junto con la lista. */
-    public const RELACIONES = ['estado', 'plaza'];
+    public const RELACIONES = ['estado', 'plaza', ...RepartidorDelPedido::RELACIONES];
+
+    /**
+     * El pedido con lo que muestra la respuesta, ya cargado.
+     */
+    public static function delPedido(Pedido $pedido): self
+    {
+        return new self($pedido->loadMissing(self::RELACIONES));
+    }
 
     /**
      * @return array<string, mixed>
@@ -49,6 +60,9 @@ class PedidoDelMonitoreoResource extends JsonResource
                 'hora_inicio' => $inicio->format('H:i'),
                 'hora_fin' => $fin->format('H:i'),
             ],
+            // Quién lo reparte, o null si nunca se asignó; y si se le puede asignar uno ahora (repartidor-E38 y E42).
+            'repartidor' => RepartidorDelPedido::de($this->resource),
+            'asignable' => $this->seAsigna(),
         ];
     }
 }

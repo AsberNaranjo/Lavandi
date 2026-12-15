@@ -243,6 +243,9 @@ interface Guardado {
   evidencias: EvidenciaDePrueba[];
 }
 
+/** El cliente del pedido, como lo ve el repartidor que aceptó su oferta mientras el pedido sigue en curso (repartidor-E43). */
+export const CLIENTE_DEL_PEDIDO = { nombre: 'Ana de prueba', telefono: '6181234567' } as const;
+
 /** La hora fija en que el servidor simulado registra las respuestas, los botones y las evidencias. */
 export const AHORA = '2026-12-03T17:45:00Z';
 
@@ -284,6 +287,8 @@ export function pedidoDelRepartidor(
     recogida: oferta === 'aceptado' ? datos.recogida : soloLaZona(datos.recogida),
     entrega: oferta === 'aceptado' ? datos.entrega : soloLaZona(datos.entrega),
     entrega_en_la_recogida: JSON.stringify(datos.recogida) === JSON.stringify(datos.entrega),
+    // Como el servidor: el contacto del cliente solo en el pedido que aceptó y mientras sigue en curso (repartidor-E43).
+    cliente: oferta === 'aceptado' && codigo !== 'entregado' ? { ...CLIENTE_DEL_PEDIDO } : null,
     lavanderia: datos.lavanderia,
     evidencias,
   };

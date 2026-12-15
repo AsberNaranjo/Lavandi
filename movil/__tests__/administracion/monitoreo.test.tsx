@@ -336,7 +336,9 @@ describe('administracion-app-E28: los pedidos activos en la lista y en el mapa',
       expect(pedidosDeLaPantalla).toContain(`pedido-${pedido}`);
       expect(['recoleccion', 'entrega']).toContain(tipo);
     }
-    expect(screen.queryByText(/repartidor/i)).not.toBeOnTheScreen();
+    // El mapa no dice nada de ningún repartidor; quién lleva cada pedido va en el horario, para asignarlo
+    // (repartidor-E42), nunca su posición (DD-077).
+    expect(within(screen.getByTestId('mapa')).queryByText(/repartidor/i)).not.toBeOnTheScreen();
   });
 
   test.each(PLATAFORMAS)(

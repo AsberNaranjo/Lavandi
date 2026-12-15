@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Repartidores\Tables;
 
+use App\Filament\Resources\Repartidores\Actions\AccionDeLavanderia;
 use App\Filament\Resources\Repartidores\Actions\AccionesDeEstado;
 use App\Models\Repartidor;
 use Filament\Actions\EditAction;
@@ -41,10 +42,13 @@ class RepartidoresTable
                         default => 'gray',
                     }),
                 TextColumn::make('plaza.nombre')->label('Plaza')->placeholder('Sin plaza'),
+                // La lavandería que le asigna sus pedidos, si es uno de sus repartidores propios (C-260).
+                TextColumn::make('lavanderia.nombre')->label('Lavandería')->placeholder('Sin lavandería'),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 EditAction::make()->label('Editar'),
+                AccionDeLavanderia::make(),
                 ...AccionesDeEstado::todas(),
             ]);
     }

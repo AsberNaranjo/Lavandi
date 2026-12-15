@@ -6,8 +6,8 @@
 // vuelve a ella.
 //
 // La composición es la de la imagen c02-rechazo de la Propuesta 04, como el rechazo de la lavandería: el título
-// "Rechazar pedido", el pedido, el motivo y el botón. "Volver" es el "Regresar" del encabezado. Qué pasa después con el
-// pedido rechazado espera DD-014 (repartidor-E18).
+// "Rechazar pedido", el pedido, el motivo y el botón. "Volver" es el "Regresar" del encabezado. El pedido rechazado
+// queda para que quien lo asignó se lo dé a otro repartidor, con el motivo a la vista (repartidor-E18).
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

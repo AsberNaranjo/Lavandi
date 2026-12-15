@@ -37,6 +37,10 @@ import {
 } from '../../src/administracion/lavanderias/api';
 import { consultarElMonitoreo } from '../../src/administracion/monitoreo/api';
 import {
+  asignarDesdeElMonitoreo,
+  consultarLaAsignacionDelMonitoreo,
+} from '../../src/administracion/monitoreo/asignacion';
+import {
   darDeAltaAlRepartidor,
   darDeBajaAlRepartidor,
   consultarPlazas,
@@ -85,7 +89,14 @@ import {
   PENDIENTE as LAVANDERIA_PENDIENTE,
   SUSPENDIDA,
 } from '../apoyo/administracion/lavanderias';
-import { CONFIRMADO, EN_PROCESO, ENTREGADO, PedidosDelMonitoreo } from '../apoyo/administracion/monitoreo';
+import {
+  CONFIRMADO,
+  EN_PROCESO,
+  ENTREGADO,
+  PedidosDelMonitoreo,
+  REPARTIDORES_DE_LA_PLAZA,
+  type PedidoGuardado,
+} from '../apoyo/administracion/monitoreo';
 import {
   ACTIVO,
   PENDIENTE,
@@ -185,6 +196,25 @@ function estadosDelMonitoreo(cuerpo: unknown) {
   // El contrato los trae siempre, también sin pedidos: una lista vacía no probaría nada.
   expect(Array.isArray(estados) && estados.length > 0).toBe(true);
   return { estados };
+}
+
+/**
+ * El pedido En proceso con su repartidor, como en el contrato del monitoreo: lo aceptó (repartidor-E42). Y el mismo con el
+ * rechazo de su repartidor, como en el contrato de la asignación (repartidor-E18).
+ */
+const EN_PROCESO_CON_REPARTIDOR: PedidoGuardado = {
+  ...EN_PROCESO,
+  repartidor: { id_publico: REPARTIDORES_DE_LA_PLAZA[1].id_publico, nombre: 'Beto de prueba', asignacion: 'aceptado', motivo: null },
+};
+const EN_PROCESO_RECHAZADO_POR_SU_REPARTIDOR: PedidoGuardado = {
+  ...EN_PROCESO,
+  repartidor: { id_publico: REPARTIDORES_DE_LA_PLAZA[1].id_publico, nombre: 'Beto de prueba', asignacion: 'rechazado', motivo: 'No llego a esa hora.' },
+};
+/** Uno que la lavandería rechazó: ya no se asigna (repartidor-E38). */
+const RECHAZADO_POR_LA_LAVANDERIA: PedidoGuardado = { ...CONFIRMADO, estado: 'rechazado' };
+
+function monitoreoCon(pedidos: PedidoGuardado[]) {
+  return (servidor: ServidorDeLaAdministracion) => servidor.agregar(new PedidosDelMonitoreo(pedidos).manejador);
 }
 
 /** La marca de las fotos leídas solo viaja cuando la edición cambia las fotos (api.ts); estas ediciones no las cambian. */
@@ -382,13 +412,41 @@ const CASOS: Record<string, Caso> = {
     escenario: 'administracion-app-E28 y administracion-app-E69',
     leer: (pedir) => consultarElMonitoreo(pedir),
     datos: estadosDelMonitoreo,
-    simulado: (servidor) => servidor.agregar(new PedidosDelMonitoreo([EN_PROCESO, CONFIRMADO, ENTREGADO]).manejador),
+    simulado: monitoreoCon([EN_PROCESO_CON_REPARTIDOR, CONFIRMADO, ENTREGADO]),
   },
   'monitoreo.vacio': {
     escenario: 'administracion-app-E28 y administracion-app-E69',
     leer: (pedir) => consultarElMonitoreo(pedir),
     datos: estadosDelMonitoreo,
     simulado: (servidor) => servidor.agregar(new PedidosDelMonitoreo([]).manejador),
+  },
+  // La asignación de un pedido del monitoreo a un repartidor (C-260; repartidor-E38 a E40).
+  'monitoreo.repartidores': {
+    escenario: 'repartidor-E38',
+    leer: (pedir) => consultarLaAsignacionDelMonitoreo(pedir, EN_PROCESO.id_publico),
+    simulado: monitoreoCon([EN_PROCESO_RECHAZADO_POR_SU_REPARTIDOR]),
+  },
+  'monitoreo.repartidores-no-existe': {
+    escenario: 'repartidor-E38',
+    leer: (pedir) => consultarLaAsignacionDelMonitoreo(pedir, NINGUNO),
+    simulado: monitoreoCon([EN_PROCESO]),
+  },
+  'monitoreo.asignacion': {
+    escenario: 'repartidor-E38',
+    leer: (pedir) => asignarDesdeElMonitoreo(pedir, EN_PROCESO.id_publico, REPARTIDORES_DE_LA_PLAZA[0].id_publico),
+    simulado: monitoreoCon([EN_PROCESO_RECHAZADO_POR_SU_REPARTIDOR]),
+  },
+  'monitoreo.asignacion-invalida': {
+    escenario: 'repartidor-E41',
+    leer: (pedir) => asignarDesdeElMonitoreo(pedir, EN_PROCESO.id_publico, NINGUNO),
+    campo: 'repartidor',
+    simulado: monitoreoCon([EN_PROCESO]),
+  },
+  'monitoreo.asignacion-ya-no-se-puede': {
+    escenario: 'repartidor-E38',
+    leer: (pedir) =>
+      asignarDesdeElMonitoreo(pedir, RECHAZADO_POR_LA_LAVANDERIA.id_publico, REPARTIDORES_DE_LA_PLAZA[0].id_publico),
+    simulado: monitoreoCon([RECHAZADO_POR_LA_LAVANDERIA]),
   },
 
   // F-D05, las comisiones.

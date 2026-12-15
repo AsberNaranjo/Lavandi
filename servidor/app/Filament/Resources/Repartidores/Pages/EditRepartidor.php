@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Repartidores\Pages;
 
+use App\Filament\Resources\Repartidores\Actions\AccionDeLavanderia;
 use App\Filament\Resources\Repartidores\Actions\AccionesDeEstado;
 use App\Filament\Resources\Repartidores\RepartidorResource;
 use App\Models\Repartidor;
@@ -27,13 +28,14 @@ class EditRepartidor extends EditRecord
     protected static string $resource = RepartidorResource::class;
 
     /**
-     * Las acciones de estado: dar de alta, suspender, levantar la suspensión y dar de baja (repartidor-E05 a E07).
+     * La lavandería con la que trabaja (repartidor-E41) y las acciones de estado: dar de alta, suspender, levantar la
+     * suspensión y dar de baja (repartidor-E05 a E07).
      *
      * @return list<Action>
      */
     protected function getHeaderActions(): array
     {
-        return AccionesDeEstado::todas();
+        return [AccionDeLavanderia::make(), ...AccionesDeEstado::todas()];
     }
 
     /**

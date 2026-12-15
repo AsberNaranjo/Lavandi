@@ -490,9 +490,64 @@ final class Autorizacion
     }
 
     /**
+     * Los repartidores a los que la cuenta puede asignar ese pedido (NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3, Módulo
+     * C #2, "Pedidos asignados", sin asignación automática; C-260; repartidor-E38 y E41): los que operan, activos y
+     * dados de alta en la plaza del pedido, y nunca uno suspendido, pendiente o de baja.
+     *
+     * - La administración, a cualquiera de la plaza: también a los que no son de ninguna lavandería.
+     * - La cuenta de un socio lavandería que administra la lavandería del pedido, solo a los suyos: los ligados a esa
+     *   lavandería (repartidores.id_lavanderias). C-260: "lavanderia asigna" a sus repartidores directos.
+     * - Cualquier otra cuenta, a ninguno: el usuario y el repartidor no asignan.
+     *
+     * Quién ve el pedido lo decide antes pedidosDelPanel() o pedidosDeLaLavanderia(); aquí solo a quién se le da.
+     *
+     * @return Builder<Repartidor>
+     */
+    public function repartidoresQueAsigna(Usuario $cuenta, Pedido $pedido): Builder
+    {
+        // Los que operan: activo y con plaza, que es la del pedido; el borrado suave ya deja fuera a los de baja.
+        $consulta = Repartidor::query()
+            ->where('repartidores.estado', Repartidor::ACTIVO)
+            ->where('repartidores.id_plazas', $pedido->id_plazas);
+
+        if ($this->puedeEntrarAlPanel($cuenta)) {
+            return $consulta;
+        }
+
+        $administraLaLavanderia = $this->permite($cuenta, Rol::LAVANDERIA)
+            && $this->lavanderiasDeLaCuenta($cuenta)->whereKey($pedido->id_lavanderias)->exists();
+
+        return $administraLaLavanderia
+            ? $consulta->where('repartidores.id_lavanderias', $pedido->id_lavanderias)
+            : $consulta->whereRaw('false');
+    }
+
+    /**
+     * Los teléfonos que reciben el aviso de un pedido asignado: los de la cuenta del repartidor, mientras la oferta siga
+     * esperando su respuesta y él opere (repartidor-E14; avisos-E20). Todo envío del aviso parte de aquí, también al
+     * correr en la cola: si la oferta ya se respondió o se retiró, o lo suspendieron, no se manda nada. Que el repartidor
+     * reciba este aviso es la lectura provisional de DD-054, la recomendación de Claude; la DD sigue abierta.
+     *
+     * @return Builder<Dispositivo>
+     */
+    public function telefonosQueRecibenElAvisoDeAsignacion(PedidoAsignacion $asignacion): Builder
+    {
+        $repartidor = $asignacion->repartidor;
+        $sigueOfrecida = PedidoAsignacion::query()
+            ->whereKey($asignacion->getKey())
+            ->where('estado', PedidoAsignacion::OFRECIDO)
+            ->exists();
+
+        $consulta = Dispositivo::query()->where('id_usuarios', $repartidor->id_usuarios);
+
+        return $sigueOfrecida && $this->repartidorOpera($repartidor) ? $consulta : $consulta->whereRaw('false');
+    }
+
+    /**
      * Los teléfonos que reciben los avisos de un pedido: solo los de la cuenta que lo hizo (avisos-E04 y avisos-E12;
      * NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3). Todo envío de un aviso del pedido parte de aquí, también al correr
-     * en la cola. Los avisos a la lavandería y al repartidor esperan DD-054 (avisos-E19 y avisos-E20).
+     * en la cola. El aviso al repartidor de un pedido asignado sale de telefonosQueRecibenElAvisoDeAsignacion(); el de
+     * la lavandería espera DD-054 (avisos-E19).
      *
      * @return Builder<Dispositivo>
      */

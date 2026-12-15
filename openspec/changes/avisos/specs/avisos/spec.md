@@ -209,4 +209,5 @@ SIN RESPUESTA — bloquea: avisos-E19 (DD-054)
 - **CUANDO** se le asigna un pedido
 - **ENTONCES** la api le manda el aviso del pedido asignado
 
-SIN RESPUESTA — bloquea: avisos-E20 (DD-054, DD-014)
+Implementación provisional, recomendación de Claude en DD-054 (la DD sigue abierta): repartidor-E14, en
+`servidor/app/Avisos/AvisarAlRepartidor.php`. Quién asigna lo responde en parte C-260 (repartidor-E13).

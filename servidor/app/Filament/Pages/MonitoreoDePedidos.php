@@ -6,11 +6,19 @@ use App\Autorizacion\Autorizacion;
 use App\Filament\MapaDelPanel;
 use App\Models\EstadoPedido;
 use App\Models\Pedido;
+use App\Models\PedidoAsignacion;
+use App\Models\Repartidor;
 use App\Models\Usuario;
 use App\Pedidos\MarcadoresDelMonitoreo;
 use App\Pedidos\NombresDelEstado;
+use App\Repartidores\AsignacionDeRepartidor;
+use App\Repartidores\AsignacionNoPermitida;
+use App\Repartidores\RepartidorDelPedido;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\View;
@@ -36,6 +44,12 @@ use Illuminate\Database\Eloquent\Builder;
  * ADR-0009, decisión 3). El mapa se crea una sola vez al abrir la página: el refresco de la tabla vuelve a dibujar la
  * página, y con ella los datos del mapa, pero no su contenedor (wire:ignore), así que no se carga otro mapa
  * (presupuesto-de-mapas.md).
+ *
+ * Cada pedido dice quién lo reparte, y la administración lo asigna o lo reasigna a mano con "Asignar repartidor"
+ * (NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3, Módulo C #2, sin asignación automática; C-260; repartidor-E38 a E40):
+ * elige entre los repartidores activos de la plaza del pedido (Autorizacion::repartidoresQueAsigna()), y la operación
+ * es App\Repartidores\AsignacionDeRepartidor, la misma de la API. Solo en un pedido que se puede asignar
+ * (Pedido::seAsigna()).
  */
 class MonitoreoDePedidos extends Page implements HasTable
 {
@@ -63,7 +77,8 @@ class MonitoreoDePedidos extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn (): Builder => app(Autorizacion::class)->pedidosActivosDelPanel(self::cuenta())->with(['estado', 'plaza']))
+            ->query(fn (): Builder => app(Autorizacion::class)->pedidosActivosDelPanel(self::cuenta())
+                ->with(['estado', 'plaza', ...RepartidorDelPedido::RELACIONES]))
             ->columns([
                 TextColumn::make('folio')->label('Folio')->searchable(),
                 TextColumn::make('estado')
@@ -77,7 +92,12 @@ class MonitoreoDePedidos extends Page implements HasTable
                         default => 'info',
                     }),
                 TextColumn::make('plaza.nombre')->label('Plaza')->sortable(),
+                // Quién lo reparte y cómo va su oferta (repartidor-E42).
+                TextColumn::make('repartidor_del_pedido')
+                    ->label('Repartidor')
+                    ->state(fn (Pedido $record): string => self::repartidorEnTexto($record)),
             ])
+            ->recordActions([self::asignarRepartidor()])
             // De la recolección más próxima a la más lejana, como la lista de la lavandería; Filament desempata por la
             // llave. El parámetro se llama $query porque Filament lo inyecta por su nombre.
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('pedidos.ventana_inicio'))
@@ -101,6 +121,94 @@ class MonitoreoDePedidos extends Page implements HasTable
                 ]),
             EmbeddedTable::make(),
         ]);
+    }
+
+    /**
+     * "Asignar repartidor", o "Reasignar" si ya tiene uno que no lo rechazó: elige entre los repartidores activos de la
+     * plaza del pedido, con su vehículo y su lavandería, y asigna con la operación de la API.
+     */
+    public static function asignarRepartidor(): Action
+    {
+        return Action::make('asignarRepartidor')
+            ->label(fn (Pedido $record): string => self::tieneOfertaAbierta($record) ? 'Reasignar' : 'Asignar repartidor')
+            ->icon(Heroicon::OutlinedTruck)
+            ->modalHeading(fn (Pedido $record): string => "Asignar el pedido {$record->folio}")
+            ->modalDescription('El repartidor recibe el pedido para aceptarlo o rechazarlo. Si otro lo tenía, deja de verlo.')
+            ->modalSubmitActionLabel('Asignar')
+            ->schema([
+                Select::make('repartidor')
+                    ->label('Repartidor')
+                    ->options(fn (Pedido $record): array => self::repartidoresPara($record))
+                    ->required(),
+            ])
+            ->visible(fn (Pedido $record): bool => $record->seAsigna())
+            ->action(function (Pedido $record, array $data, Action $action): void {
+                $repartidor = app(Autorizacion::class)->repartidoresQueAsigna(self::cuenta(), $record)->find($data['repartidor']);
+
+                if (! $repartidor instanceof Repartidor) {
+                    Notification::make()->danger()->title('Ese repartidor ya no se puede asignar. Elige otro.')->send();
+
+                    return;
+                }
+
+                try {
+                    app(AsignacionDeRepartidor::class)->asignar($record, $repartidor, self::cuenta());
+                } catch (AsignacionNoPermitida $error) {
+                    Notification::make()->danger()->title($error->getMessage())->send();
+
+                    return;
+                }
+
+                $action->success();
+            })
+            ->successNotificationTitle('Se asignó el pedido.');
+    }
+
+    /**
+     * "Sin repartidor", "Nombre · por aceptar", "Nombre · aceptado" o "Nombre · lo rechazó: motivo".
+     */
+    private static function repartidorEnTexto(Pedido $pedido): string
+    {
+        $repartidor = RepartidorDelPedido::de($pedido);
+
+        if ($repartidor === null) {
+            return 'Sin repartidor';
+        }
+
+        $nombre = $repartidor['nombre'] ?? 'Repartidor sin nombre';
+
+        return match ($repartidor['asignacion']) {
+            PedidoAsignacion::ACEPTADO => "{$nombre} · aceptado",
+            PedidoAsignacion::RECHAZADO => "{$nombre} · lo rechazó: {$repartidor['motivo']}",
+            default => "{$nombre} · por aceptar",
+        };
+    }
+
+    private static function tieneOfertaAbierta(Pedido $pedido): bool
+    {
+        return in_array(RepartidorDelPedido::de($pedido)['asignacion'] ?? null, [PedidoAsignacion::OFRECIDO, PedidoAsignacion::ACEPTADO], true);
+    }
+
+    /**
+     * Los repartidores a los que la administración puede asignar el pedido, por su llave: "Nombre · Motocicleta ·
+     * Lavandería".
+     *
+     * @return array<int, string>
+     */
+    private static function repartidoresPara(Pedido $pedido): array
+    {
+        return app(Autorizacion::class)->repartidoresQueAsigna(self::cuenta(), $pedido)
+            ->with(['cuenta', 'lavanderia'])
+            ->get()
+            ->mapWithKeys(fn (Repartidor $repartidor): array => [
+                $repartidor->getKey() => implode(' · ', array_filter([
+                    $repartidor->cuenta?->nombre ?? 'Repartidor sin nombre',
+                    $repartidor->tipo_vehiculo,
+                    $repartidor->lavanderia?->nombre,
+                ])),
+            ])
+            ->sort()
+            ->all();
     }
 
     private static function cuenta(): Usuario

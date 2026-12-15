@@ -22,9 +22,9 @@ use Tests\TestCase;
  * consultar [...] los [datos] de los usuarios que no le han hecho pedidos" (NSV-2026-001-v8.pdf:20:ANEXO A, Sección
  * A.3).
  *
- * Hoy el pedido de la lavandería no trae ningún dato del usuario: cuáles ve, dentro del pedido, lo fijan DD-022 y DD-014
- * (pedidos-lavanderia-E04, tarea 3.1). Cuando E04 los agregue, esta prueba sigue exigiendo que no salgan fuera del pedido
- * ni sean de un usuario que no le pidió.
+ * Desde pedidos-lavanderia-E04 (2026-12-15, lectura provisional de DD-022), el pedido que la lavandería ya aceptó trae
+ * el nombre, el teléfono y las direcciones del cliente (App\Pedidos\DatosParaAtenderElPedido; DatosDelClienteTest);
+ * esta prueba sigue exigiendo que no salgan fuera del pedido ni sean de un usuario que no le pidió.
  *
  * Escenario: autorizacion-E10 · Spec: openspec/changes/autorizacion-por-rol/specs/autorizacion/spec.md · Tarea 2.4
  */

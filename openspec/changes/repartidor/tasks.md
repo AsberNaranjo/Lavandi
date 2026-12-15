@@ -40,16 +40,29 @@ fábrica.
 
 - [x] 3.1 repartidor-E04, con la lectura provisional de DD-053 (la DD sigue abierta): la cuenta del repartidor lleva solo su rol, como ya hacía el registro (`App\Repartidores\RegistroDeRepartidor`), y entra a su módulo — test: `servidor/tests/Feature/Repartidor/RegistroTest.php` y `servidor/tests/Feature/Registro/CuentasDePruebaPorPapelTest.php` — tamaño S
 - [x] 3.2 repartidor-E04, con la lectura provisional de DD-053: la entrada al registro del repartidor en la app, con la pestaña "Repartir" de "¿Quieres pedir o repartir?" (C-256; A8 de la auditoría del 2026-12-07) — test: `movil/__tests__/registro/eleccion.test.tsx` y `movil/__tests__/repartidor/registro.test.tsx` — tamaño S
-- [ ] 3.3 repartidor-E13 (bloqueada: DD-014): asignar un pedido a un repartidor, a mano y sin algoritmo — test: `servidor/tests/Feature/Repartidor/AsignacionTest.php` — tamaño M
-- [ ] 3.4 repartidor-E14 (bloqueada: DD-054): aviso FCM al repartidor cuando se le asigna un pedido — test: `servidor/tests/Feature/Repartidor/AvisoDeAsignacionTest.php` — tamaño S
+- [x] 3.3 repartidor-E13 (en parte, C-260; lo demás, lectura provisional de DD-014): asignar un pedido a un repartidor, a mano y sin algoritmo — entró con las tareas 4.1 a 4.9 — tamaño M
+- [x] 3.4 repartidor-E14 (lectura provisional de DD-054): aviso FCM al repartidor cuando se le asigna un pedido — test: `servidor/tests/Feature/Repartidor/AvisoDeAsignacionTest.php` — tamaño S
 - [ ] 3.5 repartidor-E14 (bloqueada: DD-054): recibir el aviso y abrir la lista — test: `movil/__tests__/repartidor/aviso-de-asignacion.test.tsx` — tamaño S
-- [ ] 3.6 repartidor-E18 (bloqueada: DD-014): qué pasa con el pedido rechazado — test: `servidor/tests/Feature/Repartidor/PedidoRechazadoTest.php` — tamaño S
+- [x] 3.6 repartidor-E18 (lectura provisional de DD-014): el pedido rechazado queda para asignar, con quién lo rechazó y por qué — test: `servidor/tests/Feature/Repartidor/AsignacionTest.php` — tamaño S
 - [ ] 3.7 repartidor-E22 (bloqueada: DD-022 y DD-140): mapear los estados del repartidor a los cinco del usuario en 60 s o menos — test: `servidor/tests/Feature/Repartidor/ReflejoEnElUsuarioTest.php` — tamaño S
 - [x] 3.8 repartidor-E24: desbloqueada por C-263, que con C-257 cierra DD-110 (foto obligatoria al recolectar y al entregar, solo con la cámara); entró con las tareas 1.11 y 2.10, sin tamaño propio
 - [ ] 3.9 repartidor-E26 y repartidor-E29 (bloqueadas: DD-019 y DD-013): monto por entrega e ingreso total acumulado — test: `servidor/tests/Feature/Repartidor/MontosTest.php` — tamaño S
 - [ ] 3.10 repartidor-E26 y repartidor-E29 (bloqueadas: DD-019 y DD-013): mostrar el monto y el ingreso — test: `movil/__tests__/repartidor/montos.test.tsx` — tamaño S
 - [x] 3.11 repartidor-E27 (desbloqueada el 2026-12-07: C-200; M12 de la auditoría, C-263): calificación recibida por entrega y su promedio — test: `servidor/tests/Feature/HistorialLavanderia/CalificacionRecibidaTest.php` — tamaño S. Falta que el usuario califique al repartidor (historial-E11 y E14)
 - [x] 3.12 repartidor-E27 (desbloqueada el 2026-12-07: C-200; M12 de la auditoría, C-263): mostrar la calificación recibida y el promedio — test: `movil/__tests__/repartidor/historial.test.tsx` y `estadisticas.test.tsx` — tamaño S
+
+## 4. La asignación y lo mínimo para atender el pedido (2026-12-15; hallazgos A6, M8, D2 e I10; C-260)
+
+- [x] 4.1 Migración hacia adelante `2026_12_15_100000_asignar_pedidos_a_repartidores`: `repartidores.id_lavanderias`, oferta `retirado` con `retirado_en` e `id_usuarios`, índice único de una sola aceptada — test: `servidor/tests/Feature/Repartidor/MigracionDeLaAsignacionTest.php` — tamaño S
+- [x] 4.2 repartidor-E38 a E40: `AsignacionDeRepartidor`, idempotente, que retira la oferta abierta al reasignar — test: `servidor/tests/Feature/Repartidor/AsignacionTest.php` — tamaño M
+- [x] 4.3 repartidor-E38 y E41: las rutas de la administración y de la lavandería, con `repartidoresQueAsigna()` — tests: `AsignacionTest.php` y `servidor/tests/Feature/AdministracionEnLaApp/AsignacionDelMonitoreoTest.php` (contratos con la app) — tamaño S
+- [x] 4.4 repartidor-E38, E40 y E41: "Asignar repartidor" en el monitoreo del panel y "Lavandería" en la lista de repartidores — test: `servidor/tests/Feature/Repartidor/AsignacionEnElPanelTest.php` — tamaño S
+- [x] 4.5 repartidor-E14: el aviso al repartidor y su teléfono — test: `servidor/tests/Feature/Repartidor/AvisoDeAsignacionTest.php` — tamaño S
+- [x] 4.6 La siembra local: un repartidor de prueba ligado a cada lavandería de prueba de Durango y de La Laguna, y la oferta por la operación — test: `servidor/tests/Feature/Repartidor/CuentaDeDesarrolloTest.php` — tamaño S
+- [x] 4.7 repartidor-E38 a E42: la asignación en la app de la administración, desde el monitoreo — test: `movil/__tests__/asignacion/asignacion-de-la-administracion.test.tsx` y `movil/__tests__/administracion/contratos.test.ts` — tamaño M
+- [x] 4.8 repartidor-E41 y E42: la asignación en la app de la lavandería, desde sus pedidos — test: `movil/__tests__/asignacion/asignacion-de-la-lavanderia.test.tsx` — tamaño M
+- [x] 4.9 A.4.3: el recorrido completo con la asignación de la operación nueva — test: `AsignacionTest.php`, `test_a43_el_recorrido_completo_con_la_asignacion` — tamaño S
+- [x] 4.10 pedidos-lavanderia-E04 y repartidor-E43: el cliente y las direcciones para quien atiende el pedido, con "Llamar" y "Abrir en el mapa" — tests: `servidor/tests/Feature/PedidosLavanderia/DatosDelClienteTest.php` y `movil/__tests__/asignacion/datos-del-cliente.test.tsx` — tamaño M
 
 ## Horas
 

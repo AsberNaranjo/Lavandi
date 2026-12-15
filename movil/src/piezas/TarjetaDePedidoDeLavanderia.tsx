@@ -8,10 +8,20 @@
 // estados-E06 y E27). Nunca un botón de un salto ni de un regreso; sin paso siguiente, como en En proceso de entrega,
 // ninguno. Sin las acciones, como en la pantalla del rechazo, la tarjeta solo muestra el pedido.
 //
+// Desde que la lavandería acepta el pedido y mientras lo atiende, la tarjeta muestra lo mínimo para ir por la ropa y
+// llevarla: el cliente con su teléfono y "Llamar", y la dirección de recogida y la de entrega, completas, con "Abrir en el
+// mapa" (pedidos-lavanderia-E04, lectura provisional de DD-022; src/atencion/DatosDelCliente.tsx). Antes de aceptarlo,
+// la API no los manda. En la lista, además, quién lo reparte y "Asignar repartidor" o "Reasignar", que abre la
+// asignación a uno de sus repartidores (C-260; repartidor-E41 y E42; src/asignacion/QuienLoReparte.tsx); en el pedido que
+// espera su respuesta no se ofrece: primero se acepta.
+//
 // Del componente no entran: el monto y la calificación del pedido cerrado (historial-de-la-lavanderia, F-B04), ni el
-// peso (sin escenario). La tarjeta no tiene datos del usuario: la API no los manda (pedidos-lavanderia-E04, DD-022 y
-// DD-014). Colores y medidas de theme.ts (ADR-0013).
+// peso (sin escenario). Colores y medidas de theme.ts (ADR-0013).
 import { StyleSheet, Text, View } from 'react-native';
+
+import { QuienLoReparte } from '../asignacion/QuienLoReparte';
+import { ContactoDelCliente, DireccionParaAtender } from '../atencion/DatosDelCliente';
+import { TEXTOS_DE_LA_ATENCION } from '../atencion/textos';
 
 import { marcarComo, pedidoConFolio } from '../estados/textos';
 import type { PedidoDeLaLavanderia } from '../pedidos-lavanderia/api';
@@ -45,6 +55,8 @@ interface Propiedades {
   alRechazar?: () => void;
   /** Tocar el botón del paso siguiente. */
   alAvanzar?: () => void;
+  /** Abrir la asignación del pedido a uno de sus repartidores; sin ella, la tarjeta no lo ofrece. */
+  alAsignar?: () => void;
   /** Mientras se manda una acción del pedido, sus botones se bloquean: un doble toque no manda dos veces. */
   enviando?: boolean;
 }
@@ -54,9 +66,11 @@ export function TarjetaDePedidoDeLavanderia({
   alAceptar,
   alRechazar,
   alAvanzar,
+  alAsignar,
   enviando = false,
 }: Propiedades) {
-  const { id_publico: idPublico, folio, estado, por_responder: porResponder, siguiente } = pedido;
+  const { id_publico: idPublico, folio, estado, por_responder: porResponder, siguiente, cliente, recogida, entrega } =
+    pedido;
   return (
     <View style={estilos.tarjeta} testID={`pedido-${idPublico}`}>
       <View style={estilos.cabecera}>
@@ -70,6 +84,21 @@ export function TarjetaDePedidoDeLavanderia({
         />
       </View>
       <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{recoleccionYServicio(pedido)}</Text>
+      {cliente ? <ContactoDelCliente cliente={cliente} /> : null}
+      {recogida ? (
+        <DireccionParaAtender testID="dato-recogida" etiqueta={TEXTOS_DE_LA_ATENCION.recogerEn} direccion={recogida} />
+      ) : null}
+      {entrega && !pedido.entrega_en_la_recogida ? (
+        <DireccionParaAtender testID="dato-entrega" etiqueta={TEXTOS_DE_LA_ATENCION.entregarEn} direccion={entrega} />
+      ) : null}
+      {entrega && pedido.entrega_en_la_recogida ? (
+        <View testID="dato-entrega">
+          <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>
+            {`${TEXTOS_DE_LA_ATENCION.entregarEn}: ${TEXTOS_DE_LA_ATENCION.mismaDeLaRecogida}`}
+          </Text>
+        </View>
+      ) : null}
+      {alAsignar && !porResponder ? <QuienLoReparte pedido={pedido} alAsignar={alAsignar} /> : null}
       {porResponder && alAceptar && alRechazar ? (
         <>
           <View style={estilos.respuestas}>

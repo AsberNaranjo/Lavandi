@@ -18,6 +18,10 @@
 //   si ninguna, al principio (design.md, sección 5, «Lo que se decide aquí», punto 12). Se comparan instantes: el
 //   inicio de la ventana lleva el desfase de su plaza.
 //
+// Bajo cada fila del horario, quién reparte el pedido y, si se puede asignar, "Asignar repartidor" o "Reasignar", que
+// abre la asignación del pedido (app/administracion/asignacion/[id].tsx; C-260; repartidor-E38 a E42). P7-10 no lo
+// dibuja: va con el texto menor y el enlace de la app, debajo de los datos del pedido.
+//
 // Lo que P7-10 no dibuja, como estaba:
 // - En una compilación de Android sin la llave del mapa, el mapa es el alterno, con los mismos marcadores y su leyenda
 //   (administracion-app-E30; src/cercanas/mapa.ts; ADR-0009, adenda del 2026-12-14). El aviso de la imagen 26 ya no se
@@ -28,6 +32,7 @@
 //   llega, sin escenario propio: se queda la última respuesta, con los mensajes generales de la app e "Intentar de
 //   nuevo", como la imagen 05 de la Propuesta 06. Con un 401, el cliente de la administración ya volvió al inicio de
 //   sesión (administracion-app-E05).
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { fechaDelTelefono } from '../../src/agenda/fechas';
@@ -47,6 +52,8 @@ import {
 } from '../../src/administracion/monitoreo/textos';
 import { useMonitoreo } from '../../src/administracion/monitoreo/useMonitoreo';
 import { RUTA_DEL_INICIO_DE_LA_ADMINISTRACION } from '../../src/administracion/rutas';
+import { rutaDeLaAsignacion } from '../../src/administracion/monitoreo/asignacion';
+import { QuienLoReparte } from '../../src/asignacion/QuienLoReparte';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { Boton } from '../../src/piezas/Boton';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
@@ -178,6 +185,7 @@ function partesDelHorario(pedidos: readonly PedidoDelMonitoreo[], ahora: Date): 
 
 // "Recolecciones" como un horario en una sola tarjeta (P7-10).
 function Horario({ pedidos, ahora }: { pedidos: readonly PedidoDelMonitoreo[]; ahora: Date }) {
+  const router = useRouter();
   return (
     <View style={estilos.horario} testID="horario">
       {partesDelHorario(pedidos, ahora).map((parte) => {
@@ -192,11 +200,15 @@ function Horario({ pedidos, ahora }: { pedidos: readonly PedidoDelMonitoreo[]; a
             );
           case 'pedido':
             return (
-              <FilaDelHorario
-                key={parte.pedido.id_publico}
-                pedido={parte.pedido}
-                trasOtroPedido={parte.trasOtroPedido}
-              />
+              <View key={parte.pedido.id_publico}>
+                <FilaDelHorario pedido={parte.pedido} trasOtroPedido={parte.trasOtroPedido} />
+                <View style={estilos.asignacion}>
+                  <QuienLoReparte
+                    pedido={parte.pedido}
+                    alAsignar={() => router.push(rutaDeLaAsignacion(parte.pedido.id_publico))}
+                  />
+                </View>
+              </View>
             );
           case 'ahora':
             return <LineaDeAhora key="ahora" hora={horaDelTelefono(ahora)} />;
@@ -270,6 +282,13 @@ const estilos = StyleSheet.create({
     borderColor: color.semantico.borde,
     borderRadius: radio.grande,
     backgroundColor: color.semantico.superficie,
+  },
+  // Quién reparte el pedido, bajo sus datos: alineado con la columna de los datos de la fila (la hora mide 64 y la
+  // separa 12), con el mismo relleno de la fila a la derecha y abajo.
+  asignacion: {
+    paddingLeft: espaciado[4] + espaciado[8] + espaciado[3],
+    paddingRight: espaciado[4],
+    paddingBottom: espaciado[3],
   },
   // La .hor-fecha de P7-10: sobre el fondo de la pantalla, con una línea debajo.
   fecha: {
