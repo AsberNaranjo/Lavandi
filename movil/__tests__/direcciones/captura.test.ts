@@ -131,6 +131,14 @@ describe('direcciones-E28: el pin manda, y lo corregido después se respeta hast
     expect(escribir(conLugar, 'calle', 'Avenida de prueba Norte').lugar).toBeNull();
   });
 
+  test('direcciones-E22 — si después el pin cambia la calle del lugar elegido, el lugar se quita', () => {
+    const tocada = empezarAElegir(CAPTURA_INICIAL, 'Avenida de prueba');
+    const conLugar = elegirElLugar(tocada, { ...SUGERENCIA, latitud: 25.5, longitud: -103.4 }, LUGAR);
+
+    expect(llenarConLaSugerencia(olvidarLoEscrito(conLugar), SUGERENCIA).lugar).not.toBeNull();
+    expect(llenarConLaSugerencia(olvidarLoEscrito(conLugar), { ...SUGERENCIA, calle: 'Calle del pin' }).lugar).toBeNull();
+  });
+
   test('direcciones-E28 — el número interior y las referencias nunca se sugieren', () => {
     let captura = escribir(CAPTURA_INICIAL, 'numero_interior', '4');
     captura = olvidarLoEscrito(escribir(captura, 'referencias', 'Portón gris'));

@@ -157,6 +157,8 @@ export function llenarConLaSugerencia(captura: Captura, sugerencia: SugerenciaDe
     ...captura,
     senas,
     municipio,
+    // Si la sugerencia cambió la calle del lugar elegido, ese lugar ya no es el de la dirección (direcciones-E22).
+    lugar: captura.lugar && captura.lugar.calle === senas.calle ? captura.lugar : null,
     coloniaDeLaLista: llenaLaColonia ? null : captura.coloniaDeLaLista,
     formaDeLaColonia: llenaLaColonia ? 'segun-lo-escrito' : captura.formaDeLaColonia,
     sugerida: campos.length > 0 ? { fuente: sugerencia.fuente, campos } : null,
