@@ -15,6 +15,8 @@ export const TEXTOS_DEL_PAGO = {
   pagar: 'Pagar',
   // El pedido no existe o es de otra cuenta: el servidor responde igual.
   noEncontrado: 'No encontramos este pedido.',
+  // La sesión ya no sirve (401) o la app no la tiene: hay que volver a entrar (pago-E26).
+  sinSesion: 'Tu sesión terminó. Vuelve a iniciar sesión para pagar.',
   // El último intento se rechazó (pago-E04 y pago-E08), con el texto del mock A10, sin "o usa otra tarjeta": la
   // persona elige la tarjeta en la página de pago.
   rechazado: 'El pago no se completó. Intenta de nuevo.',
@@ -38,17 +40,22 @@ export const TEXTOS_DE_LA_ESPERA = {
 } as const;
 
 /**
- * El mensaje de un checkout que no se dio: el del servidor cuando dice por qué no puede darlo (409, 503); sin conexión o
- * con el servidor caído, sin escenario propio, los mensajes generales de la app, como el resumen.
+ * El mensaje de un checkout que no se dio, nunca vacío (pago-E26): el del servidor cuando dice por qué no puede darlo
+ * (409, 503) o qué campo rechazó (422); la sesión que terminó (401); sin conexión, con demasiados intentos o con el
+ * servidor caído (5xx), sin escenario propio, los mensajes generales de la app, como el resumen.
  */
 export function mensajeDelCheckout(falla: FallaDelCheckout): string {
   switch (falla.motivo) {
     case 'no-encontrado':
       return TEXTOS_DEL_PAGO.noEncontrado;
     case 'no-se-puede':
-      return falla.mensaje;
-    case 'invalido':
       return falla.mensaje || MENSAJES.servidor;
+    case 'invalido':
+      return Object.values(falla.errores).flat()[0] || falla.mensaje || MENSAJES.servidor;
+    case 'sin-sesion':
+      return TEXTOS_DEL_PAGO.sinSesion;
+    case 'demasiados-intentos':
+      return MENSAJES.demasiadosIntentos;
     case 'sin-conexion':
       return MENSAJES.sinConexion;
     default:

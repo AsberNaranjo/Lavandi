@@ -22,6 +22,7 @@ import { Linking } from 'react-native';
 // La función con que expo-router decide a dónde lleva un enlace que abre la app.
 import { redirectSystemPath } from '../../app/+native-intent';
 import { MENSAJES } from '../../src/acceso/mensajes';
+import * as apiDelPago from '../../src/pago/api';
 import {
   abrir,
   COBRO,
@@ -192,7 +193,11 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
 describe('pago-E02: cuando el checkout no se abre', () => {
   // Las respuestas del contrato en que servidor/ no da el checkout: la app dice su mensaje y no abre nada.
   test.each([
-    ['el pedido no tiene cobro (409)', () => (servidor.cobro = null), 'El cobro de este pedido todavía no está listo.'],
+    [
+      'el pedido no tiene precio estimado (409)',
+      () => (servidor.cobro = null),
+      'Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.',
+    ],
     ['el pedido ya está pagado (409)', () => (servidor.cobro = 'pagado'), 'Este pedido ya está pagado.'],
     ['el cobro ya no se puede pagar (409)', () => (servidor.cobro = 'vencido'), 'Este cobro ya no se puede pagar.'],
     [
@@ -257,6 +262,67 @@ describe('pago-E02: cuando el checkout no se abre', () => {
 
     // Sin pedido en curso, el resumen lleva al inicio: lo que importa es que el regreso no se queda en el pago.
     await waitFor(() => expect(screen).not.toHavePathname(RUTA_DEL_PAGO));
+  });
+});
+
+// En el teléfono de Arthur (C-296), "Pagar" respondió 409 y la persona no vio nada. Cualquier respuesta de error del
+// checkout, o ninguna, deja un mensaje a la vista y el botón listo para intentar otra vez.
+describe('pago-E26: tocar "Pagar" siempre tiene una respuesta a la vista', () => {
+  test.each([
+    ['409 con su motivo', 409, { message: 'Ya recibimos tu pago; en un momento se confirma tu pedido.' }, 'Ya recibimos tu pago; en un momento se confirma tu pedido.'],
+    ['409 sin mensaje', 409, {}, MENSAJES.servidor],
+    [
+      '422 con el campo que rechazó',
+      422,
+      { message: 'Este campo va en texto.', errors: { pedido: ['Este campo va en texto.'] } },
+      'Este campo va en texto.',
+    ],
+    ['422 sin "message"', 422, { errors: { pedido: ['Falta el pedido.'] } }, 'Falta el pedido.'],
+    ['404', 404, { message: 'No existe el pedido.' }, 'No encontramos este pedido.'],
+    ['429', 429, { message: 'Too Many Attempts.' }, MENSAJES.demasiadosIntentos],
+    ['500', 500, { message: 'Server Error' }, MENSAJES.servidor],
+    ['502 sin cuerpo', 502, undefined, MENSAJES.servidor],
+    ['503', 503, { message: 'El pago no está disponible por ahora.' }, 'El pago no está disponible por ahora.'],
+  ])('pago-E26 — con %s, dice "%4$s", no abre el checkout y deja intentar otra vez', async (_caso, status, cuerpo, mensaje) => {
+    servidor.interceptar = ({ ruta }) => (ruta === '/pagos/checkout' ? respuesta(status, cuerpo) : undefined);
+    await abrirElPago('android');
+
+    await pagar();
+
+    expect(await within(screen.getByTestId('acciones')).findByRole('alert')).toHaveTextContent(mensaje);
+    expect(screen.getByRole('button', { name: 'Pagar' })).not.toBeBusy();
+    expect(screen.getByRole('button', { name: 'Pagar' })).toBeEnabled();
+    expect(screen).toHavePathname(RUTA_DEL_PAGO);
+    expect(navegador.openAuthSessionAsync).not.toHaveBeenCalled();
+    expect(navegador.openBrowserAsync).not.toHaveBeenCalled();
+  });
+
+  test.each(PLATAFORMAS)(
+    'pago-E26 — (%s) si algo falla sin esperarse al pedir el checkout, lo dice con el mensaje de la app y el botón vuelve a servir',
+    async (plataforma) => {
+      jest.spyOn(apiDelPago, 'pedirCheckout').mockRejectedValue(new Error('Falla sin esperarse'));
+      await abrirElPago(plataforma);
+
+      await pagar();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(MENSAJES.servidor);
+      expect(screen.getByRole('button', { name: 'Pagar' })).not.toBeBusy();
+      expect(screen).toHavePathname(RUTA_DEL_PAGO);
+    },
+  );
+
+  test('pago-E26 — el mismo error otra vez se sigue viendo: al volver a tocar, el mensaje se va mientras pide y regresa con la respuesta', async () => {
+    servidor.cobro = null;
+    await abrirElPago('ios');
+
+    await pagar();
+    const mensaje = 'Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.';
+    expect(await screen.findByRole('alert')).toHaveTextContent(mensaje);
+
+    await pagar();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(mensaje);
+    expect(servidor.pedidosDeCheckout()).toHaveLength(2);
   });
 });
 

@@ -26,7 +26,7 @@ export type Plataforma = (typeof PLATAFORMAS)[number];
 export const TOKEN = 'token-del-pago';
 const USUARIO = { id_publico: '01JD0000000000000000000000', correo: 'persona@ejemplo.com', rol: 'usuario' };
 
-/** El pedido que se paga, creado al aceptar el resumen, y su cobro (pago-E14 todavía no lo crea: lo pone la prueba). */
+/** El pedido que se paga, creado al aceptar el resumen, y su cobro (el servidor lo crea en el checkout; aquí lo pone la prueba). */
 export const PEDIDO = '01jd8x6m3v2c9q4w5e7r8t0yp1';
 export const COBRO = '01jd8x6m3v2c9q4w5e7r8t0yq1';
 // Ocho caracteres del alfabeto de Crockford, como los da ADR-0020. Es de prueba.
@@ -182,8 +182,10 @@ export class ServidorDelPago {
     if (pedido !== PEDIDO) {
       return respuesta(404, { message: 'No existe el pedido.' });
     }
+    // Sin cobro, el servidor lo crea por el precio estimado (pago-E14); este servidor falso dice el 409 del pedido que
+    // no tiene precio estimado, como uno creado antes de pedir los kilos.
     if (this.cobro === null) {
-      return respuesta(409, { message: 'El cobro de este pedido todavía no está listo.' });
+      return respuesta(409, { message: 'Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.' });
     }
     if (this.cobro === 'pagado') {
       return respuesta(409, { message: 'Este pedido ya está pagado.' });
