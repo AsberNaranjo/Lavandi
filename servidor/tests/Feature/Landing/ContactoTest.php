@@ -81,7 +81,7 @@ class ContactoTest extends TestCase
         $this->assertSame(1, $portada->query('.//input[@name="_token"]', $formularios[0])->length);
 
         $nombres = [];
-        foreach ($portada->query('.//input[not(@type="hidden")] | .//textarea', $formularios[0]) as $campo) {
+        foreach ($portada->query('.//input[not(@type="hidden")][not(@data-trampa)] | .//textarea', $formularios[0]) as $campo) {
             $nombres[] = $campo->getAttribute('name');
         }
         $this->assertSame(['contacto[nombre]', 'contacto[correo]', 'contacto[mensaje]'], $nombres);

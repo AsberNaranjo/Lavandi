@@ -16,11 +16,26 @@ use Illuminate\Foundation\Http\FormRequest;
  * - Rechazado, el envío vuelve a la sección de su formulario en la portada, con el error junto a cada campo que falta.
  * - Los topes de largo protegen el servidor; no los pide la spec.
  * - Qué campos lleva cada formulario es DD-119: mientras tanto, lo mínimo para responder (design.md, lectura 5).
+ * - El campo trampa (TRAMPA) no se valida: una persona lo deja vacío, porque no lo ve; si llega lleno, el envío es de un
+ *   programa y el controlador no lo entrega (esAutomatico()).
  */
 abstract class FormularioDeLaPortadaRequest extends FormRequest
 {
+    /** El campo trampa contra envíos automáticos, que la portada pone oculto en cada formulario. */
+    public const TRAMPA = 'sitio_web';
+
     /** El nombre del formulario, que agrupa sus campos. */
     abstract public static function formulario(): string;
+
+    /** Cómo se llama el formulario en el correo que lo entrega (landing-E22). */
+    abstract public static function nombre(): string;
+
+    /**
+     * La etiqueta de cada campo, en el orden del formulario, como la ve quien lo llena.
+     *
+     * @return array<string, string>
+     */
+    abstract public static function etiquetas(): array;
 
     /** La sección de la portada donde vive el formulario, a la que vuelve un envío rechazado. */
     abstract public static function seccion(): string;
@@ -70,6 +85,31 @@ abstract class FormularioDeLaPortadaRequest extends FormRequest
         }
 
         return $mensajes;
+    }
+
+    /**
+     * Si el envío llenó el campo trampa, que ninguna persona ve: es de un programa.
+     */
+    public function esAutomatico(): bool
+    {
+        return filled($this->input(static::formulario().'.'.self::TRAMPA));
+    }
+
+    /**
+     * Lo que se escribió en cada campo, ya validado, con su etiqueta y en el orden del formulario.
+     *
+     * @return list<array{etiqueta: string, valor: string}>
+     */
+    public function campos(): array
+    {
+        $valores = $this->validated(static::formulario(), []);
+        $campos = [];
+
+        foreach (static::etiquetas() as $campo => $etiqueta) {
+            $campos[] = ['etiqueta' => $etiqueta, 'valor' => (string) ($valores[$campo] ?? '')];
+        }
+
+        return $campos;
     }
 
     /**

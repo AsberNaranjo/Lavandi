@@ -13,8 +13,9 @@ use RuntimeException;
  *
  * - El A.2 pide de 6 a 8: se muestran a lo más las primeras ocho (landing-E20).
  * - Un par sin pregunta o sin respuesta no se muestra.
- * - Sin archivo, la sección muestra su marcador de contenido de prueba. Un archivo que falta o que no es una lista de
- *   JSON se reporta en la bitácora, y la portada sigue con el marcador en vez de caerse.
+ * - Sin archivo, la sección muestra las preguntas provisionales (provisionales()) o, con los textos provisionales
+ *   apagados, su marcador de contenido de prueba. Un archivo que falta o que no es una lista de JSON se reporta en la
+ *   bitácora, y la portada sigue sin él en vez de caerse.
  */
 final class PreguntasFrecuentes
 {
@@ -26,8 +27,30 @@ final class PreguntasFrecuentes
      */
     public function todas(): array
     {
-        $ruta = config('landing.preguntas_frecuentes');
+        return $this->desde(config('landing.preguntas_frecuentes'));
+    }
 
+    /**
+     * Las preguntas provisionales, que la portada muestra marcadas como contenido de prueba mientras EL CLIENTE no
+     * entregue las suyas (landing.provisional.preguntas_frecuentes; App\Landing\ContenidoDeLaPortada). Con los textos
+     * provisionales apagados, ninguna.
+     *
+     * @return list<array{pregunta: string, respuesta: string}>
+     */
+    public function provisionales(): array
+    {
+        if (! app(ContenidoDeLaPortada::class)->conProvisionales()) {
+            return [];
+        }
+
+        return $this->desde(config('landing.provisional.preguntas_frecuentes'));
+    }
+
+    /**
+     * @return list<array{pregunta: string, respuesta: string}>
+     */
+    private function desde(mixed $ruta): array
+    {
         if (! is_string($ruta) || trim($ruta) === '') {
             return [];
         }
