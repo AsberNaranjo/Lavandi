@@ -87,6 +87,17 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   - La regla de llenado que sale de esto, como en Uber y Maps: mover el pin, pasar al mapa o elegir una sugerencia
     llena todos los campos de la dirección; lo que la persona corrige después se respeta hasta que vuelve a mover el
     pin.
+- C-296 (Arthur Naranjo, 2026-12-15). Al intentar pagar en el teléfono no salía nada: el pedido se crea sin monto. "¿Cómo
+  sabemos que está listo, si no veo que haya seleccionado el usuario lo que lleva o lo que quiere planchar?" Primero
+  eligió que la persona agregue prendas de la libreta y que la diferencia al pesar se ajuste; después preguntó "¿qué
+  dice el contrato, para no desviarnos?" y, con el texto del ANEXO A, A.3 (Módulo A #5 "precios por kilo", #6 los tres
+  tipos de servicio, #9 "precio estimado"; Módulo B #3 solo cambia el estado), eligió lo que pide el contrato:
+  - la persona elige el servicio y cuántos kilos calcula; el precio estimado es kilos × precio por kilo de la
+    lavandería, y se cobra ese monto antes de recolectar (C-188);
+  - pesar y ajustar la diferencia no se construye: queda pendiente de EL CLIENTE (DD-012);
+  - no hay lista de prendas; la tintorería por pieza de la libreta choca con "precios por kilo" y se le pregunta al
+    cliente;
+  - el envío no entra en el estimado ni en el cobro mientras DD-022 no tenga respuesta.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |

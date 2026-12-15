@@ -1,7 +1,7 @@
 ---
 estado: borrador
 grado: mixto
-fuente: pide la lista Arthur Naranjo (C-289, acta-2026-12-13-cuentas-de-google-y-stripe.md); las preguntas salen de DD-022, DD-078, DD-099, DD-147, DD-079 y DD-017 y de [[2026-12-03-lo-que-nos-falta]]; sin respuesta en las actas al 2026-12-14 (B)
+fuente: pide la lista Arthur Naranjo (C-289, acta-2026-12-13-cuentas-de-google-y-stripe.md); las preguntas salen de DD-022, DD-078, DD-099, DD-147, DD-079, DD-017 y DD-012 (C-296) y de [[2026-12-03-lo-que-nos-falta]]; sin respuesta en las actas al 2026-12-14 (B)
 fecha: 2026-12-14
 dueño: Arthur Naranjo
 ---
@@ -22,6 +22,11 @@ Para Alfredo Navarrete · 14 de diciembre de 2026
 3. **Dos precios que faltan en la libreta.** La almohada (tintorería) y el pants conjunto (lavandería) no tienen precio.
    ¿Cuánto cuestan, o no se ofrecen?
 4. **La primera lavandería.** ¿Con cuál probamos con ropa de verdad, y quién de ahí nos atiende?
+5. **Si al pesar sale distinto.** Al pedir, la persona dice cuántos kilos calcula y paga el precio estimado (kilos por
+   precio por kilo), como pide el contrato. ¿Qué pasa si en la lavandería pesa más o menos: se le cobra o se le devuelve
+   la diferencia, o se queda el estimado? Por ahora la app cobra el estimado y no ajusta.
+6. **La tintorería por pieza.** El contrato dice que la lavandería muestra sus precios por kilo, también para el lavado
+   en seco; la libreta cobra la tintorería por pieza. ¿Cómo la quieren cobrar en la app?
 
 ## Para publicar la app
 
