@@ -42,6 +42,13 @@ Empiezan con la 4.3 y la 4.4 en verde, y con la pieza de lista que decida Arthur
 - [x] 5.1 direcciones-E01, direcciones-E17, direcciones-E18: el municipio se elige de la lista de `GET /api/catalogos/municipios`, pedida una vez por sesión de la app; manda el `codigo`; el error del campo va junto a él; sin lista, lo dice y la forma del mapa sigue sirviendo; `consultarMunicipios` en `movil/src/direcciones/api.ts` — test: `movil/__tests__/direcciones/municipio.test.tsx` y `movil/__tests__/direcciones/formulario.test.tsx` — tamaño M — vive en `movil/`
 - [x] 5.2 direcciones-E02, direcciones-E19, direcciones-E20: el campo de código postal de cinco números; con los cinco, las colonias de `GET /api/codigos-postales/{codigo_postal}/colonias` en una lista, que al elegir escribe la colonia y, sin municipio elegido, elige el suyo; sin colonias, lo dice y deja escribirla; la colonia sigue obligatoria aunque haya código postal; `consultarColonias` en `movil/src/direcciones/api.ts` — test: `movil/__tests__/direcciones/codigo-postal-y-colonia.test.tsx` — tamaño M — vive en `movil/`
 
+## 6. Las señas del pin (C-291)
+
+Desde la adenda del 2026-12-14 de ADR-0009 sobre la dirección del pin (decisión 13 de `design.md`).
+
+- [x] 6.1 direcciones-E25, direcciones-E26, direcciones-E27, direcciones-E29: `GET /api/direcciones/sugerencia-del-punto` con `GeocodificadorInverso` (Google con la llave de Geocoding, Nominatim sin ella), el empate con el catálogo del territorio, la sugerencia vacía si el servicio falla, `throttle:sugerencia-del-punto` de 20 por minuto por cuenta, y la política de Nominatim: un turno por segundo, User-Agent de la configuración, caché por punto redondeado y `OPENSTREETMAP_ACTIVO` — test: `servidor/tests/Feature/Direcciones/SugerenciaDelPuntoTest.php` y `servidor/tests/Feature/Direcciones/GeocodificadorInversoTest.php` — tamaño M — vive en `servidor/`
+- [x] 6.2 direcciones-E04, direcciones-E25, direcciones-E27, direcciones-E28: la app pide las señas cuando el pin lleva un segundo quieto, no repite un punto, llena la dirección con la regla de que el pin manda y lo corregido después se respeta, lo dice con la atribución de su fuente, y sin sugerencia no dice nada — test: `movil/__tests__/direcciones/sugerencia-del-pin.test.tsx`, `movil/__tests__/direcciones/captura.test.ts` y `movil/__tests__/direcciones/mapa.test.tsx` — tamaño M — vive en `movil/`
+
 ## Horas
 
 - **Banda media de S-006:** S = 2 h, M = 5 h.

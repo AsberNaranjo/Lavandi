@@ -50,19 +50,80 @@ mientras no existan las llaves de prueba de Google (DD-072). No es el territorio
 ### Requirement: Ingreso desde el mapa
 
 La app DEBE (MUST) dejar marcar la dirección moviendo el mapa bajo un pin, con el mapa de Apple en iPhone y el de
-Google en Android. El punto marcado DEBE (MUST) guardarse tal cual, sin geocodificación inversa, y el usuario DEBE
-(MUST) escribir la colonia y las demás señas.
+Google en Android. Cuando el pin se asienta, el servidor DEBE (MUST) sugerir las señas que se puedan deducir del punto
+(calle, número, colonia, código postal y municipio del catálogo del territorio) y la app DEBE (MUST) llenarlas para que
+la persona las revise y las corrija. La sugerencia NO DEBE (MUST NOT) bloquear guardar. El punto marcado DEBE (MUST)
+guardarse tal cual, sin geocodificarlo al guardar, y la colonia sigue siendo obligatoria.
 
-Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`; D → ADR-0009
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`; C → C-291 (`acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama `reporte-cliente/lavandi`); D → ADR-0009, con su adenda del 2026-12-14 sobre la dirección del pin
 
 #### Scenario: direcciones-E04 — Marcar la dirección en el mapa
 
 - **DADO** un usuario que elige "en el mapa" al agregar una dirección
-- **CUANDO** deja el pin sobre su puerta, escribe la colonia y las señas, y guarda
+- **CUANDO** deja el pin sobre su puerta, revisa las señas que llenó el pin, escribe la colonia si no vino, y guarda
 - **ENTONCES** la dirección se guarda con el punto del pin
-- **Y** el servidor no consulta el servicio de geocodificación
+- **Y** al guardarla, el servidor no consulta el servicio de geocodificación
 
 Criterio: A43-6
+
+#### Scenario: direcciones-E25 — El pin llena las señas que se pueden deducir del punto
+
+- **DADO** un usuario que marca su dirección en el mapa
+- **CUANDO** el pin se asienta, al abrir el mapa o al soltarlo, y pasa un segundo sin moverlo
+- **ENTONCES** la app pide al servidor las señas de ese punto, y el servidor las pide al servicio de geocodificación
+  inversa, simulado en el test: Google con la llave de Geocoding, y sin ella Nominatim de OpenStreetMap
+- **Y** la app llena la calle, el número, la colonia, el código postal y el municipio que vinieron, dice que los llenó y
+  que hay que revisarlos, y muestra la atribución de los datos según su fuente
+- **Y** mientras la persona arrastra el mapa no se consulta nada, y un punto ya pedido, redondeado a unos 11 m, no se
+  vuelve a pedir en esa pantalla
+- **Y** pedir las señas no guarda nada, y cada cuenta tiene un límite de consultas por minuto
+
+#### Scenario: direcciones-E26 — Las señas del pin se empatan con el catálogo del territorio
+
+- **DADO** el catálogo del territorio cargado
+- **CUANDO** el servicio dice el municipio y el estado del punto
+- **ENTONCES** el servidor da el municipio del catálogo solo si el estado y el municipio son del territorio ("Municipio
+  de Durango" es Durango; "Coahuila" es Coahuila de Zaragoza)
+- **Y** Matamoros, Tamaulipas, o Saltillo, Coahuila, quedan sin municipio, con las demás señas
+- **Y** si la colonia coincide con una del catálogo de ese municipio, sale como en el catálogo y, si el servicio no
+  trajo el código postal, con el de esa colonia cuando no hay duda; si no coincide, sale como la dio el servicio
+- **Y** un código postal que no son cinco números no viaja
+
+#### Scenario: direcciones-E27 — Sin sugerencia, la persona escribe como antes
+
+- **DADO** un servicio de geocodificación inversa que no responde, que no encuentra nada en el punto, que está apagado o
+  con el límite de la cuenta pasado
+- **CUANDO** el pin se asienta
+- **ENTONCES** el servidor responde la sugerencia vacía, sin error, y deja una advertencia en el registro
+- **Y** la app no llena nada ni lo dice, y la dirección se guarda con lo que escriba la persona
+
+#### Scenario: direcciones-E28 — El pin manda, y lo que la persona corrige después se respeta hasta que lo mueva
+
+- **DADO** un usuario que escribió señas en "Escribirla", o que ya tenía señas de otro punto
+- **CUANDO** pasa al mapa, o mueve el pin, y llega la sugerencia del punto
+- **ENTONCES** la sugerencia llena todos los campos de la dirección: lo que no trae queda vacío, para no quedarse con lo
+  de otro punto
+- **Y** el número interior y las referencias no se tocan
+- **Y** lo que la persona escribe, borra o elige después de mover el pin se queda, aunque llegue la sugerencia, hasta
+  que vuelva a moverlo
+- **Y** al volver al mapa desde "Escribirla", la sugerencia del pin vuelve a llenar, sin otra consulta
+
+Decisión: C-291 pidió que el pin llene la dirección. La regla de cuándo reemplaza lo escrito la pidió Arthur Naranjo el
+2026-12-14, con el comportamiento de las apps de viajes y de mapas, por medio del coordinador de la sesión; falta
+asentarla en el acta con su C-NN.
+
+#### Scenario: direcciones-E29 — Sin llave, OpenStreetMap con su política de uso
+
+- **DADO** un entorno sin la llave de Google Geocoding
+- **CUANDO** el servidor pide a Nominatim las señas de un punto
+- **ENTONCES** consulta como máximo una vez por segundo en todo el servidor, y si no le llega el turno en dos segundos,
+  no consulta
+- **Y** se identifica con un User-Agent que sale de la configuración (APP_NAME y APP_URL), nunca de un literal
+- **Y** guarda la respuesta por el punto redondeado a cuatro decimales, también cuando no encontró nada, y no vuelve a
+  preguntar por él en siete días
+- **Y** con `OPENSTREETMAP_ACTIVO=false` no consulta nada, sin otra versión de la app
+
+Cita: E → `https://operations.osmfoundation.org/policies/nominatim/`, consultada el 2026-12-14, `SIN VERIFICAR`
 
 #### Scenario: direcciones-E05 — El mapa es el de cada plataforma
 

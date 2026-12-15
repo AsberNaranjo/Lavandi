@@ -31,7 +31,8 @@ tener la llave (DD-072) y el costo. Son direcciones-E16 a E23.
 
 **Non-Goals:**
 
-- Geocodificación inversa y mapa en el seguimiento.
+- Mapa en el seguimiento. La geocodificación inversa entra solo para sugerir las señas del pin de una dirección nueva
+  (decisión 13, C-291), nunca por pedido.
 - Encender el autocompletado de la calle: queda especificado y bloqueado (direcciones-E21 a E23).
 - Validar la colonia o el código postal contra el catálogo, o guardar en la dirección una llave a la colonia del
   catálogo: la colonia sigue siendo texto (direcciones-E20).
@@ -50,9 +51,12 @@ Arthur la asiente, las tareas 4.1 a 5.2 no empiezan (`openspec/config.yaml`, reg
    presupuesto, decisión 3), y su punto se vuelve a pedir por el place ID al usarla si pasó de 30 días (adenda del
    2026-11-24 de ADR-0009; tarea 3.5, bloqueada por DD-139). El servicio va detrás de una interfaz que los tests simulan, así ningún test gasta
    consultas ni necesita llave.
-2. **Una dirección marcada en el mapa no se geocodifica:** el pin ya da el punto. La colonia y las señas las escribe el
-   usuario (presupuesto, decisiones 3 y 4: geocodificación inversa en cero).
-3. **La colonia es campo obligatorio,** no se deduce del mapa (presupuesto, decisión 4). Alimenta después el mapa de
+2. **Una dirección marcada en el mapa no se geocodifica al guardarla:** el pin ya da el punto. Desde C-291, las señas
+   las sugiere el pin (decisión 13) y el usuario las revisa y las corrige; antes las escribía todas (presupuesto,
+   decisiones 3 y 4, que C-291 enmendó).
+3. **La colonia es campo obligatorio,** y se guarda como texto en la dirección (presupuesto, decisión 4). Desde C-291
+   puede venir llena por el pin, una vez, al capturar la dirección nueva; nunca se deduce del mapa por pedido. Alimenta
+   después el mapa de
    calor por colonia (F-I11).
 4. **El mapa es `react-native-maps` sin `provider`:** Apple en iPhone, Google en Android (ADR-0009, decisión 1).
 5. **La zona se comprueba en la base,** con el punto de la dirección contra los polígonos de las zonas de la plaza
@@ -82,6 +86,25 @@ Arthur la asiente, las tareas 4.1 a 5.2 no empiezan (`openspec/config.yaml`, reg
     que los tests simulan, como la geocodificación (decisión 1), y solo corre si `GOOGLE_PLACES_ACTIVO` es verdadero y
     hay `GOOGLE_PLACES_LLAVE` en el entorno (ADR-0012). Apagado, la ruta de sugerencias responde `"activo": false` y
     `POST /api/direcciones` ignora la sugerencia: el resto del formulario y de la API no cambia (direcciones-E23).
+13. **Las señas del pin (C-291; adenda del 2026-12-14 de ADR-0009 sobre la dirección del pin; direcciones-E25 a
+    E29).** Cuando el pin de una dirección nueva se asienta, la app pide al servidor
+    `GET /api/direcciones/sugerencia-del-punto` y llena la calle, el número, la colonia, el código postal y el
+    municipio que vinieron.
+    - **El servicio**, detrás de la interfaz `GeocodificadorInverso`, que los tests simulan: con
+      `GOOGLE_GEOCODIFICACION_LLAVE`, la geocodificación inversa de Google; sin ella, Nominatim de OpenStreetMap, que se
+      apaga con `OPENSTREETMAP_ACTIVO=false`. Lo elige `GeocodificadorInversoSegunEntorno`.
+    - **La política de Nominatim** (grado E, SIN VERIFICAR) la cumple `ClienteDeOpenStreetMap`: un turno de un segundo
+      para todo el servidor, User-Agent de APP_NAME y APP_URL, y apagarlo sin otra versión de la app. La caché va por el
+      punto redondeado a cuatro decimales, siete días, también cuando no encontró nada. Lo de Google no se guarda.
+    - **El empate con el catálogo** (`EmpateConElCatalogo`): el municipio solo si el estado y el municipio son del
+      territorio; la colonia como en el catálogo si coincide, y su código postal si el servicio no lo trajo y no hay
+      duda (direcciones-E26).
+    - **Nunca bloquea:** con el servicio caído, sin nada en el punto o apagado, la sugerencia viene vacía y la persona
+      escribe (direcciones-E27). Cada cuenta pide hasta 20 por minuto (`throttle:sugerencia-del-punto`).
+    - **En la app** (`useSugerenciaDelPin`, `captura.ts`): espera un segundo con el pin quieto, no repite un punto, y el
+      pin manda: reemplaza lo escrito antes de moverlo y respeta lo que la persona corrige después, hasta que lo vuelva
+      a mover (direcciones-E28). Muestra la atribución de los datos según su fuente.
+    - **El consumo:** una o pocas consultas por dirección nueva marcada en el mapa; ninguna por pedido ni por favorita.
 
 ## Tablas y migración
 
@@ -276,6 +299,7 @@ error, está en el comentario de `servidor/app/Http/Controllers/Api/DireccionesC
 | `GET /api/catalogos/municipios` | **Nueva.** La lista de municipios del territorio, con su estado | E17 |
 | `GET /api/codigos-postales/{codigo_postal}/colonias` | **Nueva.** Las colonias de un código postal; vacía si no está en el catálogo | E19, E20 |
 | `POST /api/direcciones` (cambio) | `municipio` pasa a ser el código del catálogo y `codigo_postal`, cinco números; la dirección sale con `estado` | E01, E17, E18, E20 |
+| `GET /api/direcciones/sugerencia-del-punto` | **Nueva (C-291).** Las señas del punto del pin, empatadas con el catálogo; vacía si el servicio no respondió o no encontró nada. Contrato en `SugerenciasDeDireccionController` | E25 a E27, E29 |
 | `GET /api/direcciones/sugerencias` | **Nueva, bloqueada.** Las sugerencias de calle de Places; apagada, `"activo": false` | E21, E23 |
 | `POST /api/direcciones` (cambio bloqueado) | Acepta `lugar`, la sugerencia elegida con su token de sesión | E22, E23 |
 
@@ -496,7 +520,8 @@ parámetros exactos de Places (`includedRegionCodes`, la máscara de campos) se 
   de Arthur, C-236). **Falta asentarlo en el ADR-0009:** va como precisión de la decisión 4 en la adenda propuesta de
   abajo.
 - **La calle sugerida al soltar el pin** que dibuja el mock `a08-direccion.html` supone geocodificación inversa, que el
-  presupuesto pone en cero. No entra. Si se quiere, **necesita ADR**, con su costo.
+  presupuesto ponía en cero. **Resuelta por C-291:** el pin llena las señas (decisión 13), con su adenda del
+  2026-12-14 en el ADR-0009 y su costo.
 - **Autocompletado de direcciones** (pendiente de `presupuesto-de-mapas.md`; BR-12). Lo responde la adenda propuesta:
   listas propias para el municipio y la colonia, y Places para la calle, apagado hasta desbloquearse.
 - **Si `municipio` sale de `direcciones` o se queda.** Esta spec la quita (decisión 7) porque no hay datos reales. La
