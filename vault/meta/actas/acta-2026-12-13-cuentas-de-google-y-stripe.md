@@ -46,6 +46,9 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   Tintorería, $165; almohada de Tintorería, 0; pants conjunto de Lavandería, 0. No cambió ningún otro renglón, así que
   el cobertor queen size de Tintorería queda en $192 (C-286), la sudadera normal en 0.800 kg y $32, y el pantalón de bebé
   en $26.60, como se leyeron. Qué quiere decir el 0 (que no se ofrece, o que se cobra de otra forma) no lo dijo.
+- C-288 (Arthur Naranjo, 2026-12-14). Sobre el 0 de la almohada y del pants conjunto: "Es que no tienen precio, es por
+  eso; igual hay que meterlo como irregularidad", y "esos son los que reportaremos al cliente". Se abre [[DD-147]].
+  El reporte a EL CLIENTE lo aprueba Nadir antes de enviarse (CLAUDE.md §5).
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |

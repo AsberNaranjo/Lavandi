@@ -134,7 +134,7 @@ la CD, de Traje de caballero a Abrigos; la EF, de Gabardinas a Almohada.
 | Cortinas | Ahulada | — | $87 por m² | |
 | Cortinas | Delgada | — | $89 por m² | |
 | Cortinas | Ahulada con forro | — | $90 por m² | |
-| — | Almohada | — | sin precio | Última línea de la página EF, en tinta azul sobre otra escritura. Arthur puso 0 (C-287); falta saber si 0 es que no se ofrece |
+| — | Almohada | — | sin precio | Última línea de la página EF, en tinta azul sobre otra escritura. Sin precio en la libreta (C-288): SIN RESPUESTA — bloquea: su precio en la app (DD-147) |
 
 **83 renglones:** 81 con precio, 1 tachado y 1 sin precio.
 
@@ -180,7 +180,7 @@ una regla que el cliente haya dicho (acta del 2026-11-18, "Datos de la sesión")
 | Batas | Seda | 0.800 kg | $32.00 | Sí | |
 | Varios | Overol | 1.00 kg | $40.00 | Sí | El 4 se ve como 7; la cuenta da 40 |
 | Varios | Palazzo | 0.350 kg | $14.00 | Sí | Se ve "74.00"; la cuenta da 14 |
-| Varios | Pants conjunto | 0.450 kg | sin precio | No aplica | La casilla del precio está vacía. A 40 el kilo serían 18.00. Arthur puso 0 (C-287); falta saber si 0 es que no se ofrece |
+| Varios | Pants conjunto | 0.450 kg | sin precio | No aplica | La casilla del precio está vacía. A 40 el kilo serían 18.00. Sin precio en la libreta (C-288): SIN RESPUESTA — bloquea: su precio en la app (DD-147) |
 | Varios | Pijama | 0.300 kg | $12.00 | Sí | Se ve "72.00"; la cuenta da 12 |
 | Varios | Pijama de seda | 0.200 kg | $8.00 | Sí | |
 | Varios | Bufandas | 0.100 kg | $4.00 | Sí | |
@@ -235,7 +235,7 @@ tiene su precio en el mismo renglón. No hay cuenta que compruebe estas cifras.
 
 1. Resuelto: Arthur fijó la bata de trabajo (C-287). Los dos renglones `[ilegible]` de Varios están tachados y no entran.
 2. Las 8 filas de Lavandería que no dan $40 por kilo: si son así o si hay un error de copia.
-3. El precio de Pants conjunto en Lavandería y el de Almohada en Tintorería: Arthur puso 0 (C-287). Falta saber si quiere decir que no se ofrecen.
+3. El precio de Pants conjunto en Lavandería y el de Almohada en Tintorería: no lo tienen (C-288). Es una irregularidad que se le reporta a EL CLIENTE: [[DD-147]].
 4. **Si falta una hoja.** Por las letras de la agenda (AB, CD, EF, MN, OP), entre la página de enfrente de EF y la MN
    podría haber una hoja que no se fotografió. No se sabe si tiene precios.
 5. Si hay otro precio además del "normal" de Tintorería. En las fotos no aparece.
