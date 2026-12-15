@@ -49,6 +49,14 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
 - C-288 (Arthur Naranjo, 2026-12-14). Sobre el 0 de la almohada y del pants conjunto: "Es que no tienen precio, es por
   eso; igual hay que meterlo como irregularidad", y "esos son los que reportaremos al cliente". Se abre [[DD-147]].
   El reporte a EL CLIENTE lo aprueba Nadir antes de enviarse (CLAUDE.md §5).
+- C-289 (Arthur Naranjo, 2026-12-14). Responde lo que faltaba de DD-016 (C-259). El reembolso: "Yo diría que por la
+  misma plataforma, Stripe"; revoca la transferencia SPEI de C-259. Los 30 minutos: "cuentan desde que inicia", 30
+  minutos antes de que empiece la ventana de recolección elegida, cuando el repartidor está por llegar. Sobre las
+  respuestas del cliente cree que algunas ya se habían contestado; si no, pide otra lista para que las responda, y que
+  lo de publicar (dominio, cuentas) quede como pendiente de implementación: lo que le importa es terminar la app.
+- C-290 (Arthur Naranjo, 2026-12-14). Sobre los mapas: "Te pedí otra forma de usar los maps de manera alterna en lo
+  que se resuelve lo del SDK de Google". Pide un mapa alterno en Android mientras no esté la llave de Google Maps; no
+  toma la recomendación de crear la llave en su cuenta.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
