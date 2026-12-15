@@ -16,8 +16,10 @@
 // administración (administracion-app-E02). Las de un módulo que no es el suyo, y las de la entrada con la sesión
 // abierta, llevan al arranque, que abre la primera del módulo de la cuenta.
 //
-// El registro del repartidor (repartidor-E01) es de la entrada: sin sesión. Su enlace desde la bienvenida o el inicio de
-// sesión espera DD-053 (repartidor-E04).
+// El registro del repartidor (repartidor-E01) es de la entrada: sin sesión. Se llega a él desde el registro, con la
+// elección "¿Quieres pedir o repartir?" (C-256; repartidor-E04 y registro-E35). La cuenta del socio lavandería la crea la
+// administración, que le manda el enlace para fijar su contraseña; con ella inicia sesión aquí y su módulo le abre el
+// registro de la lavandería (alta-lavanderias-E04 y E32; lectura provisional de DD-053).
 //
 // Tampoco se muestra ninguna mientras carga la letra de la marca (adenda del 2026-11-21 de ADR-0013): la carga empieza
 // junto con la lectura de la sesión, y si falla, la app sigue con la letra del sistema.

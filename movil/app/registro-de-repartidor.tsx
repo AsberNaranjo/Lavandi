@@ -10,14 +10,17 @@
 // CLIENTE, en el panel (repartidor-E05). Mientras manda, el botón se bloquea. Sin conexión, sin escenario propio: los
 // mensajes generales de la app, y lo escrito se queda.
 //
-// Cómo llega la persona a esta pantalla desde la bienvenida o el inicio de sesión es DD-053 (repartidor-E04): hoy no
-// tiene enlace. "Regresar" lleva al inicio de sesión. Con la sesión abierta no se ve (app/_layout.tsx).
+// La persona llega aquí desde el registro, con la elección "¿Quieres pedir o repartir?" (C-256; repartidor-E04 y
+// registro-E35; src/acceso/EleccionDeRegistro.tsx): este es el registro de "Repartir", y "Pedir" lo cambia por el del
+// usuario sin apilarlo. Es la lectura provisional de DD-053; la DD sigue abierta. "Regresar" vuelve a la pantalla que
+// abrió el registro, o lleva al inicio de sesión si no hay ninguna. Con la sesión abierta no se ve (app/_layout.tsx).
 //
 // La composición es la de la imagen c01-registro de la Propuesta 04: el título, "Tus datos" con la foto de perfil arriba,
 // y "Enviar registro". La contraseña no está en el mock: la pide ADR-0005. No tiene componente en el design system
 // (design.md, Open Questions): se arma con las piezas y los tokens (ADR-0013).
 import { useState } from 'react';
 
+import { EleccionDeRegistro } from '../src/acceso/EleccionDeRegistro';
 import { useEntrada } from '../src/acceso/useEntrada';
 import { useRegresar } from '../src/navegacion/regresar';
 import { Boton } from '../src/piezas/Boton';
@@ -58,6 +61,7 @@ export default function RegistroDelRepartidor() {
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.registro, alRegresar: regresar }}>
+      <EleccionDeRegistro elegida="repartir" />
       <Parrafo alineacion="inicio">{TEXTOS.queSigue}</Parrafo>
       <TituloDeSeccion>{TEXTOS.tusDatos}</TituloDeSeccion>
       <CampoDeFoto

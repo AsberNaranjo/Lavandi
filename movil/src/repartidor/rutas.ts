@@ -1,5 +1,6 @@
 // Las rutas del Módulo C, del socio repartidor (ADR-0017; openspec/changes/repartidor). El registro va fuera del módulo,
-// sin sesión (repartidor-E01); su entrada desde la bienvenida o el inicio de sesión espera DD-053 (repartidor-E04). Lo
+// sin sesión (repartidor-E01); se llega a él desde el registro, con la pestaña "Repartir" de "¿Quieres pedir o
+// repartir?" (C-256; repartidor-E04; src/acceso/EleccionDeRegistro.tsx), lectura provisional de DD-053. Lo
 // demás solo se ve con la sesión de una cuenta de repartidor: la espera de su alta (repartidor-E03) y, ya dado de alta,
 // sus pedidos asignados.
 import type { Href } from 'expo-router';
