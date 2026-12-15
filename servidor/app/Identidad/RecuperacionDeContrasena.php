@@ -3,6 +3,7 @@
 namespace App\Identidad;
 
 use App\Models\Usuario;
+use App\Notifications\EnlaceDeInvitacion;
 use App\Notifications\EnlaceDeRecuperacion;
 use Illuminate\Contracts\Auth\PasswordBroker;
 use Illuminate\Contracts\Auth\PasswordBrokerFactory;
@@ -47,6 +48,27 @@ final class RecuperacionDeContrasena
         } catch (UniqueConstraintViolationException) {
             // La otra petición guardó su token y manda su enlace.
         }
+    }
+
+    /**
+     * Manda a la cuenta del socio lavandería el correo de su invitación, con el enlace para fijar su contraseña
+     * (alta-lavanderias-E32 y E33). Es el mismo enlace de la recuperación: el mismo token del broker, la misma página
+     * web y el mismo plazo; solo cambia el correo, que le dice que lo dieron de alta y qué sigue.
+     *
+     * @return bool Si salió el correo. Sale siempre para una cuenta que existe, porque el broker no frena (throttle 0 en
+     *              config/auth.php); si un día frenara, quien llama lo dice en lugar de dar la invitación por mandada.
+     */
+    public function mandarInvitacionDeSocioLavanderia(Usuario $cuenta): bool
+    {
+        $estado = $this->broker()->sendResetLink(
+            $this->credenciales($cuenta->correo),
+            function (Usuario $usuario, #[\SensitiveParameter] string $token): void {
+                Notification::route('mail', $usuario->correo)
+                    ->notify(new EnlaceDeInvitacion($token, $usuario->correo, $usuario->nombre));
+            },
+        );
+
+        return $estado === PasswordBroker::RESET_LINK_SENT;
     }
 
     /**
