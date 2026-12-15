@@ -1,8 +1,9 @@
 // Spec: openspec/changes/resumen-y-confirmacion/specs/confirmacion/spec.md, confirmacion-E01 y E07, con lo que la app
 // hace en confirmacion-E08 y E15 (tarea 2.1). El resumen del pedido nuevo ("Pedido nuevo · 4 de 4") con el componente 6
 // del design system (vault/design-system/componentes.md): la lavandería, el servicio, la fecha con su ventana en la hora
-// de la plaza, la recogida y la entrega, y los renglones de precio estimado y política de cancelación reservados sin
-// cifra (confirmacion-E02 y E04 esperan DD-012, DD-010 y DD-016). El envío no lleva renglón: el Módulo A #9 enumera
+// de la plaza, la recogida y la entrega, el renglón de precio estimado reservado sin cifra (confirmacion-E02 espera
+// DD-012 y DD-010) y la política de cancelación con su texto y la hora límite de la ventana elegida (confirmacion-E04;
+// C-259 y C-289, que cierran DD-016). El envío no lleva renglón: el Módulo A #9 enumera
 // servicio, fecha, dirección, precio estimado y política de cancelación, y si el envío es un cargo aparte lo dicen DD-019
 // y DD-025 (confirmacion-E03).
 //
@@ -349,21 +350,36 @@ describe('confirmacion-E01: el resumen muestra servicio, fecha y direcciones', (
   });
 
   test.each(PLATAFORMAS)(
-    'confirmacion-E01 — (%s) los renglones de precio estimado y política de cancelación van reservados, sin cifra ni texto inventado (DD-012, DD-016)',
+    'confirmacion-E01 — (%s) el renglón de precio estimado va reservado, sin cifra inventada (DD-012, DD-010)',
     async (plataforma) => {
       await abrirElResumen(plataforma);
 
-      for (const [testID, etiqueta] of [
-        ['renglon-precio-estimado', 'Precio estimado'],
-        ['renglon-politica-de-cancelacion', 'Política de cancelación'],
-      ] as const) {
-        const renglon = within(resumen().getByTestId(testID));
-        expect(renglon.getByText(etiqueta)).toBeOnTheScreen();
-        expect(renglon.getByText('Por confirmar')).toBeOnTheScreen();
-        expect(renglon.queryByText(/\d/)).not.toBeOnTheScreen();
-      }
+      const renglon = within(resumen().getByTestId('renglon-precio-estimado'));
+      expect(renglon.getByText('Precio estimado')).toBeOnTheScreen();
+      expect(renglon.getByText('Por confirmar')).toBeOnTheScreen();
+      expect(renglon.queryByText(/\d/)).not.toBeOnTheScreen();
       // Ningún monto en todo el resumen: ni el precio por kilo del perfil ni un envío.
       expect(screen.queryByText(/\$/)).not.toBeOnTheScreen();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'confirmacion-E04 — (%s) antes del botón, la política de cancelación en palabras llanas: hasta qué hora de la plaza se puede cancelar, 30 minutos antes de la ventana elegida, con la devolución del pago, y que después ya no (C-259, C-289)',
+    async (plataforma) => {
+      await abrirElResumen(plataforma);
+
+      const renglon = within(resumen().getByTestId('renglon-politica-de-cancelacion'));
+      expect(renglon.getByText('Política de cancelación')).toBeOnTheScreen();
+      // La ventana elegida empieza a las 11:00 de la plaza: el límite es a las 10:30, sin pasarlo a la hora del teléfono.
+      expect(
+        renglon.getByText(
+          'Puedes cancelar tu pedido hasta las 10:30, 30 minutos antes de que empiece tu horario de recolección, y te ' +
+            'devolvemos tu pago: con tarjeta, a esa misma tarjeta; en efectivo en OXXO, por medio de soporte. Después de ' +
+            'esa hora ya no se puede cancelar.',
+        ),
+      ).toBeOnTheScreen();
+      expect(renglon.queryByText('Por confirmar')).not.toBeOnTheScreen();
+      expect(renglon.queryByText('Todavía no está definido')).not.toBeOnTheScreen();
     },
   );
 
@@ -374,8 +390,8 @@ describe('confirmacion-E01: el resumen muestra servicio, fecha y direcciones', (
 
       expect(resumen().queryByTestId('renglon-envio')).not.toBeOnTheScreen();
       expect(resumen().queryByText(/env[ií]o/i)).not.toBeOnTheScreen();
-      // Los dos renglones reservados son los únicos que dicen "Por confirmar".
-      expect(resumen().getAllByText('Por confirmar')).toHaveLength(2);
+      // El renglón reservado del precio es el único que dice "Por confirmar".
+      expect(resumen().getAllByText('Por confirmar')).toHaveLength(1);
     },
   );
 

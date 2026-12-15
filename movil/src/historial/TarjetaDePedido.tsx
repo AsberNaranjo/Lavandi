@@ -13,6 +13,7 @@
 // (historial-E05, bloqueado por BR-25).
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CANCELADO } from '../estados/api';
 import { pedidoConFolio } from '../estados/textos';
 import { Enlace } from '../piezas/Enlace';
 import { InsigniaDeEstado } from '../piezas/InsigniaDeEstado';
@@ -25,6 +26,7 @@ import {
   calificasteParaLeer,
   fechaDelPedido,
   pedidoParaLeer,
+  seNombra,
   TEXTOS_DEL_HISTORIAL,
 } from './textos';
 
@@ -51,9 +53,15 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar }: Propiedades) {
       >
         <View style={estilos.cabecera}>
           <Text style={[estilos.folio, letra('titulares', 'fuerte')]}>{pedidoConFolio(folio)}</Text>
-          {/* Con visible_usuario en false, la app no nombra el estado (estados-E02). */}
-          {estado.visible_usuario ? (
-            <InsigniaDeEstado codigo={estado.codigo} nombre={estado.nombre} testID="estado-del-pedido" />
+          {/* Con visible_usuario en false, la app no nombra el estado (estados-E02), salvo el cancelado, que su dueño
+              canceló a tiempo y se dice como tal, en el color de error (estados-E20). */}
+          {seNombra(estado) ? (
+            <InsigniaDeEstado
+              codigo={estado.codigo}
+              nombre={estado.nombre}
+              tono={estado.codigo === CANCELADO ? color.estado.error : undefined}
+              testID="estado-del-pedido"
+            />
           ) : null}
         </View>
         <Text style={[estilos.lavanderia, letra('cuerpo', 'semifuerte')]}>{lavanderia.nombre}</Text>

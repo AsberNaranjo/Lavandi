@@ -3,8 +3,9 @@
 // curso completo: lavandería, servicio, ventana, recogida y entrega (direcciones-E09 y E10).
 //
 // - Muestra el componente 6 del design system con la lavandería, el servicio, la fecha con su ventana en la hora de la
-//   plaza, la recogida y la entrega (confirmacion-E01). El precio estimado y la política de cancelación van reservados,
-//   sin cifra ni texto inventado (confirmacion-E02 y E04: DD-012, DD-010 y DD-016). El envío no lleva renglón: el
+//   plaza, la recogida y la entrega (confirmacion-E01). El precio estimado va reservado, sin cifra inventada
+//   (confirmacion-E02: DD-012 y DD-010). La política de cancelación va con su texto y la hora límite de la ventana
+//   elegida, 30 minutos antes de que empiece (confirmacion-E04: C-259 y C-289, que cierran DD-016). El envío no lleva renglón: el
 //   contrato enumera servicio, fecha, dirección, precio estimado y política de cancelación (NSV-2026-001-v8.pdf:16:ANEXO
 //   A, Sección A.3, Módulo A #9), y si el envío es un cargo aparte lo dicen DD-019 y DD-025 (confirmacion-E03).
 // - "Confirmar y pagar" manda POST /api/pedidos solo con lo que pide CrearPedidoRequest. Con 201, el pedido nació en el
@@ -35,7 +36,8 @@ import {
   rechazarVentana,
   usePedidoEnCurso,
 } from '../../src/pedido/pedidoEnCurso';
-import { ResumenDelPedido, RenglonReservado } from '../../src/pedido/ResumenDelPedido';
+import { horaLimiteDeCancelacion, politicaDeCancelacion } from '../../src/pedido/cancelacion';
+import { RenglonDeTexto, ResumenDelPedido, RenglonReservado } from '../../src/pedido/ResumenDelPedido';
 import { RUTA_DE_FECHA_Y_HORA, RUTA_DE_LA_DIRECCION, RUTA_DEL_SERVICIO, rutaDelPago } from '../../src/pedido/rutas';
 import { mensajeAlCrear, pasoDelPedido, TEXTOS_DEL_RESUMEN } from '../../src/pedido/textos';
 import { Boton } from '../../src/piezas/Boton';
@@ -140,9 +142,10 @@ export default function Resumen() {
         entrega={mismaDireccion ? 'misma' : entrega}
       >
         <RenglonReservado testID="renglon-precio-estimado" etiqueta={TEXTOS_DEL_RESUMEN.precioEstimado} />
-        <RenglonReservado
+        <RenglonDeTexto
           testID="renglon-politica-de-cancelacion"
           etiqueta={TEXTOS_DEL_RESUMEN.politicaDeCancelacion}
+          texto={politicaDeCancelacion(horaLimiteDeCancelacion(ventana.hora_inicio))}
         />
       </ResumenDelPedido>
     </Pantalla>

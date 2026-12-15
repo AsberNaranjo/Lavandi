@@ -11,7 +11,8 @@
 // (design system, reglas transversales). La composición es la de la imagen a12-seguimiento de la Propuesta 04 y la
 // muestra del design system; de la imagen no entran el mensaje bajo los pasos, que el contrato no da para cada estado,
 // el aviso de "Actualizado hace…", ni el detalle de la recolección, la dirección y el peso (resumen-y-confirmacion,
-// DD-012), ni "Cancelar pedido" (DD-016). Colores y medidas de theme.ts (ADR-0013).
+// DD-012). "Cancelar pedido" va fuera de la tarjeta, en la pantalla (src/estados/CancelacionDelPedido.tsx; C-259 y
+// C-289). Colores y medidas de theme.ts (ADR-0013).
 //
 // La palomita es el carácter "✓" con la escala tipográfica, como en el selector de fecha y hora: la app no tiene una
 // librería de íconos. Su trazo depende de la letra del sistema y se revisa en un teléfono real.

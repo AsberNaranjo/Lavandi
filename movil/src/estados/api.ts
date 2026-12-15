@@ -1,9 +1,11 @@
 // La consulta del pedido para su seguimiento (openspec/changes/estados-del-pedido, estados-E02, E15, E16 y E24): por su
 // id_publico, con el token de la sesión. Lee solo lo que usa el seguimiento: el folio, la lavandería, el estado actual
-// y los cinco estados que ve el usuario, con la hora en que el pedido llegó a cada uno. El contrato completo está en el
-// comentario de servidor/app/Http/Controllers/Api/PedidosController.php y en el design.md del cambio ("Contrato de la
-// API"). Como las demás consultas, nunca lanza: devuelve un Resultado.
-import { pedir, type Resultado } from '../configuracion/api';
+// y los cinco estados que ve el usuario, con la hora en que el pedido llegó a cada uno; y, para su cancelación, si se
+// puede cancelar y hasta qué hora, y la devolución de su pago si ya se canceló (estados-E20, E31 y E32). El contrato
+// completo está en el comentario de servidor/app/Http/Controllers/Api/PedidosController.php, el de la cancelación en
+// servidor/app/Http/Controllers/Api/CancelacionesController.php, y en el design.md del cambio ("Contrato de la API").
+// Como las demás consultas, nunca lanza: devuelve un Resultado.
+import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
 
 /**
@@ -32,6 +34,31 @@ export interface PasoDelSeguimiento {
   ocurrido_en: string | null;
 }
 
+/** El estado del pedido que su dueño canceló a tiempo (C-259 y C-289): fuera de los cinco, con visible_usuario en false. */
+export const CANCELADO = 'cancelado';
+
+/**
+ * Si su dueño puede cancelar el pedido ahora (estados-E28 y E32). Lo decide el servidor con su hora: la app no lo
+ * calcula. fuera_de_plazo: pasó el límite, 30 minutos antes del inicio de la ventana; estado: el pedido no está en un
+ * estado que se cancele.
+ */
+export interface CancelacionDelPedido {
+  se_puede: boolean;
+  motivo: 'fuera_de_plazo' | 'estado' | null;
+  /** "10:30", en la hora de la plaza, para mostrar tal cual. */
+  hora_limite: string;
+}
+
+/**
+ * La devolución del pago del pedido cancelado (pago-E16 y pago-E24): reembolsado, pendiente (la pasarela la procesa, o
+ * el pago fue en efectivo y la hace soporte) o fallido; el monto en pesos, como texto, y con qué se pagó.
+ */
+export interface ReembolsoDelPedido {
+  estado: 'reembolsado' | 'pendiente' | 'fallido';
+  monto: string;
+  metodo: 'tarjeta' | 'efectivo';
+}
+
 /** El pedido, con lo que usa su seguimiento. */
 export interface PedidoEnSeguimiento {
   id_publico: string;
@@ -41,6 +68,10 @@ export interface PedidoEnSeguimiento {
   /** Los cinco del contrato, en su orden (estados-E01). */
   seguimiento: PasoDelSeguimiento[];
   lavanderia: { nombre: string };
+  /** Si se puede cancelar; null si el servidor no lo dice. */
+  cancelacion: CancelacionDelPedido | null;
+  /** La devolución de su pago, si se canceló; null si no hay. */
+  reembolso: ReembolsoDelPedido | null;
 }
 
 // La fecha y la hora al principio de un instante ISO 8601: "2026-12-03T10:05".
@@ -71,7 +102,9 @@ function leerPedido(datos: unknown): PedidoEnSeguimiento | null {
   }
   const estado = leerEstado(datos.estado);
   const seguimiento = datos.seguimiento.map(leerPaso);
-  if (!estado || !seguimiento.every((paso) => paso !== null)) {
+  const cancelacion = datos.cancelacion === undefined || datos.cancelacion === null ? null : leerCancelacion(datos.cancelacion);
+  const reembolso = datos.reembolso === undefined || datos.reembolso === null ? null : leerReembolso(datos.reembolso);
+  if (!estado || !seguimiento.every((paso) => paso !== null) || cancelacion === undefined || reembolso === undefined) {
     return null;
   }
   return {
@@ -80,7 +113,89 @@ function leerPedido(datos: unknown): PedidoEnSeguimiento | null {
     estado,
     seguimiento: seguimiento as PasoDelSeguimiento[],
     lavanderia: { nombre: datos.lavanderia.nombre },
+    cancelacion,
+    reembolso,
   };
+}
+
+// La hora de la plaza, "10:30".
+const HORA = /^\d{2}:\d{2}$/;
+const MOTIVOS_SIN_CANCELAR: readonly string[] = ['fuera_de_plazo', 'estado'];
+const ESTADOS_DEL_REEMBOLSO: readonly string[] = ['reembolsado', 'pendiente', 'fallido'];
+const METODOS: readonly string[] = ['tarjeta', 'efectivo'];
+// Pesos con dos decimales, "180.00".
+const MONTO = /^\d+\.\d{2}$/;
+
+/** Si se puede cancelar, tal como llega; undefined si no es del contrato. */
+function leerCancelacion(datos: unknown): CancelacionDelPedido | undefined {
+  if (
+    !esObjeto(datos) ||
+    typeof datos.se_puede !== 'boolean' ||
+    typeof datos.hora_limite !== 'string' ||
+    !HORA.test(datos.hora_limite) ||
+    !(datos.motivo === null || (typeof datos.motivo === 'string' && MOTIVOS_SIN_CANCELAR.includes(datos.motivo)))
+  ) {
+    return undefined;
+  }
+  return {
+    se_puede: datos.se_puede,
+    motivo: datos.motivo as CancelacionDelPedido['motivo'],
+    hora_limite: datos.hora_limite,
+  };
+}
+
+/** La devolución, tal como llega; undefined si no es del contrato. */
+function leerReembolso(datos: unknown): ReembolsoDelPedido | undefined {
+  if (
+    !esObjeto(datos) ||
+    typeof datos.estado !== 'string' ||
+    !ESTADOS_DEL_REEMBOLSO.includes(datos.estado) ||
+    typeof datos.monto !== 'string' ||
+    !MONTO.test(datos.monto) ||
+    typeof datos.metodo !== 'string' ||
+    !METODOS.includes(datos.metodo)
+  ) {
+    return undefined;
+  }
+  return {
+    estado: datos.estado as ReembolsoDelPedido['estado'],
+    monto: datos.monto,
+    metodo: datos.metodo as ReembolsoDelPedido['metodo'],
+  };
+}
+
+/**
+ * Por qué no se canceló. Además de las fallas generales: el pedido no existe o es de otra cuenta (404), o el servidor ya
+ * no lo cancela y dice por qué, con el pedido como está si lo trae (409: pasó la hora, o el pedido ya no está en un
+ * estado que se cancele).
+ */
+export type FallaAlCancelar =
+  | Falla
+  | { ok: false; motivo: 'no-encontrado' }
+  | { ok: false; motivo: 'no-se-puede'; mensaje: string };
+
+/** POST de la cancelación del pedido, con la sesión y sin cuerpo (estados-E28 y E31). */
+export async function cancelarPedido(
+  token: string,
+  idPublico: string,
+): Promise<{ ok: true; datos: PedidoEnSeguimiento } | FallaAlCancelar> {
+  const { ruta, clave } = CONTRATO_DEL_PEDIDO;
+  const { resultado, estado } = await pedirConEstado<unknown>(`${ruta}/${encodeURIComponent(idPublico)}/cancelar`, {
+    metodo: 'POST',
+    token,
+  });
+  if (!resultado.ok) {
+    if (estado === 404) {
+      return { ok: false, motivo: 'no-encontrado' };
+    }
+    if (estado === 409 && resultado.motivo === 'servidor' && resultado.mensaje) {
+      return { ok: false, motivo: 'no-se-puede', mensaje: resultado.mensaje };
+    }
+    return resultado;
+  }
+  const pedido = esObjeto(resultado.datos) ? leerPedido(resultado.datos[clave]) : null;
+  // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
+  return pedido ? { ok: true, datos: pedido } : { ok: false, motivo: 'servidor' };
 }
 
 /** El estado de un pedido tal como llega, o null si no es del contrato. Lo lee también la lista de "Mis pedidos". */

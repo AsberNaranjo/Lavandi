@@ -23,7 +23,14 @@ export interface EstadoDelSeguimiento {
   falla: Falla | null;
 }
 
-export function useSeguimiento(idPublico: string | undefined): EstadoDelSeguimiento {
+export interface Seguimiento extends EstadoDelSeguimiento {
+  /** Pone el pedido que devolvió otra ruta, como la cancelación (estados-E31), sin esperar a la siguiente consulta. */
+  ponerAlDia: (pedido: PedidoEnSeguimiento) => void;
+  /** Consulta el pedido de inmediato y vuelve a contar los 30 segundos. */
+  consultarDeNuevo: () => void;
+}
+
+export function useSeguimiento(idPublico: string | undefined): Seguimiento {
   const { token } = useSesion();
   const [estado, setEstado] = useState<EstadoDelSeguimiento>({ pedido: null, falla: null });
 
@@ -51,5 +58,7 @@ export function useSeguimiento(idPublico: string | undefined): EstadoDelSeguimie
     });
   }, [idPublico, consultarDeNuevo]);
 
-  return estado;
+  const ponerAlDia = useCallback((pedido: PedidoEnSeguimiento) => setEstado({ pedido, falla: null }), []);
+
+  return { ...estado, ponerAlDia, consultarDeNuevo };
 }

@@ -50,3 +50,57 @@ export function pasoParaLeer({ nombre, situacion, hora }: PasoALaVista): string 
   const como = { cumplido: 'cumplido', actual: 'estado actual', pendiente: 'pendiente' }[situacion];
   return [nombre, como, hora].filter((parte) => parte !== null).join(', ');
 }
+
+/**
+ * Los textos de la cancelación del pedido por su dueño, en el detalle del pedido (estados-E20, E31 y E32; C-259 y
+ * C-289), en palabras de quien manda su ropa a lavar. La hora límite y el monto llegan del servidor.
+ */
+export const TEXTOS_DE_LA_CANCELACION = {
+  cancelarPedido: 'Cancelar pedido',
+  pregunta: '¿Cancelar tu pedido?',
+  siCancelar: 'Sí, cancelar',
+  // El botón que deja el pedido como estaba: "Cancelar" sería confuso junto a "Cancelar pedido".
+  conservarlo: 'No, conservarlo',
+  pedidoCancelado: 'Pedido cancelado',
+  irAAyuda: 'Ir a Ayuda',
+  noEncontrado: 'No encontramos este pedido.',
+} as const;
+
+/** Lo que explica la confirmación: hasta qué hora se puede y cómo se devuelve el pago (estados-E31). */
+export function reglaDeLaCancelacion(horaLimite: string): string {
+  return (
+    `Puedes cancelarlo hasta las ${horaLimite}. Te devolvemos tu pago: si pagaste con tarjeta, a esa misma tarjeta; ` +
+    'si pagaste en efectivo en OXXO, por medio de soporte. Ya cancelado, no se puede deshacer.'
+  );
+}
+
+/**
+ * Por qué ya no se ofrece cancelar: pasó la hora (estados-E32). Es la lectura más prudente de C-259, por confirmar con
+ * Arthur: pasado el límite, la app no cancela, y lo que necesite la persona lo atiende soporte.
+ */
+export function yaPasoLaHora(horaLimite: string): string {
+  return (
+    `Ya pasó la hora para cancelar este pedido: se podía hasta las ${horaLimite}. Si necesitas algo con tu pedido, ` +
+    'escríbenos en Ayuda.'
+  );
+}
+
+/** Cómo va la devolución del pago de un pedido cancelado (pago-E16 y pago-E24), con el monto como lo da el servidor. */
+export function comoVaLaDevolucion(
+  estado: 'reembolsado' | 'pendiente' | 'fallido',
+  monto: string,
+  metodo: 'tarjeta' | 'efectivo',
+): string {
+  if (estado === 'fallido') {
+    return `No se pudo hacer la devolución de $${monto}. Escríbenos en Ayuda para resolverlo.`;
+  }
+  if (metodo === 'efectivo') {
+    return (
+      `Pagaste en efectivo en OXXO, así que la devolución de $${monto} no es automática: la hace soporte. ` +
+      'Si tienes dudas, escríbenos en Ayuda.'
+    );
+  }
+  return estado === 'reembolsado'
+    ? `Ya hicimos la devolución de $${monto} a la tarjeta con que pagaste.`
+    : `Estamos haciendo la devolución de $${monto} a la tarjeta con que pagaste.`;
+}

@@ -8,12 +8,17 @@
 // La composición es la de la imagen a12-seguimiento de la Propuesta 04 y el mock A12: el encabezado "Tu pedido" con
 // "Regresar" y el seguimiento en una tarjeta. Sin mapa (ADR-0009). Si el pedido no llega (sin conexión, o 404 porque
 // no es de la cuenta, estados-E10), sin escenario propio: los mensajes generales de la app, como la agenda y el perfil.
+//
+// Debajo del seguimiento, el lugar que el mock A12 reservaba para "Cancelar pedido", con la regla de C-259 y C-289
+// (src/estados/CancelacionDelPedido.tsx): el botón con su confirmación si el servidor dice que se puede, por qué ya no
+// si pasó la hora, o el pedido cancelado con su devolución (estados-E20, E31 y E32).
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { mensajeDeLaFalla } from '../../../src/cercanas/textos';
 import { pasosALaVista } from '../../../src/estados/seguimiento';
 import { TEXTOS_DEL_SEGUIMIENTO } from '../../../src/estados/textos';
+import { CancelacionDelPedido } from '../../../src/estados/CancelacionDelPedido';
 import { useSeguimiento } from '../../../src/estados/useSeguimiento';
 import { useRegresar } from '../../../src/navegacion/regresar';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
@@ -25,7 +30,7 @@ import { color, espaciado, tipografia } from '../../../src/tema/theme';
 export default function Seguimiento() {
   const regresar = useRegresar('/inicio');
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { pedido, falla } = useSeguimiento(id);
+  const { pedido, falla, ponerAlDia, consultarDeNuevo } = useSeguimiento(id);
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS_DEL_SEGUIMIENTO.encabezado, alRegresar: regresar }}>
@@ -36,7 +41,10 @@ export default function Seguimiento() {
         </View>
       ) : null}
       {pedido ? (
-        <SeguimientoDelPedido folio={pedido.folio} lavanderia={pedido.lavanderia.nombre} pasos={pasosALaVista(pedido)} />
+        <View style={estilos.detalle}>
+          <SeguimientoDelPedido folio={pedido.folio} lavanderia={pedido.lavanderia.nombre} pasos={pasosALaVista(pedido)} />
+          <CancelacionDelPedido pedido={pedido} alCancelar={ponerAlDia} alNoPoder={consultarDeNuevo} />
+        </View>
       ) : null}
       <MensajeDeError texto={falla ? mensajeDeLaFalla(falla) : undefined} />
     </Pantalla>
@@ -44,6 +52,9 @@ export default function Seguimiento() {
 }
 
 const estilos = StyleSheet.create({
+  detalle: {
+    gap: espaciado[4],
+  },
   cargando: {
     alignItems: 'center',
     gap: espaciado[3],
