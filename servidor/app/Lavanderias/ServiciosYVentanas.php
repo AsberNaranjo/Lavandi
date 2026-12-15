@@ -19,14 +19,16 @@ use App\Models\UnidadMedida;
 final class ServiciosYVentanas
 {
     /**
-     * La unidad en que se cobra cada tipo de servicio que se puede registrar: "precios por kilo"
-     * (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5; alta-lavanderias-E05). El lavado en seco no está:
-     * entra con la unidad que fije DD-010 (alta-lavanderias-E07, BR-16), y mientras tanto App\Lavanderias\
-     * ServicioAdmitido no lo deja registrar.
+     * La unidad en que se cobra cada tipo de servicio que se puede registrar: los tres tipos estándar del contrato, los
+     * tres por kilo, porque el contrato dice "precios por kilo" sin distinguir el servicio (NSV-2026-001-v8.pdf:16:ANEXO
+     * A, Sección A.3, Módulo A #5 y #6; alta-lavanderias-E05 y E07). La libreta de EL CLIENTE da el lavado en seco por
+     * pieza: esa diferencia es la pregunta 6 de la lista para EL CLIENTE (DD-010). Si su respuesta cambia la unidad, se
+     * cambia aquí y se siembra la pieza en unidades_medida; mientras tanto, se sigue el contrato.
      */
     public const UNIDAD_POR_TIPO = [
         TipoServicio::ESTANDAR => UnidadMedida::KILO,
         TipoServicio::PLANCHADO => UnidadMedida::KILO,
+        TipoServicio::SECO => UnidadMedida::KILO,
     ];
 
     /**

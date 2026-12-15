@@ -18,10 +18,10 @@ use Tests\TestCase;
  * kilo, y el rechazo de cualquier otro tipo (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y #6; :17:Módulo
  * B #1). Un tipo fuera de los tres, como el calzado, es Orden de Cambio (DD-046).
  *
- * El lavado en seco es uno de los tres, pero su unidad espera DD-010 (alta-lavanderias-E07, bloqueado): mientras tanto
- * el servidor no lo registra, en lugar de suponerle un precio por kilo.
+ * El lavado en seco es uno de los tres y se cobra por kilo como los otros dos, porque el contrato dice "precios por
+ * kilo" (alta-lavanderias-E07). La libreta de EL CLIENTE lo da por pieza: su respuesta (DD-010) puede cambiar la unidad.
  *
- * Escenarios: alta-lavanderias-E05 y alta-lavanderias-E06 · Tarea 1.2 · Spec:
+ * Escenarios: alta-lavanderias-E05, alta-lavanderias-E06 y alta-lavanderias-E07 · Tarea 1.2 · Spec:
  * openspec/changes/alta-de-lavanderias/specs/alta-lavanderias/spec.md
  */
 class ServiciosYPreciosTest extends TestCase
@@ -91,14 +91,39 @@ class ServiciosYPreciosTest extends TestCase
         $this->assertSinLavanderias();
     }
 
-    #[TestDox('alta-lavanderias-E06 y E07: el lavado en seco todavía no se registra, porque su unidad espera DD-010')]
-    public function test_alta_lavanderias_e06_y_e07_el_lavado_en_seco_todavia_no_se_registra(): void
+    #[TestDox('alta-lavanderias-E07: el lavado en seco se registra con su precio por kilo, como los otros dos, y el perfil lo muestra por kilo')]
+    public function test_alta_lavanderias_e07_el_lavado_en_seco_se_registra_por_kilo(): void
     {
-        $respuesta = $this->registrar($this->cuentaDeLavanderia(), $this->registroCompleto(['servicios' => [
+        $cuenta = $this->cuentaDeLavanderia();
+
+        $this->registrar($cuenta, $this->registroCompleto(['servicios' => [
+            ['tipo' => 'estandar', 'precio' => '18.50'],
+            ['tipo' => 'planchado', 'precio' => '25.00'],
             ['tipo' => 'seco', 'precio' => '30.00'],
+        ]]))->assertCreated()->assertJsonPath('lavanderia.servicios.*.precio', ['18.50', '25.00', '30.00']);
+
+        $this->assertSame(
+            [
+                [TipoServicio::ESTANDAR, '18.50', UnidadMedida::KILO],
+                [TipoServicio::PLANCHADO, '25.00', UnidadMedida::KILO],
+                [TipoServicio::SECO, '30.00', UnidadMedida::KILO],
+            ],
+            $this->lavanderiaDe($cuenta)->servicios()->with(['tipo', 'unidad'])->orderBy('id_tipos_servicio')->get()
+                ->map(fn (LavanderiaServicio $servicio): array => [$servicio->tipo->codigo, $servicio->precio, $servicio->unidad->codigo])
+                ->all(),
+        );
+    }
+
+    #[TestDox('alta-lavanderias-E06 y E07: un tipo del catálogo sin unidad de cobro definida no se registra, en lugar de suponerle una')]
+    public function test_alta_lavanderias_e06_y_e07_un_tipo_sin_unidad_no_se_registra(): void
+    {
+        TipoServicio::query()->create(['codigo' => 'sin-unidad', 'nombre' => 'Servicio sin unidad', 'activo' => true]);
+
+        $respuesta = $this->registrar($this->cuentaDeLavanderia(), $this->registroCompleto(['servicios' => [
+            ['tipo' => 'sin-unidad', 'precio' => '30.00'],
         ]]))->assertUnprocessable()->assertJsonValidationErrors(['servicios.0.tipo']);
 
-        $this->assertStringContainsString('Lavado en seco', $respuesta->json('errors')['servicios.0.tipo'][0]);
+        $this->assertStringContainsString('Servicio sin unidad', $respuesta->json('errors')['servicios.0.tipo'][0]);
         $this->assertSinLavanderias();
     }
 

@@ -136,8 +136,8 @@ class LavanderiaForm
     }
 
     /**
-     * Los tipos de servicio que se pueden registrar hoy: los activos con su unidad definida. El lavado en seco espera
-     * DD-010 (ServiciosYVentanas::UNIDAD_POR_TIPO).
+     * Los tipos de servicio que se pueden registrar: los activos con su unidad definida, hoy los tres por kilo
+     * (ServiciosYVentanas::UNIDAD_POR_TIPO; alta-lavanderias-E07).
      *
      * @return array<string, string>
      */

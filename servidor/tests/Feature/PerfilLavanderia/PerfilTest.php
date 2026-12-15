@@ -3,6 +3,7 @@
 namespace Tests\Feature\PerfilLavanderia;
 
 use App\Models\Lavanderia;
+use App\Models\LavanderiaServicio;
 use App\Models\Rol;
 use App\Models\TipoServicio;
 use App\Models\Usuario;
@@ -26,7 +27,7 @@ use Tests\TestCase;
  * Que cada foto llegue con su URL firmada que vence, y que sin firma no se lea, lo prueba FotosTest (tarea 2.1,
  * perfil-lavanderia-E03 y E04). Aquí solo se cuentan: ninguna ruta del almacenamiento sale como campo de la API.
  *
- * Escenarios: perfil-lavanderia-E01, E02, E05, E07 y E08 · Spec:
+ * Escenarios: perfil-lavanderia-E01, E02, E05, E06, E07 y E08 · Spec:
  * openspec/changes/perfil-de-lavanderia/specs/perfil-lavanderia/spec.md
  */
 class PerfilTest extends TestCase
@@ -206,12 +207,43 @@ class PerfilTest extends TestCase
 
             $this->assertNotEmpty($servicios, $lavanderia->nombre);
             foreach ($servicios as $servicio) {
-                // El lavado en seco espera la unidad de DD-010: no se siembra.
-                $this->assertContains($servicio['codigo'], [TipoServicio::ESTANDAR, TipoServicio::PLANCHADO]);
+                $this->assertContains($servicio['codigo'], [TipoServicio::ESTANDAR, TipoServicio::PLANCHADO, TipoServicio::SECO]);
                 $this->assertSame(['codigo' => 'kg', 'nombre' => 'kilo'], $servicio['unidad']);
                 $this->assertMatchesRegularExpression('/^\d+\.\d{2}$/', $servicio['precio']);
             }
         }
+    }
+
+    #[TestDox('perfil-lavanderia-E06: el sembrado deja las lavanderías de prueba de Durango y de La Laguna con los tres servicios por kilo, también el lavado en seco; sembrar otra vez no duplica ni borra ninguno, ni pisa el precio que cambió el socio')]
+    public function test_perfil_lavanderia_e06_durango_y_la_laguna_ofrecen_los_tres_servicios_por_kilo(): void
+    {
+        $this->seed([PlazasDePruebaSeeder::class, LavanderiasDePruebaSeeder::class]);
+        $deDurangoYLaLaguna = Lavanderia::query()
+            ->whereHas('plaza', fn ($plaza) => $plaza->whereIn('nombre', ['Plaza de prueba Durango', 'Plaza de prueba La Laguna']))
+            ->get();
+        $this->assertCount(7, $deDurangoYLaLaguna);
+
+        foreach ($deDurangoYLaLaguna as $lavanderia) {
+            $servicios = $this->pedirComoUsuario($this->direccion($lavanderia))->assertOk()->json('lavanderia.servicios');
+
+            $this->assertSame(
+                [TipoServicio::ESTANDAR, TipoServicio::PLANCHADO, TipoServicio::SECO],
+                array_column($servicios, 'codigo'),
+                $lavanderia->nombre,
+            );
+            $this->assertSame(['codigo' => 'kg', 'nombre' => 'kilo'], $servicios[2]['unidad']);
+            $this->assertMatchesRegularExpression('/^\d+\.\d{2}$/', $servicios[2]['precio']);
+        }
+
+        // El socio cambió un precio y apagó un servicio desde la app; sembrar otra vez no los toca ni agrega otros.
+        $servicio = $deDurangoYLaLaguna->first()->servicios()->firstOrFail();
+        $servicio->update(['precio' => '99.00', 'activo' => false]);
+        $antes = LavanderiaServicio::count();
+
+        $this->seed(LavanderiasDePruebaSeeder::class);
+
+        $this->assertSame($antes, LavanderiaServicio::count());
+        $this->assertSame(['99.00', false], [$servicio->fresh()->precio, $servicio->fresh()->activo]);
     }
 
     #[TestDox('perfil-lavanderia-E07: sin calificaciones, el promedio llega vacío y no en cero, y el número es 0')]

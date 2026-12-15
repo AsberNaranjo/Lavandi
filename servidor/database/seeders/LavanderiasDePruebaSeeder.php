@@ -27,7 +27,12 @@ use Illuminate\Support\Str;
  * Todas llevan el mismo horario de prueba (HORARIO), para la agenda (agenda-de-recoleccion, tarea 1.1). Se siembra solo
  * si la lavandería todavía no tiene horario.
  *
- * El lavado en seco no se siembra: su unidad espera DD-010 (perfil-lavanderia-E06). Las calificaciones son todas de la
+ * Las de Durango y las de La Laguna ofrecen los tres servicios del contrato, también el lavado en seco, los tres por kilo
+ * (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y #6; alta-lavanderias-E07). Sus precios son tan de prueba
+ * como los otros: no son precios de EL CLIENTE, que no ha dado ninguno (C-131), y la unidad del lavado en seco puede
+ * cambiar con la respuesta de DD-010. Un servicio se siembra solo si la lavandería todavía no lo tiene: sembrar otra vez
+ * agrega el que falta sin tocar el precio ni el interruptor que el socio haya cambiado desde la app, y no borra ni
+ * duplica ninguno. Las calificaciones son todas de la
  * lavandería, sin pedido, cada una de una cuenta de prueba de usuario: dejan los promedios 4.8, 4.2 y 3.5 para probar el
  * filtro de calificación (cercanas-E17), y la lavandería de prueba 4 sin ninguna. Solo se siembran si la lavandería
  * todavía no tiene calificaciones.
@@ -102,7 +107,7 @@ class LavanderiasDePruebaSeeder extends Seeder
             'latitud' => 24.0277,
             'longitud' => -104.6532,
             'estado' => Lavanderia::ACTIVA,
-            'servicios' => [TipoServicio::ESTANDAR => '10.00', TipoServicio::PLANCHADO => '15.00'],
+            'servicios' => [TipoServicio::ESTANDAR => '10.00', TipoServicio::PLANCHADO => '15.00', TipoServicio::SECO => '30.00'],
             'estrellas' => [5, 5, 5, 4],
         ],
         [
@@ -111,7 +116,7 @@ class LavanderiasDePruebaSeeder extends Seeder
             'latitud' => 24.0450,
             'longitud' => -104.6600,
             'estado' => Lavanderia::ACTIVA,
-            'servicios' => [TipoServicio::ESTANDAR => '11.00'],
+            'servicios' => [TipoServicio::ESTANDAR => '11.00', TipoServicio::PLANCHADO => '16.00', TipoServicio::SECO => '32.00'],
             'estrellas' => [4, 4, 3],
         ],
         [
@@ -120,7 +125,7 @@ class LavanderiasDePruebaSeeder extends Seeder
             'latitud' => 24.0100,
             'longitud' => -104.6400,
             'estado' => Lavanderia::ACTIVA,
-            'servicios' => [TipoServicio::ESTANDAR => '12.00', TipoServicio::PLANCHADO => '16.00'],
+            'servicios' => [TipoServicio::ESTANDAR => '12.00', TipoServicio::PLANCHADO => '16.00', TipoServicio::SECO => '34.00'],
             'estrellas' => [],
         ],
         // Cuatro en la zona de la plaza de prueba La Laguna, para probar la app desde Torreón, Gómez Palacio o
@@ -134,7 +139,7 @@ class LavanderiasDePruebaSeeder extends Seeder
             'latitud' => 25.5355,
             'longitud' => -103.4520,
             'estado' => Lavanderia::ACTIVA,
-            'servicios' => [TipoServicio::ESTANDAR => '10.00', TipoServicio::PLANCHADO => '15.00'],
+            'servicios' => [TipoServicio::ESTANDAR => '10.00', TipoServicio::PLANCHADO => '15.00', TipoServicio::SECO => '30.00'],
             'estrellas' => [5, 4, 4],
         ],
         [
@@ -144,7 +149,7 @@ class LavanderiasDePruebaSeeder extends Seeder
             'latitud' => 25.5450,
             'longitud' => -103.3800,
             'estado' => Lavanderia::ACTIVA,
-            'servicios' => [TipoServicio::ESTANDAR => '11.00', TipoServicio::PLANCHADO => '16.00'],
+            'servicios' => [TipoServicio::ESTANDAR => '11.00', TipoServicio::PLANCHADO => '16.00', TipoServicio::SECO => '33.00'],
             'estrellas' => [5, 5, 4, 4],
         ],
         [
@@ -154,7 +159,7 @@ class LavanderiasDePruebaSeeder extends Seeder
             'latitud' => 25.5650,
             'longitud' => -103.4980,
             'estado' => Lavanderia::ACTIVA,
-            'servicios' => [TipoServicio::ESTANDAR => '10.00'],
+            'servicios' => [TipoServicio::ESTANDAR => '10.00', TipoServicio::PLANCHADO => '15.00', TipoServicio::SECO => '31.00'],
             'estrellas' => [4, 3],
         ],
         [
@@ -164,7 +169,7 @@ class LavanderiasDePruebaSeeder extends Seeder
             'latitud' => 25.5290,
             'longitud' => -103.2300,
             'estado' => Lavanderia::ACTIVA,
-            'servicios' => [TipoServicio::ESTANDAR => '12.00', TipoServicio::PLANCHADO => '16.00'],
+            'servicios' => [TipoServicio::ESTANDAR => '12.00', TipoServicio::PLANCHADO => '16.00', TipoServicio::SECO => '34.00'],
             'estrellas' => [],
         ],
     ];
@@ -253,6 +258,8 @@ class LavanderiasDePruebaSeeder extends Seeder
     }
 
     /**
+     * Cada servicio que la lavandería todavía no tiene, con su precio de prueba; el que ya tiene se queda como está.
+     *
      * @param  array<string, string>  $servicios  Código del tipo y precio de prueba, por kilo.
      */
     private function sembrarServicios(Lavanderia $lavanderia, array $servicios): void
@@ -260,7 +267,7 @@ class LavanderiasDePruebaSeeder extends Seeder
         $kilo = UnidadMedida::where('codigo', UnidadMedida::KILO)->sole();
 
         foreach ($servicios as $tipo => $precio) {
-            LavanderiaServicio::updateOrCreate(
+            LavanderiaServicio::firstOrCreate(
                 [
                     'id_lavanderias' => $lavanderia->getKey(),
                     'id_tipos_servicio' => TipoServicio::where('codigo', $tipo)->sole()->getKey(),

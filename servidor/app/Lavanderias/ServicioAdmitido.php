@@ -12,8 +12,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
  *
  * - Un código fuera del catálogo, como el calzado, se rechaza nombrándolo y diciendo cuáles sí se admiten. Agregarlo
  *   es Orden de Cambio (DD-046).
- * - El lavado en seco está en el catálogo, pero su unidad espera DD-010 (alta-lavanderias-E07): no se registra hasta
- *   que ServiciosYVentanas::UNIDAD_POR_TIPO la tenga, en lugar de suponerle un precio por kilo.
+ * - Un tipo del catálogo sin unidad en ServiciosYVentanas::UNIDAD_POR_TIPO no se registra, en lugar de suponerle una.
+ *   Hoy los tres la tienen, por kilo, como dice el contrato (alta-lavanderias-E07; Módulo A #5).
  */
 final class ServicioAdmitido implements ValidationRule
 {
