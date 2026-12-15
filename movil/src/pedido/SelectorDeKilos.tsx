@@ -4,8 +4,8 @@
 // ayuda dice cómo calcularlos sin suponer cuánto pesa cada prenda.
 //
 // No es uno de los seis componentes del design system: se arma con los tokens (ADR-0013). Cada botón mide el área
-// táctil mínima y se apaga en su extremo; el número se anuncia como un valor que se ajusta, con su mínimo y su máximo,
-// y el lector de pantalla lo sube o lo baja con sus gestos.
+// táctil mínima y se apaga en su extremo; el número se anuncia como un valor que se ajusta, con su texto en kilos y su
+// rango contado en pasos, porque Android lo lee en enteros, y el lector de pantalla lo sube o lo baja con sus gestos.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { letra } from '../tema/letra';
@@ -25,6 +25,9 @@ export function SelectorDeKilos({ kilos, limites, precioEstimado, alCambiar }: P
   const enElMinimo = kilos <= limites.minimo;
   const enElMaximo = kilos >= limites.maximo;
   const paso = kilosEnTexto(limites.paso);
+  // Android lee el rango como enteros: se anuncia en pasos, y el texto dice los kilos.
+  const pasos = Math.round((limites.maximo - limites.minimo) / limites.paso);
+  const pasoActual = Math.round((kilos - limites.minimo) / limites.paso);
 
   return (
     <View style={estilos.tarjeta} testID="selector-de-kilos">
@@ -40,7 +43,7 @@ export function SelectorDeKilos({ kilos, limites, precioEstimado, alCambiar }: P
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={TEXTOS_DE_LOS_KILOS.kilosQueLlevas}
-          accessibilityValue={{ min: limites.minimo, max: limites.maximo, now: kilos, text: kilosEnTexto(kilos) }}
+          accessibilityValue={{ min: 0, max: pasos, now: pasoActual, text: kilosEnTexto(kilos) }}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={({ nativeEvent }) => {
             if (nativeEvent.actionName === 'increment' && !enElMaximo) {

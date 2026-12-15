@@ -201,19 +201,20 @@ describe('confirmacion-E16: la persona dice cuántos kilos calcula y ve el preci
     expect(selector().getByRole('button', { name: 'Quitar 0.5 kg' })).toBeEnabled();
   });
 
-  test('confirmacion-E16 — el lector de pantalla lee los kilos como un valor que se ajusta, con sus límites, y los sube o los baja con sus gestos', async () => {
+  test('confirmacion-E16 — el lector de pantalla lee los kilos como un valor que se ajusta, con su texto y su rango en pasos enteros, y los sube o los baja con sus gestos', async () => {
     await abrirElServicio('android');
 
+    // De 1 a 50 kilos de medio en medio son 98 pasos; Android lee el rango en enteros.
     const valor = kilosALaVista();
-    expect(valor).toHaveAccessibilityValue({ min: 1, max: 50, now: 1, text: '1 kg' });
+    expect(valor).toHaveAccessibilityValue({ min: 0, max: 98, now: 0, text: '1 kg' });
     expect(valor.props.accessibilityRole).toBe('adjustable');
 
     await fireEvent(valor, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
-    expect(kilosALaVista()).toHaveAccessibilityValue({ now: 1.5, text: '1.5 kg' });
+    expect(kilosALaVista()).toHaveAccessibilityValue({ now: 1, text: '1.5 kg' });
 
     await fireEvent(kilosALaVista(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     await fireEvent(kilosALaVista(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
-    expect(kilosALaVista()).toHaveAccessibilityValue({ now: 1, text: '1 kg' });
+    expect(kilosALaVista()).toHaveAccessibilityValue({ now: 0, text: '1 kg' });
   });
 
   test.each(PLATAFORMAS)(
