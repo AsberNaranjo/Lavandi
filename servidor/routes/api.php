@@ -104,6 +104,9 @@ Route::middleware(['auth:sanctum', 'autorizar:usuario'])->group(function () {
     // Las direcciones de recogida y de entrega de la cuenta (direcciones). El contrato está en el controlador.
     Route::post('direcciones', [DireccionesController::class, 'guardar'])->name('direcciones.guardar');
     Route::get('direcciones/favoritas', [DireccionesController::class, 'favoritas'])->name('direcciones.favoritas');
+    // Las que la cuenta guardó o usó y no son favoritas, para elegirlas otra vez (C-297; direcciones-E30 y E31).
+    Route::get('direcciones/usadas-antes', [DireccionesController::class, 'usadasAntes'])
+        ->name('direcciones.usadas-antes');
     Route::post('direcciones/recogida-y-entrega', [DireccionesController::class, 'recogidaYEntrega'])
         ->name('direcciones.recogida-y-entrega');
     // Las señas sugeridas para llenar la dirección nueva (C-291). El contrato está en el controlador. Con su límite por
