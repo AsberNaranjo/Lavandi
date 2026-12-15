@@ -4,6 +4,7 @@
 // lista del territorio y la colonia se sugiere por el código postal, que se pide y no se exige (C-238,
 // direcciones-E17, E19 y E20; decisión 29 del acta del 2026-11-20).
 import { MENSAJES, mensajeGeneral } from '../acceso/mensajes';
+import { DERECHOS_DE_OPENSTREETMAP } from '../mapa-alterno/pagina';
 import type { Direccion, FallaDelAlta, Municipio, Rechazo } from './api';
 
 export const TEXTOS_DE_DIRECCIONES = {
@@ -85,7 +86,7 @@ export const TEXTOS_DE_DIRECCIONES = {
 export const ATRIBUCION_DE_LA_SUGERENCIA: Record<string, { texto: string; enlace?: string }> = {
   openstreetmap: {
     texto: 'Datos de la dirección: © colaboradores de OpenStreetMap',
-    enlace: 'https://www.openstreetmap.org/copyright',
+    enlace: DERECHOS_DE_OPENSTREETMAP,
   },
   google: { texto: 'Datos de la dirección: Google Maps' },
 };
