@@ -14,6 +14,7 @@ use App\Models\Pago;
 use App\Models\Pedido;
 use App\Models\PedidoAsignacion;
 use App\Models\Plaza;
+use App\Models\Reembolso;
 use App\Models\Repartidor;
 use App\Models\ReporteSoporte;
 use App\Models\Rol;
@@ -623,6 +624,29 @@ final class Autorizacion
         $consulta = ReporteSoporte::query();
 
         return $this->puedeEntrarAlPanel($usuario) ? $consulta : $consulta->whereRaw('false');
+    }
+
+    /**
+     * Si la cuenta atiende los reembolsos que la pasarela no hizo, en el panel y en la app: los ve, los reintenta y los
+     * resuelve a mano con una nota (pago-E27; tarea 6.4 de openspec/changes/pago/tasks.md). Solo la administración, como
+     * los reportes financieros: es dinero de todas las plazas.
+     */
+    public function puedeAtenderLosReembolsos(Usuario $usuario): bool
+    {
+        return $this->puedeEntrarAlPanel($usuario);
+    }
+
+    /**
+     * Los reembolsos que la cuenta ve para atenderlos: todos, de todas las plazas, si los puede atender; ninguno si no. La
+     * lista de los que esperan (Reembolso::porAtender()), la ruta de la app y la página del panel parten de aquí.
+     *
+     * @return Builder<Reembolso>
+     */
+    public function reembolsosDelPanel(Usuario $usuario): Builder
+    {
+        $consulta = Reembolso::query();
+
+        return $this->puedeAtenderLosReembolsos($usuario) ? $consulta : $consulta->whereRaw('false');
     }
 
     /**

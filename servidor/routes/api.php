@@ -244,6 +244,7 @@ Route::middleware(['auth:sanctum', 'autorizar:administracion'])
         require __DIR__.'/administracion/monitoreo.php';
         require __DIR__.'/administracion/comisiones.php';
         require __DIR__.'/administracion/reportes-financieros.php';
+        require __DIR__.'/administracion/reembolsos.php';
         require __DIR__.'/administracion/avisos-masivos.php';
         require __DIR__.'/administracion/indicadores.php';
         require __DIR__.'/administracion/descargas.php';

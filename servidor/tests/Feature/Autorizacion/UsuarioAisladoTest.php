@@ -5,6 +5,7 @@ namespace Tests\Feature\Autorizacion;
 use App\Cobro\Desarrollo\CobroSimulado;
 use App\Models\Direccion;
 use App\Models\Pedido;
+use App\Models\Reembolso;
 use App\Models\Repartidor;
 use App\Models\Rol;
 use App\Models\Usuario;
@@ -122,6 +123,8 @@ class UsuarioAisladoTest extends TestCase
                 // Las rutas de la cuenta de un usuario son del Módulo D (administracion-app-E24): la de Beto.
                 'usuario' => [$this->beto->id_publico => 'la cuenta de Beto'],
                 'descarga' => [$descarga->id_publico => 'la descarga de la administración'],
+                // Las rutas de un reembolso son del Módulo D (pago-E27): al usuario le responden 403 con cualquier valor.
+                'reembolso' => [Reembolso::create(['id_pagos' => $this->pedidoDeBeto->cobro->getKey(), 'monto' => '10.00', 'estado' => Reembolso::PENDIENTE])->id_publico => 'un reembolso del cobro de Beto'],
             ],
             // El perfil de las lavanderías es público en el Módulo A (Módulo A #5); el catálogo, de todos; el formato de
             // una descarga y una categoría del A.5, de las rutas de la administración que llegan con la tarea 17.1 de

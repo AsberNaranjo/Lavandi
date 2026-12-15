@@ -114,6 +114,14 @@ class Reembolso extends Modelo
     }
 
     /**
+     * @return BelongsTo<Plaza, $this>
+     */
+    public function plaza(): BelongsTo
+    {
+        return $this->belongsTo(Plaza::class, 'id_plazas');
+    }
+
+    /**
      * La cuenta de la administración que lo resolvió a mano, si lo resolvió.
      *
      * @return BelongsTo<Usuario, $this>

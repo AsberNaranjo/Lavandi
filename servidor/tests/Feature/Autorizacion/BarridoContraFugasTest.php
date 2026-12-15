@@ -7,6 +7,7 @@ use App\Exportacion\Exportacion;
 use App\Models\Lavanderia;
 use App\Models\Pedido;
 use App\Models\Plaza;
+use App\Models\Reembolso;
 use App\Models\ReporteSoporte;
 use App\Models\Rol;
 use App\Models\Usuario;
@@ -95,6 +96,9 @@ class BarridoContraFugasTest extends TestCase
     /** La descarga de un reporte que pidió la segunda cuenta de administración: solo ella la baja (exportacion-E11). */
     private Exportacion $descargaDeLaOtraAdministracion;
 
+    /** Un reembolso del cobro de la otra plaza, para las rutas de la administración que lo llevan (pago-E27). */
+    private Reembolso $reembolso;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -110,6 +114,13 @@ class BarridoContraFugasTest extends TestCase
         ]);
 
         $this->descargaDeLaOtraAdministracion = $this->descargaDeLaAdministracion($this->otraAdministracion);
+
+        $this->reembolso = Reembolso::create([
+            'id_pagos' => $this->cadenas['DosB']['enCurso']->cobro->getKey(),
+            'monto' => '10.00',
+            'motivo' => 'Reembolso del barrido.',
+            'estado' => Reembolso::PENDIENTE,
+        ]);
     }
 
     #[TestDox('autorizacion-E14: con dos plazas, y dos lavanderías, dos repartidores y dos usuarios en cada una, la sesión de cada rol recorre todas las rutas de la API pidiendo lo que no le corresponde: ninguna respuesta trae datos de otro socio, de otro usuario ni de otra plaza')]
@@ -294,6 +305,8 @@ class BarridoContraFugasTest extends TestCase
             ...($esUsuario ? [] : ['lavanderia' => $lavanderias]),
             'repartidor' => $repartidores,
             'usuario' => $usuarios,
+            // Las rutas que lo llevan son de la administración: a los otros roles les responden 403 con cualquier valor.
+            'reembolso' => [$this->reembolso->id_publico => 'el reembolso del cobro de la plaza Dos'],
             ...$ajenoDeLaOtraAdministracion,
         ];
 
@@ -359,6 +372,7 @@ class BarridoContraFugasTest extends TestCase
                 'lavanderia' => $otraPlaza['lavanderia']->id_publico,
                 'repartidor' => $otraPlaza['repartidor']->id_publico,
                 'usuario' => $otraPlaza['usuario']->id_publico,
+                'reembolso' => $this->reembolso->id_publico,
             ],
             datosAjenos: [
                 $this->otraAdministracion->correo => 'el correo de la otra cuenta de administración',

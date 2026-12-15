@@ -5,6 +5,7 @@ namespace Tests\Feature\Autorizacion;
 use App\Cobro\Desarrollo\CobroSimulado;
 use App\Models\Direccion;
 use App\Models\Pedido;
+use App\Models\Reembolso;
 use App\Models\Repartidor;
 use App\Models\Rol;
 use App\Models\Usuario;
@@ -187,6 +188,8 @@ class RepartidorAsignadoTest extends TestCase
                 // pedido sin asignar.
                 'usuario' => [$this->sinAsignar->usuario->id_publico => 'la cuenta del usuario sin asignar'],
                 'descarga' => [$descarga->id_publico => 'la descarga de la administración'],
+                // Las rutas de un reembolso son del Módulo D (pago-E27): al repartidor le responden 403 con cualquier valor.
+                'reembolso' => [Reembolso::create(['id_pagos' => $this->sinAsignar->cobro->getKey(), 'monto' => '10.00', 'estado' => Reembolso::PENDIENTE])->id_publico => 'un reembolso'],
             ],
             // El formato de una descarga y una categoría del A.5, de las rutas de la administración que llegan con la
             // tarea 17.1 de administracion-en-la-app, son públicos, como el catálogo.
