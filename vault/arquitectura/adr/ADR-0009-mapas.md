@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-29 (A); brecha-ejecutivo-tecnico.md BR-42 (B); presupuesto-de-mapas.md (D); verificaciones-fase-6.md, filas 6, 6b, 8a, 8b y sección del 2026-11-12 (E); ADR-0002, ADR-0003 y ADR-0004 (D); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 40, del concilio del 2026-11-24, por delegación de C-236 y C-245 (C); DD-139 (B); developers.google.com/maps/documentation/geocoding/policies, consultada el 2026-11-23 (E, SIN VERIFICAR contra los términos firmados); developers.google.com/maps/documentation/places/web-service/place-id, consultada el 2026-11-24 (E, SIN VERIFICAR); NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5 (A); nota del 2026-11-24 a la decisión 3, que remite a ADR-0022: acta-2026-11-20-modelo-y-pasarela.md, C-247 y decisión 69 (C); adenda del 2026-12-14: acta-2026-12-13-cuentas-de-google-y-stripe.md:57, C-290, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/tiles/, consultada el 2026-12-14 (E, SIN VERIFICAR); prueba de la página del mapa alterno en Chrome, 2026-12-14 (E)
+fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-29 (A); brecha-ejecutivo-tecnico.md BR-42 (B); presupuesto-de-mapas.md (D); verificaciones-fase-6.md, filas 6, 6b, 8a, 8b y sección del 2026-11-12 (E); ADR-0002, ADR-0003 y ADR-0004 (D); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 40, del concilio del 2026-11-24, por delegación de C-236 y C-245 (C); DD-139 (B); developers.google.com/maps/documentation/geocoding/policies, consultada el 2026-11-23 (E, SIN VERIFICAR contra los términos firmados); developers.google.com/maps/documentation/places/web-service/place-id, consultada el 2026-11-24 (E, SIN VERIFICAR); NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5 (A); nota del 2026-11-24 a la decisión 3, que remite a ADR-0022: acta-2026-11-20-modelo-y-pasarela.md, C-247 y decisión 69 (C); adenda del 2026-12-14: acta-2026-12-13-cuentas-de-google-y-stripe.md:57, C-290, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/tiles/, consultada el 2026-12-14 (E, SIN VERIFICAR); prueba de la página del mapa alterno en Chrome, 2026-12-14 (E); adenda del 2026-12-14 sobre la dirección del pin: acta-2026-12-13-cuentas-de-google-y-stripe.md, C-291, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/nominatim/ y developers.google.com/maps/billing-and-pricing/pricing, consultadas el 2026-12-14 (E, SIN VERIFICAR); vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md (B)
 fecha: 2026-11-13
 dueño: Arthur Naranjo
 adr: ADR-0009
@@ -387,3 +387,101 @@ D. Arthur la revisa en el pull request; si elige otra, esta adenda se reescribe.
 - **Restricciones:** RN-29 y RN-20.
 - **Acta:** C-290.
 - **ADR relacionados:** ADR-0012 y ADR-0022, decisión 13.
+
+## Adenda del 2026-12-14: la dirección del pin (C-291)
+
+Esta adenda cambia la decisión 4 y la decisión 4 de `presupuesto-de-mapas.md` que adopta: la geocodificación inversa
+deja de estar en cero para la dirección nueva marcada en el mapa.
+
+**Contexto.**
+
+- **Lo que pidió Arthur (C).** Al probar en su teléfono Android, en Torreón, el APK sin la llave de Google y con el mapa
+  alterno: "Tenemos problemas con las direcciones, y cuando usamos el mapa no se coloca nada", y "en teoría el pin
+  debería llenar todo". Pide que el pin llene la calle, el número, la colonia, el municipio y el código postal que se
+  puedan deducir del punto, y que la persona los corrija (C-291,
+  `vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama `reporte-cliente/lavandi`).
+- **Lo que decía el diseño (D).** La decisión 4 de [[presupuesto-de-mapas]] ponía la geocodificación inversa en cero:
+  deducir la colonia del punto costaba una consulta por cada pedido. direcciones-E04 guardaba el pin sin sugerir nada.
+- **Lo que pide el contrato (A).** "Ingreso manual o desde mapa" (`NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3`,
+  Módulo A #8), sin decir cómo. RN-23 pide el consumo de mapas acotado por diseño
+  (`NSV-2026-001-v8.pdf:29-30:ANEXO B, Sección B.5`).
+- **Lo que hay hoy (B).** No hay llave de Google en ningún entorno (DD-072). El mapa de Android sin llave ya es el de
+  OpenStreetMap (adenda anterior, C-290).
+
+**Decisión.**
+
+1. **La dirección nueva marcada en el mapa pide las señas de su pin.** Cuando el pin se asienta, la app pide al
+   servidor `GET /api/direcciones/sugerencia-del-punto` y llena lo que vino; la persona lo revisa y lo corrige. La
+   colonia sigue siendo un campo de la dirección, obligatorio, y se guarda como texto: el mapa de calor por colonia
+   sigue sin consultar nada por pedido.
+2. **El proveedor, según haya llave.** Lo elige el servidor, nunca la app:
+   - con `GOOGLE_GEOCODIFICACION_LLAVE`: la geocodificación inversa de Google, con la misma llave y la misma dirección
+     que la geocodificación de la decisión 4;
+   - sin ella: Nominatim de OpenStreetMap, sin llave, que se apaga con `OPENSTREETMAP_ACTIVO=false`.
+   Cuando la llave llegue al entorno, el servidor cambia solo a Google, sin tocar la app.
+3. **El consumo: una o pocas consultas por dirección nueva marcada en el mapa, no por pedido.** La app espera un
+   segundo con el pin quieto, no repite un punto en la misma pantalla (redondeado a unos 11 m), y cada cuenta pide
+   hasta 20 por minuto. Una favorita, un pedido repetido y guardar la dirección no consultan nada.
+4. **Nunca bloquea.** Si el servicio no responde, no encuentra nada o está apagado, la sugerencia viene vacía y la
+   persona escribe como antes.
+5. **El empate con el catálogo.** El municipio sale solo si el estado y el municipio son del territorio: Matamoros,
+   Tamaulipas, no es Matamoros, Coahuila. La colonia sale como en el catálogo si coincide, y su código postal completa
+   el que no trajo el servicio.
+6. **La política de Nominatim** (grado E, `https://operations.osmfoundation.org/policies/nominatim/`, consultada el
+   2026-12-14, `SIN VERIFICAR`; detalle en `vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md`):
+   - un turno de un segundo para todo el servidor;
+   - un User-Agent de `APP_NAME` y `APP_URL`, nunca un literal (CLAUDE.md §5);
+   - caché por el punto redondeado, siete días, también sin resultado;
+   - la atribución a la vista, "© colaboradores de OpenStreetMap";
+   - nada de autocompletado con Nominatim: su política lo prohíbe;
+   - y el interruptor para dejar de usarlo si lo piden.
+7. **Lo de Google no se guarda** más allá de la respuesta: sus condiciones limitan qué se guarda (grado E,
+   `SIN VERIFICAR`; DD-139). La app no repite el punto.
+
+**Alternativas.**
+
+| Alternativa | Qué pasa con ella |
+|---|---|
+| Dejar el pin sin sugerir nada, como antes | Se descarta: es lo que Arthur encontró roto en el teléfono (C-291) |
+| Consultar desde la app, directo a Google o a OpenStreetMap | Se descarta: la llave viajaría en la app, la política de Nominatim pide un intermediario con caché y el conteo de consultas quedaría repartido. Contradice la precisión de la decisión 4 de la adenda del 2026-11-21 |
+| Deducir la colonia del punto con los polígonos del catálogo | No hay polígonos: el catálogo de Correos de México no los trae (grado E). Queda para otra decisión |
+| Esperar la llave de Google | Se descarta: no tiene fecha (DD-072) y Arthur prueba hoy |
+
+**Costo** (grado E, `https://developers.google.com/maps/billing-and-pricing/pricing`, consultada el 2026-12-14,
+`SIN VERIFICAR`; en dólares): la geocodificación, que incluye la inversa, tiene 10,000 consultas gratis al mes y
+después 5 USD por mil. Con Nominatim, sin costo, con su límite. Esta adenda no estima el gasto en pesos: falta el
+número de direcciones nuevas al mes, que es dato del negocio (regla 3 de evidencia).
+
+**Consumo por dirección nueva marcada en el mapa:**
+
+| Evento de pago | Antes | Ahora, con la llave de Google |
+|---|---|---|
+| Geocodificación inversa | 0 | 1, más una por cada punto nuevo donde la persona vuelva a asentar el pin |
+| Geocodificación al guardar | 0 | 0 |
+
+**Riesgos.**
+
+- **OpenStreetMap corta el acceso sin aviso,** o lo limita por volumen. La sugerencia viene vacía y la persona
+  escribe: no bloquea. En producción, con la llave, va Google.
+- **Los nombres de las colonias no coinciden con el catálogo** casi nunca (evidencia del 2026-12-14). La colonia del
+  servicio se queda y la persona la corrige; el código postal sí lleva a la lista del catálogo.
+- **En Torreón, Nominatim casi no trae colonia ni número** (B, la misma evidencia). El pin llena la calle, el código
+  postal y el municipio.
+
+**Criterio de reversión.** Si el primer mes con la llave las consultas inversas pasan del nivel gratuito, se baja a una
+sola por dirección (la primera vez que se asienta el pin) o se apaga, sin tocar la app. Si OpenStreetMap lo pide, se
+apaga con `OPENSTREETMAP_ACTIVO=false`.
+
+**Costo estimado de revertir.** Bajo: el servidor deja de sugerir y la app vuelve a la captura de antes.
+
+**Quién la decidió.** El pedido es de Arthur Naranjo (C-291). El diseño lo recomendó y lo asentó Claude, grado D. La
+regla de que el pin reemplaza lo escrito antes de moverlo y respeta lo corregido después la pidió Arthur el
+2026-12-14, por medio del coordinador de la sesión; falta asentarla en el acta con su C-NN. Arthur la revisa en el pull
+request.
+
+**Trazabilidad.**
+
+- **Escenarios:** direcciones-E04 y E25 a E29.
+- **Spec:** `openspec/changes/direcciones/`, decisión 13 de `design.md` y tareas 6.1 y 6.2.
+- **Notas:** [[presupuesto-de-mapas]], decisión 4 enmendada.
+- **Acta:** C-291.

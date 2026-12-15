@@ -1,7 +1,7 @@
 ---
 estado: borrador
 grado: mixto
-fuente: NSV-2026-001-v8.pdf:29-30:ANEXO B, Sección B.5 (A); restricciones-no-negociables.md RN-23 (B); brecha-ejecutivo-tecnico.md BR-12, BR-15, BR-18 (B); riesgos.md R-006 (B); adenda del 2026-11-24 de ADR-0009 (D)
+fuente: NSV-2026-001-v8.pdf:29-30:ANEXO B, Sección B.5 (A); restricciones-no-negociables.md RN-23 (B); brecha-ejecutivo-tecnico.md BR-12, BR-15, BR-18 (B); riesgos.md R-006 (B); adenda del 2026-11-24 de ADR-0009 (D); enmienda de la decisión 4 del 2026-12-14: C-291, en acta-2026-12-13-cuentas-de-google-y-stripe.md de la rama reporte-cliente/lavandi (C), y adenda del 2026-12-14 de ADR-0009 sobre la dirección del pin (D)
 fecha: 2026-09-11
 dueño: Nadir Hadad Navarrete
 ---
@@ -55,6 +55,13 @@ El mapa de calor de A.5 agrupa por colonia. Deducirla de unas coordenadas es una
 inversa **por cada pedido**, para siempre. Pedirla como campo de la dirección cuesta un campo y una
 sola vez. Además mejora la entrega: en el territorio la referencia vale más que la coordenada.
 
+*Enmienda del 2026-12-14 (C-291):* al marcar una dirección nueva en el mapa, el pin sugiere las
+señas que se pueden deducir del punto, la colonia entre ellas, y la persona las corrige. Cuesta una o
+pocas geocodificaciones inversas por dirección nueva marcada en el mapa, **nunca por pedido**: la
+colonia sigue siendo un campo de la dirección, que se guarda una vez, y el mapa de calor la lee de
+ahí. Sin la llave de Google, la consulta va a Nominatim de OpenStreetMap, sin costo y con su
+política de uso. Detalle en la adenda del 2026-12-14 de `ADR-0009` sobre la dirección del pin.
+
 **5. El seguimiento del pedido no monta mapa.**
 El contrato pide mostrar cinco estados (numeral 12), no una posición en un mapa. Y el rastreo
 continuo del repartidor está excluido (RN-12). Un mapa aquí sería `NO JUSTIFICADO`: se vería bien y
@@ -65,8 +72,8 @@ costaría una sesión de mapa en la pantalla que más se abre de toda la app.
 | Evento de pago | Usuario nuevo | Usuario recurrente |
 |---|---|---|
 | Sesión de mapa al buscar lavandería | 1 | 1 |
-| Geocodificación de dirección | 1 | 0 |
-| Geocodificación inversa | 0 | 0 |
+| Geocodificación de dirección | 1 si la escribe; 0 si la marca en el mapa | 0 |
+| Geocodificación inversa | 0 si la escribe; 1 si la marca en el mapa, más una por cada punto nuevo donde vuelva a asentar el pin (C-291) | 0 |
 | Cálculo de rutas | 0 | 0 |
 | Sesión de mapa en seguimiento | 0 | 0 |
 | **Total** | **2** | **1** |
