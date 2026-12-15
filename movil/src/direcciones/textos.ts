@@ -99,6 +99,31 @@ export const ATRIBUCION_DE_LAS_SUGERENCIAS: Record<string, string> = {
   google: 'Con la tecnología de Google',
 };
 
+/** Los campos de la dirección nueva, en el orden del formulario, como se nombran en el resumen de lo que hay que revisar. */
+const CAMPOS_DEL_RESUMEN: [campo: string, nombre: string][] = [
+  ['calle', 'Calle'],
+  ['numero_exterior', 'Número'],
+  ['numero_interior', 'Número interior'],
+  ['codigo_postal', 'Código postal'],
+  ['colonia', 'Colonia'],
+  ['municipio', 'Municipio'],
+  ['referencias', 'Referencias'],
+  ['alias', 'Nombre de la favorita'],
+];
+
+/**
+ * Lo que se dice junto al botón cuando el servidor rechazó campos de la dirección: "No se guardó. Revisa: Colonia y
+ * Nombre de la favorita." Sin campos rechazados, nada. El error de cada campo sigue junto a él (direcciones-E02).
+ */
+export function resumenDeLosErrores(errores: Record<string, string[]>): string | undefined {
+  const nombres = CAMPOS_DEL_RESUMEN.filter(([campo]) => (errores[campo]?.length ?? 0) > 0).map(([, nombre]) => nombre);
+  if (nombres.length === 0) {
+    return undefined;
+  }
+  const enLista = nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+  return `No se guardó. Revisa: ${enLista}.`;
+}
+
 /** Un municipio de la lista con su estado, que distingue a Matamoros, Coahuila: "Torreón, Coahuila de Zaragoza". */
 export function municipioEnTexto({ nombre, estado }: Municipio): string {
   return `${nombre}, ${estado.nombre}`;

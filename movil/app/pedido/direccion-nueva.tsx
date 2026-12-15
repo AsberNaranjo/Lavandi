@@ -37,6 +37,10 @@
 // a08-direccion-nueva y a08-direccion-mapa de la Propuesta 04, con el código postal que agregó C-238 y las señas
 // sugeridas desde el pin que pidió C-291, y las sugerencias de la calle que pidió C-292.
 //
+// Si no se guardó, lo dice junto al botón, que está fijo abajo: el mensaje de la falla o, si el servidor rechazó campos,
+// cuáles revisar, porque el error de cada campo puede quedar fuera de la vista (hallazgo de Arthur en su teléfono, el
+// 2026-12-14). El error de cada campo sigue junto a él.
+//
 // Sin conexión o con el servidor caído, sin escenario propio: los mensajes generales de la app.
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -71,6 +75,7 @@ import {
   mensajeDelAlta,
   municipioEnTexto,
   ofreceElMapa,
+  resumenDeLosErrores,
   TEXTOS_DE_DIRECCIONES,
 } from '../../src/direcciones/textos';
 import { LARGO_DEL_CODIGO_POSTAL, useColonias } from '../../src/direcciones/useColonias';
@@ -402,9 +407,20 @@ export default function PantallaDeDireccionNueva() {
       encabezado={{ titulo: TEXTOS_DE_DIRECCIONES.tituloDeLaNueva, alRegresar: regresar }}
       acciones={
         sePuedeGuardar ? (
-          <Boton onPress={guardar} ocupado={guardando}>
-            {TEXTOS_DE_DIRECCIONES.guardar}
-          </Boton>
+          <>
+            {/* Junto al botón, que está fijo abajo: los errores de cada campo pueden quedar fuera de la vista. */}
+            {falla ? (
+              <MensajeDeError texto={mensajeDelAlta(falla, CAMPOS_VISIBLES) ?? resumenDeLosErrores(errores)} />
+            ) : null}
+            {falla && forma === 'escrita' && ofreceElMapa(falla) ? (
+              <Boton variante="secundario" onPress={() => cambiarForma('mapa')}>
+                {TEXTOS_DE_DIRECCIONES.marcarlaEnElMapa}
+              </Boton>
+            ) : null}
+            <Boton onPress={guardar} ocupado={guardando}>
+              {TEXTOS_DE_DIRECCIONES.guardar}
+            </Boton>
+          </>
         ) : undefined
       }
     >
@@ -461,12 +477,6 @@ export default function PantallaDeDireccionNueva() {
           />
         ) : null}
       </View>
-      {falla ? <MensajeDeError texto={mensajeDelAlta(falla, CAMPOS_VISIBLES)} /> : null}
-      {falla && forma === 'escrita' && ofreceElMapa(falla) ? (
-        <Boton variante="secundario" onPress={() => cambiarForma('mapa')}>
-          {TEXTOS_DE_DIRECCIONES.marcarlaEnElMapa}
-        </Boton>
-      ) : null}
     </Pantalla>
   );
 }
