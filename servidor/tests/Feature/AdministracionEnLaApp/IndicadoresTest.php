@@ -14,6 +14,7 @@ use App\Finanzas\Ingresos;
 use App\Finanzas\Pesos;
 use App\Indicadores\CortesDelSemaforo;
 use App\Indicadores\EntregasPorRepartidor;
+use App\Indicadores\LavanderiasActivas;
 use App\Indicadores\MontoPromedio;
 use App\Indicadores\PedidosPorEstado;
 use App\Indicadores\PedidosTotales;
@@ -66,9 +67,11 @@ use Tests\TestCase;
  * (Tests\Feature\Indicadores\Soporte\IndicadoresDePrueba). Los tokens son los reales de la app (Soporte\SesionesDeLaApp),
  * nunca Sanctum::actingAs(). Todo es ficticio: las cifras que esperan las pruebas salen de las filas que ellas siembran.
  *
- * Las lavanderías activas frente a registradas (F-I06) y las comisiones (F-I10) esperan DD-083, DD-020 y DD-013
- * (administracion-app-E54): van en espera, sin cifra. Lo que espera respuesta en los indicadores que ya tienen cifra
- * (administracion-app-E55) sigue la regla de hoy de su clase.
+ * Las comisiones (F-I10) esperan DD-020 y DD-013 (administracion-app-E54): van en espera, sin cifra. Las lavanderías
+ * activas frente a registradas (F-I06) ya tienen cifra, con la lectura provisional de DD-083 (administracion-app-E54).
+ * Lo que espera respuesta en los indicadores que ya tienen cifra (administracion-app-E55) sigue la regla de hoy de su
+ * clase: los cancelados con los rechazados (DD-103), los usuarios activos con su actividad de usuario (DD-111) y los
+ * cortes provisionales del semáforo (DD-114).
  *
  * Escenarios: administracion-app-E45, administracion-app-E46, administracion-app-E47, administracion-app-E48,
  * administracion-app-E49, administracion-app-E51, administracion-app-E52, administracion-app-E53,
@@ -188,7 +191,7 @@ class IndicadoresTest extends TestCase
             ['inicio' => '2026-11-30', 'periodo' => 'lun. 30/11/2026', 'pedidos' => 1, 'periodo_anterior' => 'dom. 29/11/2026', 'pedidos_anterior' => 1],
             $periodos[0],
         );
-        $this->assertSame(['activos' => 3, 'completados' => 1], $respuesta->json('indicadores.pedidos_por_estado'));
+        $this->assertSame(['activos' => 3, 'completados' => 1, 'cancelados' => 0], $respuesta->json('indicadores.pedidos_por_estado'));
 
         // Las mismas cifras que dan las clases de dominio para ese rango.
         $rango = Rango::deLosFiltros(self::SEMANA);
@@ -199,7 +202,7 @@ class IndicadoresTest extends TestCase
         $this->comoAdministracion();
         $this->assertSame($this->sinSuClave($periodos, 'inicio'), $this->filasDeLaTabla(PedidosTotalesTabla::class, self::SEMANA));
         $this->assertSame(
-            [$respuesta->json('indicadores.pedidos_por_estado.activos'), $respuesta->json('indicadores.pedidos_por_estado.completados')],
+            array_values($respuesta->json('indicadores.pedidos_por_estado')),
             $this->datosDeLaGrafica($this->widget(PedidosPorEstadoGrafica::class, self::SEMANA))['datasets'][0]['data'],
         );
     }
@@ -214,9 +217,10 @@ class IndicadoresTest extends TestCase
 
         $this->assertSame(['usuarios_activos', 'vuelven_a_pedir', 'monto_promedio'], array_keys($respuesta->json('indicadores')));
 
-        // F-I03: una persona cuenta una vez por día.
+        // F-I03: una persona cuenta una vez por día. El miércoles 2 cuenta la tercera, que ese día hizo su pedido por la
+        // app: su petición escribió su día de actividad (indicadores-E07).
         $activos = $respuesta->json('indicadores.usuarios_activos.periodos');
-        $this->assertSame([1, 2, 0, 1, 0, 0, 0], array_column($activos, 'personas'));
+        $this->assertSame([1, 2, 1, 1, 0, 0, 0], array_column($activos, 'personas'));
         $this->assertSame(['inicio' => '2026-11-30', 'periodo' => 'lun. 30/11/2026', 'personas' => 1], $activos[0]);
 
         // F-I04: los tres de noviembre pidieron y uno volvió; en diciembre nadie se registró y pidió.
@@ -300,12 +304,13 @@ class IndicadoresTest extends TestCase
             array_keys($respuesta->json('indicadores')),
         );
 
-        // F-I07: el ranking, con el semáforo de los dos cortes; cada color con su texto. Las cifras de los cortes no van:
-        // las fija EL CLIENTE (DD-114) y la app no las muestra (imágenes 46 y 47 de la Propuesta 6).
+        // F-I07: el ranking, con el semáforo de los dos cortes de EL CLIENTE; cada color con su texto, y los cortes.
         $ranking = $respuesta->json('indicadores.calificacion_por_lavanderia');
-        $this->assertSame(['semaforo_configurado', 'lavanderias'], array_keys($ranking));
+        $this->assertSame(['semaforo_configurado', 'cortes', 'lavanderias'], array_keys($ranking));
         $this->assertNotNull(CortesDelSemaforo::deLaConfiguracion());
         $this->assertTrue($ranking['semaforo_configurado']);
+        // En JSON, 4.0 llega como 4: es el mismo número.
+        $this->assertEquals(['alto' => 4.5, 'bajo' => 4.0, 'provisionales' => false], $ranking['cortes']);
         $this->assertSame([
             ['id_publico' => $lavanderias['alta']->id_publico, 'lugar' => 1, 'lavanderia' => 'Lavandería de cuatro ocho', 'promedio' => 4.8, 'semaforo' => 'verde', 'semaforo_texto' => 'Verde'],
             ['id_publico' => $lavanderias['media']->id_publico, 'lugar' => 2, 'lavanderia' => 'Lavandería de cuatro dos', 'promedio' => 4.2, 'semaforo' => 'amarillo', 'semaforo_texto' => 'Amarillo'],
@@ -344,8 +349,8 @@ class IndicadoresTest extends TestCase
         );
     }
 
-    #[TestDox('administracion-app-E48: sin los dos cortes del semáforo en la configuración (DD-114), el ranking va sin semáforo configurado y sin color, como el "Sin cortes configurados" del panel')]
-    public function test_administracion_app_e48_sin_cortes_el_ranking_va_sin_semaforo(): void
+    #[TestDox('administracion-app-E48 y administracion-app-E55: sin los cortes de EL CLIENTE, el ranking va con los provisionales y lo dice (DD-114)')]
+    public function test_administracion_app_e48_sin_los_cortes_del_cliente_van_los_provisionales(): void
     {
         $this->cortes(null, null);
         $lavanderias = $this->sembrarElRanking();
@@ -353,8 +358,24 @@ class IndicadoresTest extends TestCase
 
         $ranking = $this->indicadores($token, 'socios', self::SEMANA)->assertOk()->json('indicadores.calificacion_por_lavanderia');
 
+        $this->assertTrue($ranking['semaforo_configurado']);
+        $this->assertEquals(['alto' => 4.0, 'bajo' => 3.0, 'provisionales' => true], $ranking['cortes']);
+        $this->assertSame($lavanderias['alta']->id_publico, $ranking['lavanderias'][0]['id_publico']);
+        $this->assertSame(['verde', 'verde', 'amarillo'], array_column(array_slice($ranking['lavanderias'], 0, 3), 'semaforo'));
+    }
+
+    #[TestDox('administracion-app-E48: con cortes que no sirven en la configuración, el ranking va sin semáforo configurado, sin cortes y sin color, como el "Sin cortes configurados" del panel')]
+    public function test_administracion_app_e48_sin_cortes_que_sirvan_el_ranking_va_sin_semaforo(): void
+    {
+        $this->cortes('4.5', null);
+        $lavanderias = $this->sembrarElRanking();
+        $token = $this->tokenDeLaApp($this->cuentaDeAdministracion());
+
+        $ranking = $this->indicadores($token, 'socios', self::SEMANA)->assertOk()->json('indicadores.calificacion_por_lavanderia');
+
         $this->assertNull(CortesDelSemaforo::deLaConfiguracion());
         $this->assertFalse($ranking['semaforo_configurado']);
+        $this->assertNull($ranking['cortes']);
         $this->assertSame($lavanderias['alta']->id_publico, $ranking['lavanderias'][0]['id_publico']);
         $this->assertSame(4.8, $ranking['lavanderias'][0]['promedio']);
         $this->assertSame([null], array_values(array_unique(array_column($ranking['lavanderias'], 'semaforo'))));
@@ -426,13 +447,13 @@ class IndicadoresTest extends TestCase
 
         $antes = $this->indicadores($token, 'operaciones', $jueves)->assertOk();
         $this->assertSame(1, $antes->json('indicadores.pedidos_totales.periodos.0.pedidos'));
-        $this->assertSame(['activos' => 1, 'completados' => 0], $antes->json('indicadores.pedidos_por_estado'));
+        $this->assertSame(['activos' => 1, 'completados' => 0, 'cancelados' => 0], $antes->json('indicadores.pedidos_por_estado'));
 
         $this->pedidoConfirmadoEl(self::JUEVES_DE_PRUEBA.' 08:30:00');
 
         $despues = $this->indicadores($token, 'operaciones', $jueves)->assertOk();
         $this->assertSame(2, $despues->json('indicadores.pedidos_totales.periodos.0.pedidos'));
-        $this->assertSame(['activos' => 2, 'completados' => 0], $despues->json('indicadores.pedidos_por_estado'));
+        $this->assertSame(['activos' => 2, 'completados' => 0, 'cancelados' => 0], $despues->json('indicadores.pedidos_por_estado'));
     }
 
     #[TestDox('administracion-app-E52: con una base sin pedidos, pagos, actividad ni calificaciones, cada categoría da ceros y listas vacías que salen de esa base, nunca cifras de ejemplo')]
@@ -442,7 +463,7 @@ class IndicadoresTest extends TestCase
 
         $operaciones = $this->indicadores($token, 'operaciones', self::SEMANA)->assertOk();
         $this->assertSame([0], array_values(array_unique(array_column($operaciones->json('indicadores.pedidos_totales.periodos'), 'pedidos'))));
-        $this->assertSame(['activos' => 0, 'completados' => 0], $operaciones->json('indicadores.pedidos_por_estado'));
+        $this->assertSame(['activos' => 0, 'completados' => 0, 'cancelados' => 0], $operaciones->json('indicadores.pedidos_por_estado'));
 
         $usuarios = $this->indicadores($token, 'usuarios', self::SEMANA)->assertOk();
         $this->assertSame([0], array_values(array_unique(array_column($usuarios->json('indicadores.usuarios_activos.periodos'), 'personas'))));
@@ -460,21 +481,27 @@ class IndicadoresTest extends TestCase
         $this->assertSame(['0.00'], array_values(array_unique(array_column($financiero->json('indicadores.ingresos_brutos.periodos'), 'ingresos'))));
     }
 
-    #[TestDox('administracion-app-E53: con lavanderías registradas y pagos confirmados, las lavanderías activas frente a registradas (F-I06) y las comisiones por socio y en total (F-I10) van en su lugar, en espera de su respuesta, sin ninguna cifra')]
-    public function test_administracion_app_e53_f_i06_y_f_i10_van_en_espera_sin_cifra(): void
+    #[TestDox('administracion-app-E53 y administracion-app-E54: con lavanderías registradas y pagos confirmados, las comisiones por socio y en total (F-I10) van en su lugar, en espera de su respuesta, sin ninguna cifra; las lavanderías activas frente a registradas (F-I06) ya dan la suya, la misma de su clase')]
+    public function test_administracion_app_e53_f_i10_va_en_espera_y_f_i06_da_su_cifra(): void
     {
         Lavanderia::factory()->count(2)->create();
+        Lavanderia::factory()->suspendida()->create();
         $this->pagadoEl('2026-12-01 10:00:00', '250.00');
         $token = $this->tokenDeLaApp($this->cuentaDeAdministracion());
 
         $socios = $this->indicadores($token, 'socios', self::SEMANA)->assertOk();
         $financiero = $this->indicadores($token, 'financiero', self::SEMANA)->assertOk();
 
-        $this->assertSame(['en_espera' => ['DD-083']], $socios->json('indicadores.activas_frente_a_registradas'));
+        $this->assertSame(app(LavanderiasActivas::class)->hoy(), $socios->json('indicadores.activas_frente_a_registradas'));
+        $this->assertSame(1, $socios->json('indicadores.activas_frente_a_registradas.suspendidas'));
+        $this->assertSame(
+            $socios->json('indicadores.activas_frente_a_registradas.activas') + 1,
+            $socios->json('indicadores.activas_frente_a_registradas.registradas'),
+        );
         $this->assertSame(['en_espera' => ['DD-020', 'DD-013']], $financiero->json('indicadores.comisiones'));
         // Las demás cifras de la categoría sí salen: la espera es solo de esos dos.
         $this->assertSame('250.00', $financiero->json('indicadores.ingresos_brutos.periodos.1.ingresos'));
-        $this->assertCount(3, $socios->json('indicadores.calificacion_por_lavanderia.lavanderias'));
+        $this->assertCount(4, $socios->json('indicadores.calificacion_por_lavanderia.lavanderias'));
     }
 
     #[TestDox('administracion-app-E11: una categoría que no es del A.5 responde 404 sin datos; las cinco del A.5, en minúsculas y sin acento, responden')]
@@ -554,7 +581,7 @@ class IndicadoresTest extends TestCase
         $this->assertCumpleSuContrato('indicadores.usuarios', self::PETICION, $this->indicadores($token, 'usuarios', self::SEMANA));
     }
 
-    #[TestDox('administracion-app-E48 y administracion-app-E53: el contrato de la pestaña Socios con la app: F-I06 en espera de su DD y sin cifra, el ranking con semaforo_configurado y sin las cifras de los cortes (DD-114), y las entregas; sin cortes, semaforo_configurado en false y sin colores')]
+    #[TestDox('administracion-app-E48 y administracion-app-E54: el contrato de la pestaña Socios con la app: F-I06 con sus cifras, el ranking con semaforo_configurado y sus cortes, y las entregas; sin cortes que sirvan, semaforo_configurado en false, cortes en null y sin colores')]
     public function test_administracion_app_e48_el_contrato_de_socios(): void
     {
         $this->cortes('4.5', '4.0');
@@ -564,10 +591,9 @@ class IndicadoresTest extends TestCase
 
         $socios = $this->indicadores($token, 'socios', self::SEMANA);
         $this->assertCumpleSuContrato('indicadores.socios', self::PETICION, $socios);
-        $socios->assertJsonPath('indicadores.activas_frente_a_registradas', ['en_espera' => ['DD-083']])
-            ->assertJsonMissingPath('indicadores.calificacion_por_lavanderia.cortes_del_semaforo');
+        $socios->assertJsonPath('indicadores.calificacion_por_lavanderia.cortes.provisionales', false);
 
-        $this->cortes(null, null);
+        $this->cortes('4.5', null);
         $this->assertCumpleSuContrato('indicadores.socios-sin-cortes', self::PETICION, $this->indicadores($token, 'socios', self::SEMANA));
     }
 
@@ -699,10 +725,10 @@ class IndicadoresTest extends TestCase
         $this->pedidoConMonto('2026-12-02 10:00:00', '300.00', $tercera);
 
         foreach (['2026-11-30', '2026-12-01', '2026-12-03'] as $dia) {
-            DB::table('actividad_usuarios')->insert(['id_usuarios' => $primera->getKey(), 'fecha' => $dia]);
+            $this->actividadEl($primera, $dia);
         }
 
-        DB::table('actividad_usuarios')->insert(['id_usuarios' => $segunda->getKey(), 'fecha' => '2026-12-01']);
+        $this->actividadEl($segunda, '2026-12-01');
     }
 
     /**

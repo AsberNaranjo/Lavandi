@@ -88,7 +88,7 @@ class PanelEnTiempoRealTest extends TestCase
 
         $this->pedidoNuevoConElPanelAbierto($administracion);
 
-        $this->assertSame([2, 0], $this->datosDelRefresco($dona)['datasets'][0]['data']);
+        $this->assertSame([2, 0, 0], $this->datosDelRefresco($dona)['datasets'][0]['data']);
     }
 
     #[TestDox('indicadores-E21: todos los widgets de la página sondean con el intervalo de la configuración, y la página lo dice')]

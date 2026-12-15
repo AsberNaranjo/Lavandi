@@ -1,0 +1,24 @@
+{
+    "peticion": "GET /api/administracion/usuarios",
+    "estado": 200,
+    "cuerpo": {
+        "usuarios": [
+            {
+                "id_publico": "01m9wbzkf0gwd6m1ze6f7zxvwq",
+                "correo": "ana@ejemplo.com",
+                "nombre": null,
+                "estado": "activo"
+            }
+        ],
+        "pagina": {
+            "actual": 1,
+            "ultima": 1,
+            "por_pagina": 25,
+            "total": 1
+        },
+        "activos": {
+            "desde": "2026-11-15",
+            "hasta": "2026-12-15"
+        }
+    }
+}

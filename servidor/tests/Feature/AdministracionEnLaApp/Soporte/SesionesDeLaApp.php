@@ -148,14 +148,16 @@ trait SesionesDeLaApp
     /**
      * La huella de cada tabla de la base, para saber si una llamada cambió algo. De los tokens no cuentan la hora de su
      * último uso ni la de su cambio, que Sanctum escribe en cada petición con sesión, también en las que rechaza. Sin la
-     * tabla de referencias espaciales de PostGIS, que nadie escribe.
+     * tabla de referencias espaciales de PostGIS, que nadie escribe, ni actividad_usuarios: el día de actividad lo
+     * escribe la puerta de toda petición con sesión que pasa, aunque la ruta después la rechace
+     * (App\Indicadores\RegistroDeActividad; su prueba es tests/Feature/Indicadores/RegistroDeActividadTest.php).
      *
      * @return array<string, string>
      */
     protected function fotoDeLaBase(): array
     {
         $tablas = DB::select(
-            "select table_name from information_schema.tables where table_schema = current_schema() and table_type = 'BASE TABLE' and table_name <> 'spatial_ref_sys' order by table_name",
+            "select table_name from information_schema.tables where table_schema = current_schema() and table_type = 'BASE TABLE' and table_name not in ('spatial_ref_sys', 'actividad_usuarios') order by table_name",
         );
 
         $foto = [];

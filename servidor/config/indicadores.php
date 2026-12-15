@@ -28,12 +28,25 @@ return [
      * Sección A.5, "Ranking con semáforo"; indicadores-E13). Verde desde el corte alto; amarillo desde el bajo y por
      * debajo del alto; rojo por debajo del bajo.
      *
-     * Sus valores los da EL CLIENTE (indicadores-E14; DD-114). Mientras no lleguen van vacíos, y el ranking se muestra
-     * sin semáforo. Unos cortes que no son números entre 1 y 5, o con el bajo arriba del alto, se toman como vacíos.
+     * Sus valores los da EL CLIENTE (indicadores-E14; DD-114), con INDICADORES_SEMAFORO_CORTE_ALTO y _BAJO. Mientras no
+     * lleguen, los dos vacíos, valen los provisionales de abajo, y el panel y la app dicen que son provisionales. Unos
+     * cortes que no son números entre 1 y 5, con uno solo, o con el bajo arriba del alto, no sirven: el ranking se
+     * muestra sin semáforo.
      */
     'semaforo' => [
         'corte_alto' => env('INDICADORES_SEMAFORO_CORTE_ALTO'),
         'corte_bajo' => env('INDICADORES_SEMAFORO_CORTE_BAJO'),
+
+        /*
+         * Los cortes provisionales, mientras EL CLIENTE no da los suyos: una recomendación de Claude, no una decisión de
+         * EL CLIENTE (DD-114 sigue abierta; implementación provisional del 2026-12-15). Parten la escala de 1 a 5
+         * estrellas sin dato del negocio: verde de 4 estrellas para arriba, amarillo de 3 a menos de 4 y rojo por debajo
+         * de 3. Para quitarlos sin dar los de EL CLIENTE, se dejan vacíos aquí.
+         */
+        'provisionales' => [
+            'corte_alto' => 4.0,
+            'corte_bajo' => 3.0,
+        ],
     ],
 
     /*

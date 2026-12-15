@@ -6,6 +6,7 @@ use App\Exportacion\Exportadores\ConciliacionExportador;
 use App\Exportacion\Exportadores\EntregasPorRepartidorExportador;
 use App\Exportacion\Exportadores\IngresosBrutosExportador;
 use App\Exportacion\Exportadores\IngresosExportador;
+use App\Exportacion\Exportadores\LavanderiasActivasExportador;
 use App\Exportacion\Exportadores\MontoPromedioExportador;
 use App\Exportacion\Exportadores\PedidosPorColoniaExportador;
 use App\Exportacion\Exportadores\PedidosPorEstadoExportador;
@@ -48,12 +49,13 @@ final class CreacionDeDescarga
     public const GRANULARIDAD = 'granularidad';
 
     /**
-     * Los doce reportes que se descargan, uno por exportador de App\Exportacion\Exportadores\: los indicadores del A.5 en
-     * el orden de la página de indicadores, y los dos reportes financieros. Su código en la API es el NOMBRE del
+     * Los trece reportes que se descargan, uno por exportador de App\Exportacion\Exportadores\: los indicadores del A.5
+     * en el orden de la página de indicadores, y los dos reportes financieros. Su código en la API es el NOMBRE del
      * exportador, el mismo con el que empieza el nombre de su archivo.
      *
-     * No están las lavanderías activas frente a registradas (F-I06, DD-083) ni las comisiones (F-I10 y las del periodo,
-     * DD-020 y DD-013): el panel todavía no tiene su cifra (administracion-app-E63).
+     * Las lavanderías activas frente a registradas (F-I06) entraron el 2026-12-15, con la lectura provisional de DD-083.
+     * No están las comisiones (F-I10 y las del periodo, DD-020 y DD-013): el panel todavía no tiene su cifra
+     * (administracion-app-E63).
      *
      * @var list<class-string<ExportadorDeIndicador>>
      */
@@ -63,6 +65,7 @@ final class CreacionDeDescarga
         UsuariosActivosExportador::class,
         RetencionExportador::class,
         MontoPromedioExportador::class,
+        LavanderiasActivasExportador::class,
         RankingDeLavanderiasExportador::class,
         EntregasPorRepartidorExportador::class,
         IngresosBrutosExportador::class,
@@ -140,7 +143,7 @@ final class CreacionDeDescarga
     }
 
     /**
-     * Las reglas de la petición de una descarga en la API: uno de los doce reportes; el rango, con la regla de dominio
+     * Las reglas de la petición de una descarga en la API: uno de los trece reportes; el rango, con la regla de dominio
      * del rango (App\Validacion\RangoDeFechas; exportacion-E04 a E06); y la granularidad, una de las opciones del formulario
      * del panel (día, semana o mes). La conciliación no la lleva, como en el panel: si llega, no cuenta.
      *
@@ -177,7 +180,7 @@ final class CreacionDeDescarga
     }
 
     /**
-     * Los códigos de los doce reportes, en el orden de REPORTES.
+     * Los códigos de los trece reportes, en el orden de REPORTES.
      *
      * @return list<string>
      */

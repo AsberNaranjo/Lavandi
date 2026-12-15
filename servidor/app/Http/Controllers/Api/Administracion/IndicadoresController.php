@@ -10,6 +10,7 @@ use App\Indicadores\AgrupacionDelMapa;
 use App\Indicadores\CortesDelSemaforo;
 use App\Indicadores\EntregasPorRepartidor;
 use App\Indicadores\Intensidad;
+use App\Indicadores\LavanderiasActivas;
 use App\Indicadores\MontoPromedio;
 use App\Indicadores\PedidosPorColonia;
 use App\Indicadores\PedidosPorEstado;
@@ -89,8 +90,10 @@ use Illuminate\Http\Request;
  *           }
  *         ]
  *       },
- *       "pedidos_por_estado": { "activos": 3, "completados": 1 }     F-I02, de PedidosPorEstado::delRango(). Los
- *                                                                     cancelados esperan DD-016 (administracion-app-E55)
+ *       "pedidos_por_estado": { "activos": 3, "completados": 1, "cancelados": 2 }
+ *                                                           F-I02, de PedidosPorEstado::delRango(). Los cancelados
+ *                                                           incluyen los rechazados por la lavandería (indicadores-E05;
+ *                                                           lectura provisional de DD-103)
  *
  *     usuarios (administracion-app-E47)
  *       "usuarios_activos": {                               F-I03, de UsuariosActivos::porPeriodo()
@@ -117,14 +120,22 @@ use Illuminate\Http\Request;
  *       }
  *
  *     socios (administracion-app-E48)
- *       "activas_frente_a_registradas": { "en_espera": ["DD-083"] }  F-I06, sin cifra (administracion-app-E54)
+ *       "activas_frente_a_registradas": {                   F-I06, de LavanderiasActivas::hoy(): la foto de hoy, que no
+ *         "activas": 3,                                     depende del rango (administracion-app-E54). Activa es la
+ *         "registradas": 5,                                 dada de alta y no suspendida; registrada, la que no se dio
+ *         "pendientes": 1,                                  de baja: lectura provisional de DD-083. pendientes y
+ *         "suspendidas": 1                                  suspendidas son las registradas que no operan
+ *       },
  *       "calificacion_por_lavanderia": {                    F-I07, de RankingDeLavanderias::calcular(), con
  *         "semaforo_configurado": true,                     CortesDelSemaforo y Semaforo. No depende del rango. false
  *                                                           si la configuración no trae dos cortes que sirvan: sin
- *                                                           semáforo, el "Sin cortes configurados" del panel. Las
- *                                                           cifras de los cortes no van: las fija EL CLIENTE (DD-114),
- *                                                           y la app no las muestra (imágenes 46 y 47 de la
- *                                                           Propuesta 6)
+ *                                                           semáforo, el "Sin cortes configurados" del panel
+ *         "cortes": {                                       los que pintan el semáforo; null si no hay que sirvan
+ *           "alto": 4.0,                                    verde desde aquí
+ *           "bajo": 3.0,                                    amarillo desde aquí; rojo por debajo
+ *           "provisionales": true                           true mientras EL CLIENTE no da los suyos (DD-114): son
+ *         } | null,                                         los de la configuración, una recomendación, y la app lo
+ *                                                           dice
  *         "lavanderias": [                                  en el orden del ranking; las que no tienen calificaciones
  *           {                                               van al final
  *             "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1z",   el de la lavandería
@@ -270,7 +281,7 @@ class IndicadoresController extends Controller
     }
 
     /**
-     * F-I06, en espera, F-I07 y F-I08.
+     * F-I06, F-I07 y F-I08.
      *
      * @return array<string, mixed>
      */
@@ -286,11 +297,18 @@ class IndicadoresController extends Controller
             ];
         }
 
+        $cortes = CortesDelSemaforo::deLaConfiguracion();
+
         return [
-            // Qué lavandería cuenta como activa espera DD-083 (indicadores-E11).
-            'activas_frente_a_registradas' => ['en_espera' => ['DD-083']],
+            // Qué lavandería cuenta como activa es la lectura provisional de DD-083 (indicadores-E11).
+            'activas_frente_a_registradas' => app(LavanderiasActivas::class)->hoy(),
             'calificacion_por_lavanderia' => [
-                'semaforo_configurado' => CortesDelSemaforo::deLaConfiguracion() !== null,
+                'semaforo_configurado' => $cortes !== null,
+                'cortes' => $cortes === null ? null : [
+                    'alto' => $cortes->alto,
+                    'bajo' => $cortes->bajo,
+                    'provisionales' => $cortes->provisionales,
+                ],
                 'lavanderias' => $ranking,
             ],
             'entregas_por_repartidor' => [
