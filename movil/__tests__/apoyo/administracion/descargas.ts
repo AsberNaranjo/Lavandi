@@ -4,7 +4,7 @@
 // (__tests__/apoyo/administracion.ts), con el contrato del comentario de
 // servidor/app/Http/Controllers/Api/Administracion/DescargasController.php:
 //
-// - POST /administracion/descargas: 422 a un reporte que no es de los doce, a una fecha que falta y al rango al revés
+// - POST /administracion/descargas: 422 a un reporte que no es de los trece, a una fecha que falta y al rango al revés
 //   (exportacion-E06), y a la granularidad que falta salvo en la conciliación, sin crear nada; si no, 202 con la descarga
 //   de la cuenta de la sesión, generándose (o como diga estadoAlNacer), con el rango de su archivo ya ajustado a
 //   periodos completos, como App\Indicadores\Rango;
@@ -23,13 +23,14 @@ import { CUENTA_DE_LA_ADMINISTRACION, respuesta, type Manejador, type ServidorDe
 type Formato = 'csv' | 'xlsx';
 type Estado = 'generandose' | 'lista' | 'no_se_pudo';
 
-/** Los doce reportes que se descargan, con el título que les da su exportador (servidor/app/Exportacion/Exportadores/). */
+/** Los trece reportes que se descargan, con el título que les da su exportador (servidor/app/Exportacion/Exportadores/). */
 export const REPORTES: Record<string, string> = {
   'pedidos-totales': 'Pedidos totales',
   'pedidos-por-estado': 'Pedidos por estado',
   'usuarios-activos': 'Usuarios activos',
   'usuarios-que-vuelven-a-pedir': 'Usuarios que vuelven a pedir',
   'monto-promedio-por-pedido': 'Monto promedio por pedido',
+  'lavanderias-activas-frente-a-registradas': 'Lavanderías activas frente a registradas',
   'calificacion-por-lavanderia': 'Calificación promedio por lavandería',
   'entregas-por-repartidor': 'Entregas completadas por repartidor',
   'ingresos-brutos': 'Ingresos brutos',

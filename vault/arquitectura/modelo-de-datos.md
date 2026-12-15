@@ -184,7 +184,7 @@ deuda: no se crea hasta que se responda.
 | `rol_usuario` | `id_usuarios`, `id_roles` | Llave compuesta. En la v1, una cuenta tiene un rol (DD-053), y lo impone el código, no la tabla | `:20` | `registro-e-inicio-de-sesion` |
 | `cuentas_externas` | `id_cuentas_externas`, `id_usuarios`, `proveedor` (`google`, `apple`), `sujeto`, `correo` | Único `(proveedor, sujeto)`. Un proveedor nuevo es otra fila, no otra columna | `:16:A.3 #2`; ADR-0005 | `registro-e-inicio-de-sesion` |
 | `dispositivos` | `id_dispositivos`, `id_usuarios`, `token_fcm`, `plataforma` (`ios`, `android`), `ultimo_uso_en` | `token_fcm` único | `:19` (avisos); ADR-0008 | `avisos` |
-| `actividad_usuarios` | `id_usuarios`, `fecha` | Llave compuesta: una fila por persona y día. Alimenta "usuarios activos" (DD-111) | `:46:ANEXO D, Sección D.5`; `:22:A.5` | `indicadores` |
+| `actividad_usuarios` | `id_usuarios`, `id_roles`, `fecha` | Llave compuesta `(id_usuarios, fecha, id_roles)`: una fila por cuenta, papel y día. La escribe la puerta de las rutas con sesión de la API la primera petición autorizada de cada día, con el papel que la dejó pasar; el día es el de la zona horaria de referencia de lo que no tiene plaza. Alimenta "usuarios activos", que cuenta solo el papel de usuario (lectura provisional de DD-111; `id_roles` se agregó el 2026-12-15, tarea 2.2 de `indicadores`). Índice `(id_roles, fecha)` para la llave a `roles` y el conteo por día | `:46:ANEXO D, Sección D.5`; `:22:A.5`; `:21:A.4.3` | `indicadores` |
 
 ### Lavanderías y repartidores
 
@@ -223,7 +223,7 @@ deuda: no se crea hasta que se responda.
 
 | Tabla | Columnas | Reglas | Cita | Nace en |
 |---|---|---|---|---|
-| `reportes_soporte` | `id_reportes_soporte`, `id_usuarios`, `id_pedidos`, `id_plazas`, `mensaje`, `estado`, `atendido_en` | `id_plazas` sale del pedido; sin pedido, del último pedido de la cuenta o de su dirección guardada más reciente (decisión 27 del acta del 2026-11-20). Si la cuenta no tiene de dónde tomarla, queda vacía y el reporte se guarda igual; lo ve solo la administración. Un reporte con pedido siempre lleva plaza (`CHECK`) (decisión 39). A quién llega: DD-108 | `:17:A.3 #16` | `perfil-y-soporte` |
+| `reportes_soporte` | `id_reportes_soporte`, `id_publico`, `id_usuarios`, `id_pedidos`, `id_plazas`, `mensaje`, `estado` (`recibido`, `atendido`), `atendido_en` | `id_plazas` sale del pedido; sin pedido, del último pedido de la cuenta o de su dirección guardada más reciente (decisión 27 del acta del 2026-11-20). Si la cuenta no tiene de dónde tomarla, queda vacía y el reporte se guarda igual; lo ve solo la administración. Un reporte con pedido siempre lleva plaza (`CHECK`) (decisión 39). A quién llega: DD-108; mientras, la administración los ve en el panel y en la app y los marca atendidos (lectura provisional, 2026-12-15). `id_publico` (ULID, único) para nombrarlo en la API de la administración. `atendido_en` lleva valor solo si `estado` es `atendido` (`CHECK`) | `:17:A.3 #16`; `:19:Módulo D` | `perfil-y-soporte` |
 | `avisos_masivos` | `id_avisos_masivos`, `id_plazas`, `segmento` (`jsonb`), `titulo`, `mensaje`, `id_usuarios` (quien lo envió), `enviado_en`, `destinatarios` | `id_plazas` vacía: el aviso es para todas las plazas. `segmento` vacío: sin segmento. `enviado_en` es cuándo lo envió la administración. `destinatarios` es el número de teléfonos a los que salió (`integer`, no negativo), vacío hasta que sale. Los segmentos: DD-113 | `:19:Módulo D #7` | `administracion` |
 
 ### Landing

@@ -12,6 +12,7 @@ use App\Filament\Widgets\Finanzas\IngresosPorPeriodoTabla;
 use App\Filament\Widgets\Indicadores\EntregasPorRepartidorTabla;
 use App\Filament\Widgets\Indicadores\IngresosBrutosGrafica;
 use App\Filament\Widgets\Indicadores\MapaDeCalor;
+use App\Filament\Widgets\Indicadores\LavanderiasActivasIndicador;
 use App\Filament\Widgets\Indicadores\MontoPromedioIndicador;
 use App\Filament\Widgets\Indicadores\PedidosPorEstadoGrafica;
 use App\Filament\Widgets\Indicadores\PedidosTotalesTabla;
@@ -108,7 +109,7 @@ class TodosLosReportesTest extends TestCase
         $exportacion = $this->descargar('descargarPedidosPorEstado');
 
         $this->assertReporte($exportacion, ['Estado', 'Pedidos'], $panel);
-        $this->assertSame([['Activos', 2], ['Completados', 1]], $panel);
+        $this->assertSame([['Activos', 2], ['Completados', 1], ['Cancelados', 0]], $panel);
     }
 
     #[TestDox('exportacion-E03: el reporte de usuarios activos se descarga en CSV y en Excel con las cifras de la línea del panel')]
@@ -171,6 +172,25 @@ class TodosLosReportesTest extends TestCase
             $this->assertInstanceOf(NumericCell::class, $fila[$columna]);
             $this->assertEquals($monto, $fila[$columna]->getValue());
         }
+    }
+
+    #[TestDox('exportacion-E03: las lavanderías activas frente a registradas se descargan en CSV y en Excel con las cifras del indicador del panel')]
+    public function test_exportacion_e03_lavanderias_activas_coinciden_con_el_panel(): void
+    {
+        Lavanderia::factory()->en($this->plaza)->pendiente()->create();
+        Lavanderia::factory()->en($this->plaza)->suspendida()->create();
+        Lavanderia::factory()->en($this->plaza)->deBaja()->create();
+        // La lavandería de prueba es la única activa.
+        $this->comoElPanel(fn () => $this->widget(LavanderiasActivasIndicador::class, self::SEMANA)->assertSee('1 de 3'));
+
+        $exportacion = $this->descargar('descargarLavanderiasActivasFrenteARegistradas');
+
+        $this->assertReporte($exportacion, ['Lavanderías', 'Cuántas'], [
+            ['Activas', 1],
+            ['Registradas', 3],
+            ['Pendientes de alta', 1],
+            ['Suspendidas', 1],
+        ]);
     }
 
     #[TestDox('exportacion-E03: el ranking de calificación por lavandería se descarga en CSV y en Excel con las cifras de la tabla del panel, y el semáforo por su texto')]
@@ -307,11 +327,9 @@ class TodosLosReportesTest extends TestCase
         $this->conMonto($this->pedidoConfirmadoEl('2026-12-08 10:00:00', $una), '300.00');
         $this->conMonto($this->pedidoConfirmadoEl('2026-12-08 11:00:00', $otra), '250.00');
 
-        DB::table('actividad_usuarios')->insert([
-            ['id_usuarios' => $una->getKey(), 'fecha' => '2026-12-07'],
-            ['id_usuarios' => $una->getKey(), 'fecha' => '2026-12-08'],
-            ['id_usuarios' => $otra->getKey(), 'fecha' => '2026-12-08'],
-        ]);
+        $this->actividadEl($una, '2026-12-07');
+        $this->actividadEl($una, '2026-12-08');
+        $this->actividadEl($otra, '2026-12-08');
     }
 
     /**

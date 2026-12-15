@@ -15,17 +15,17 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 
 /**
- * La tabla actividad_usuarios: una fila por persona y día, que alimenta los usuarios activos
+ * La tabla actividad_usuarios: una fila por cuenta, papel y día, que alimenta los usuarios activos
  * (openspec/changes/indicadores/design.md, "Tablas y migración"; vault/arquitectura/modelo-de-datos.md; ADR-0016;
  * NSV-2026-001-v8.pdf:46:ANEXO D, Sección D.5).
  *
- * Es tabla de enlace: su llave es (id_usuarios, fecha), sin id_actividad_usuarios ni created_at ni updated_at, y no
- * tiene modelo de Eloquent; se lee con el constructor de consultas, como rol_usuario se maneja con belongsToMany
- * (openspec/changes/modelo-de-datos/design.md, decisión 7). No lleva plaza: la persona no pertenece a una plaza
- * (config/modelo.php, sin_plaza). Qué la escribe es DD-111 (indicadores-E07, bloqueado): aquí la prueba inserta sus
- * filas.
+ * Es tabla de enlace: su llave es (id_usuarios, fecha, id_roles), sin id_actividad_usuarios ni created_at ni
+ * updated_at, y no tiene modelo de Eloquent; se lee con el constructor de consultas, como rol_usuario se maneja con
+ * belongsToMany (openspec/changes/modelo-de-datos/design.md, decisión 7). No lleva plaza: la persona no pertenece a una
+ * plaza (config/modelo.php, sin_plaza). El papel lo agregó la tarea 2.2 (2026-12-15) con lo que la escribe,
+ * App\Indicadores\RegistroDeActividad (lectura provisional de DD-111); aquí la prueba inserta sus filas.
  *
- * Escenarios: modelo-E01 a modelo-E17 sobre la tabla nueva; indicadores-E06 (una fila por persona y día) · Spec:
+ * Escenarios: modelo-E01 a modelo-E17 sobre la tabla; indicadores-E06 (una fila por cuenta, papel y día) · Spec:
  * openspec/changes/indicadores/specs/indicadores/spec.md · Tarea 0.1 de openspec/changes/indicadores/tasks.md
  */
 class MigracionTest extends TestCase
@@ -60,32 +60,38 @@ class MigracionTest extends TestCase
         $this->assertFalse(Schema::hasColumn(self::TABLA, 'id_plazas'));
     }
 
-    #[TestDox('modelo-E17: las columnas son la cuenta y el día, sin llave propia ni fechas de alta y de cambio')]
-    public function test_modelo_e17_las_columnas_son_la_cuenta_y_el_dia_sin_llave_propia_ni_fechas(): void
+    #[TestDox('modelo-E17: las columnas son la cuenta, el día y el papel, sin llave propia ni fechas de alta y de cambio')]
+    public function test_modelo_e17_las_columnas_son_la_cuenta_el_dia_y_el_papel_sin_llave_propia_ni_fechas(): void
     {
-        $this->assertSame(['id_usuarios', 'fecha'], Schema::getColumnListing(self::TABLA));
+        $this->assertSame(['id_usuarios', 'fecha', 'id_roles'], Schema::getColumnListing(self::TABLA));
 
         $llave = collect(Schema::getIndexes(self::TABLA))->firstWhere('primary', true);
-        $this->assertSame(['id_usuarios', 'fecha'], $llave['columns'] ?? null);
+        $this->assertSame(['id_usuarios', 'fecha', 'id_roles'], $llave['columns'] ?? null);
     }
 
-    #[TestDox('modelo-E07: la cuenta es bigint y el día es date, y los dos son no nulos')]
-    public function test_modelo_e07_la_cuenta_es_bigint_y_el_dia_es_date_no_nulos(): void
+    #[TestDox('modelo-E07: la cuenta y el papel son bigint y el día es date, y los tres son no nulos')]
+    public function test_modelo_e07_la_cuenta_y_el_papel_son_bigint_y_el_dia_es_date_no_nulos(): void
     {
         $this->assertSame('bigint', $this->tipo('id_usuarios'));
+        $this->assertSame('bigint', $this->tipo('id_roles'));
         $this->assertSame('date', $this->tipo('fecha'));
 
-        foreach (['id_usuarios', 'fecha'] as $columna) {
+        foreach (['id_usuarios', 'fecha', 'id_roles'] as $columna) {
             $this->assertFalse($this->admiteVacio($columna), "{$columna} es no nula.");
         }
 
         $this->assertRechazada(fn () => $this->insertar(null, '2026-01-05'), self::VALOR_VACIO);
         $this->assertRechazada(fn () => $this->insertar($this->cuenta()->getKey(), null), self::VALOR_VACIO);
+        $sinPapel = $this->cuenta()->getKey();
+        $this->assertRechazada(
+            fn () => DB::table(self::TABLA)->insert(['id_usuarios' => $sinPapel, 'fecha' => '2026-01-05']),
+            self::VALOR_VACIO,
+        );
         $this->assertSame(0, DB::table(self::TABLA)->count());
     }
 
-    #[TestDox('modelo-E09 y modelo-E10: la llave a la cuenta lleva ON DELETE RESTRICT y su índice es la llave primaria, que empieza con ella')]
-    public function test_modelo_e09_y_e10_la_llave_a_la_cuenta_y_su_indice(): void
+    #[TestDox('modelo-E09 y modelo-E10: las llaves a la cuenta y al papel llevan ON DELETE RESTRICT y su índice')]
+    public function test_modelo_e09_y_e10_las_llaves_a_la_cuenta_y_al_papel_y_su_indice(): void
     {
         $llaves = array_map(
             fn (array $llave): array => [
@@ -97,7 +103,13 @@ class MigracionTest extends TestCase
             Schema::getForeignKeys(self::TABLA),
         );
 
-        $this->assertSame([[['id_usuarios'], 'usuarios', ['id_usuarios'], 'restrict']], $llaves);
+        sort($llaves);
+        $this->assertSame([
+            [['id_roles'], 'roles', ['id_roles'], 'restrict'],
+            [['id_usuarios'], 'usuarios', ['id_usuarios'], 'restrict'],
+        ], $llaves);
+        // El índice de la llave al papel, que sirve también al conteo por día.
+        $this->assertContains(['id_roles', 'fecha'], array_column(Schema::getIndexes(self::TABLA), 'columns'));
 
         $cuenta = $this->cuenta();
         $this->insertar($cuenta->getKey(), '2026-01-05');
@@ -109,8 +121,8 @@ class MigracionTest extends TestCase
         $this->assertRechazada(fn () => $this->insertar($cuenta->getKey() + 1000, '2026-01-05'), self::LLAVE_FORANEA_ROTA);
     }
 
-    #[TestDox('indicadores-E06: la base guarda una sola fila por persona y día; otro día u otra persona son otra fila')]
-    public function test_indicadores_e06_una_fila_por_persona_y_dia(): void
+    #[TestDox('indicadores-E06: la base guarda una sola fila por cuenta, papel y día; otro día, otra cuenta u otro papel son otra fila')]
+    public function test_indicadores_e06_una_fila_por_cuenta_papel_y_dia(): void
     {
         $una = $this->cuenta();
         $otra = $this->cuenta();
@@ -118,9 +130,10 @@ class MigracionTest extends TestCase
         $this->insertar($una->getKey(), '2026-01-05');
         $this->insertar($una->getKey(), '2026-01-06');
         $this->insertar($otra->getKey(), '2026-01-05');
+        $this->insertar($una->getKey(), '2026-01-05', Rol::REPARTIDOR);
 
         $this->assertRechazada(fn () => $this->insertar($una->getKey(), '2026-01-05'), self::VALOR_REPETIDO);
-        $this->assertSame(3, DB::table(self::TABLA)->count());
+        $this->assertSame(4, DB::table(self::TABLA)->count());
     }
 
     #[TestDox('modelo-E16: actividad_usuarios no tiene modelo de Eloquent ni lleva el trigger del historial')]
@@ -143,9 +156,13 @@ class MigracionTest extends TestCase
         return Usuario::factory()->conRol(Rol::USUARIO)->create();
     }
 
-    private function insertar(?int $cuenta, ?string $fecha): void
+    private function insertar(?int $cuenta, ?string $fecha, string $papel = Rol::USUARIO): void
     {
-        DB::table(self::TABLA)->insert(['id_usuarios' => $cuenta, 'fecha' => $fecha]);
+        DB::table(self::TABLA)->insert([
+            'id_usuarios' => $cuenta,
+            'fecha' => $fecha,
+            'id_roles' => Rol::query()->where('codigo', $papel)->sole()->getKey(),
+        ]);
     }
 
     /**

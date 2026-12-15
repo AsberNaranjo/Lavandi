@@ -6,6 +6,7 @@ use App\Autorizacion\Autorizacion;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Administracion\UsuarioDeLaAdministracionResource;
 use App\Identidad\BloqueoDeCuenta;
+use App\Indicadores\UsuariosActivos;
 use App\Models\Usuario;
 use App\Pedidos\HistorialDelUsuario;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,8 +26,8 @@ use Illuminate\Support\Str;
  * y las páginas de la lista son de la API, como el panel tiene los suyos.
  *
  * No hay rutas para dar de alta, editar ni borrar usuarios: el Módulo D #3 dice consulta, historial y bloqueo. El filtro
- * de usuarios activos espera DD-111 (administracion-app-E26), y lo que pasa con un pedido activo al bloquear, DD-016
- * (administracion-app-E27).
+ * de usuarios activos de un periodo usa la regla del indicador, App\Indicadores\UsuariosActivos (administracion-app-E26,
+ * lectura provisional de DD-111), y lo que pasa con un pedido activo al bloquear espera DD-016 (administracion-app-E27).
  *
  * Contrato para la app. Todas las rutas llevan el token de administración y pasan por el componente de autorización:
  *
@@ -75,6 +76,13 @@ use Illuminate\Support\Str;
  *                     espacios de las orillas; un % o un _ se buscan como letras. Sin texto, o si no es texto (una
  *                     lista, o bytes que no son UTF-8 válido), la lista completa
  *     ?pagina=2       opcional: la página, de 1 en adelante; si no es un número, la primera
+ *     ?activos_desde=2026-11-16&activos_hasta=2026-12-15
+ *                     opcionales, AAAA-MM-DD, los dos días incluidos: solo las cuentas que usaron la aplicación en ese
+ *                     periodo, con la regla del indicador de usuarios activos (administracion-app-E26; lectura
+ *                     provisional de DD-111: una petición con su sesión de usuario). Con uno solo, el otro es el de
+ *                     omisión del rango de los indicadores: sin desde, el día 1 del mes de hoy; sin hasta, hoy. Un día
+ *                     que no se entiende se toma como no dado y un periodo al revés se voltea: nunca responde 422. Sin
+ *                     ninguno de los dos, la lista no se filtra
  *
  *     200  {
  *            "usuarios": [ { ...la cuenta... } ],      por correo; vacía si no hay o si la página ya no tiene cuentas
@@ -83,7 +91,11 @@ use Illuminate\Support\Str;
  *              "ultima": 3,                          la última página con cuentas; 1 si no hay ninguna
  *              "por_pagina": 25,                     cuántas cuentas trae cada página
  *              "total": 61                           cuántas cuentas hay con esa búsqueda, en todas las páginas
- *            }
+ *            },
+ *            "activos": {                            el periodo del filtro que se aplicó; null sin filtro
+ *              "desde": "2026-11-16",
+ *              "hasta": "2026-12-15"
+ *            } | null
  *          }
  *          Las cuentas con el rol de usuario, cualquiera que sea la plaza de sus pedidos. Las de los socios se gestionan
  *          con su lavandería y su repartidor (Módulo D #1 y #2), y las de la administración no se listan.
@@ -138,6 +150,12 @@ class UsuariosController extends Controller
             self::buscar($consulta, trim($buscar));
         }
 
+        $activos = UsuariosActivos::periodoDelFiltro($peticion->query('activos_desde'), $peticion->query('activos_hasta'));
+
+        if ($activos !== null) {
+            UsuariosActivos::filtrarLosActivos($consulta, $activos->desde, $activos->hasta);
+        }
+
         $pagina = $consulta
             ->orderBy('usuarios.correo')
             ->orderBy('usuarios.id_usuarios')
@@ -152,6 +170,10 @@ class UsuariosController extends Controller
                 'ultima' => $pagina->lastPage(),
                 'por_pagina' => $pagina->perPage(),
                 'total' => $pagina->total(),
+            ],
+            'activos' => $activos === null ? null : [
+                'desde' => $activos->desde->toDateString(),
+                'hasta' => $activos->hasta->toDateString(),
             ],
         ]);
     }

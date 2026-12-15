@@ -28,7 +28,7 @@
 // id_publico, con los datos de P7-06 y P7-07: las calificaciones de la imagen 46 (4.8, 4.2 y 3.9) y la pendiente y la
 // de baja sin ellas. Son datos de prueba, no del negocio: los porcentajes, también.
 import type { ArchivoDelFormulario } from '../formulario';
-import { sociosCon, type IndicadoresDeLaRespuesta } from './indicadores';
+import { CORTES_PROVISIONALES, sociosCon, type IndicadoresDeLaRespuesta } from './indicadores';
 import type { LavanderiaGuardada } from './comisiones';
 import {
   copia,
@@ -199,7 +199,11 @@ export const RANKING_DE_LAS_CINCO: FilaDelRanking[] = [
 export function sociosConElRanking(ranking: FilaDelRanking[], semaforoConfigurado = true): IndicadoresDeLaRespuesta {
   return {
     ...sociosCon([0, 0]),
-    calificacion_por_lavanderia: { semaforo_configurado: semaforoConfigurado, lavanderias: ranking },
+    calificacion_por_lavanderia: {
+      semaforo_configurado: semaforoConfigurado,
+      cortes: semaforoConfigurado ? CORTES_PROVISIONALES : null,
+      lavanderias: ranking,
+    },
   };
 }
 

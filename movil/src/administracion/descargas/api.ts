@@ -32,8 +32,8 @@ import {
 } from '../api';
 
 /**
- * Los doce reportes que se descargan, uno por exportador del panel (App\Exportacion\CreacionDeDescarga::REPORTES), con
- * su código en la API. F-I06, F-I10 y las comisiones del periodo no tienen descarga mientras su regla no exista
+ * Los trece reportes que se descargan, uno por exportador del panel (App\Exportacion\CreacionDeDescarga::REPORTES), con
+ * su código en la API. F-I10 y las comisiones del periodo no tienen descarga mientras su regla no exista
  * (administracion-app-E63).
  */
 export const CODIGOS_DE_LOS_REPORTES = [
@@ -42,6 +42,7 @@ export const CODIGOS_DE_LOS_REPORTES = [
   'usuarios-activos',
   'usuarios-que-vuelven-a-pedir',
   'monto-promedio-por-pedido',
+  'lavanderias-activas-frente-a-registradas',
   'calificacion-por-lavanderia',
   'entregas-por-repartidor',
   'ingresos-brutos',

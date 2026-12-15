@@ -32,7 +32,7 @@ import { descargarElIndicador, TEXTOS_DE_LOS_INDICADORES as TEXTOS } from './tex
 
 /** Lo que descarga el "Descargar" de un indicador con cifra: su reporte, con el rango que usó la pantalla. */
 export interface DescargaDelIndicador {
-  /** El reporte del indicador: uno de los doce códigos de la descarga. */
+  /** El reporte del indicador: uno de los trece códigos de la descarga. */
   reporte: CodigoDelReporte;
   /** El rango y la granularidad de la pantalla, ya ajustados por el servidor: los de la pieza por omisión. */
   rango: RangoAjustado;

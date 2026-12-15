@@ -19,17 +19,18 @@ use Tests\TestCase;
 
 /**
  * Los pedidos del rango por estado, en una dona (NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5, categoría
- * Operaciones): activo es el pedido confirmado que todavía no se entrega ni se cancela; completado, el entregado
+ * Operaciones, "Pedidos por estado (activos, completados, cancelados)"): activo es el pedido confirmado que todavía no se
+ * entrega ni se cancela; completado, el entregado; cancelado, el que su dueño canceló o la lavandería rechazó
  * (openspec/changes/indicadores/specs/indicadores/spec.md, "Pedidos por estado").
  *
  * Los estados son los operativos de ADR-0021 y su adenda: activos son confirmado, aceptado, recolectado, en_proceso,
- * listo y en_entrega. Los cancelados y los rechazados esperan el estado de cancelación (indicadores-E05; DD-016;
- * BR-22): hoy no son activos ni completados, y la dona no los muestra.
+ * listo y en_entrega. Cancelados son cancelado (C-259 y C-289) y rechazado: que el rechazado cuente como cancelado es la
+ * lectura provisional de DD-103, pregunta 4, que sigue abierta (indicadores-E05).
  *
  * La lavandería mueve los pedidos con la operación real (EstadosDePrueba) y el repartidor entrega como lo hará su
  * botón (H8).
  *
- * Escenarios: indicadores-E04 · Spec: openspec/changes/indicadores/specs/indicadores/spec.md · Tarea 1.4
+ * Escenarios: indicadores-E04 e indicadores-E05 · Spec: openspec/changes/indicadores/specs/indicadores/spec.md · Tareas 1.4 y 1.5
  */
 class PedidosPorEstadoTest extends TestCase
 {
@@ -59,8 +60,8 @@ class PedidosPorEstadoTest extends TestCase
             $this->widget(PedidosPorEstadoGrafica::class, $this->filtros('2026-12-01', '2026-12-31')),
         );
 
-        $this->assertSame(['Activos', 'Completados'], $datos['labels']);
-        $this->assertSame([3, 3], $datos['datasets'][0]['data']);
+        $this->assertSame(['Activos', 'Completados', 'Cancelados'], $datos['labels']);
+        $this->assertSame([3, 3, 0], $datos['datasets'][0]['data']);
     }
 
     #[TestDox('indicadores-E04: activos son todos los estados entre Confirmado y Entregado, también aceptado, listo y en entrega')]
@@ -83,11 +84,29 @@ class PedidosPorEstadoTest extends TestCase
             $this->widget(PedidosPorEstadoGrafica::class, $this->filtros('2026-12-01', '2026-12-31')),
         );
 
-        $this->assertSame([4, 0], $datos['datasets'][0]['data']);
+        $this->assertSame([4, 0, 0], $datos['datasets'][0]['data']);
     }
 
-    #[TestDox('indicadores-E04: no cuentan el pedido rechazado, el que nunca se pagó ni el que se confirmó fuera del rango')]
-    public function test_indicadores_e04_no_cuentan_el_rechazado_el_sin_pagar_ni_el_de_fuera_del_rango(): void
+    #[TestDox('indicadores-E05: el pedido que su dueño canceló y el que la lavandería rechazó cuentan como cancelados, no como activos')]
+    public function test_indicadores_e05_el_cancelado_y_el_rechazado_cuentan_como_cancelados(): void
+    {
+        $duenio = $this->cuentaDeUsuario();
+        $cancelado = $this->pedidoConfirmadoEl(self::JUEVES_DE_PRUEBA.' 08:00:00', $duenio);
+        $this->cancelarComoElUsuario($duenio, $cancelado->id_publico)->assertOk();
+        $this->rechazarComoLaLavanderia($this->pedidoConfirmadoEl(self::JUEVES_DE_PRUEBA.' 08:10:00'));
+        $this->llevarHastaEntregado($this->pedidoAceptadoEn(self::JUEVES_DE_PRUEBA.' 08:20:00'));
+        $this->pedidoConfirmadoEl(self::JUEVES_DE_PRUEBA.' 08:30:00');
+
+        $this->comoAdministracion();
+
+        $dona = $this->widget(PedidosPorEstadoGrafica::class, $this->filtros('2026-12-01', '2026-12-31'));
+
+        $this->assertSame([1, 1, 2], $this->datosDeLaGrafica($dona)['datasets'][0]['data']);
+        $dona->assertSee('Cancelados: 2, con los rechazados por la lavandería (por confirmar, DD-103).');
+    }
+
+    #[TestDox('indicadores-E04 y E05: no cuentan el pedido que nunca se pagó ni el que se confirmó fuera del rango')]
+    public function test_indicadores_e04_no_cuentan_el_sin_pagar_ni_el_de_fuera_del_rango(): void
     {
         $this->rechazarComoLaLavanderia($this->pedidoConfirmadoEl(self::JUEVES_DE_PRUEBA.' 08:00:00'));
         $this->pedidoSinPagarEl(self::JUEVES_DE_PRUEBA.' 08:30:00');
@@ -100,7 +119,8 @@ class PedidosPorEstadoTest extends TestCase
             $this->widget(PedidosPorEstadoGrafica::class, $this->filtros('2026-12-01', '2026-12-31')),
         );
 
-        $this->assertSame([1, 0], $datos['datasets'][0]['data']);
+        // El rechazado del rango es cancelado (indicadores-E05).
+        $this->assertSame([1, 0, 1], $datos['datasets'][0]['data']);
     }
 
     #[TestDox('indicadores-E04: la dona dice sus cifras también en texto, y está en la página de indicadores')]
@@ -116,7 +136,7 @@ class PedidosPorEstadoTest extends TestCase
 
         // Las cifras se leen en la descripción, sin pasar el cursor, y el rango sin granularidad: la dona no la usa.
         $this->assertSame(
-            'Del 01/12/2026 al 31/12/2026. Activos: 3. Completados: 3.',
+            'Del 01/12/2026 al 31/12/2026. Activos: 3. Completados: 3. Cancelados: 0, con los rechazados por la lavandería (por confirmar, DD-103).',
             $dona->instance()->getDescription(),
         );
 

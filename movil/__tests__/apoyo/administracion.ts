@@ -237,14 +237,18 @@ function respuestaSinDatos(ruta: string) {
             pedidos_anterior: 0,
           })),
         },
-        pedidos_por_estado: { activos: 0, completados: 0 },
+        pedidos_por_estado: { activos: 0, completados: 0, cancelados: 0 },
       });
     }
     case RUTAS_SIN_DATOS.socios:
       return indicadoresSinDatos('socios', rangoDeLaConsulta(consulta), {
-        // F-I06 espera DD-083 también sin datos; sin los cortes del semáforo, que esperan DD-114.
-        activas_frente_a_registradas: { en_espera: ['DD-083'] },
-        calificacion_por_lavanderia: { semaforo_configurado: false, lavanderias: [] },
+        // Sin lavanderías, F-I06 da 0 de 0; los cortes, los provisionales de la configuración (DD-114).
+        activas_frente_a_registradas: { activas: 0, registradas: 0, pendientes: 0, suspendidas: 0 },
+        calificacion_por_lavanderia: {
+          semaforo_configurado: true,
+          cortes: { alto: 4, bajo: 3, provisionales: true },
+          lavanderias: [],
+        },
         entregas_por_repartidor: { repartidores: [] },
       });
     default:

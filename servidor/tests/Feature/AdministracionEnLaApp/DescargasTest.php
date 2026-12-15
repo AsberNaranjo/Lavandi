@@ -156,17 +156,17 @@ class DescargasTest extends TestCase
         $this->assertInstanceOf(StringCell::class, $celdas[1][0]);
     }
 
-    #[TestDox('administracion-app-E56: los doce reportes de los exportadores del panel se piden por su código, el que lista el contrato del controlador, y cada uno responde 202 con su descarga lista; F-I06, F-I10 y las comisiones del periodo no tienen código (administracion-app-E63)')]
-    public function test_administracion_app_e56_cada_uno_de_los_doce_reportes_se_pide_por_su_codigo(): void
+    #[TestDox('administracion-app-E56: los trece reportes de los exportadores del panel se piden por su código, el que lista el contrato del controlador, y cada uno responde 202 con su descarga lista; F-I10 y las comisiones del periodo no tienen código (administracion-app-E63)')]
+    public function test_administracion_app_e56_cada_uno_de_los_trece_reportes_se_pide_por_su_codigo(): void
     {
         $token = $this->tokenDeLaApp($this->cuentaDeAdministracion());
 
-        // Los doce exportadores de App\Exportacion\Exportadores\, ni uno más ni uno menos.
+        // Los trece exportadores de App\Exportacion\Exportadores\, ni uno más ni uno menos.
         $exportadores = array_map(
             fn (string $archivo): string => 'App\\Exportacion\\Exportadores\\'.basename($archivo, '.php'),
             glob(app_path('Exportacion/Exportadores/*.php')) ?: [],
         );
-        $this->assertCount(12, CreacionDeDescarga::REPORTES);
+        $this->assertCount(13, CreacionDeDescarga::REPORTES);
         $this->assertEqualsCanonicalizing($exportadores, CreacionDeDescarga::REPORTES);
 
         // La app copia los códigos del contrato del controlador: ahí está cada uno.

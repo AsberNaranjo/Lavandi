@@ -6,19 +6,28 @@
 // en la ficha se vea aquí.
 //
 // No ofrece dar de alta, editar ni borrar usuarios: el Módulo D #3 dice consulta, historial y bloqueo. El filtro de
-// usuarios activos espera DD-111 (administracion-app-E26): su lugar va en ámbar, sin ofrecerlo.
+// usuarios activos (administracion-app-E26) elige entre todos y los que usaron la app hoy, en los últimos 7 días o en los
+// últimos 30, con la regla del servidor; la lista dice el periodo que aplicó y marca por confirmar qué cuenta como usar
+// la app (lectura provisional de DD-111).
 //
 // Si la lista no llega, sin escenario propio: los mensajes generales de la app e "Intentar de nuevo", como la imagen 05
 // de la Propuesta 06. Con un 401, el cliente de la administración ya volvió al inicio de sesión (administracion-app-E05).
 //
 // La composición es la de la imagen 21 de la Propuesta 06: el encabezado con el regreso al inicio del módulo, la
-// búsqueda, el filtro que espera DD-111 en su tarjeta, una fila tocable por cuenta, con el nombre arriba, la insignia y el
-// correo debajo, y la flecha a la derecha; y abajo, la página en que va con "Siguiente página".
+// búsqueda, el filtro de usuarios activos en su tarjeta (donde la imagen ponía su lugar en ámbar), una fila tocable por
+// cuenta, con el nombre arriba, la insignia y el correo debajo, y la flecha a la derecha; y abajo, la página en que va
+// con "Siguiente página".
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RUTA_DEL_INICIO_DE_LA_ADMINISTRACION } from '../../../src/administracion/rutas';
+import {
+  FILTROS_DE_ACTIVOS,
+  periodoDelFiltro,
+  periodoEnTexto,
+  type FiltroDeActivos,
+} from '../../../src/administracion/usuarios/activos';
 import type { PaginaDeLaLista, UsuarioDeLaLista } from '../../../src/administracion/usuarios/api';
 import { InsigniaDelUsuario } from '../../../src/administracion/usuarios/InsigniaDelUsuario';
 import { PorConfirmar } from '../../../src/administracion/usuarios/PorConfirmar';
@@ -37,6 +46,7 @@ import { CampoDeTexto } from '../../../src/piezas/CampoDeTexto';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
+import { Pestanas } from '../../../src/piezas/Pestanas';
 import { letra } from '../../../src/tema/letra';
 import { accesibilidad, color, espaciado, grosor, radio, tipografia } from '../../../src/tema/theme';
 
@@ -45,7 +55,10 @@ export default function Usuarios() {
   const regresar = useRegresar(RUTA_DEL_INICIO_DE_LA_ADMINISTRACION);
   const [buscar, setBuscar] = useState('');
   const [pagina, setPagina] = useState(1);
-  const { estado, volverAConsultar } = useListaDeUsuarios(buscar, pagina);
+  const [filtro, setFiltro] = useState<FiltroDeActivos>('todos');
+  // El periodo se arma al elegir el filtro, con el día de ese momento.
+  const [periodo, setPeriodo] = useState(() => periodoDelFiltro('todos'));
+  const { estado, volverAConsultar } = useListaDeUsuarios(buscar, pagina, periodo);
 
   // Una búsqueda nueva empieza en la primera página.
   const alBuscar = (texto: string) => {
@@ -53,15 +66,30 @@ export default function Usuarios() {
     setPagina(1);
   };
 
+  // Otro filtro también.
+  const alFiltrar = (elegido: FiltroDeActivos) => {
+    setFiltro(elegido);
+    setPeriodo(periodoDelFiltro(elegido));
+    setPagina(1);
+  };
+
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.titulo, alRegresar: regresar }}>
       <CampoDeTexto nombre="buscar" etiqueta={TEXTOS.buscar} valor={buscar} alCambiar={alBuscar} />
-      <PorConfirmar
-        etiqueta={TEXTOS.activosDeUnPeriodo}
-        dd={TEXTOS.esperaElFiltro}
-        enTarjeta
-        testID="activos-de-un-periodo"
-      />
+      <View style={estilos.filtro} testID="activos-de-un-periodo">
+        <Text style={[estilos.suave, letra('cuerpo', 'semifuerte')]}>{TEXTOS.usaronLaApp}</Text>
+        <Pestanas
+          pestanas={FILTROS_DE_ACTIVOS.map((clave) => ({ clave, texto: TEXTOS.filtrosDeActivos[clave] }))}
+          elegida={filtro}
+          alElegir={alFiltrar}
+        />
+        {estado.fase === 'lista' && estado.lista.activos ? (
+          <Text style={[estilos.suave, letra('cuerpo', 'regular')]} testID="periodo-de-activos">
+            {periodoEnTexto(estado.lista.activos)}
+          </Text>
+        ) : null}
+        <PorConfirmar etiqueta={TEXTOS.queCuentaComoUsarla} dd={TEXTOS.esperaElFiltro} />
+      </View>
       {estado.fase === 'cargando' ? (
         <View style={estilos.cargando}>
           <ActivityIndicator color={color.semantico.accion} />
@@ -80,7 +108,7 @@ export default function Usuarios() {
         <>
           {estado.lista.usuarios.length === 0 ? (
             <Parrafo alineacion="inicio">
-              {buscar.trim() === '' ? TEXTOS.sinUsuarios : TEXTOS.sinCoincidencias}
+              {buscar.trim() !== '' ? TEXTOS.sinCoincidencias : periodo ? TEXTOS.sinActivos : TEXTOS.sinUsuarios}
             </Parrafo>
           ) : null}
           {estado.lista.usuarios.map((usuario) => (
@@ -150,6 +178,15 @@ function Paginas({ pagina, alIrA }: { pagina: PaginaDeLaLista; alIrA: (pagina: n
 }
 
 const estilos = StyleSheet.create({
+  // El filtro en su tarjeta, donde la imagen 21 ponía su lugar en ámbar.
+  filtro: {
+    gap: espaciado[3],
+    padding: espaciado[4],
+    borderWidth: grosor.control,
+    borderColor: color.semantico.borde,
+    borderRadius: radio.grande,
+    backgroundColor: color.semantico.superficie,
+  },
   cargando: {
     alignItems: 'center',
     gap: espaciado[3],

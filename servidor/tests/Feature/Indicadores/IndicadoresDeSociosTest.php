@@ -4,9 +4,11 @@ namespace Tests\Feature\Indicadores;
 
 use App\Filament\Pages\Indicadores;
 use App\Filament\Widgets\Indicadores\EntregasPorRepartidorTabla;
+use App\Filament\Widgets\Indicadores\LavanderiasActivasIndicador;
 use App\Filament\Widgets\Indicadores\RankingDeLavanderiasTabla;
 use App\Indicadores\CortesDelSemaforo;
 use App\Indicadores\EntregasPorRepartidor;
+use App\Indicadores\LavanderiasActivas;
 use App\Indicadores\Rango;
 use App\Indicadores\Semaforo;
 use App\Models\Calificacion;
@@ -37,16 +39,18 @@ use Tests\TestCase;
  * tienen calificaciones van al final.
  *
  * Los dos cortes del semáforo son datos de configuración (config/indicadores.php). Sus valores los da EL CLIENTE
- * (indicadores-E14; DD-114): aquí la prueba carga los suyos, ficticios.
+ * (indicadores-E14; DD-114): aquí la prueba carga los suyos, ficticios. Mientras no los da, valen los provisionales de
+ * la configuración, 4.0 y 3.0, una recomendación de Claude que el panel dice provisional (DD-114 sigue abierta).
  *
  * Las entregas completadas por repartidor van en una tabla que los pone lado a lado (indicadores-E15; design.md,
  * lectura 5). Una entrega es del repartidor que marcó su paso a Entregado (openspec/changes/repartidor/design.md,
  * lectura 5), y cuenta en el rango por el día de ese paso, en la hora de la plaza del pedido.
  *
- * Las lavanderías activas frente a las registradas esperan DD-083 (indicadores-E11).
+ * Las lavanderías activas frente a las registradas son una foto de hoy, por el estado de cada una: activa es la dada de
+ * alta y no suspendida; registrada, la que no se dio de baja (indicadores-E11; lectura provisional de DD-083).
  *
- * Escenarios: indicadores-E12, indicadores-E13 e indicadores-E15 · Spec: openspec/changes/indicadores/specs/indicadores/
- * spec.md · Tareas 3.2, 3.3 y 3.5
+ * Escenarios: indicadores-E11 a indicadores-E15 · Spec: openspec/changes/indicadores/specs/indicadores/spec.md · Tareas
+ * 3.1 a 3.5
  */
 class IndicadoresDeSociosTest extends TestCase
 {
@@ -161,7 +165,7 @@ class IndicadoresDeSociosTest extends TestCase
         $lavanderias = $this->sembrarElRanking();
         $this->comoAdministracion();
 
-        foreach ([[null, null], ['4.5', null], ['4.0', '4.5'], ['alto', 'bajo'], ['6', '4'], ['4', '0']] as [$alto, $bajo]) {
+        foreach ([['4.5', null], [null, '4.0'], ['4.0', '4.5'], ['alto', 'bajo'], ['6', '4'], ['4', '0']] as [$alto, $bajo]) {
             $this->cortes($alto, $bajo);
 
             $this->widget(RankingDeLavanderiasTabla::class)
@@ -171,6 +175,86 @@ class IndicadoresDeSociosTest extends TestCase
         }
 
         $this->assertNull(CortesDelSemaforo::deLaConfiguracion());
+    }
+
+    #[TestDox('indicadores-E14: mientras EL CLIENTE no da los cortes, valen los provisionales, 4.0 y 3.0, y el panel dice que son provisionales')]
+    public function test_indicadores_e14_sin_los_cortes_del_cliente_valen_los_provisionales_y_lo_dice(): void
+    {
+        $lavanderias = $this->sembrarElRanking();
+        $this->cortes(null, '');
+        $this->comoAdministracion();
+
+        $this->widget(RankingDeLavanderiasTabla::class)
+            ->assertTableColumnStateSet('semaforo', Semaforo::Verde, $lavanderias['alta']->id_publico)
+            ->assertTableColumnStateSet('semaforo', Semaforo::Verde, $lavanderias['media']->id_publico)
+            ->assertTableColumnStateSet('semaforo', Semaforo::Amarillo, $lavanderias['baja']->id_publico)
+            ->assertSee('Cortes provisionales, por confirmar (DD-114): verde desde 4.0, amarillo desde 3.0 y rojo por debajo de 3.0.');
+
+        $cortes = CortesDelSemaforo::deLaConfiguracion();
+        $this->assertTrue($cortes?->provisionales);
+        $this->assertSame(Semaforo::Rojo, $cortes->color(2.9));
+    }
+
+    #[TestDox('indicadores-E14: con los cortes de EL CLIENTE cargados en la configuración, valen esos y ya no se dicen provisionales')]
+    public function test_indicadores_e14_con_los_cortes_del_cliente_valen_esos(): void
+    {
+        $this->sembrarElRanking();
+        $this->cortes('4.5', '4.0');
+        $this->comoAdministracion();
+
+        $this->widget(RankingDeLavanderiasTabla::class)
+            ->assertSee('Cortes del semáforo: verde desde 4.5, amarillo desde 4.0 y rojo por debajo de 4.0.')
+            ->assertDontSee('provisionales');
+
+        $this->assertFalse(CortesDelSemaforo::deLaConfiguracion()?->provisionales);
+    }
+
+    #[TestDox('indicadores-E11: con cinco lavanderías registradas, de las cuales tres están activas, el indicador dice 3 de 5; la dada de baja no cuenta')]
+    public function test_indicadores_e11_tres_activas_de_cinco_registradas(): void
+    {
+        Lavanderia::factory()->count(3)->create();
+        Lavanderia::factory()->pendiente()->create();
+        Lavanderia::factory()->suspendida()->create();
+        Lavanderia::factory()->deBaja()->create();
+        $this->comoAdministracion();
+
+        $this->assertSame(
+            ['activas' => 3, 'registradas' => 5, 'pendientes' => 1, 'suspendidas' => 1],
+            app(LavanderiasActivas::class)->hoy(),
+        );
+
+        $this->widget(LavanderiasActivasIndicador::class, self::SEMANA)
+            ->assertSee('Lavanderías activas frente a registradas')
+            ->assertSee('3 de 5')
+            ->assertSee('Sin operar: 1 pendiente de alta y 1 suspendida.')
+            ->assertSee('por confirmar, DD-083');
+
+        $this->assertContains(LavanderiasActivasIndicador::class, (new Indicadores)->getWidgets());
+    }
+
+    #[TestDox('indicadores-E11: es la foto de hoy, la misma con cualquier rango; sin lavanderías dice 0 de 0')]
+    public function test_indicadores_e11_no_cambia_con_el_rango_y_sin_lavanderias_dice_0_de_0(): void
+    {
+        $this->comoAdministracion();
+
+        $this->widget(LavanderiasActivasIndicador::class, self::SEMANA)
+            ->assertSee('0 de 0')
+            ->assertSee('Ninguna registrada está pendiente de alta ni suspendida.');
+
+        Lavanderia::factory()->create();
+
+        foreach ([self::SEMANA, ['desde' => '2020-01-01', 'hasta' => '2020-01-31', 'granularidad' => 'mes']] as $filtros) {
+            $this->widget(LavanderiasActivasIndicador::class, $filtros)->assertSee('1 de 1');
+        }
+    }
+
+    #[TestDox('indicadores-E11: una cuenta que no es de administración no ve las lavanderías activas')]
+    public function test_indicadores_e11_otra_cuenta_no_ve_las_lavanderias_activas(): void
+    {
+        $this->actingAs(Usuario::factory()->conRol(Rol::LAVANDERIA)->create(), 'web');
+
+        $this->assertFalse(LavanderiasActivasIndicador::canView());
+        $this->widget(LavanderiasActivasIndicador::class, self::SEMANA)->assertForbidden();
     }
 
     #[TestDox('indicadores-E15: con dos repartidores, uno con cuatro entregas marcadas Entregado en el rango y otro con dos, la tabla los pone lado a lado con 4 y 2')]

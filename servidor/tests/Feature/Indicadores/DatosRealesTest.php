@@ -73,12 +73,18 @@ class DatosRealesTest extends TestCase
         $confirmados = Pedido::query()->whereNotNull('confirmado_en')->count();
         $entregados = Pedido::query()->whereNotNull('confirmado_en')
             ->whereHas('estado', fn ($estado) => $estado->where('codigo', EstadoPedido::ENTREGADO))->count();
-        $personas = DB::table('actividad_usuarios')->distinct()->count('id_usuarios');
+        // Las personas con actividad de usuario: las cuentas de la lavandería y del repartidor también la tienen, porque
+        // llevaron el pedido por la API, pero se miden aparte (lectura provisional de DD-111).
+        $personas = DB::table('actividad_usuarios')
+            ->join('roles', 'roles.id_roles', '=', 'actividad_usuarios.id_roles')
+            ->where('roles.codigo', 'usuario')
+            ->distinct()
+            ->count('actividad_usuarios.id_usuarios');
         $promedio = round((float) Calificacion::query()->where('id_lavanderias', $this->lavanderia->getKey())->avg('estrellas'), 1);
         $this->assertSame([3, 1, 2, 4.5], [$confirmados, $entregados, $personas, $promedio]);
 
         $this->assertSame([$confirmados], $this->serie(PedidosTotalesGrafica::class));
-        $this->assertSame([$confirmados - $entregados, $entregados], $this->serie(PedidosPorEstadoGrafica::class));
+        $this->assertSame([$confirmados - $entregados, $entregados, 0], $this->serie(PedidosPorEstadoGrafica::class));
         $this->assertSame([$personas], $this->serie(UsuariosActivosGrafica::class));
 
         $this->widget(PedidosTotalesTabla::class, self::FILTROS)
@@ -117,7 +123,7 @@ class DatosRealesTest extends TestCase
         $filtros = ['desde' => '2026-11-30', 'hasta' => '2026-12-06', 'granularidad' => 'dia'];
 
         $this->assertSame([0, 0, 0, 0, 0, 0, 0], $this->serie(PedidosTotalesGrafica::class, $filtros));
-        $this->assertSame([0, 0], $this->serie(PedidosPorEstadoGrafica::class, $filtros));
+        $this->assertSame([0, 0, 0], $this->serie(PedidosPorEstadoGrafica::class, $filtros));
         $this->assertSame([0, 0, 0, 0, 0, 0, 0], $this->serie(UsuariosActivosGrafica::class, $filtros));
 
         $this->widget(PedidosTotalesTabla::class, $filtros)
@@ -169,7 +175,7 @@ class DatosRealesTest extends TestCase
         $this->pedidoConfirmadoEl(self::JUEVES_DE_PRUEBA.' 08:30:00', $otra);
 
         foreach ([[$una, 4], [$otra, 5]] as [$cuenta, $estrellas]) {
-            DB::table('actividad_usuarios')->insert(['id_usuarios' => $cuenta->getKey(), 'fecha' => self::JUEVES_DE_PRUEBA]);
+            $this->actividadEl($cuenta, self::JUEVES_DE_PRUEBA);
             Calificacion::create([
                 'id_usuarios' => $cuenta->getKey(),
                 'id_lavanderias' => $this->lavanderia->getKey(),

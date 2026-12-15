@@ -50,7 +50,8 @@ use Tests\TestCase;
  * administración con su token de administración (administracion-app-E06 y E07). Las sesiones son reales
  * (Soporte\SesionesDeLaApp).
  *
- * Fuera de aquí: el filtro de usuarios activos (administracion-app-E26; BR-33 y DD-111) y lo que pasa con un pedido
+ * Fuera de aquí: el filtro de usuarios activos (administracion-app-E26), que prueba FiltroDeUsuariosActivosTest
+ * (tests/Feature/Administracion/), y lo que pasa con un pedido
  * activo al bloquear (administracion-app-E27; DD-016). Dar de alta, editar o borrar usuarios no tiene ruta: el Módulo D
  * #3 dice consulta, historial y bloqueo.
  *
@@ -157,6 +158,8 @@ class UsuariosTest extends TestCase
                 ['id_publico' => $this->beto->id_publico, 'correo' => 'beto@ejemplo.com', 'nombre' => 'Beto Sandoval', 'estado' => 'bloqueado'],
             ],
             'pagina' => ['actual' => 1, 'ultima' => 1, 'por_pagina' => UsuariosController::POR_PAGINA, 'total' => 2],
+            // Sin el filtro de usuarios activos (administracion-app-E26, FiltroDeUsuariosActivosTest).
+            'activos' => null,
         ], $respuesta->json());
 
         // Las mismas cuentas que da al panel el componente de autorización (administracion-app-E11).

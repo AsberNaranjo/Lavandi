@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Autorizacion\Autorizacion;
 use App\Exportacion\Exportadores\EntregasPorRepartidorExportador;
 use App\Exportacion\Exportadores\IngresosBrutosExportador;
+use App\Exportacion\Exportadores\LavanderiasActivasExportador;
 use App\Exportacion\Exportadores\MontoPromedioExportador;
 use App\Exportacion\Exportadores\PedidosPorColoniaExportador;
 use App\Exportacion\Exportadores\PedidosPorEstadoExportador;
@@ -16,6 +17,7 @@ use App\Exportacion\Exportadores\UsuariosActivosExportador;
 use App\Filament\Actions\DescargarReporte;
 use App\Filament\Widgets\Indicadores\EntregasPorRepartidorTabla;
 use App\Filament\Widgets\Indicadores\IngresosBrutosGrafica;
+use App\Filament\Widgets\Indicadores\LavanderiasActivasIndicador;
 use App\Filament\Widgets\Indicadores\MapaDeCalor;
 use App\Filament\Widgets\Indicadores\MontoPromedioIndicador;
 use App\Filament\Widgets\Indicadores\PedidosPorEstadoGrafica;
@@ -118,6 +120,7 @@ class Indicadores extends Dashboard
                 DescargarReporte::de(UsuariosActivosExportador::class),
                 DescargarReporte::de(RetencionExportador::class),
                 DescargarReporte::de(MontoPromedioExportador::class),
+                DescargarReporte::de(LavanderiasActivasExportador::class),
                 DescargarReporte::de(RankingDeLavanderiasExportador::class),
                 DescargarReporte::de(EntregasPorRepartidorExportador::class),
                 DescargarReporte::de(IngresosBrutosExportador::class),
@@ -145,6 +148,7 @@ class Indicadores extends Dashboard
             UsuariosActivosGrafica::class,
             RetencionTabla::class,
             MontoPromedioIndicador::class,
+            LavanderiasActivasIndicador::class,
             RankingDeLavanderiasTabla::class,
             EntregasPorRepartidorTabla::class,
             IngresosBrutosGrafica::class,

@@ -21,6 +21,7 @@ export const TEXTOS_DE_LA_ADMINISTRACION = {
     ingresos: 'Ingresos',
     conciliacion: 'Conciliación',
     avisos: 'Avisos masivos',
+    reportes: 'Reportes de soporte',
     indicadores: 'Indicadores',
     descargas: 'Descargas',
   } satisfies Record<Seccion, string>,

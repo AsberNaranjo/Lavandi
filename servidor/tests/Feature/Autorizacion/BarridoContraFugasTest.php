@@ -287,7 +287,10 @@ class BarridoContraFugasTest extends TestCase
         $ajenoDeLaOtraAdministracion = [
             'descarga' => [$this->descargaDeLaOtraAdministracion->id_publico => 'la descarga de la otra cuenta de administración'],
         ];
+        // El reporte sin plaza, para las rutas de los reportes de Soporte del Módulo D (hallazgo M13): ajeno para todos
+        // fuera de la administración.
         $ajenos = [
+            'reporte' => [$this->reporteSinPlaza->id_publico => 'el reporte sin plaza de otra cuenta'],
             'pedido' => $pedidos,
             'pago' => $pagos,
             'direccion' => $direcciones,
@@ -359,6 +362,7 @@ class BarridoContraFugasTest extends TestCase
                 'lavanderia' => $otraPlaza['lavanderia']->id_publico,
                 'repartidor' => $otraPlaza['repartidor']->id_publico,
                 'usuario' => $otraPlaza['usuario']->id_publico,
+                'reporte' => $this->reporteSinPlaza->id_publico,
             ],
             datosAjenos: [
                 $this->otraAdministracion->correo => 'el correo de la otra cuenta de administración',

@@ -12,15 +12,17 @@
         "refresco": "30s",
         "indicadores": {
             "activas_frente_a_registradas": {
-                "en_espera": [
-                    "DD-083"
-                ]
+                "activas": 5,
+                "registradas": 5,
+                "pendientes": 0,
+                "suspendidas": 0
             },
             "calificacion_por_lavanderia": {
                 "semaforo_configurado": false,
+                "cortes": null,
                 "lavanderias": [
                     {
-                        "id_publico": "01m8dcn7es775dn1ghs7j5ea11",
+                        "id_publico": "01m9wbzcyz2yngfptyc0bdczc6",
                         "lugar": 1,
                         "lavanderia": "Lavandería de cuatro ocho",
                         "promedio": 4.8,
@@ -28,7 +30,7 @@
                         "semaforo_texto": null
                     },
                     {
-                        "id_publico": "01m8dcn7fj70dh7a113st14j97",
+                        "id_publico": "01m9wbzd0b9v23909jstn9hegk",
                         "lugar": 2,
                         "lavanderia": "Lavandería de cuatro dos",
                         "promedio": 4.2,
@@ -36,7 +38,7 @@
                         "semaforo_texto": null
                     },
                     {
-                        "id_publico": "01m8dcn7f6z4per1x236gz16ma",
+                        "id_publico": "01m9wbzczncta5t8d11pgvh6m3",
                         "lugar": 3,
                         "lavanderia": "Lavandería de tres nueve",
                         "promedio": 3.9,
@@ -44,15 +46,15 @@
                         "semaforo_texto": null
                     },
                     {
-                        "id_publico": "01m8dcn7d0888ydafbr1q7st3f",
+                        "id_publico": "01m9wbzctv935sdjkqt4ep9yvk",
                         "lugar": null,
-                        "lavanderia": "Lavandería de prueba 61319",
+                        "lavanderia": "Lavandería de prueba 800759",
                         "promedio": null,
                         "semaforo": null,
                         "semaforo_texto": null
                     },
                     {
-                        "id_publico": "01m8dcn7fym2y0d0ctwe23vtcj",
+                        "id_publico": "01m9wbzd11t7dpbxkjp0sk7y9s",
                         "lugar": null,
                         "lavanderia": "Lavandería sin calificar",
                         "promedio": null,
@@ -64,13 +66,13 @@
             "entregas_por_repartidor": {
                 "repartidores": [
                     {
-                        "id_publico": "01m8dcn7qs8x139dn74v3ghh4w",
+                        "id_publico": "01m9wbzdm2w6qeka17qsj0k45r",
                         "repartidor": "Repartidor de prueba con dos",
                         "plaza": "Plaza de prueba 1",
                         "entregas": 2
                     },
                     {
-                        "id_publico": "01m8dcn7r5yzjw9s17mkgm8x5y",
+                        "id_publico": "01m9wbzdnyppcky9w99wpvjgcy",
                         "repartidor": "Repartidor de prueba con una",
                         "plaza": "Plaza de prueba 1",
                         "entregas": 1

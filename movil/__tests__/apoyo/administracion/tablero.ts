@@ -85,7 +85,7 @@ export function pedidosDelMes(
           { inicio, periodo, pedidos, periodo_anterior: periodoAnterior, pedidos_anterior: pedidosAnterior },
         ],
       },
-      pedidos_por_estado: { activos: 0, completados: 0 },
+      pedidos_por_estado: { activos: 0, completados: 0, cancelados: 0 },
     },
   };
 }

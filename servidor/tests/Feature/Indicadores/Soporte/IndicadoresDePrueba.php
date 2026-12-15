@@ -4,9 +4,11 @@ namespace Tests\Feature\Indicadores\Soporte;
 
 use App\Cobro\Desarrollo\CobroSimulado;
 use App\Models\Pedido;
+use App\Models\Rol;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -100,6 +102,20 @@ trait IndicadoresDePrueba
     protected function clavesDeLaTabla(Testable $tabla): array
     {
         return array_map('strval', $tabla->instance()->getTableRecords()->keys()->all());
+    }
+
+    /**
+     * Un día de actividad de la cuenta con ese papel, como lo escribe App\Indicadores\RegistroDeActividad: una fila de
+     * actividad_usuarios. Las pruebas del indicador siembran sus días sin pasar por la API, para no depender de la hora.
+     * Si la cuenta ya pidió algo a la API ese día, la fila ya existe y se queda como está.
+     */
+    protected function actividadEl(Usuario $cuenta, string $dia, string $papel = Rol::USUARIO): void
+    {
+        DB::table('actividad_usuarios')->insertOrIgnore([
+            'id_usuarios' => $cuenta->getKey(),
+            'id_roles' => Rol::query()->where('codigo', $papel)->sole()->getKey(),
+            'fecha' => $dia,
+        ]);
     }
 
     /**

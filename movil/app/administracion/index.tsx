@@ -7,9 +7,10 @@
 // 1. el encabezado: "Administración", "Todas las plazas · al día a las HH:MM" y "Actualizar" (EncabezadoDelTablero);
 // 2. mirar, cómo va el negocio: cuatro tarjetas de cifra (TarjetasDelNegocio; administracion-app-E64);
 // 3. atender: "Para atender" y "Esperan una decisión" (ListaParaAtender; administracion-app-E65 a E67);
-// 4. ir: las diez secciones en un mosaico de dos columnas, en los dos grupos de antes: "Gestión", el Módulo D en el
+// 4. ir: las once secciones en un mosaico de dos columnas, en los dos grupos de antes: "Gestión", el Módulo D en el
 //    orden del contrato, del #1 al #7, con el #6 en Ingresos y Conciliación (NSV-2026-001-v8.pdf:19:ANEXO A, Sección
-//    A.3), y "Estado del negocio", los indicadores y las descargas del A.5 (NSV-2026-001-v8.pdf:22:ANEXO A, Sección
+//    A.3), más los reportes de Soporte del Módulo A #16, que le llegan a la administración (hallazgo M13; lectura
+//    provisional de DD-108), y "Estado del negocio", los indicadores y las descargas del A.5 (NSV-2026-001-v8.pdf:22:ANEXO A, Sección
 //    A.5), en el orden de RUTAS_DE_LAS_SECCIONES, con los dos conteos de antes como renglón de estado (C-248;
 //    MosaicoDeSecciones);
 // 5. explorar: "Ahora", los pedidos activos por estado y por plaza (AhoraEnElTablero; administracion-app-E68);
@@ -39,7 +40,7 @@ import { CerrarSesion } from '../../src/sesion/CerrarSesion';
 /** Los indicadores y las descargas del A.5, en "Estado del negocio". */
 const ESTADO_DEL_NEGOCIO: readonly Seccion[] = ['indicadores', 'descargas'];
 
-/** Las diez, en el orden de RUTAS_DE_LAS_SECCIONES: el Módulo D en "Gestión" y el A.5 en "Estado del negocio". */
+/** Las once, en el orden de RUTAS_DE_LAS_SECCIONES: el Módulo D en "Gestión" y el A.5 en "Estado del negocio". */
 const GRUPOS: readonly GrupoDeSecciones[] = [
   {
     titulo: TEXTOS.gestion,

@@ -50,6 +50,11 @@ import {
   levantarLaSuspensionDelRepartidor,
   suspenderAlRepartidor,
 } from '../../src/administracion/repartidores/api';
+import {
+  atenderElReporte,
+  consultarReporte,
+  consultarReportes,
+} from '../../src/administracion/reportes-de-soporte/api';
 import { conciliarPeriodo, consultarIngresos } from '../../src/administracion/reportes-financieros/api';
 import {
   bloquearAlUsuario,
@@ -106,6 +111,7 @@ import {
   SUSPENDIDO,
   type RepartidorGuardado,
 } from '../apoyo/administracion/repartidores';
+import { agregarLosReportes, DE_ANA } from '../apoyo/administracion/reportes-de-soporte';
 import { MARZO, MARZO_POR_SEMANA, ReportesFinancierosDelServidor } from '../apoyo/administracion/reportes-financieros';
 import { agregarLosUsuarios, ANA, BETO } from '../apoyo/administracion/usuarios';
 import {
@@ -385,6 +391,12 @@ const CASOS: Record<string, Caso> = {
     leer: (pedir) => consultarUsuarios(pedir, { buscar: 'Sin coincidencia', pagina: 1 }),
     simulado: (servidor) => agregarLosUsuarios(servidor),
   },
+  'usuarios.lista-activos': {
+    escenario: 'administracion-app-E26',
+    leer: (pedir) =>
+      consultarUsuarios(pedir, { buscar: '', pagina: 1, activos: { desde: '2026-10-06', hasta: '2026-11-04' } }),
+    simulado: (servidor) => agregarLosUsuarios(servidor),
+  },
   'usuarios.ficha': {
     escenario: 'administracion-app-E24',
     leer: (pedir) => consultarUsuario(pedir, ANA.id_publico),
@@ -534,6 +546,33 @@ const CASOS: Record<string, Caso> = {
     simulado: avisos(),
   },
 
+  // Los reportes del formulario de Soporte (hallazgo M13; lectura provisional de DD-108).
+  'reportes-de-soporte.lista': {
+    escenario: 'administracion-app-E90',
+    leer: (pedir) => consultarReportes(pedir, { estado: null, pagina: 1 }),
+    simulado: (servidor) => agregarLosReportes(servidor),
+  },
+  'reportes-de-soporte.lista-vacia': {
+    escenario: 'administracion-app-E90',
+    leer: (pedir) => consultarReportes(pedir, { estado: 'atendido', pagina: 1 }),
+    simulado: (servidor) => agregarLosReportes(servidor, []),
+  },
+  'reportes-de-soporte.ficha': {
+    escenario: 'administracion-app-E91',
+    leer: (pedir) => consultarReporte(pedir, DE_ANA.id_publico),
+    simulado: (servidor) => agregarLosReportes(servidor),
+  },
+  'reportes-de-soporte.no-existe': {
+    escenario: 'administracion-app-E91',
+    leer: (pedir) => consultarReporte(pedir, NINGUNO),
+    simulado: (servidor) => agregarLosReportes(servidor),
+  },
+  'reportes-de-soporte.atencion': {
+    escenario: 'administracion-app-E92',
+    leer: (pedir) => atenderElReporte(pedir, DE_ANA.id_publico),
+    simulado: (servidor) => agregarLosReportes(servidor),
+  },
+
   // Los indicadores del A.5.
   'indicadores.operaciones': {
     escenario: 'administracion-app-E46',
@@ -580,6 +619,7 @@ const CASOS: Record<string, Caso> = {
         ...socios,
         calificacion_por_lavanderia: {
           semaforo_configurado: false,
+          cortes: null,
           lavanderias: socios.calificacion_por_lavanderia.lavanderias.map((lavanderia) => ({
             ...lavanderia,
             semaforo: null,
@@ -779,9 +819,10 @@ const POR_OMISION: { consulta: string; leer: Caso['leer']; contrato: string }[] 
     contrato: 'indicadores.operaciones',
   },
   {
+    // Sin datos, el servidor real da los cortes provisionales de la configuración (DD-114): la forma del de socios.
     consulta: 'los indicadores de socios',
     leer: (pedir) => consultarIndicadores(pedir, 'socios', null, 'colonia'),
-    contrato: 'indicadores.socios-sin-cortes',
+    contrato: 'indicadores.socios',
   },
 ];
 

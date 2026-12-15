@@ -12,22 +12,22 @@ M = 5 h.
 - [x] 1.2 indicadores-E02: pedidos por semana y por mes, cada periodo junto al anterior — test: `servidor/tests/Feature/Indicadores/PedidosTotalesTest.php` — tamaño S
 - [x] 1.3 indicadores-E03: el día de un pedido es el de su plaza — test: `servidor/tests/Feature/Indicadores/PedidosTotalesTest.php` — tamaño S
 - [x] 1.4 indicadores-E04: dona de activos y completados — test: `servidor/tests/Feature/Indicadores/PedidosPorEstadoTest.php` — tamaño S
-- [ ] 1.5 indicadores-E05: cancelados en la dona — test: `servidor/tests/Feature/Indicadores/PedidosPorEstadoTest.php` — tamaño S — bloqueada: DD-016, BR-22
+- [x] 1.5 indicadores-E05: cancelados en la dona, con los rechazados (implementación provisional de DD-103, pregunta 4; la DD sigue abierta) — test: `servidor/tests/Feature/Indicadores/PedidosPorEstadoTest.php` — tamaño S
 
 ## 2. Usuarios (servidor/)
 
 - [x] 2.1 indicadores-E06: personas distintas por día, semana y mes, leídas de `actividad_usuarios`, en línea de tendencia — test: `servidor/tests/Feature/Indicadores/UsuariosActivosTest.php` — tamaño M
-- [ ] 2.2 indicadores-E07: qué escribe en `actividad_usuarios` — test: `servidor/tests/Feature/Indicadores/UsuariosActivosTest.php` — tamaño S — bloqueada: BR-33, DD-111
+- [x] 2.2 indicadores-E07: qué escribe en `actividad_usuarios`: la puerta de las rutas con sesión, una fila por cuenta, papel y día, con la migración de `id_roles` (implementación provisional de DD-111; la DD sigue abierta) — test: `servidor/tests/Feature/Indicadores/RegistroDeActividadTest.php` y `servidor/tests/Feature/Indicadores/MigracionTest.php` — tamaño S
 - [x] 2.3 indicadores-E08: porcentaje que vuelve a pedir, por mes de registro — test: `servidor/tests/Feature/Indicadores/RetencionPorMesDeRegistroTest.php` — tamaño M
 - [x] 2.4 indicadores-E09: monto promedio y su tendencia frente al periodo anterior — test: `servidor/tests/Feature/Indicadores/MontoPromedioTest.php` — tamaño S
 - [ ] 2.5 indicadores-E10: qué monto cuenta, estimado o final — test: `servidor/tests/Feature/Indicadores/MontoPromedioTest.php` — tamaño S — bloqueada: DD-012
 
 ## 3. Socios (servidor/)
 
-- [ ] 3.1 indicadores-E11: lavanderías activas frente a registradas — test: `servidor/tests/Feature/Indicadores/IndicadoresDeSociosTest.php` — tamaño S — bloqueada: DD-083
+- [x] 3.1 indicadores-E11: lavanderías activas frente a registradas, por su estado, con su widget, su ruta en la API y su descarga (implementación provisional de DD-083; la DD sigue abierta) — test: `servidor/tests/Feature/Indicadores/IndicadoresDeSociosTest.php` y `servidor/tests/Feature/Exportacion/TodosLosReportesTest.php` — tamaño S
 - [x] 3.2 indicadores-E12: ranking por calificación promedio, con las que no tienen calificaciones al final — test: `servidor/tests/Feature/Indicadores/IndicadoresDeSociosTest.php` — tamaño S
 - [x] 3.3 indicadores-E13: semáforo con dos cortes de configuración y su texto — test: `servidor/tests/Feature/Indicadores/IndicadoresDeSociosTest.php` — tamaño S
-- [ ] 3.4 indicadores-E14: cargar los valores de los cortes — test: `servidor/tests/Feature/Indicadores/IndicadoresDeSociosTest.php` — tamaño S — bloqueada: BR-33, DD-114
+- [x] 3.4 indicadores-E14: cargar los valores de los cortes, con cortes provisionales mientras no lleguen (implementación provisional de DD-114; la DD sigue abierta) — test: `servidor/tests/Feature/Indicadores/IndicadoresDeSociosTest.php` — tamaño S
 - [x] 3.5 indicadores-E15: entregas completadas por repartidor — test: `servidor/tests/Feature/Indicadores/IndicadoresDeSociosTest.php` — tamaño S
 
 ## 4. Financiero (servidor/)

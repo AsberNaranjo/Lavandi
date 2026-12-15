@@ -101,9 +101,9 @@ class UsuariosActivosTest extends TestCase
         $otro = Usuario::factory()->conRol(Rol::USUARIO)->create();
 
         foreach (['2026-11-30', '2026-12-01', '2026-12-03'] as $dia) {
-            DB::table('actividad_usuarios')->insert(['id_usuarios' => $uno->getKey(), 'fecha' => $dia]);
+            $this->actividadEl($uno, $dia);
         }
 
-        DB::table('actividad_usuarios')->insert(['id_usuarios' => $otro->getKey(), 'fecha' => '2026-12-01']);
+        $this->actividadEl($otro, '2026-12-01');
     }
 }

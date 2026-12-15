@@ -1097,7 +1097,7 @@ describe('administracion-app-E56: "Descargar" en Indicadores, Ingresos y Concili
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E56 — (%s) en Indicadores, cada indicador con cifra lleva su "Descargar" y pide su propio reporte: F-I01 a F-I05, F-I07 a F-I09, y F-I11 por colonia o por zona, según la agrupación elegida',
+    'administracion-app-E56 — (%s) en Indicadores, cada indicador con cifra lleva su "Descargar" y pide su propio reporte: F-I01 a F-I09, y F-I11 por colonia o por zona, según la agrupación elegida',
     async (plataforma) => {
       // Nacen listas: cada tarjeta ofrece guardarla sin consultar nada más.
       descargas.estadoAlNacer = 'lista';
@@ -1118,6 +1118,12 @@ describe('administracion-app-E56: "Descargar" en Indicadores, Ingresos y Concili
           'usuarios-que-vuelven-a-pedir',
         ],
         ['Usuarios', 'indicador-monto-promedio', 'Monto promedio por pedido', 'monto-promedio-por-pedido'],
+        [
+          'Socios',
+          'indicador-activas-frente-a-registradas',
+          'Lavanderías activas frente a registradas',
+          'lavanderias-activas-frente-a-registradas',
+        ],
         [
           'Socios',
           'indicador-calificacion-por-lavanderia',
@@ -1458,14 +1464,13 @@ describe('administracion-app-E60: el rango de la descarga en Indicadores, Ingres
 
 describe('administracion-app-E53 y administracion-app-E63: lo que espera una respuesta no ofrece "Descargar"', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E53 y administracion-app-E63 — (%s) en Indicadores, las lavanderías activas frente a registradas (F-I06) y las comisiones (F-I10) no ofrecen "Descargar"; los indicadores con cifra de su pestaña, sí',
+    'administracion-app-E53 y administracion-app-E63 — (%s) en Indicadores, las comisiones (F-I10) no ofrecen "Descargar"; los indicadores con cifra de su pestaña, sí, también las lavanderías activas frente a registradas (F-I06)',
     async (plataforma) => {
       await abrirLosIndicadores(plataforma);
 
-      const activas = await elegirLaCategoria('Socios', 'indicador-activas-frente-a-registradas');
-      expect(activas.queryByText('Descargar')).not.toBeOnTheScreen();
-      expect(activas.queryByRole('link')).not.toBeOnTheScreen();
+      await elegirLaCategoria('Socios', 'indicador-activas-frente-a-registradas');
       expect(descargasDeLosIndicadores()).toEqual([
+        'Descargar Lavanderías activas frente a registradas',
         'Descargar Calificación por lavandería',
         'Descargar Entregas por repartidor',
       ]);

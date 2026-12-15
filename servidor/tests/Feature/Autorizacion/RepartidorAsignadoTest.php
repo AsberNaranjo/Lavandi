@@ -6,6 +6,7 @@ use App\Cobro\Desarrollo\CobroSimulado;
 use App\Models\Direccion;
 use App\Models\Pedido;
 use App\Models\Repartidor;
+use App\Models\ReporteSoporte;
 use App\Models\Rol;
 use App\Models\Usuario;
 use Database\Factories\RepartidorFactory;
@@ -187,6 +188,9 @@ class RepartidorAsignadoTest extends TestCase
                 // pedido sin asignar.
                 'usuario' => [$this->sinAsignar->usuario->id_publico => 'la cuenta del usuario sin asignar'],
                 'descarga' => [$descarga->id_publico => 'la descarga de la administración'],
+                // Las rutas de los reportes de Soporte son del Módulo D (hallazgo M13): un reporte del usuario del pedido
+                // sin asignar.
+                'reporte' => [ReporteSoporte::create(['id_usuarios' => $this->sinAsignar->id_usuarios, 'mensaje' => 'Reporte de prueba.'])->id_publico => 'un reporte de un usuario'],
             ],
             // El formato de una descarga y una categoría del A.5, de las rutas de la administración que llegan con la
             // tarea 17.1 de administracion-en-la-app, son públicos, como el catálogo.

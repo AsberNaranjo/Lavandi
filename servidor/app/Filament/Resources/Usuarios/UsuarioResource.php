@@ -26,7 +26,8 @@ use Illuminate\Database\Eloquent\Model;
  *   hace el propio usuario desde la app (ADR-0005).
  * - Las cuentas salen del componente único de autorización (Autorizacion::usuariosDelPanel()), no de una Policy de
  *   Filament (ADR-0019, consecuencias). La URL las nombra por su id_publico.
- * - El filtro de usuarios activos de un periodo espera DD-111 y la tabla actividad_usuarios (administracion-E02).
+ * - El filtro de usuarios activos de un periodo (administracion-E02, tarea 1.2) usa la regla del indicador de usuarios
+ *   activos, App\Indicadores\UsuariosActivos: la lectura provisional de DD-111, que sigue abierta.
  */
 class UsuarioResource extends Resource
 {

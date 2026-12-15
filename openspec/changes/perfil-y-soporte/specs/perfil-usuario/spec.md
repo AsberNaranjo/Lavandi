@@ -144,7 +144,11 @@ reporte no se rechaza por no tener de dónde tomar su plaza. A quién le llega e
 - **ENTONCES** lo recibe quien fije la respuesta pendiente, la administración o un correo de EL CLIENTE
 - **Y** se le responde a la persona por el medio que fije esa misma respuesta
 
-SIN RESPUESTA — bloquea: perfil-usuario-E14 (BR-25: a quién le llega el formulario de reporte y cómo se responde; DD-108)
+Implementación provisional del 2026-12-15, recomendación de Claude: el reporte le llega a la administración, que lo ve
+en el panel y en la app y lo marca atendido (administracion-E40 y E41; administracion-app-E90 a E92; hallazgo M13).
+Cómo se le responde a la persona, y si además llega a un correo de EL CLIENTE, sigue sin respuesta.
+
+SIN RESPUESTA — bloquea: perfil-usuario-E14 en cómo se le responde a la persona (BR-25; DD-108)
 
 ### Requirement: Borrar la cuenta desde la app
 La app DEBE (MUST) dejar al usuario borrar su cuenta desde el perfil, con una confirmación previa. Después, la cuenta DEBE (MUST) no poder iniciar sesión, y sus sesiones abiertas DEBEN (MUST) cerrarse.

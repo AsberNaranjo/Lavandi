@@ -4,13 +4,13 @@
     "cuerpo": {
         "usuarios": [
             {
-                "id_publico": "01m8dcnh7ej6zrshz3ygxj45j5",
+                "id_publico": "01m9wc0rb010nvqkpgrn3cv79c",
                 "correo": "ana@ejemplo.com",
                 "nombre": "Ana Pruebas",
                 "estado": "activo"
             },
             {
-                "id_publico": "01m8dcnh7pr4wgkxhc0p52tpjs",
+                "id_publico": "01m9wc0rbdg234aehjrwjgzbht",
                 "correo": "beto@ejemplo.com",
                 "nombre": "Beto Sandoval",
                 "estado": "bloqueado"
@@ -21,6 +21,7 @@
             "ultima": 1,
             "por_pagina": 25,
             "total": 2
-        }
+        },
+        "activos": null
     }
 }

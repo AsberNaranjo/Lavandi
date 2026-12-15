@@ -210,6 +210,38 @@ Lo que decidió el implementador dentro de esta spec y de los ADR, sin decisión
   quitan los 5 s que trae la gráfica de Filament) y la página dice que las cifras se actualizan al abrir o recargar.
   Con intervalo, la página dice cada cuánto.
 
+## Implementación del 2026-12-15
+
+Lo que faltaba del A.5 sin dinero (paquete P3 de la auditoría de la noche del 2026-12-15). Son decisiones técnicas de
+Claude dentro de esta spec (grado D) y lecturas provisionales de DD que siguen abiertas; ninguna es una decisión de EL
+CLIENTE.
+
+1. **Quién escribe `actividad_usuarios` (E07).** La puerta de las rutas con sesión, `App\Http\Middleware\Autorizar`,
+   después de que el componente de autorización deja pasar la petición, llama a `App\Indicadores\RegistroDeActividad`
+   con el primer papel de la lista de la ruta que la dejó pasar. Toda ruta con sesión pasa por ahí, así que ninguna se
+   queda sin contar; una cuenta bloqueada o sin el papel no cuenta. El día es el de `app.zona_horaria_sin_plaza`
+   (pregunta 8). Para no escribir en cada petición, la primera del día deja una marca en la caché
+   (`actividad_usuarios:<cuenta>:<papel>:<día>`) después de escribir; la escritura es `insertOrIgnore`, así que si la
+   marca se pierde la fila no se repite. Se descartaron un middleware aparte en cada grupo de rutas (uno nuevo podía
+   olvidarlo) y escribir en `terminate()` (la prueba no lo ve y no gana nada con el volumen de arranque).
+2. **El papel en `actividad_usuarios`.** La tabla ganó `id_roles` y su llave pasó a `(id_usuarios, fecha, id_roles)`,
+   con índice `(id_roles, fecha)` (migración `2026_12_15_610000`; `vault/arquitectura/modelo-de-datos.md`). En la v1 una
+   cuenta tiene un solo papel (DD-053), pero así los socios quedan guardados para medirse aparte, y los usuarios activos
+   cuentan solo el papel de usuario (lectura 2; `UsuariosActivos::actividadQueCuenta()`), la recomendación de DD-111. El
+   mismo filtro sirve a la gestión de usuarios (administracion-E02, `UsuariosActivos::filtrarLosActivos()`).
+3. **Los cancelados de la dona (E05).** `cancelado` y `rechazado`, confirmados en el rango, por su estado actual
+   (`PedidosPorEstado::CANCELADOS`). La tercera porción va con el tercer color de la paleta categórica validada
+   (`#1baf7a`); la descripción dice que incluyen los rechazados, por confirmar (DD-103).
+4. **Lavanderías activas frente a registradas (E11).** `App\Indicadores\LavanderiasActivas::hoy()`: activas, registradas,
+   pendientes y suspendidas, por `lavanderias.estado`, de todas las plazas. Es la foto de hoy porque la base no guarda la
+   historia del estado: no depende del rango. Widget `LavanderiasActivasIndicador`, categoría `socios` de la API con sus
+   cuatro cifras en lugar de `en_espera`, y exportador `lavanderias-activas-frente-a-registradas` (el decimotercero).
+5. **Los cortes del semáforo (E14).** `config/indicadores.php` lleva `semaforo.provisionales` con 4.0 y 3.0, que parten la
+   escala de 1 a 5 sin dato del negocio. Valen solo con los dos cortes de EL CLIENTE vacíos; con uno solo, o con cortes
+   que no sirven, no hay semáforo, como antes. `CortesDelSemaforo` dice si son provisionales; el panel los escribe en la
+   descripción del ranking ("Cortes provisionales, por confirmar (DD-114): …") y la API los manda en
+   `calificacion_por_lavanderia.cortes`, con `provisionales`.
+
 ## Open Questions
 
 1. **Cuánto es "en tiempo real" para los indicadores.** El ADR-0007 fija 30 s para los pedidos activos, no para los
