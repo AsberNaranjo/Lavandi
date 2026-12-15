@@ -6,17 +6,19 @@ use Illuminate\Http\JsonResponse;
 use RuntimeException;
 
 /**
- * El cobro del pedido no abre checkout: todavía no existe, ya está pagado, la pasarela ya lo cobró y falta su aviso, o
- * ya no se puede pagar (pago-E01). Responde 409 con el motivo y no toca el cobro.
+ * El cobro del pedido no abre checkout: el pedido no tiene precio estimado con que crearlo, ya está pagado, la pasarela
+ * ya lo cobró y falta su aviso, o ya no se puede pagar (pago-E01 y pago-E14). Responde 409 con el motivo y no toca el
+ * cobro.
  */
 final class CobroQueNoSePaga extends RuntimeException
 {
     /**
-     * El pedido todavía no tiene cobro: lo crea pago-E14 cuando DD-012 fije el monto.
+     * El pedido no tiene cobro y no se le puede crear: no tiene precio estimado, como uno creado antes de pedir los kilos
+     * (C-296), o ya no está en el estado previo al pago (pago-E14). La persona lo vuelve a hacer.
      */
-    public static function sinCobro(): self
+    public static function sinPrecioEstimado(): self
     {
-        return new self('El cobro de este pedido todavía no está listo.');
+        return new self('Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.');
     }
 
     public static function yaPagado(): self

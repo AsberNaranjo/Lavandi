@@ -4,6 +4,7 @@ namespace App\Cobro;
 
 use App\Models\Pago;
 use App\Models\Pedido;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,29 +18,42 @@ use Illuminate\Support\Facades\DB;
  * Un cobro fallido, cuyo último intento se rechazó, se reabre: vuelve a pendiente, con el mismo checkout si sigue
  * vigente, para volver a intentar el pago del mismo cobro (pago-E04).
  *
- * Bloquea el cobro mientras decide, así que dos peticiones a la vez del mismo pedido no crean dos órdenes. Quién puede
- * pedirlo lo decide antes el componente de autorización: aquí llega el pedido de la cuenta.
+ * El primer checkout del pedido crea su cobro (pago-E14): cuando la persona pide pagar, después de aceptar el resumen y
+ * antes de la recolección (C-188, C-197), por el precio estimado del pedido, kilos por precio por kilo, sin el envío
+ * (C-296; pedidos.monto_estimado, que guardó App\Pedidos\CreacionDePedido). Un pedido sin precio estimado, como uno
+ * creado antes de pedir los kilos, no se cobra.
+ *
+ * Bloquea el pedido y su cobro mientras decide, así que dos peticiones a la vez del mismo pedido no crean dos cobros ni
+ * dos órdenes. Quién puede pedirlo lo decide antes el componente de autorización: aquí llega el pedido de la cuenta.
  */
 final class CheckoutDelCobro
 {
     public function __construct(private readonly Pasarelas $pasarelas) {}
 
     /**
-     * @throws CobroQueNoSePaga si el pedido no tiene cobro, ya está pagado, la pasarela ya lo cobró o ya no se puede pagar
+     * @throws CobroQueNoSePaga si el pedido no tiene precio estimado, ya está pagado, la pasarela ya lo cobró o ya no se
+     *                          puede pagar
      * @throws PasarelaNoDisponible si no hay pasarela en este entorno, le falta su llave o no responde
      */
     public function abrir(Pedido $pedido): Checkout
     {
         return DB::transaction(function () use ($pedido): Checkout {
+            $bloqueado = Pedido::query()->whereKey($pedido->getKey())->lockForUpdate()->with('estado')->sole();
+
             $cobro = Pago::query()
-                ->where('id_pedidos', $pedido->getKey())
+                ->where('id_pedidos', $bloqueado->getKey())
                 ->where('tipo', Pago::COBRO)
                 ->lockForUpdate()
                 ->first();
 
-            $this->revisar($cobro);
+            if ($cobro === null) {
+                $this->revisarQueSeCobra($bloqueado);
+            } else {
+                $this->revisar($cobro);
+            }
 
             $pasarela = $this->pasarelas->configurada();
+            $cobro ??= $this->cobroNuevo($bloqueado, $pasarela);
             $url = $this->checkoutVigente($pasarela, $cobro);
 
             if ($url === null) {
@@ -56,16 +70,41 @@ final class CheckoutDelCobro
     }
 
     /**
-     * @phpstan-assert Pago $cobro
+     * Un pedido sin cobro se cobra si sigue en el estado previo al pago y tiene su precio estimado.
      *
      * @throws CobroQueNoSePaga
      */
-    private function revisar(?Pago $cobro): void
+    private function revisarQueSeCobra(Pedido $pedido): void
     {
-        if ($cobro === null) {
-            throw CobroQueNoSePaga::sinCobro();
-        }
+        $previo = $pedido->estado?->codigo === config('pedidos.estado_previo_al_pago') && $pedido->confirmado_en === null;
 
+        if (! $previo || $pedido->monto_estimado === null || ! BigDecimal::of((string) $pedido->monto_estimado)->isPositive()) {
+            throw CobroQueNoSePaga::sinPrecioEstimado();
+        }
+    }
+
+    /**
+     * El cobro pendiente del pedido por su precio estimado, en la pasarela que cobra en este entorno. El método es
+     * provisional: la persona elige tarjeta u OXXO en el checkout, y el aviso de la pasarela dice con cuál pagó
+     * (pago-E11). La plaza la toma de su pedido.
+     */
+    private function cobroNuevo(Pedido $pedido, Pasarela $pasarela): Pago
+    {
+        return Pago::create([
+            'id_pedidos' => $pedido->getKey(),
+            'tipo' => Pago::COBRO,
+            'metodo' => Pago::TARJETA,
+            'pasarela' => $pasarela->codigo(),
+            'monto' => $pedido->monto_estimado,
+            'estado' => Pago::PENDIENTE,
+        ])->fresh();
+    }
+
+    /**
+     * @throws CobroQueNoSePaga
+     */
+    private function revisar(Pago $cobro): void
+    {
         if ($cobro->estado === Pago::PAGADO) {
             throw CobroQueNoSePaga::yaPagado();
         }

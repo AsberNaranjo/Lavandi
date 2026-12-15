@@ -7,6 +7,7 @@ use App\Models\Pedido;
 use App\Models\Rol;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -203,14 +204,15 @@ class CrearCheckoutTest extends TestCase
         $this->assertSame(1, $this->ordenesCreadas());
     }
 
-    #[TestDox('pago-E01 y pago-E14: un pedido sin cobro todavía no se paga: responde 409 y no crea ninguna orden, porque el cobro lo crea pago-E14 cuando DD-012 fije el monto')]
+    #[TestDox('pago-E01 y pago-E14: un pedido sin cobro y sin precio estimado no se paga: responde 409 y no crea ningún cobro ni orden. Con su precio estimado, el cobro lo crea el checkout (CobroDelPrecioEstimadoTest)')]
     public function test_pago_e01_un_pedido_sin_cobro_todavia_no_se_paga(): void
     {
         $pedido = $this->pedidoPorPagar();
+        DB::table('pedidos')->where('id_pedidos', $pedido->getKey())->update(['monto_estimado' => null]);
 
         $this->pedirCheckout($pedido->usuario, $pedido)
             ->assertConflict()
-            ->assertExactJson(['message' => 'El cobro de este pedido todavía no está listo.']);
+            ->assertExactJson(['message' => 'Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.']);
 
         $this->assertSame(0, $this->ordenesCreadas());
         $this->assertSame(0, Pago::count());

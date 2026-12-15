@@ -28,11 +28,14 @@ use Illuminate\Support\Str;
  *          dirección de regreso (adenda del 2026-11-22 de ADR-0010, que sigue en ADR-0024). Ahí la persona elige
  *          tarjeta u OXXO. El monto es el del cobro, no uno que mande la app. Pedirlo otra vez devuelve el mismo
  *          checkout mientras siga vigente, o la ficha de OXXO que espera el pago.
+ *          La primera vez crea el cobro pendiente del pedido por su precio estimado, kilos por precio por kilo, sin el
+ *          envío (pago-E14; C-296).
  *     401  sin sesión · 403 sin el rol de usuario
  *     404  { "message": "No existe el pedido." }: no existe, no es ULID o es de otra cuenta (ADR-0019, decisión 3)
- *     409  { "message": "…" }: "El cobro de este pedido todavía no está listo." (pago-E14, DD-012), "Este pedido ya
- *          está pagado.", "Ya recibimos tu pago; en un momento se confirma tu pedido." (la pasarela ya lo cobró y
- *          falta su aviso) o "Este cobro ya no se puede pagar."
+ *     409  { "message": "…" }: "Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo." (pago-E14: un
+ *          pedido creado antes de pedir los kilos), "Este pedido ya está pagado.", "Ya recibimos tu pago; en un
+ *          momento se confirma tu pedido." (la pasarela ya lo cobró y falta su aviso) o "Este cobro ya no se puede
+ *          pagar."
  *     422  { "message": "…", "errors": { "pedido": ["…"] } }
  *     503  { "message": "El pago no está disponible por ahora." }: sin pasarela en el entorno
  *
