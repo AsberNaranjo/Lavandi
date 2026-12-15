@@ -129,12 +129,13 @@ Criterio: A43-6
 - **Y** si la petición llega al servidor sin motivo, el servidor la rechaza y el pedido no cambia
 
 #### Scenario: pedidos-lavanderia-E14 — El pedido y el cobro después del rechazo
-- **DADO** un pedido que la lavandería rechazó
+- **DADO** un pedido pagado que la lavandería rechazó
 - **CUANDO** el servidor registra el rechazo
-- **ENTONCES** el pedido, el cobro y lo que se le dice al usuario siguen la regla que se fije: otra lavandería, o
-  cancelación con reembolso
+- **ENTONCES** el pedido termina `rechazado` y se le devuelve a su dueño todo lo que pagó, por la pasarela, al mismo
+  medio (pago-E25), y su dueño ve el rechazo con su motivo y la devolución (estados-E19)
 
-SIN RESPUESTA — bloquea: pedidos-lavanderia-E14 (DD-016, DD-012; BR-22 y BR-26; DD-103)
+Lectura provisional de DD-103, recomendación de Claude del 2026-12-15 (`openspec/changes/pago/design.md`, decisión 57):
+DD-103 sigue abierta. Si EL CLIENTE decide que el pedido pasa a otra lavandería, este escenario cambia.
 
 ### Requirement: Sin pago acreditado, el pedido no llega a la lavandería
 El servidor DEBE (MUST) entregarle a la lavandería solo pedidos cuyo pago ya confirmó la pasarela. Un pedido que se creó al aceptar el resumen y todavía no tiene su pago acreditado, o cuyo pago venció o falló, NO DEBE (MUST NOT) aparecer en su lista ni poder aceptarse o rechazarse, porque sin pago no hay recolección.

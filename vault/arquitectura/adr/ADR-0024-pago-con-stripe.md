@@ -191,3 +191,39 @@ opción C: la pantalla de pago y un endpoint de PaymentIntent; los avisos, la co
 - **ADRs relacionados:** ADR-0010 (superseded), ADR-0012, ADR-0016 y ADR-0019.
 - **Código:** `servidor/app/Cobro/PasarelaStripe.php`; las pruebas, `servidor/tests/Feature/Pago/PasarelaStripeTest.php`
   y `PagoSinDobleCobroTest.php`.
+
+## Adenda del 2026-12-15: los avisos del reembolso y los reembolsos idempotentes
+
+Asentada el 2026-12-15 por Claude, con el paquete P4 de la auditoría de esa noche (hallazgos A4 e I11), que construyó el
+reembolso del pedido que la lavandería rechaza (lectura provisional de DD-103, que sigue abierta). Precisa la decisión 9,
+que decía "La interfaz no pide reembolsos": desde el 2026-12-14 la interfaz los pide (`Pasarela::reembolsar()`, por la
+cancelación a tiempo, C-259 y C-289), y desde el 2026-12-15 también por el rechazo. Las decisiones técnicas son grado D y
+están en `openspec/changes/pago/design.md`, decisiones 57 a 62.
+
+1. **Los avisos de un reembolso.** El endpoint de avisos se suscribe, además de los cinco eventos de la decisión 3, a
+   `refund.created`, `refund.updated` y `refund.failed`, cuyo objeto es el reembolso (grado E,
+   docs.stripe.com/api/events/types, consultada el 2026-12-15, SIN VERIFICAR):
+
+   | Evento de Stripe | Evento sin proveedor |
+   |---|---|
+   | `refund.created`, `refund.updated` y `refund.failed` | reembolso, con la referencia, el estado (`succeeded` reembolsado; `pending` y `requires_action` pendiente; `failed` y `canceled` fallido), el monto y el cobro y el reembolso de su `metadata` |
+
+   `charge.refund.updated` no se escucha: solo llega "on selected payment methods", y `refund.updated` los cubre todos.
+   El reembolso se pone al día solo hacia adelante, y se encuentra por su referencia o, si la respuesta a la petición se
+   perdió, por la llave de su `metadata`. `eventos_pasarela.tipo` admite `reembolso` desde la migración del 2026-12-15.
+2. **La lista de los avisos esperados vive en el código,** `PasarelaStripe::AVISOS_ESPERADOS`, con los ocho. El endpoint
+   del Dashboard y `stripe listen` en la máquina tienen que pedir los mismos ocho; `stripe listen` con
+   `--events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,payment_intent.payment_failed,refund.created,refund.updated,refund.failed`
+   (`openspec/changes/pago/design.md`, "Cómo se prueba en local"). Sin los `refund.*`, un reembolso que Stripe deja
+   pendiente se queda así en la base.
+3. **Reembolsos idempotentes** (hallazgo I11). La llave de idempotencia del reembolso no cambia
+   (`reembolso:<id_publico del cobro>:<id del reembolso>`); la base no admite la misma referencia en dos reembolsos
+   (único parcial en `reembolsos.id_pasarela_reembolso`), y la respuesta de Stripe solo se guarda si el reembolso sigue
+   pendiente y sin referencia, para no pisar lo que ya puso su aviso.
+4. **Lo que Stripe no hace lo atiende la administración:** el efectivo de OXXO, el reembolso que se quedó sin respuesta y
+   el que Stripe rechazó, en "Reembolsos por atender" del panel y de la app, donde se resuelve a mano con una nota o se
+   reintenta con la misma llave (pago-E27). Cómo se devuelve el efectivo sigue en DD-148.
+
+**Pendiente de comprobar en el sandbox** (como la tarea 3.3): que los tres avisos llegan con la `metadata` del reembolso
+y que el estado de `refund.updated` es el del reembolso. Hasta entonces, sus cargas son las de la documentación
+(`servidor/tests/Feature/Pago/Soporte/CargasDeStripe.php`).

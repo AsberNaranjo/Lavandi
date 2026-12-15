@@ -428,8 +428,8 @@ capturas). Lo que dice la documentación de Stripe, con sus fuentes, está en AD
 Las tomó Claude el 2026-12-14, con la regla de C-259 y C-289 que cierra DD-016, dentro de ADR-0024 y del modelo de datos
 (`reembolsos`). Ninguna cambia un ADR.
 
-51. **Una sola operación escribe en `reembolsos`:** `App\Cobro\ReembolsoDelCobro`. No sabe por qué se reembolsa: hoy la
-    llama la cancelación (`App\Pedidos\CancelacionDelPedido`); el rechazo la llamará cuando DD-103 lo decida (pago-E25).
+51. **Una sola operación escribe en `reembolsos`:** `App\Cobro\ReembolsoDelCobro`. No sabe por qué se reembolsa: la
+    llaman la cancelación (`App\Pedidos\CancelacionDelPedido`) y, desde el 2026-12-15, el rechazo (decisión 57).
 52. **Dos pasos.** `registrarTodoLoPagado()` va dentro de la transacción de quien lo pide: con el cobro bloqueado, guarda
     un reembolso `pendiente` por el monto del cobro menos lo pendiente y lo reembolsado (lo fallido no cuenta); la resta
     la hace la base, con decimales. Así la suma nunca pasa de lo pagado, la regla que no cabía en un `CHECK`. `enviar()`
@@ -450,10 +450,53 @@ Las tomó Claude el 2026-12-14, con la regla de C-259 y C-289 que cierra DD-016,
     consultada el 2026-12-14, SIN VERIFICAR). Un cobro con `metodo = efectivo` no se le pide a Stripe: su reembolso queda
     pendiente, la app le dice a la persona que lo hace soporte (estados-E20) y la administración lo tiene que ver
     (pago-E24). Por qué medio se devuelve y quién lo hace espera su DD.
-56. **Lo que falta:** el aviso de Stripe de un reembolso que pasa de `pending` a `succeeded` o `failed`
-    (`refund.updated`) todavía no cambia la fila: se guarda como `otro`. Mientras tanto, un reembolso con tarjeta que
-    Stripe deja pendiente se queda así en la base. Tampoco hay un comando que vuelva a enviar los pendientes sin
-    referencia: `enviar()` ya lo permite.
+56. **Lo que faltaba el 2026-12-14** (el aviso `refund.updated`, y quién vuelve a enviar un pendiente sin referencia)
+    lo resuelven las decisiones 59 y 60.
+
+### El rechazo de un pedido pagado y los reembolsos por atender (tareas 6.4 a 6.7)
+
+Las tomó Claude el 2026-12-15, por el paquete P4 de la auditoría de esa noche (hallazgos A4 e I11), dentro de ADR-0024 y
+su adenda del mismo día. Son grado D; la regla del rechazo es la lectura provisional de una DD abierta.
+
+57. **El rechazo devuelve todo lo pagado** (pago-E25). DD-103 pregunta qué pasa con el pedido y el pago tras el rechazo
+    y sigue abierta; la lectura provisional, recomendación de Claude, es la misma de la cancelación a tiempo (C-259 y
+    C-289): el pedido termina `rechazado` y se le devuelve a su dueño todo lo que pagó, por la pasarela, al mismo medio.
+    `CambioDeEstado::rechazar()` registra el reembolso (`registrarTodoLoPagadoDelPedido()`, el mismo de la cancelación)
+    en la transacción del rechazo y lo envía al confirmarse. El motivo del reembolso es "La lavandería rechazó el
+    pedido."; el de la lavandería queda en el evento. No es configuración: la otra respuesta posible de DD-103 (que pase
+    a otra lavandería) no es un valor, es otra operación.
+58. **Idempotencia de punta a punta** (pago-E26; I11). La llave de Stripe ya era la del reembolso
+    (`reembolso:<cobro>:<id>`); la simulada hace lo mismo con sus libros en la caché, así que el reintento devuelve el
+    mismo reembolso. `enviar()` guarda la respuesta solo si el reembolso sigue `pendiente` y sin referencia (un `UPDATE`
+    condicionado, sin bloquear la fila mientras se espera a la pasarela): si el aviso llegó antes, lo suyo se queda. La
+    base no admite la misma referencia en dos reembolsos (único parcial en `id_pasarela_reembolso`). Stripe guarda la
+    llave al menos 24 horas (grado E); un reintento más tarde de un reembolso que sí se hizo lo rechaza Stripe por el
+    monto, y el aviso de la decisión 59 lo pone al día.
+59. **Los avisos de reembolso** (pago-E28; adenda del 2026-12-15 de ADR-0024). `refund.created`, `refund.updated` y
+    `refund.failed` se traducen a un evento sin proveedor nuevo, `reembolso` (el `CHECK` de `eventos_pasarela.tipo` lo
+    admite desde la migración del 2026-12-15), con la referencia, el estado traducido como en la respuesta, el monto y el
+    cobro y el reembolso de su `metadata`. `ReembolsoDelCobro::aplicarAviso()` encuentra el reembolso por su referencia
+    o, si la respuesta se perdió, por la llave de la metadata con su cobro, y lo pone al día solo hacia adelante:
+    pendiente a lo que diga; reembolsado solo a fallido (Stripe puede fallar uno que dio por hecho); fallido no cambia.
+    `charge.refund.updated` no se escucha: solo llega con algunos métodos, y `refund.updated` los cubre todos (grado E,
+    docs.stripe.com/api/events/types, consultada el 2026-12-15). La lista de avisos que espera el endpoint vive en
+    `PasarelaStripe::AVISOS_ESPERADOS`.
+60. **Los reembolsos por atender** (pago-E27; tarea 6.4). Son los `pendiente` sin referencia (el efectivo de OXXO, o la
+    pasarela que no respondió) y los `fallido`, sin resolver (`Reembolso::porAtender()`), con su razón: `efectivo`,
+    `sin_respuesta` o `fallido`. La administración los ve en la página "Reembolsos por atender" del panel y en
+    `GET /api/administracion/reembolsos`, con su renglón en "Para atender" del tablero de la app. Puede:
+    - **resolverlo a mano** con una nota obligatoria de cómo se devolvió el dinero: queda `reembolsado`, con
+      `resuelto_en`, `id_usuarios` (su cuenta) y `nota`, que van juntas y solo en uno reembolsado (`CHECK`). Resolver es
+      decir que el dinero ya se devolvió por otro medio, como la transferencia que DD-148 recomienda para OXXO; si la
+      pasarela también lo hace después, el aviso lo anota como posible devolución doble;
+    - **reintentarlo en la pasarela**, solo el que se quedó sin respuesta, con la misma llave (decisión 58).
+    Un reembolso que ya no espera responde 409 (`ReembolsoYaAtendido`). El reembolso lleva `id_publico` para la API.
+61. **Lo que ve el usuario** (estados-E19). `GET /api/pedidos/{id_publico}` trae `rechazo` (el motivo y la hora) además
+    de `reembolso`; la app lo dice en el detalle y "Mis pedidos" nombra el rechazado, como el cancelado. El aviso al
+    teléfono va en la lista de excepciones de `config/avisos.php`, aparte de los momentos del contrato, y el correo es
+    `CorreoDeRechazo` (avisos-E22 y avisos-E23).
+62. **Lo que no cambia:** el monitoreo sigue contando el rechazado como activo, y el tablero lo marca "Por confirmar ·
+    DD-103, DD-016": si un rechazado cuenta como cancelado en los indicadores es parte de DD-103 y no se toca aquí.
 
 ### La pasarela de Conekta (retirada el 2026-12-12)
 
@@ -672,9 +715,15 @@ ser una dirección a la que llegue el teléfono, como la del túnel de ADR-0012.
 túnel de ADR-0012:
 
 1. En el Dashboard del sandbox se activa OXXO (Settings, Payment methods) y se crea el endpoint de avisos a
-   `<APP_URL>/api/pasarela/avisos` con los cinco eventos de ADR-0024, decisión 3, y la versión `2026-11-18.endive`. Su
-   llave de firma va en `PASARELA_STRIPE_LLAVE_AVISOS`. En la máquina, `stripe listen --forward-to
-   <APP_URL>/api/pasarela/avisos` hace lo mismo, con su propia llave de firma.
+   `<APP_URL>/api/pasarela/avisos` con los ocho eventos de `PasarelaStripe::AVISOS_ESPERADOS` (los cinco del cobro de
+   ADR-0024, decisión 3, y los tres del reembolso de su adenda del 2026-12-15) y la versión `2026-11-18.endive`. Su
+   llave de firma va en `PASARELA_STRIPE_LLAVE_AVISOS`. En la máquina, `stripe listen` hace lo mismo, con su propia
+   llave de firma, y tiene que pedir los mismos ocho; sin `refund.*`, un reembolso que Stripe deja pendiente no se pone
+   al día:
+
+   ```
+   stripe listen --forward-to <APP_URL>/api/pasarela/avisos --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,payment_intent.payment_failed,refund.created,refund.updated,refund.failed
+   ```
 2. Los pasos 1 a 3 de arriba son los mismos, y la URL del checkout es la de Stripe. Con tarjeta, la de prueba de Stripe;
    con OXXO, una cuenta cuyo correo lleve `succeed_immediately@` o `expire_immediately@` antes del dominio.
 3. El aviso llega por el túnel y deja el cobro pagado, fallido o igual; la app lo ve en "Procesando pago".

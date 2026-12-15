@@ -210,3 +210,30 @@ SIN RESPUESTA — bloquea: avisos-E19 (DD-054)
 - **ENTONCES** la api le manda el aviso del pedido asignado
 
 SIN RESPUESTA — bloquea: avisos-E20 (DD-054, DD-014)
+
+### Requirement: El aviso y el correo del pedido rechazado
+
+Cuando la lavandería rechaza un pedido pagado, la api DEBE (MUST) avisarle a su dueño en el teléfono y por correo que
+la lavandería no pudo tomarlo y que se le devuelve su pago (pago-E25). No es un momento del contrato (Módulo A #17) ni
+el quinto del criterio A.4.3 (DD-011): es un aviso de excepción, en su propia lista de `config/avisos.php`. Los textos
+son propuesta de EL PRESTADOR hasta que Nadir los apruebe (DD-106).
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #2: "rechazar con motivo") · D → la lectura
+provisional de DD-103 (`openspec/changes/pago/design.md`, decisiones 57 y 61), que sigue abierta · D → ADR-0008 y
+ADR-0014 (sin credenciales, el aviso y el correo quedan en la bitácora)
+
+#### Scenario: avisos-E22 — Aviso del pedido rechazado
+
+- **DADO** el dueño de un pedido pagado, con su teléfono registrado
+- **CUANDO** la lavandería rechaza el pedido con su motivo
+- **ENTONCES** la api le manda un aviso visible, en Android y en iPhone, con el título y el texto de
+  `avisos.excepciones.rechazado`, el folio y, en data, el pedido y el estado `rechazado`
+- **Y** `rechazado` no está en la lista de momentos
+
+#### Scenario: avisos-E23 — Correo del pedido rechazado
+
+- **DADO** el dueño de un pedido pagado
+- **CUANDO** la lavandería rechaza el pedido con su motivo
+- **ENTONCES** la api pone en cola un correo a la dirección de su cuenta con el folio, la lavandería, el motivo (escapado
+  en el HTML) y la devolución: a la tarjeta con que pagó, o, si pagó en efectivo en OXXO, que la hace soporte
+- **Y** aceptar el pedido no manda ningún correo

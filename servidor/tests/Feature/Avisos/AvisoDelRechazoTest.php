@@ -28,7 +28,7 @@ use Tests\TestCase;
  * Sin las credenciales de FCM ni el transporte de correo, los dos quedan en la bitácora (avisos-E02; ADR-0014): aquí FCM
  * está simulado y el correo se captura.
  *
- * Escenarios: avisos-E22 y avisos-E23 · Spec: openspec/changes/avisos/specs/avisos/spec.md · Tarea 5.3
+ * Escenarios: avisos-E22 y avisos-E23 · Spec: openspec/changes/avisos/specs/avisos/spec.md · Tarea 6.1
  */
 class AvisoDelRechazoTest extends TestCase
 {
