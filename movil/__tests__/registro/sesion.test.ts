@@ -96,10 +96,11 @@ async function abrirLaApp() {
   await renderRouter(APP, { initialUrl: '/' });
 }
 
-// Sin sesión, la persona llega al inicio de sesión, con su enlace a registrarse (bienvenida-E04, C-237).
+// Sin sesión, la persona llega al inicio de sesión, que ofrece registrarse o iniciar sesión (bienvenida-E04, C-237). Cómo
+// saluda, según haya habido o no una sesión en el teléfono, lo prueban los de __tests__/bienvenida/.
 async function esperarElInicioDeSesion() {
   await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
-  expect(await screen.findByRole('link', { name: '¿No tienes cuenta? Regístrate' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeOnTheScreen();
 }
 
 beforeEach(() => {

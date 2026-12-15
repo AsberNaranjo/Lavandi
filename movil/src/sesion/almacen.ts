@@ -36,3 +36,32 @@ export async function guardarRol(rol: string): Promise<void> {
 export async function borrarRol(): Promise<void> {
   await SecureStore.deleteItemAsync(CLAVE_DEL_ROL);
 }
+
+// Si en este teléfono ya se abrió alguna sesión. Queda al cerrarla: así el inicio de sesión sabe si saluda a quien vuelve
+// ("Hola de nuevo") o a quien acaba de terminar la bienvenida y no tiene cuenta todavía (bienvenida-E04; P11 de la
+// auditoría del 2026-12-15). Se borra al reinstalar la app, con lo demás (registro-E32).
+const CLAVE_DE_SESION_ANTERIOR = 'sesion.hubo';
+const HUBO = 'si';
+
+/** Si en este teléfono ya hubo una sesión. Nunca falla: si no se puede leer, cuenta como que no. */
+export async function leerSiHuboSesion(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(CLAVE_DE_SESION_ANTERIOR)) === HUBO;
+  } catch {
+    return false;
+  }
+}
+
+/** Deja dicho que en este teléfono ya hubo una sesión. Nunca falla: es solo para el saludo. */
+export async function marcarQueHuboSesion(): Promise<void> {
+  try {
+    await SecureStore.setItemAsync(CLAVE_DE_SESION_ANTERIOR, HUBO);
+  } catch {
+    // Sin la marca, el inicio de sesión saluda como a alguien nuevo. Nada más cambia.
+  }
+}
+
+/** Borra la marca de la sesión anterior: al reinstalar la app (registro-E32). */
+export async function borrarMarcaDeSesionAnterior(): Promise<void> {
+  await SecureStore.deleteItemAsync(CLAVE_DE_SESION_ANTERIOR);
+}

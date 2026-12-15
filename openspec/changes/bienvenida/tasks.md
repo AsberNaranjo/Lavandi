@@ -15,6 +15,11 @@ nombre; luego el código mínimo que lo pone en verde; luego la limpieza.
   el logotipo en un archivo de nombre neutro y la pila reiniciada al llegar (C-237; DD-131, punto 3) — test:
   `movil/__tests__/navegacion/inicio-de-sesion.test.tsx` y los de las tareas 1.1 y 1.2 — tamaño S
 
+- [x] 1.5 bienvenida-E04 y bienvenida-E07: a quien llega por primera vez no se le dice "Hola de nuevo", y el contenido
+  provisional lleva la línea de la marca y un dibujo distinto por informativa (P11 de la auditoría del 2026-12-15;
+  `design.md`, decisiones 1 y 2) — test: `movil/__tests__/bienvenida/bienvenida.test.tsx`,
+  `cuando-se-muestra.test.tsx` y `contenido-provisional.test.tsx` — tamaño S
+
 ## 2. Bloqueadas: no entran a un sprint hasta que se responda su fila
 
 - [ ] 2.2 bienvenida-E06: cargar el contenido final de EL CLIENTE. Bloqueada por DD-081 — test:

@@ -19,4 +19,14 @@ export const TEXTOS_DE_LA_ENTRADA = {
   /** La nota para quien tiene una lavandería: su cuenta no sale de este registro. */
   tienesUnaLavanderia:
     '¿Tienes una lavandería? La administración te da de alta y te manda un correo para crear tu contraseña.',
+
+  // El saludo del inicio de sesión (bienvenida-E04): a quien vuelve, el del mock a02-inicio-sesion; a quien llega sin
+  // que en el teléfono haya habido una sesión, uno que no dice "de nuevo" y le ofrece primero crear su cuenta.
+  holaDeNuevo: 'Hola de nuevo',
+  paraQuienVuelve: (nombreDeLaApp: string) => `Entra a ${nombreDeLaApp}.`,
+  bienvenida: 'Te damos la bienvenida',
+  paraQuienLlega: (nombreDeLaApp: string) =>
+    `Crea tu cuenta para pedir en ${nombreDeLaApp}. Si ya tienes una, entra con tu correo.`,
+  crearCuenta: 'Crear cuenta',
+  oEntra: 'o entra con tu cuenta',
 } as const;

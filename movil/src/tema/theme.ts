@@ -1,5 +1,5 @@
 // ARCHIVO GENERADO: no se edita a mano.
-// Sale de vault/design-system/tokens.json (versión 0.2.0, 2026-11-21) con
+// Sale de vault/design-system/tokens.json (versión 0.3.0, 2026-12-15) con
 // herramientas/tokens/generar.js (ADR-0013). Para cambiar un valor se cambia tokens.json y se corre
 // `npm run tokens` en movil/. Una prueba falla si este archivo no corresponde a tokens.json.
 // Solo modo claro (C-141). Los componentes usan color.semantico, nunca color.marca directo (design-system.md,
@@ -47,6 +47,9 @@ export const color = {
     accion_hover: '#1F5A73',
     accion_texto: '#FFFFFF',
     foco: '#297899',
+    ilustracion_fondo: '#A8D5E2',
+    ilustracion_trazo: '#2E86AB',
+    ilustracion_acento: '#E8C547',
   },
   pedido: {
     confirmado: '#1F5C8C',

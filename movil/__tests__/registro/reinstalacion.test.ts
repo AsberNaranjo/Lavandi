@@ -17,7 +17,7 @@ import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { leerBienvenidaVista, marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
-import { guardarRol, guardarToken, leerRol, leerToken } from '../../src/sesion/almacen';
+import { guardarRol, guardarToken, leerRol, leerSiHuboSesion, leerToken, marcarQueHuboSesion } from '../../src/sesion/almacen';
 
 // El primer render carga expo-router y sus pantallas; con la caché de Babel vacía, como en la integración continua,
 // pasa de los 5 s que Jest da por omisión.
@@ -42,6 +42,7 @@ async function personaQueYaUsoLaApp() {
   await marcarBienvenidaVista();
   await guardarRol('usuario');
   await guardarToken('token-de-antes');
+  await marcarQueHuboSesion();
 }
 
 // Desinstalar en iPhone: el sistema borra los documentos de la app, pero el Keychain conserva el token y la marca de
@@ -102,6 +103,8 @@ describe('registro-E32: al reinstalar la app, la sesión no sobrevive', () => {
       await expect(leerToken()).resolves.toBeNull();
       await expect(leerRol()).resolves.toBeNull();
       await expect(leerBienvenidaVista()).resolves.toBe(false);
+      // Reinstalada, la app saluda como a alguien nuevo (bienvenida-E04).
+      await expect(leerSiHuboSesion()).resolves.toBe(false);
     });
 
     test('registro-E32 — sin la marca, la escribe en los documentos de la app y no en el almacén cifrado', async () => {
@@ -136,8 +139,8 @@ describe('registro-E32: al reinstalar la app, la sesión no sobrevive', () => {
 
       await Promise.all([comprobarInstalacion(), comprobarInstalacion()]);
 
-      // El token, su rol (registro-E33) y la marca de la bienvenida.
-      expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(3);
+      // El token, su rol (registro-E33), la marca de la bienvenida y la de que hubo sesión (bienvenida-E04).
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(4);
       expect(crear).toHaveBeenCalledTimes(1);
     });
 

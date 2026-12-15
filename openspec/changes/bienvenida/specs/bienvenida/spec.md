@@ -51,6 +51,17 @@ Criterio: A43-6 (en parte: F-A01)
 La oferta es la pantalla de inicio de sesión, con su enlace a registrarse, como en el mock; no hay una pantalla de
 entrada aparte (C-237).
 
+#### Scenario: bienvenida-E04 — A quien llega por primera vez no le dice "Hola de nuevo"
+
+- **DADO** un teléfono en el que nunca se abrió una sesión de la app
+- **CUANDO** la persona termina las informativas, o abre la app con la bienvenida ya vista
+- **ENTONCES** el inicio de sesión la recibe, sin "Hola de nuevo", y le ofrece primero "Crear cuenta", con la entrada
+  con su cuenta debajo
+- **Y** si en ese teléfono ya hubo una sesión, como después de "Cerrar sesión", saluda "Hola de nuevo" con el enlace a
+  registrarse
+
+Grado D: lo decide `design.md`, decisión 1 (P11 de la auditoría del 2026-12-15; E15 de la prueba como cliente nuevo).
+
 ### Requirement: Contenido de EL CLIENTE fuera del código
 
 Los textos y las imágenes de la bienvenida y de las tres informativas DEBEN (MUST) salir de un archivo de contenido de
@@ -73,3 +84,13 @@ Cita: A → `NSV-2026-001-v8.pdf:6:Cláusula III, inciso B` y `NSV-2026-001-v8.p
 - **ENTONCES** la bienvenida y las tres informativas los muestran y F-A01 se puede acreditar
 
 SIN RESPUESTA — bloquea: bienvenida-E06 (DD-081)
+
+#### Scenario: bienvenida-E07 — Mientras tanto, el contenido provisional no parece sin terminar
+
+- **DADO** el archivo de contenido provisional, mientras EL CLIENTE no entrega el suyo (DD-081)
+- **CUANDO** se muestran la bienvenida y las tres informativas
+- **ENTONCES** la bienvenida lleva de lema la línea de la marca que dio EL CLIENTE, "Con seguridad y puntualidad, de tu
+  cel a tu closet" (C-77 y C-99), y ningún texto de relleno
+- **Y** cada informativa lleva un dibujo distinto, hecho con los tokens de ilustración, que el lector de pantalla salta
+
+Grado D: lo decide `design.md`, decisión 2. Con este contenido F-A01 sigue sin acreditarse (bienvenida-E06).

@@ -1,8 +1,9 @@
 // Las tres pantallas informativas, en orden (bienvenida-E03), con su título, texto e ilustración del archivo de
 // contenido (bienvenida-E05). Al avanzar desde la tercera, la app recuerda que ya las vio (bienvenida-E02) y abre el
-// inicio de sesión, que ofrece registrarse o iniciar sesión (bienvenida-E04, C-237), como primera pantalla: "atrás" ya
-// no vuelve a las informativas (DD-131, punto 3, por delegación, C-236). Una ruta por informativa, para que el regreso
-// de Android vuelva a la anterior. Sin "Saltar": no tiene cita (C-225).
+// inicio de sesión, que ofrece registrarse o iniciar sesión (bienvenida-E04, C-237), sin "Hola de nuevo" si en este
+// teléfono nunca hubo una sesión (src/bienvenida/vista.ts), como primera pantalla: "atrás" ya no vuelve a las
+// informativas (DD-131, punto 3, por delegación, C-236). Una ruta por informativa, para que el regreso de Android
+// vuelva a la anterior. Sin "Saltar": no tiene cita (C-225).
 //
 // El aspecto es el de las imágenes a01-informativas de la Propuesta 04 de los mocks (tarea 1.3, C-230): la ilustración,
 // el título y el texto al centro, y abajo los puntos de avance y, en una fila, "Atrás" y "Continuar". "Atrás" vuelve a
@@ -12,7 +13,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
+import { inicioDeSesionQueToca, marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { contenidoDeBienvenida } from '../../src/contenido/bienvenida';
 import { useAbrirComoPrimera, useRegresar } from '../../src/navegacion/regresar';
 import { Boton } from '../../src/piezas/Boton';
@@ -44,7 +45,7 @@ export default function Informativa() {
       return;
     }
     await marcarBienvenidaVista();
-    abrirComoPrimera('/inicio-de-sesion');
+    abrirComoPrimera(await inicioDeSesionQueToca());
   }
 
   return (

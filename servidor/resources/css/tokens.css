@@ -1,6 +1,6 @@
 /*
  * ARCHIVO GENERADO: no se edita a mano.
- * Sale de vault/design-system/tokens.json (versión 0.2.0, 2026-11-21) con
+ * Sale de vault/design-system/tokens.json (versión 0.3.0, 2026-12-15) con
  * herramientas/tokens/generar.js (ADR-0013). Para cambiar un valor se cambia tokens.json y se corre el script.
  * Solo modo claro (C-141). Los componentes usan --ds-color-semantico-*, nunca --ds-color-marca-* directo
  * (design-system.md, Decisión 3). Las medidas van en px, y los tamaños de letra en rem sobre 16 px.
@@ -41,6 +41,9 @@
     --ds-color-semantico-accion-hover: #1F5A73;
     --ds-color-semantico-accion-texto: #FFFFFF;
     --ds-color-semantico-foco: #297899;
+    --ds-color-semantico-ilustracion-fondo: #A8D5E2;
+    --ds-color-semantico-ilustracion-trazo: #2E86AB;
+    --ds-color-semantico-ilustracion-acento: #E8C547;
     --ds-color-pedido-confirmado: #1F5C8C;
     --ds-color-pedido-recolectado: #5A4B8A;
     --ds-color-pedido-en-proceso: #8A5A00;

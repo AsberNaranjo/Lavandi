@@ -2,49 +2,60 @@
 // ningún texto propio. La estructura es la del mock (C-225): lema e ilustración en la bienvenida; título, texto e
 // ilustración en cada informativa.
 //
-// PROVISIONAL. Los textos y las imágenes son de EL CLIENTE (NSV-2026-001-v8.pdf:6:Cláusula III, inciso B) y no han
-// llegado (DD-081). Mientras tanto van los textos de relleno de mocks/usuario/a01-bienvenida.html y
-// a01-informativas.html; en la bienvenida, el logotipo de nombre neutro (./logotipo.ts, C-237), y en las informativas,
-// la imagen neutra de la plantilla (assets/splash-icon.png). Con este contenido F-A01 no se acredita (bienvenida-E06).
+// PROVISIONAL. Los textos y las imágenes de la bienvenida son de EL CLIENTE (NSV-2026-001-v8.pdf:6:Cláusula III,
+// inciso B) y no han llegado (DD-081). Mientras tanto:
+// - el lema es la línea de la marca que dio EL CLIENTE para el manual de identidad: "Con seguridad y rapidez, de tu cel
+//   a tu closet" (C-77), con "puntualidad" en lugar de "rapidez" (C-99). No nombra la marca;
+// - en la bienvenida va el logotipo de nombre neutro (./logotipo.ts, C-237);
+// - las informativas llevan los títulos y textos de relleno de mocks/usuario/a01-informativas.html y un dibujo distinto
+//   cada una, hecho con los tokens (src/bienvenida/Dibujo.tsx; grado D, openspec/changes/bienvenida/design.md).
+// Con este contenido F-A01 no se acredita (bienvenida-E06).
 import type { ImageSourcePropType } from 'react-native';
 
+import type { NombreDelDibujo } from '../bienvenida/Dibujo';
 import { LOGOTIPO } from './logotipo';
+
+/** Un dibujo hecho con los tokens, en lugar de una imagen, mientras no llegan las de EL CLIENTE (DD-081). */
+export interface DibujoProvisional {
+  dibujo: NombreDelDibujo;
+}
+
+/** La ilustración de una pantalla: una imagen o, provisional, uno de los dibujos de la app. */
+export type IlustracionDeContenido = ImageSourcePropType | DibujoProvisional;
 
 export interface Informativa {
   titulo: string;
   texto: string;
-  ilustracion: ImageSourcePropType;
+  ilustracion: IlustracionDeContenido;
 }
 
 export interface ContenidoDeBienvenida {
-  bienvenida: { lema: string; ilustracion: ImageSourcePropType };
+  bienvenida: { lema: string; ilustracion: IlustracionDeContenido };
   informativas: readonly [Informativa, Informativa, Informativa];
   /** Las etiquetas de los botones para avanzar: "Comenzar", la del mock, y "Continuar" (B10 de la auditoría). */
   botones: { comenzar: string; continuar: string };
 }
 
-const ILUSTRACION_PROVISIONAL: ImageSourcePropType = require('../../assets/splash-icon.png');
-
 export const contenidoDeBienvenida: ContenidoDeBienvenida = {
   bienvenida: {
-    lema: 'Aquí va el lema del servicio.',
+    lema: 'Con seguridad y puntualidad, de tu cel a tu closet.',
     ilustracion: LOGOTIPO,
   },
   informativas: [
     {
       titulo: 'Pide desde tu teléfono',
       texto: 'Elige una lavandería cercana, el servicio y la hora en que pasamos por tu ropa.',
-      ilustracion: ILUSTRACION_PROVISIONAL,
+      ilustracion: { dibujo: 'pedir' },
     },
     {
       titulo: 'Recogemos, lavamos y entregamos',
       texto: 'Pasamos a tu domicilio a la hora de recolección que elegiste y te regresamos tu ropa lista.',
-      ilustracion: ILUSTRACION_PROVISIONAL,
+      ilustracion: { dibujo: 'recoger' },
     },
     {
       titulo: 'Sigue tu pedido',
       texto: 'Te avisamos en cada paso: confirmado, recolectado, en proceso, listo y entregado.',
-      ilustracion: ILUSTRACION_PROVISIONAL,
+      ilustracion: { dibujo: 'seguir' },
     },
   ],
   botones: {

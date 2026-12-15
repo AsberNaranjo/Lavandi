@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import type { ReactNode } from 'react';
 
 import { comprobarInstalacion } from '../../src/instalacion/marca';
-import { guardarToken, leerToken } from '../../src/sesion/almacen';
+import { guardarToken, leerSiHuboSesion, leerToken } from '../../src/sesion/almacen';
 import { ProveedorDeSesion, useSesion } from '../../src/sesion/ProveedorDeSesion';
 
 // La simulación de __mocks__/expo-secure-store.ts, la misma instancia que importa la app.
@@ -107,6 +107,17 @@ describe('ADR-0018: la sesión de la app sale del almacenamiento cifrado', () =>
     expect(result.current.estado).toBe('con-sesion');
     expect(result.current.token).toBe('token-nuevo');
     await expect(leerToken()).resolves.toBe('token-nuevo');
+  });
+
+  // Para que el inicio de sesión salude "Hola de nuevo" a quien ya tuvo una sesión aquí (bienvenida-E04).
+  test('bienvenida-E04 — iniciar deja dicho que en el teléfono hubo una sesión, y cerrarla no lo borra', async () => {
+    const { result } = await montar();
+    await expect(leerSiHuboSesion()).resolves.toBe(false);
+
+    await act(() => result.current.iniciar('token-nuevo', 'usuario'));
+    await act(() => result.current.cerrar());
+
+    await expect(leerSiHuboSesion()).resolves.toBe(true);
   });
 
   test('registro-E13 (en parte) — cerrar borra el token del teléfono y deja la app sin sesión', async () => {

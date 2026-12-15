@@ -21,7 +21,15 @@ import { cerrarSesionDeGoogle } from '../acceso/google';
 import { MENSAJES } from '../acceso/mensajes';
 import { tokenRegistradoCon } from '../avisos/telefono';
 import { comprobarInstalacion } from '../instalacion/marca';
-import { borrarRol, borrarToken, guardarRol, guardarToken, leerRol, leerToken } from './almacen';
+import {
+  borrarRol,
+  borrarToken,
+  guardarRol,
+  guardarToken,
+  leerRol,
+  leerToken,
+  marcarQueHuboSesion,
+} from './almacen';
 import { moduloDelRol, ROL_SIN_GUARDAR, type Modulo } from './modulos';
 
 /** La sesión abierta: su token y el módulo al que entra su cuenta. */
@@ -57,6 +65,8 @@ async function leerSesionVigente(puedeBorrar: () => boolean): Promise<Lectura> {
   if (!token) {
     return 'sin-sesion';
   }
+  // Un token guardado es una sesión que se abrió en este teléfono, también la de una versión anterior a la marca.
+  await marcarQueHuboSesion();
   const { resultado, estado } = await consultarCuentaConEstado(token);
   if (!resultado.ok && resultado.motivo === 'sin-sesion') {
     if (puedeBorrar()) {
@@ -167,6 +177,8 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
     // Primero el rol: un token guardado sin su rol entraría, sin conexión, al módulo del usuario.
     await guardarRol(rol);
     await guardarToken(token);
+    // Para que el inicio de sesión salude como a quien vuelve cuando esta sesión se cierre (bienvenida-E04).
+    await marcarQueHuboSesion();
     setAviso(null);
     vencible.current = token;
     setAbierta({ token, modulo });
