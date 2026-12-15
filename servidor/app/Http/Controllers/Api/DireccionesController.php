@@ -7,6 +7,7 @@ use App\Direcciones\AltaDeDireccion;
 use App\Direcciones\DireccionNoEncontrada;
 use App\Direcciones\GeocodificacionNoDisponible;
 use App\Direcciones\RecogidaYEntrega;
+use App\Direcciones\SugerenciasDeDireccion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GuardarDireccionRequest;
 use App\Http\Requests\RecogidaYEntregaRequest;
@@ -62,11 +63,18 @@ use LogicException;
  *       "municipio": "10005",               obligatorio: el codigo de un municipio de GET /api/catalogos/municipios
  *       "referencias": "Portón gris",       opcional, texto de hasta 1000
  *       "es_favorita": true,                opcional, false si no viene
- *       "alias": "Casa"                     obligatorio si es_favorita es true; texto de hasta 255
+ *       "alias": "Casa",                    obligatorio si es_favorita es true; texto de hasta 255
+ *       "lugar": {                          opcional: la sugerencia elegida al escribir la calle (C-292; direcciones-E22)
+ *         "id_lugar": "W1111811399",        el de GET /api/direcciones/sugerencias/elegida
+ *         "sesion": "6f1c2a9e-…"            el token de la sesión de esas sugerencias
+ *       }
  *     }
  *     No lleva latitud ni longitud: el punto sale de una sola consulta de geocodificación, que nunca se repite. El
  *     texto que se geocodifica lleva el municipio y el estado del catálogo: "Calle Ejemplo 123, Centro, 34000 Durango,
  *     Durango". La colonia y el código postal no se comparan con el catálogo (direcciones-E20).
+ *     Con "lugar", si esa cuenta eligió ese lugar en esa sesión hace menos de una hora y su municipio es el que viene, se
+ *     guarda con el punto del lugar, sin geocodificar. Si no, se geocodifica como siempre. La app no manda "lugar" si
+ *     la persona cambió la calle después de elegirlo.
  *
  *     Marcada en el mapa (direcciones-E04):
  *     {
@@ -76,9 +84,10 @@ use LogicException;
  *       "colonia": "Centro",                obligatorio
  *       "calle", "numero_exterior", "numero_interior", "codigo_postal", "referencias":  opcionales
  *       "municipio": "10005",               opcional; si viene, el codigo de un municipio del catálogo
- *       "es_favorita", "alias":             como en la escrita
+ *       "es_favorita", "alias":             como en la escrita; no lleva "lugar"
  *     }
- *     Se guarda con el punto del pin, sin consultar la geocodificación.
+ *     Se guarda con el punto del pin, sin consultar la geocodificación. Las señas pueden venir llenas por la sugerencia
+ *     del pin (GET /api/direcciones/sugerencia-del-punto, direcciones-E25), pero aquí no se comparan con nada.
  *
  *     La plaza de la dirección es la de la zona de servicio activa que contiene el punto. Una dirección fuera de toda
  *     zona se guarda igual, pero no se acepta como recogida ni como entrega (direcciones-E11).
@@ -160,7 +169,7 @@ class DireccionesController extends Controller
         private readonly RecogidaYEntrega $recogidaYEntrega,
     ) {}
 
-    public function guardar(GuardarDireccionRequest $peticion, AltaDeDireccion $alta): JsonResponse
+    public function guardar(GuardarDireccionRequest $peticion, AltaDeDireccion $alta, SugerenciasDeDireccion $sugerencias): JsonResponse
     {
         /** @var Usuario $usuario */
         $usuario = $peticion->user();
@@ -168,14 +177,19 @@ class DireccionesController extends Controller
         $municipio = $peticion->municipio();
 
         try {
-            $direccion = $peticion->esDelMapa()
-                ? $alta->guardarDelMapa($usuario, $peticion->validated(), $peticion->pin(), $municipio)
+            if ($peticion->esDelMapa()) {
+                $direccion = $alta->guardarDelMapa($usuario, $peticion->validated(), $peticion->pin(), $municipio);
+            } else {
                 // La escrita siempre trae su municipio: la validación lo exige.
-                : $alta->guardarEscrita(
+                $municipio ??= throw new LogicException('Una dirección escrita sin municipio pasó la validación.');
+                $lugar = $peticion->lugar();
+                $direccion = $alta->guardarEscrita(
                     $usuario,
                     $peticion->validated(),
-                    $municipio ?? throw new LogicException('Una dirección escrita sin municipio pasó la validación.'),
+                    $municipio,
+                    $lugar === null ? null : $sugerencias->puntoElegido($usuario, $lugar['id_lugar'], $lugar['sesion'], $municipio),
                 );
+            }
         } catch (DireccionNoEncontrada) {
             return response()->json([
                 'message' => 'No encontramos la dirección. Márcala en el mapa.',

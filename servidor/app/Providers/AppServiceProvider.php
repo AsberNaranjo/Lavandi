@@ -77,10 +77,19 @@ class AppServiceProvider extends ServiceProvider
             self::SUGERENCIAS_DEL_PUNTO_POR_MINUTO,
             $request,
         ));
+        // Las sugerencias mientras se escribe la calle y la elegida, juntas y por cuenta (C-292; direcciones-E21): la app
+        // espera a que la persona deje de escribir y pide desde tres letras.
+        RateLimiter::for('sugerencias-de-direccion', fn (Request $request): Limit => self::limiteDeConsultas(
+            self::SUGERENCIAS_AL_ESCRIBIR_POR_MINUTO,
+            $request,
+        ));
     }
 
     /** Las sugerencias del pin que una cuenta puede pedir por minuto. */
     private const SUGERENCIAS_DEL_PUNTO_POR_MINUTO = 20;
+
+    /** Las sugerencias al escribir, y las elegidas, que una cuenta puede pedir por minuto. */
+    private const SUGERENCIAS_AL_ESCRIBIR_POR_MINUTO = 30;
 
     /**
      * Las consultas por minuto de la cuenta de la sesión, con la respuesta de demasiadas consultas.

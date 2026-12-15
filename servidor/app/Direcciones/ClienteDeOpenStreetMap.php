@@ -31,7 +31,8 @@ use Illuminate\Support\Str;
  * - **Un turno por segundo para todo el servidor, por servicio:** un candado de la caché que dura un segundo y no se
  *   suelta; vence solo. Quien llega antes espera su turno hasta dos segundos; si no llega, no consulta.
  * - **El User-Agent sale de la configuración** (APP_NAME y APP_URL), nunca de un literal (CLAUDE.md §5).
- * - **La caché** vive en quien consulta, con su propia clave: la del pin, en GeocodificadorInversoDeNominatim.
+ * - **La caché** vive en quien consulta, con su propia clave: la del pin, en GeocodificadorInversoDeNominatim, y la de
+ *   las sugerencias, en AutocompletadoDePhoton.
  */
 final class ClienteDeOpenStreetMap
 {

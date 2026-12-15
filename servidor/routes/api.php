@@ -110,6 +110,13 @@ Route::middleware(['auth:sanctum', 'autorizar:usuario'])->group(function () {
     Route::get('direcciones/sugerencia-del-punto', [SugerenciasDeDireccionController::class, 'delPunto'])
         ->middleware('throttle:sugerencia-del-punto')
         ->name('direcciones.sugerencia-del-punto');
+    // Las sugerencias mientras se escribe la calle, y la elegida (C-292), con su límite por cuenta.
+    Route::get('direcciones/sugerencias', [SugerenciasDeDireccionController::class, 'paraElTexto'])
+        ->middleware('throttle:sugerencias-de-direccion')
+        ->name('direcciones.sugerencias');
+    Route::get('direcciones/sugerencias/elegida', [SugerenciasDeDireccionController::class, 'elegida'])
+        ->middleware('throttle:sugerencias-de-direccion')
+        ->name('direcciones.sugerencias.elegida');
     // Una dirección de la cuenta, por su ULID. La de otra cuenta responde igual que una que no existe (direcciones-E14).
     Route::get('direcciones/{direccion}', [DireccionesController::class, 'mostrar'])
         ->whereUlid('direccion')

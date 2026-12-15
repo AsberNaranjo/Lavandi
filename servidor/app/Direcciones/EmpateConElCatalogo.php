@@ -33,6 +33,20 @@ final class EmpateConElCatalogo
     /** Lo que se quita del nombre de la colonia antes de compararla, de los dos lados. */
     private const ANTES_DE_LA_COLONIA = ['colonia ', 'col. ', 'col ', 'fraccionamiento ', 'fracc. ', 'fracc '];
 
+    /**
+     * Lo que ya se leyó del catálogo en esta petición: una lista de sugerencias empata varios lugares del mismo
+     * municipio.
+     *
+     * @var Collection<int, EntidadFederativa>|null
+     */
+    private ?Collection $entidades = null;
+
+    /** @var array<int, Collection<int, Municipio>> */
+    private array $municipiosPorEntidad = [];
+
+    /** @var array<int, Collection<int, Colonia>> */
+    private array $coloniasPorMunicipio = [];
+
     public function sugerencia(?DireccionDelServicio $direccion): SugerenciaDeDireccion
     {
         if ($direccion === null) {
@@ -70,7 +84,8 @@ final class EmpateConElCatalogo
         }
 
         $buscado = self::comparable($estado);
-        $entidad = EntidadFederativa::query()->get()->first(function (EntidadFederativa $entidad) use ($buscado): bool {
+        $this->entidades ??= EntidadFederativa::query()->get();
+        $entidad = $this->entidades->first(function (EntidadFederativa $entidad) use ($buscado): bool {
             $nombre = self::comparable($entidad->nombre);
 
             return $nombre === $buscado || str_starts_with($nombre, $buscado.' ');
@@ -80,8 +95,8 @@ final class EmpateConElCatalogo
             return null;
         }
 
-        /** @var Collection<int, Municipio> $municipios */
-        $municipios = Municipio::query()->where('id_entidades_federativas', $entidad->getKey())->get();
+        $municipios = $this->municipiosPorEntidad[$entidad->getKey()]
+            ??= Municipio::query()->where('id_entidades_federativas', $entidad->getKey())->get();
 
         foreach ($nombres as $nombre) {
             $buscado = self::sinPrefijo(self::comparable($nombre), self::ANTES_DEL_MUNICIPIO);
@@ -104,10 +119,11 @@ final class EmpateConElCatalogo
     {
         $buscada = self::sinPrefijo(self::comparable($colonia), self::ANTES_DE_LA_COLONIA);
 
-        $iguales = Colonia::query()
+        $colonias = $this->coloniasPorMunicipio[$municipio->getKey()] ??= Colonia::query()
             ->where('id_municipios', $municipio->getKey())
             ->orderBy('nombre')
-            ->get(['nombre', 'codigo_postal'])
+            ->get(['nombre', 'codigo_postal']);
+        $iguales = $colonias
             ->filter(fn (Colonia $una): bool => self::sinPrefijo(self::comparable($una->nombre), self::ANTES_DE_LA_COLONIA) === $buscada)
             ->values();
 

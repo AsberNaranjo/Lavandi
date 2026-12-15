@@ -52,14 +52,28 @@ return [
     ],
 
     /*
-    | Los servicios públicos de OpenStreetMap, sin llave, mientras no exista la de Google (C-291; ADR-0009, adenda del
-    | 2026-12-14 sobre la dirección del pin): Nominatim, para la dirección del pin. Su política pide que la aplicación
-    | deje de usarlo en cualquier momento si se lo piden: se apaga con OPENSTREETMAP_ACTIVO=false, sin otra versión de la
-    | app, y la sugerencia viene vacía. El User-Agent sale de APP_NAME y APP_URL (App\Direcciones\ClienteDeOpenStreetMap).
+    | Los servicios públicos de OpenStreetMap, sin llave, mientras no exista la de Google (C-291 y C-292; ADR-0009,
+    | adendas del 2026-12-14): Nominatim, para la dirección del pin, y Photon, para las sugerencias mientras se escribe.
+    | La política de Nominatim pide que la aplicación deje de usarlo en cualquier momento si se lo piden: se apagan los
+    | dos con OPENSTREETMAP_ACTIVO=false, sin otra versión de la app, y las sugerencias vienen vacías. El User-Agent sale
+    | de APP_NAME y APP_URL (App\Direcciones\ClienteDeOpenStreetMap).
     */
     'openstreetmap' => [
         'activo' => (bool) env('OPENSTREETMAP_ACTIVO', true),
         'nominatim' => env('OPENSTREETMAP_NOMINATIM', 'https://nominatim.openstreetmap.org'),
+        'photon' => env('OPENSTREETMAP_PHOTON', 'https://photon.komoot.io'),
+    ],
+
+    /*
+    | Las sugerencias mientras se escribe con Google Places Autocomplete (New) (C-292; ADR-0009, adenda del 2026-11-21,
+    | decisión 7, y adenda del 2026-12-14 sobre las sugerencias al escribir). Se enciende con GOOGLE_PLACES_ACTIVO y la
+    | llave del entorno (ADR-0012), que va solo en su .env. Encenderlo en producción es gasto de EL CLIENTE y espera
+    | DD-137. Apagado o sin llave, las sugerencias salen de Photon.
+    */
+    'google_places' => [
+        'activo' => (bool) env('GOOGLE_PLACES_ACTIVO', false),
+        'llave' => env('GOOGLE_PLACES_LLAVE'),
+        'direccion' => env('GOOGLE_PLACES_DIRECCION', 'https://places.googleapis.com/v1'),
     ],
 
     /*

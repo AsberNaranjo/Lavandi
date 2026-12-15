@@ -4,14 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Direcciones\SugerenciasDeDireccion;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\LugarElegidoRequest;
 use App\Http\Requests\SugerenciaDelPuntoRequest;
+use App\Http\Requests\SugerenciasDeCalleRequest;
 use App\Http\Resources\SugerenciaDeDireccionResource;
+use App\Models\Usuario;
 use Illuminate\Http\JsonResponse;
 
 /**
  * Las señas que el servidor sugiere para llenar la dirección nueva del usuario (NSV-2026-001-v8.pdf:16:ANEXO A, Sección
- * A.3, Módulo A #8; C-291; openspec/changes/direcciones/, direcciones-E25 a E29; ADR-0009, adenda del 2026-12-14 sobre
- * la dirección del pin).
+ * A.3, Módulo A #8): las del pin (C-291; direcciones-E25 a E29) y las sugerencias mientras se escribe la calle (C-292;
+ * direcciones-E21 a E23), en openspec/changes/direcciones/ y en las adendas del 2026-12-14 de ADR-0009.
  *
  * Contrato para la app. Las rutas llevan sesión y pasan por el componente de autorización, como las demás direcciones:
  *
@@ -54,6 +57,48 @@ use Illuminate\Http\JsonResponse;
  *          Falta el punto o no es válido. No se consultó ningún servicio.
  *     429  { "message": "Demasiadas consultas. Espera un minuto y vuelve a intentarlo." }
  *          La cuenta pasó de 20 por minuto (throttle:sugerencia-del-punto). La app lo ignora y la persona escribe.
+ *
+ * ---------------------------------------------------------------------------------------------------------------------
+ *
+ *     GET /api/direcciones/sugerencias?texto=Avenida%20All&sesion=6f1c2a9e-3b7d-4c5e-9a1f-2d8b7e4c6a10
+ *                                     &lavanderia=01jd8x6m3v2c9q4w5e7r8t0y1z
+ *                                                 Las sugerencias mientras se escribe la calle (C-292; direcciones-E21)
+ *
+ *     texto       obligatorio, de 3 a 255 caracteres: lo que lleva escrito la calle
+ *     sesion      obligatorio, un UUID: el token de la sesión de esa dirección, el mismo en cada petición hasta elegir
+ *     lavanderia  opcional, el id_publico de la lavandería del pedido: ordena primero lo cercano a ella
+ *
+ *     200  { "activo": true,
+ *            "fuente": "openstreetmap" | "google",     para la atribución bajo la lista
+ *            "sugerencias": [
+ *              { "id_lugar": "W1111811399", "principal": "Avenida Allende", "secundario": "Torreón, 27289" | null }
+ *            ] }
+ *          Hasta cinco, solo del territorio. Con Google Places encendido y su llave, de Google; si no, de Photon, con los
+ *          datos de OpenStreetMap. Si el servicio no respondió, la lista viene vacía: no es un error, la persona sigue
+ *          escribiendo (direcciones-E23).
+ *     200  { "activo": false, "fuente": null, "sugerencias": [] }
+ *          No hay servicio en este entorno: Places apagado o sin llave, y OpenStreetMap apagado. No se consultó nada. La
+ *          app deja de pedir para esa dirección (direcciones-E23).
+ *     422  { "message": "...", "errors": { "texto": ["Escribe al menos tres letras."] } }
+ *          Falta un campo o no es válido. No se consultó nada.
+ *     429  { "message": "Demasiadas consultas. Espera un minuto y vuelve a intentarlo." }
+ *          La cuenta pasó de 30 por minuto, entre esta ruta y la de abajo (throttle:sugerencias-de-direccion).
+ *
+ * ---------------------------------------------------------------------------------------------------------------------
+ *
+ *     GET /api/direcciones/sugerencias/elegida?id_lugar=W1111811399&sesion=6f1c2a9e-3b7d-4c5e-9a1f-2d8b7e4c6a10
+ *                                                 La sugerencia que eligió la persona, completa (direcciones-E22)
+ *
+ *     id_lugar  obligatorio: el de la sugerencia elegida
+ *     sesion    obligatorio: el mismo token de sus sugerencias
+ *
+ *     200  { "sugerencia": { ...la sugerencia, con su "latitud" y su "longitud"... } }
+ *          Con Photon, sale de lo que trajo la lista, sin otra consulta. Con Google, del detalle del lugar, una sola vez
+ *          por lugar y sesión, con el mismo token: cierra la sesión, y la app usa un token nuevo para lo que siga. Si el
+ *          lugar ya no está o el servicio no respondió, la sugerencia viene vacía y la persona escribe.
+ *          Guardar la dirección con "lugar" (POST /api/direcciones) usa este punto sin geocodificar.
+ *     422  { "message": "...", "errors": { "id_lugar": ["La sugerencia elegida no es válida."] } }
+ *     429  como la de arriba.
  */
 class SugerenciasDeDireccionController extends Controller
 {
@@ -64,5 +109,38 @@ class SugerenciasDeDireccionController extends Controller
         return response()->json([
             'sugerencia' => new SugerenciaDeDireccionResource($this->sugerencias->delPunto($peticion->punto())),
         ]);
+    }
+
+    public function paraElTexto(SugerenciasDeCalleRequest $peticion): JsonResponse
+    {
+        /** @var Usuario $usuario */
+        $usuario = $peticion->user();
+
+        $lista = $this->sugerencias->paraElTexto(
+            $usuario,
+            (string) $peticion->validated('texto'),
+            (string) $peticion->validated('sesion'),
+            $peticion->cerca(),
+        );
+
+        return response()->json([
+            'activo' => $lista['activo'],
+            'fuente' => $lista['fuente'],
+            'sugerencias' => $lista['lugares'],
+        ]);
+    }
+
+    public function elegida(LugarElegidoRequest $peticion): JsonResponse
+    {
+        /** @var Usuario $usuario */
+        $usuario = $peticion->user();
+
+        $sugerencia = $this->sugerencias->elegida(
+            $usuario,
+            (string) $peticion->validated('id_lugar'),
+            (string) $peticion->validated('sesion'),
+        );
+
+        return response()->json(['sugerencia' => new SugerenciaDeDireccionResource($sugerencia)]);
     }
 }
