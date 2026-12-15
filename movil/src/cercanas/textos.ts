@@ -20,8 +20,6 @@ export const TEXTOS = {
   sinPermiso: 'Sin permiso de ubicación no podemos mostrarte las lavanderías cercanas.',
   // El teléfono no dio su ubicación, por ejemplo con la ubicación apagada. Sin escenario: lo dice y no consulta.
   sinUbicacion: 'No pudimos obtener tu ubicación. Revisa que esté activada.',
-  // Solo en una compilación de Android sin la llave de Google Maps (src/cercanas/mapa.ts); en iPhone no pasa.
-  mapaNoDisponible: 'El mapa no está disponible en esta versión de la app.',
   // Los filtros de la búsqueda (cercanas-E21), con los textos del mock A04.
   filtroDeDistancia: 'Distancia',
   filtroDeCalificacion: 'Calificación',
@@ -66,16 +64,14 @@ export function corteDeCalificacion(estrellas: number): string {
 
 /**
  * Cuántas lavanderías hay, bajo el mapa: sin ninguna, el estado vacío (cercanas-E14); con alguna, que se toque un pin
- * para ver su tarjeta (cercanas-E12), si hay mapa.
+ * para ver su tarjeta (cercanas-E12). Siempre hay mapa: el nativo, o el alterno en Android sin la llave
+ * (src/cercanas/mapa.ts).
  */
-export function resumenDeLasCercanas(cuantas: number, conMapa: boolean): string {
+export function resumenDeLasCercanas(cuantas: number): string {
   if (cuantas === 0) {
     return TEXTOS.sinLavanderias;
   }
   const hay = cuantas === 1 ? '1 lavandería cerca de ti.' : `${cuantas} lavanderías cerca de ti.`;
-  if (!conMapa) {
-    return hay;
-  }
   return `${hay} ${cuantas === 1 ? 'Toca el pin.' : 'Toca un pin.'}`;
 }
 

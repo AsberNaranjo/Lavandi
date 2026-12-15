@@ -7,19 +7,19 @@
 //   A.5), con la regla de indicadores-E19 y E20 (MapaDeCalor.tsx), y debajo una tabla con las mismas cifras, en el orden
 //   del servidor, de más a menos pedidos: por colonia, cada una con la letra de su punto, su nombre y su municipio; por
 //   zona, cada una con su plaza;
-// - en una compilación de Android sin la llave del mapa, el mapa no se monta y la tarjeta lo dice; la tabla sigue
-//   (imagen 50; src/cercanas/mapa.ts). En iPhone no pasa.
+// - en una compilación de Android sin la llave del mapa, el mapa es el alterno, con las mismas figuras, y la tabla
+//   sigue (src/cercanas/mapa.ts; ADR-0009, adenda del 2026-12-14). El aviso de la imagen 50 ya no se ve: si el alterno
+//   no carga, lo dice en su lugar.
 //
 // Ninguna cifra sale de aquí: todas las da el servidor, también el color de cada figura. La tarjeta lleva su
 // "Descargar", con el rango de la pantalla: los pedidos por colonia o por zona, según la agrupación elegida
 // (administracion-app-E56; imágenes 49, 50 y 69).
 import { StyleSheet, Text, View } from 'react-native';
 
-import { hayMapaNativo } from '../../cercanas/mapa';
 import { Pestanas } from '../../piezas/Pestanas';
 import { TablaComparativa, type FilaDeLaTabla } from '../../piezas/TablaComparativa';
 import { letra } from '../../tema/letra';
-import { color, espaciado, grosor, radio, tipografia } from '../../tema/theme';
+import { color, espaciado, tipografia } from '../../tema/theme';
 import type { CodigoDelReporte } from '../descargas/api';
 import type { RangoAjustado } from '../rango/rango';
 import { AGRUPACIONES, type Agrupacion, type MapaDeCalor as ElMapaDeCalor } from './api';
@@ -83,13 +83,7 @@ export function PestanaGeografica({ mapa, rango }: Propiedades) {
       testID="indicador-mapa-de-calor"
       descarga={{ reporte: REPORTE_DEL_MAPA[mapa.agrupacion], rango }}
     >
-      {hayMapaNativo() ? (
-        <MapaDeCalor mapa={mapa} />
-      ) : (
-        <View style={estilos.sinMapa} testID="mapa-no-disponible">
-          <Text style={[estilos.parrafo, letra('cuerpo', 'regular')]}>{TEXTOS.mapaNoDisponible}</Text>
-        </View>
-      )}
+      <MapaDeCalor mapa={mapa} />
       {filas.length === 0 ? (
         <Text style={[estilos.parrafo, letra('cuerpo', 'regular')]}>{TEXTOS.sinPedidosEnElRango}</Text>
       ) : (
@@ -112,14 +106,6 @@ const estilos = StyleSheet.create({
   etiqueta: {
     color: color.semantico.texto,
     fontSize: tipografia.escala.menor,
-  },
-  // El aviso en lugar del mapa, en su propia tarjeta (imagen 50).
-  sinMapa: {
-    padding: espaciado[4],
-    borderWidth: grosor.control,
-    borderColor: color.semantico.borde,
-    borderRadius: radio.grande,
-    backgroundColor: color.semantico.superficie,
   },
   parrafo: {
     color: color.semantico.texto_suave,

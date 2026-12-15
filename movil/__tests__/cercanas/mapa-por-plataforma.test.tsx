@@ -177,15 +177,19 @@ describe('cercanas-E02: en Android, el mapa de Google con la llave de la configu
     expect(mapa.props).not.toHaveProperty('provider');
   });
 
-  // Sin la llave en el manifiesto, el SDK de Google Maps cierra la app al crear el mapa. La pantalla sigue sin él.
-  test('cercanas-E02 — sin la llave en la compilación, en Android la app no monta el mapa y lo dice', async () => {
+  // Sin la llave en el manifiesto, el SDK de Google Maps cierra la app al crear el mapa: mientras la llave no exista
+  // (C-290), el mapa es el alterno (ADR-0009, adenda del 2026-12-14; __tests__/cercanas/mapa-alterno.test.tsx). La
+  // compilación para la aceptación lleva la llave (RN-29).
+  test('cercanas-E02 — sin la llave en la compilación, en Android la app no monta el mapa de Google: monta el alterno', async () => {
     enPlataforma('android');
     compilacionConLlave(false);
 
     await pintarElMapa();
 
-    expect(screen.queryByTestId('mapa')).not.toBeOnTheScreen();
-    expect(screen.getByTestId('mapa-no-disponible')).toHaveTextContent(/mapa no está disponible/);
+    const mapa = screen.getByTestId('mapa');
+    expect(mapa.props.source.html).toContain('leaflet');
+    expect(mapa.props).not.toHaveProperty('initialRegion');
+    expect(screen.queryByTestId('mapa-no-disponible')).not.toBeOnTheScreen();
   });
 
   test('cercanas-E02 — el código de la app no trae ninguna llave de Google escrita', () => {

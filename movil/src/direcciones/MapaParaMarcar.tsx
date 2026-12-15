@@ -3,18 +3,20 @@
 // provider, la librería usa MapKit en iPhone y Google Maps en Android. No se le pasa provider en ningún caso.
 //
 // Mover el mapa no consulta nada: sin geocodificación inversa, la calle no se sugiere desde el pin (ADR-0009;
-// presupuesto-de-mapas.md, decisiones 3 y 4). Si la compilación de Android no trae la llave de Google Maps, no se monta
-// y lo dice, como el mapa de las lavanderías cercanas (src/cercanas/mapa.ts).
+// presupuesto-de-mapas.md, decisiones 3 y 4). Si la compilación de Android no trae la llave de Google Maps, el mapa es
+// el alterno, con el mismo pin encima y el mismo aviso al soltarlo (src/cercanas/mapa.ts; ADR-0009, adenda del
+// 2026-12-14).
 //
 // El pin se dibuja encima del mapa con los tokens (ADR-0013): no es un marcador del mapa, porque no se arrastra él, sino
 // el mapa debajo. Es adorno: el lector de pantalla anuncia el mapa, y quien no lo usa escribe la dirección.
 import MapView, { type Region } from 'react-native-maps';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Punto } from '../cercanas/api';
-import { hayMapaNativo } from '../cercanas/mapa';
-import { TEXTOS } from '../cercanas/textos';
-import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
+import { mapaDeLaApp } from '../cercanas/mapa';
+import { MapaAlterno } from '../mapa-alterno/MapaAlterno';
+import { vistaAlrededorDe } from '../mapa-alterno/pagina';
+import { color, espaciado, grosor, radio } from '../tema/theme';
 
 // Cuánto abarca el mapa al abrirse, en grados de latitud y de longitud: unas cuadras alrededor del punto, para dejar el
 // pin sobre una puerta.
@@ -24,6 +26,9 @@ const ABARCA_EN_GRADOS = 0.005;
 const CABEZA_DEL_PIN = espaciado[5];
 const PUNTA_DEL_PIN = espaciado[3];
 const ALTO_DEL_PIN = CABEZA_DEL_PIN + PUNTA_DEL_PIN;
+
+// Lo que dice el lector de pantalla del mapa.
+const ETIQUETA = 'Mapa para marcar tu dirección';
 
 interface Propiedades {
   /** Dónde se abre el mapa, con el pin. */
@@ -37,24 +42,26 @@ function regionAlrededorDe({ latitud, longitud }: Punto): Region {
 }
 
 export function MapaParaMarcar({ centro, alMover }: Propiedades) {
-  if (!hayMapaNativo()) {
-    return (
-      <View style={[estilos.marco, estilos.sinMapa]} testID="mapa-no-disponible">
-        <Text style={estilos.aviso}>{TEXTOS.mapaNoDisponible}</Text>
-      </View>
-    );
-  }
-
   return (
     <View style={estilos.marco}>
-      <MapView
-        testID="mapa-para-marcar"
-        style={StyleSheet.absoluteFill}
-        initialRegion={regionAlrededorDe(centro)}
-        showsUserLocation
-        accessibilityLabel="Mapa para marcar tu dirección"
-        onRegionChangeComplete={({ latitude, longitude }: Region) => alMover({ latitud: latitude, longitud: longitude })}
-      />
+      {mapaDeLaApp() === 'alterno' ? (
+        <MapaAlterno
+          testID="mapa-para-marcar"
+          style={StyleSheet.absoluteFill}
+          vista={vistaAlrededorDe([centro.latitud, centro.longitud], ABARCA_EN_GRADOS)}
+          accessibilityLabel={ETIQUETA}
+          alMover={alMover}
+        />
+      ) : (
+        <MapView
+          testID="mapa-para-marcar"
+          style={StyleSheet.absoluteFill}
+          initialRegion={regionAlrededorDe(centro)}
+          showsUserLocation
+          accessibilityLabel={ETIQUETA}
+          onRegionChangeComplete={({ latitude, longitude }: Region) => alMover({ latitud: latitude, longitud: longitude })}
+        />
+      )}
       <View
         pointerEvents="none"
         style={estilos.capaDelPin}
@@ -81,17 +88,6 @@ const estilos = StyleSheet.create({
     borderColor: color.semantico.borde,
     overflow: 'hidden',
     backgroundColor: color.semantico.superficie_hundida,
-  },
-  sinMapa: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: espaciado[4],
-  },
-  // La nota del mapa, al tamaño del cuerpo (M18 de la auditoría del 2026-12-07).
-  aviso: {
-    color: color.semantico.texto_suave,
-    fontSize: tipografia.escala.cuerpo,
-    textAlign: 'center',
   },
   capaDelPin: {
     ...StyleSheet.absoluteFill,

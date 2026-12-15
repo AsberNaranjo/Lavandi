@@ -5,7 +5,6 @@
 // de cada periodo, de cada mes, de cada monto, del semáforo y del rango ajustado los da el servidor; las DD que espera un
 // indicador sin cifra, también. Ninguno trae el nombre del producto ni el dominio (CLAUDE.md §5; administracion-app-E03).
 import { mensajeGeneral } from '../../acceso/mensajes';
-import { TEXTOS as TEXTOS_DE_LAS_CERCANAS } from '../../cercanas/textos';
 import type { SentidoDeLaTendencia } from '../../piezas/IndicadorDestacado';
 import type { FallaDeLaAdministracion } from '../api';
 import { TEXTOS_DE_LAS_DESCARGAS } from '../descargas/textos';
@@ -86,9 +85,6 @@ export const TEXTOS_DE_LOS_INDICADORES = {
   } satisfies Record<Agrupacion, string>,
   // Como el panel (mapa-de-calor.blade.php).
   sinPedidosEnElRango: 'No hay pedidos en el rango.',
-  // Solo en una compilación de Android sin la llave del mapa (imagen 50; src/cercanas/mapa.ts), como en todos los mapas
-  // de la app.
-  mapaNoDisponible: TEXTOS_DE_LAS_CERCANAS.mapaNoDisponible,
 } as const;
 
 /**

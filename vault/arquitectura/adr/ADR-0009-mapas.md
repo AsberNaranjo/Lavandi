@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-29 (A); brecha-ejecutivo-tecnico.md BR-42 (B); presupuesto-de-mapas.md (D); verificaciones-fase-6.md, filas 6, 6b, 8a, 8b y sección del 2026-11-12 (E); ADR-0002, ADR-0003 y ADR-0004 (D); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 40, del concilio del 2026-11-24, por delegación de C-236 y C-245 (C); DD-139 (B); developers.google.com/maps/documentation/geocoding/policies, consultada el 2026-11-23 (E, SIN VERIFICAR contra los términos firmados); developers.google.com/maps/documentation/places/web-service/place-id, consultada el 2026-11-24 (E, SIN VERIFICAR); NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5 (A); nota del 2026-11-24 a la decisión 3, que remite a ADR-0022: acta-2026-11-20-modelo-y-pasarela.md, C-247 y decisión 69 (C)
+fuente: acta-2026-11-13-cierre-de-la-fase-6.md C-152; restricciones-no-negociables.md RN-29 (A); brecha-ejecutivo-tecnico.md BR-42 (B); presupuesto-de-mapas.md (D); verificaciones-fase-6.md, filas 6, 6b, 8a, 8b y sección del 2026-11-12 (E); ADR-0002, ADR-0003 y ADR-0004 (D); adenda del 2026-11-24: acta-2026-11-20-modelo-y-pasarela.md, decisión 40, del concilio del 2026-11-24, por delegación de C-236 y C-245 (C); DD-139 (B); developers.google.com/maps/documentation/geocoding/policies, consultada el 2026-11-23 (E, SIN VERIFICAR contra los términos firmados); developers.google.com/maps/documentation/places/web-service/place-id, consultada el 2026-11-24 (E, SIN VERIFICAR); NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5 (A); nota del 2026-11-24 a la decisión 3, que remite a ADR-0022: acta-2026-11-20-modelo-y-pasarela.md, C-247 y decisión 69 (C); adenda del 2026-12-14: acta-2026-12-13-cuentas-de-google-y-stripe.md:57, C-290, en la rama reporte-cliente/lavandi (C); operations.osmfoundation.org/policies/tiles/, consultada el 2026-12-14 (E, SIN VERIFICAR); prueba de la página del mapa alterno en Chrome, 2026-12-14 (E)
 fecha: 2026-11-13
 dueño: Arthur Naranjo
 adr: ADR-0009
@@ -232,3 +232,158 @@ decisión 40 de `acta-2026-11-20-modelo-y-pasarela.md`. Siguen abiertos la verif
 trato de las copias del punto y lo que la decisión no dice (DD-139).
 
 **Trazabilidad.** direcciones-E07 y E24; DD-139.
+
+## Adenda del 2026-12-14: el mapa alterno de Android mientras no esté la llave de Google Maps (C-290)
+
+Esta adenda no cambia la decisión 1. Agrega un mapa provisional para las compilaciones de Android que no traen la llave.
+
+**Contexto.**
+
+- **Lo que pasa hoy (B).** Sin `GOOGLE_MAPS_ANDROID_API_KEY` en la compilación, el SDK de Google Maps cierra la app al
+  crear el mapa. Por eso `app.config.ts` deja `extra.mapaDeGoogleEnAndroid` en `false` y, hasta esta adenda, cada mapa
+  de Android sin la llave decía "El mapa no está disponible en esta versión de la app." (`hayMapaNativo()` en
+  `movil/src/cercanas/mapa.ts`, en `feat/pago-stripe`). Así quedaban sin mapa en Android:
+  - las lavanderías cercanas;
+  - marcar la dirección en el mapa;
+  - el monitoreo;
+  - el mapa de calor.
+- **Lo que pidió Arthur (C).** "Te pedí otra forma de usar los maps de manera alterna en lo que se resuelve lo del SDK de
+  Google". No tomó la recomendación de crear la llave en su cuenta (C-290,
+  `vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md:57`, en la rama `reporte-cliente/lavandi`). La llave
+  se crea en la cuenta de Google Cloud de EL CLIENTE (RN-20), que no ha dado lo necesario.
+- **Lo que exige el contrato (A).** Mapas de Google en Android y de Apple en iPhone (RN-29,
+  `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`). El mapa alterno no cumple RN-29. Por eso es provisional y no va en la
+  compilación para la aceptación.
+- **Lo que ya está decidido (D).** Mover el mapa no consulta nada: sin geocodificación inversa
+  (`presupuesto-de-mapas.md`, decisiones 3 y 4).
+
+**Criterios y pesos.** Se usan los de la matriz `vigente` (C-142). Hay dos puertas:
+
+- **C-290:** que Android sin la llave muestre un mapa que se pueda usar. Dejar el aviso no la pasa. Se puntúa igual,
+  para que se vea qué cuesta cada camino.
+- **RN-29:** ninguna de las tres opciones la cumple en Android sin la llave. La cumple la compilación con la llave, que
+  no cambia.
+
+| Alternativa | C-290 | Familiaridad (30) | Velocidad (25) | Proveedor (15) | Tiempo real (10) | Costo (10) | Multi-plaza (10) | **Total** |
+|---|---|---|---|---|---|---|---|---|
+| **A. WebView con Leaflet y las teselas de OpenStreetMap** | pasa | 4 | 5 | 3 | 4 | 5 | 5 | **86** |
+| B. MapLibre React Native, con teselas vectoriales sin llave | pasa | 2 | 2 | 4 | 5 | 5 | 5 | **64** |
+| C. Dejar el aviso | no pasa | 5 | 5 | 5 | 1 | 5 | 5 | 92 |
+
+Las calificaciones, una por una:
+
+- **A, familiaridad 4:** es una página web con Leaflet, y Arthur trabaja en web (C-135).
+- **A, velocidad 5:**
+  - `react-native-webview` viene en el SDK de Expo y no lleva complemento de configuración;
+  - un solo componente sirve a los cuatro mapas.
+- **A, proveedor 3:** Leaflet y OpenStreetMap son abiertos, pero OpenStreetMap puede cortar el acceso sin aviso (ver
+  los riesgos). Cambiar de fuente de teselas es cambiar una dirección.
+- **A, tiempo real 4:** las figuras cambian sin volver a crear el mapa. Pasan por el puente del WebView, que es un paso
+  más que el mapa nativo.
+- **B, familiaridad 2 y velocidad 2:**
+  - es otro SDK nativo, con su complemento y su estilo, y obliga a reescribir los cuatro mapas con otra API;
+  - que funcione con React Native 0.88 y el SDK 58 es grado E, `SIN VERIFICAR`;
+  - le suma peso al APK.
+- **C:** no hay mapa. El monitoreo y el mapa de calor quedan sin su mapa, y la dirección solo se escribe.
+
+**Decisión.**
+
+1. **Android sin la llave monta el mapa alterno.** Es un WebView (`react-native-webview` 14.0.1, instalado con
+   `npx expo install`) con Leaflet 1.9.4 y las teselas de OpenStreetMap. Lo usan los cuatro mapas de la app:
+   - marcar la dirección: el pin fijo encima y el aviso del centro al soltarlo;
+   - las lavanderías cercanas: un marcador por lavandería, que al tocarse la elige;
+   - el monitoreo: R y E, lo que dice el marcador tocado y el encuadre;
+   - el mapa de calor: los círculos y las zonas con sus letreros y su encuadre.
+   El código está en `movil/src/mapa-alterno/`.
+2. **El mapa se elige en un solo lugar,** `mapaDeLaApp()` en `movil/src/cercanas/mapa.ts`, que lee
+   `extra.mapaDeGoogleEnAndroid` de `app.config.ts`:
+   - iPhone: Apple;
+   - Android con la llave: Google;
+   - Android sin la llave: el alterno.
+   Cuando la llave llegue al entorno, Android vuelve solo al mapa de Google, sin tocar código. iPhone no cambia.
+3. **Sin consultas extra.** Mover el mapa no geocodifica ni consulta al servidor. La página solo pide las teselas que se
+   ven (`presupuesto-de-mapas.md`).
+4. **Leaflet con versión fija y huella.** Llega de jsDelivr con su huella SRI. Las huellas se calcularon el 2026-12-14
+   sobre los archivos de jsDelivr y de unpkg, y dieron las mismas.
+5. **Lo que entra a la página.** Los datos van como JSON escapado y se ponen con `textContent`, nunca como HTML.
+6. **Lo que el WebView puede hacer.** Solo carga la página: los enlaces se abren en el navegador del teléfono. No abre
+   ventanas, no lee archivos, no usa la ubicación y no acepta contenido sin cifrar.
+7. **La app se identifica ante las teselas.** El User-Agent es "nombre de la configuración/versión (Android)". El nombre
+   sale de `EXPO_PUBLIC_NOMBRE_APP`, no de un literal (CLAUDE.md §5).
+8. **Si el mapa no carga, lo dice.** Pasa sin internet o si el WebView se cae. Dice "No pudimos cargar el mapa. Revisa
+   tu conexión a internet." y ofrece "Intentar de nuevo". El aviso "El mapa no está disponible en esta versión de la
+   app." se retira, porque ya no hay compilación que lo muestre.
+
+**Lo que se comprobó.**
+
+- **En Chrome, el 2026-12-14 (E, `SIN VERIFICAR` en un teléfono).** Se abrió la misma página con un viewport de teléfono
+  (Chrome emula el teléfono, no es uno):
+  - con el User-Agent del navegador y sin Referer, cada tesela de OpenStreetMap respondió 403, "Access blocked: App is
+    not following the tile usage policy";
+  - con un User-Agent de app, las teselas cargaron;
+  - arrastrar el mapa avisó su centro;
+  - tocar un marcador avisó su id;
+  - tocar fuera de los marcadores lo avisó;
+  - sin red, avisó la falla.
+  Por eso la decisión 7 no es opcional.
+- **En Jest (B):** `movil/__tests__/cercanas/mapa-alterno.test.tsx` y las pruebas de cada pantalla con el mapa alterno.
+
+**La política de uso de las teselas** (grado E, `https://operations.osmfoundation.org/policies/tiles/`, consultada el
+2026-12-14, `SIN VERIFICAR`):
+
+- la dirección `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, solo por https;
+- la atribución a la vista, sin taparla: "© colaboradores de OpenStreetMap", con enlace a
+  `https://www.openstreetmap.org/copyright`. Va abajo a la derecha del mapa;
+- un User-Agent propio de la app, sin imitar a un navegador;
+- la caché del HTTP respetada;
+- nada de descargas masivas, precarga ni uso sin conexión;
+- no pone un límite numérico: corta el uso que degrade el servicio;
+- no prohíbe el uso comercial, pero advierte que el acceso se puede retirar en cualquier momento y sin aviso;
+- recomienda no escribir la dirección de las teselas en el código. Aquí está escrita en
+  `movil/src/mapa-alterno/pagina.ts`: cambiarla pide otra versión de la app.
+
+**Criterio de reversión.**
+
+- **La aceptación usa Google (RN-29).** La compilación para la aceptación lleva `GOOGLE_MAPS_ANDROID_API_KEY` y usa el
+  mapa de Google. Ninguna compilación que se entregue a EL CLIENTE para aceptar usa el alterno.
+- **Con la llave no se toca código.** Basta con ponerla en el entorno (ADR-0012).
+- **Retirar el alterno es otra decisión.** Se borran `movil/src/mapa-alterno/` y la dependencia cuando la llave esté en
+  todos los entornos.
+- **Si OpenStreetMap bloquea la app** o cambia su política:
+  - se cambia la fuente de las teselas por otra sin llave. OpenFreeMap da teselas vectoriales y pediría MapLibre GL JS
+    en lugar de Leaflet (grado E, `SIN VERIFICAR`);
+  - o se vuelve al aviso.
+- **Propuesta sin decidir:** que `app.config.ts` detenga el perfil `production` sin la llave, como ya lo detiene sin el
+  identificador definitivo (publicacion-E08). Lo decide Arthur.
+
+**Costo estimado de revertir.** Bajo:
+
+- con la llave, nada;
+- retirar el alterno es borrar una carpeta y las ramas que lo eligen en los cuatro mapas.
+
+**Riesgos.**
+
+- **OpenStreetMap corta el acceso sin aviso.** La app se queda con un mapa gris y sus figuras encima. Las pruebas de la
+  app tienen poco tráfico, pero el corte no depende solo del volumen.
+- **Depende de internet en tres sitios:** jsDelivr, para Leaflet; OpenStreetMap, para las teselas; y el servidor de la
+  app.
+  - Sin internet al abrir, el mapa lo dice y deja reintentar.
+  - Si la red se cae con el mapa abierto, las teselas que faltan quedan en gris.
+- **No muestra el punto azul de la ubicación del teléfono,** que el mapa nativo sí muestra (`showsUserLocation`).
+- **Se siente distinto al nativo.** El arrastre y el acercamiento son los de una página web.
+- **No cumple RN-29.** Si una compilación sin la llave llegara a la aceptación, no se acepta. La reversión de arriba lo
+  evita.
+- **Los textos y las imágenes que se retiran.** El aviso de las imágenes 26 y 50 de la Propuesta 6 ya no se ve.
+  Cambian:
+  - las specs `administracion-app-E30`, `E50` y `E80`;
+  - el diseño del monitoreo.
+
+**Quién la decidió.** El mapa alterno lo pidió Arthur Naranjo (C-290). La opción la recomendó y la asentó Claude, grado
+D. Arthur la revisa en el pull request; si elige otra, esta adenda se reescribe.
+
+**Trazabilidad.**
+
+- **Escenarios:** cercanas-E02, direcciones-E05, administracion-app-E30, E50 y E80.
+- **Restricciones:** RN-29 y RN-20.
+- **Acta:** C-290.
+- **ADR relacionados:** ADR-0012 y ADR-0022, decisión 13.

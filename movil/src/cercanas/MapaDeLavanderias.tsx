@@ -1,18 +1,23 @@
 // El mapa nativo con las lavanderías cercanas (cercanas-E01, E02, E04 y E12). Es react-native-maps sin proveedor
 // (ADR-0009): sin provider, la librería usa MapKit en iPhone y Google Maps en Android. No se le pasa provider en ningún
 // caso, ni se fija Google en iPhone. Lleva un pin por lavandería y se abre centrado en el punto de la consulta.
-// Si la compilación de Android no trae la llave de Google Maps, no se monta y lo dice (src/cercanas/mapa.ts).
+// Si la compilación de Android no trae la llave de Google Maps, el mapa es el alterno, con un marcador por lavandería
+// que al tocarse la elige igual (src/cercanas/mapa.ts; ADR-0009, adenda del 2026-12-14).
 import MapView, { Marker, type Region } from 'react-native-maps';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { color, espaciado, tipografia } from '../tema/theme';
+import { MapaAlterno } from '../mapa-alterno/MapaAlterno';
+import { vistaAlrededorDe, type FiguraDelMapa } from '../mapa-alterno/pagina';
+import { color } from '../tema/theme';
 import type { LavanderiaCercana, Punto } from './api';
-import { hayMapaNativo } from './mapa';
-import { TEXTOS } from './textos';
+import { mapaDeLaApp } from './mapa';
 
 // Cuánto abarca el mapa al abrirse, en grados de latitud y de longitud: unos 5 km alrededor del punto. Lo que se
 // muestra no cambia la consulta, que hace el servidor.
 const ABARCA_EN_GRADOS = 0.05;
+
+// Lo que dice el lector de pantalla del mapa.
+const ETIQUETA = 'Mapa de lavanderías cercanas';
 
 interface Propiedades {
   centro: Punto;
@@ -26,11 +31,28 @@ function regionAlrededorDe({ latitud, longitud }: Punto): Region {
 }
 
 export function MapaDeLavanderias({ centro, lavanderias, alElegir }: Propiedades) {
-  if (!hayMapaNativo()) {
+  if (mapaDeLaApp() === 'alterno') {
+    const marcadores: FiguraDelMapa[] = lavanderias.map((lavanderia) => ({
+      tipo: 'marcador',
+      id: lavanderia.id_publico,
+      punto: [lavanderia.latitud, lavanderia.longitud],
+      etiqueta: lavanderia.nombre,
+      relleno: 'lleno',
+    }));
     return (
-      <View style={[estilos.mapa, estilos.sinMapa]} testID="mapa-no-disponible">
-        <Text style={estilos.aviso}>{TEXTOS.mapaNoDisponible}</Text>
-      </View>
+      <MapaAlterno
+        testID="mapa"
+        style={estilos.mapa}
+        vista={vistaAlrededorDe([centro.latitud, centro.longitud], ABARCA_EN_GRADOS)}
+        accessibilityLabel={ETIQUETA}
+        figuras={marcadores}
+        // Solo se elige una lavandería de la lista: un id que no es de ella se descarta.
+        alTocar={(id) => {
+          if (lavanderias.some((lavanderia) => lavanderia.id_publico === id)) {
+            alElegir(id);
+          }
+        }}
+      />
     );
   }
 
@@ -40,7 +62,7 @@ export function MapaDeLavanderias({ centro, lavanderias, alElegir }: Propiedades
       style={estilos.mapa}
       initialRegion={regionAlrededorDe(centro)}
       showsUserLocation
-      accessibilityLabel="Mapa de lavanderías cercanas"
+      accessibilityLabel={ETIQUETA}
     >
       {lavanderias.map((lavanderia) => (
         <Marker
@@ -59,16 +81,5 @@ export function MapaDeLavanderias({ centro, lavanderias, alElegir }: Propiedades
 const estilos = StyleSheet.create({
   mapa: {
     flex: 1,
-  },
-  sinMapa: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: espaciado[4],
-    backgroundColor: color.semantico.superficie_hundida,
-  },
-  aviso: {
-    color: color.semantico.texto_suave,
-    fontSize: tipografia.escala.menor,
-    textAlign: 'center',
   },
 });

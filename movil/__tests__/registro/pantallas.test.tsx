@@ -244,14 +244,25 @@ describe('registro-E28: los enlaces legales salen de la configuración', () => {
   });
 });
 
-// La única dirección escrita en la app: la del chat de WhatsApp de soporte, https://wa.me/<número>, en
+// Las direcciones escritas en la app. La del chat de WhatsApp de soporte, https://wa.me/<número>, en
 // src/perfil-usuario/whatsapp.ts (perfil-usuario-E09; openspec/changes/perfil-y-soporte/design.md, "Contrato de la
 // API"). Es la dirección pública de WhatsApp para abrir un chat, no la de la API, la de la marca ni la de un documento
 // legal; el número sí sale de la configuración del servidor. Solo en ese archivo y solo esa dirección.
 const CHAT_DE_WHATSAPP = path.join('src', 'perfil-usuario', 'whatsapp.ts');
 
+// Y las del mapa alterno de Android sin la llave de Google Maps (ADR-0009, adenda del 2026-12-14), en
+// src/mapa-alterno/pagina.ts: Leaflet de jsDelivr, con su versión fija, y las teselas y la atribución de OpenStreetMap.
+// Son direcciones públicas de terceros, no la de la API, la de la marca ni la de un documento legal. Solo en ese archivo
+// y solo esas direcciones.
+const PAGINA_DEL_MAPA_ALTERNO = path.join('src', 'mapa-alterno', 'pagina.ts');
+const DIRECCIONES_DEL_MAPA_ALTERNO =
+  /https:\/\/(?:cdn\.jsdelivr\.net\/npm\/leaflet@|tile\.openstreetmap\.org\/|www\.openstreetmap\.org\/copyright)/g;
+
 function textoSinElChatDeWhatsApp(archivo: string): string {
   const texto = readFileSync(archivo, 'utf8');
+  if (archivo.endsWith(PAGINA_DEL_MAPA_ALTERNO)) {
+    return texto.replace(DIRECCIONES_DEL_MAPA_ALTERNO, '');
+  }
   return archivo.endsWith(CHAT_DE_WHATSAPP) ? texto.replace(/https:\/\/wa\.me\//g, '') : texto;
 }
 

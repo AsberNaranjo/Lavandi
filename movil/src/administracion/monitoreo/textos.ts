@@ -1,13 +1,11 @@
 // Los textos del monitoreo de pedidos de la administración (F-D04; administracion-app-E28 a E30 y E80), juntos para
 // revisarlos en un solo lugar. Son los de P7-10 de la Propuesta 7 (C-249) y, donde no cambia, los de las imágenes 25 a 27
 // de la Propuesta 06; el estado vacío es el del monitoreo del panel de respaldo ("No hay pedidos activos.",
-// servidor/app/Filament/Pages/MonitoreoDePedidos.php:84), y el del mapa que no se monta, el de la búsqueda de lavanderías
-// (src/cercanas/textos.ts), para que la app diga lo mismo en todos sus mapas. Los nombres de los estados, las plazas y
-// las etiquetas de los marcadores llegan del servidor. Ninguno trae el nombre del producto ni el dominio (CLAUDE.md §5;
+// servidor/app/Filament/Pages/MonitoreoDePedidos.php:84). Los nombres de los estados, las plazas y las etiquetas de los
+// marcadores llegan del servidor. Ninguno trae el nombre del producto ni el dominio (CLAUDE.md §5;
 // administracion-app-E03).
 import { MENSAJES } from '../../acceso/mensajes';
 import { diaCorto } from '../../agenda/textos';
-import { TEXTOS as TEXTOS_DE_LAS_CERCANAS } from '../../cercanas/textos';
 import { pedidoConFolio } from '../../estados/textos';
 import { CADA_CUANTO_SE_CONSULTA_MS } from '../../estados/useConsultaPeriodica';
 import { porConfirmar } from '../MarcaPorConfirmar';
@@ -33,8 +31,6 @@ export const TEXTOS_DEL_MONITOREO = {
   leyenda: 'R: recolección · E: entrega en otra dirección',
   // Para el lector de pantalla, como en la imagen 25.
   elMapa: 'Mapa con los pedidos activos: R en la recolección y E en la entrega',
-  // Solo en una compilación de Android sin la llave del mapa (imagen 26; src/cercanas/mapa.ts).
-  mapaNoDisponible: TEXTOS_DE_LAS_CERCANAS.mapaNoDisponible,
   intentarDeNuevo: 'Intentar de nuevo',
   // La letra de cada marcador, como en el mapa del panel.
   letras: { recoleccion: 'R', entrega: 'E' } satisfies Record<TipoDeMarcador, string>,

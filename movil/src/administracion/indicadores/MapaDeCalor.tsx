@@ -12,7 +12,8 @@
 //   color de la superficie; el color nunca va solo: la letra, el número y la tabla lo dicen.
 //
 // Es react-native-maps sin provider (ADR-0009, decisión 1): MapKit en iPhone y Google Maps en Android. No se le pasa
-// provider en ningún caso. Quien lo usa revisa antes si la compilación puede montarlo (src/cercanas/mapa.ts). El mapa
+// provider en ningún caso. En una compilación de Android sin la llave de Google Maps es el alterno (src/cercanas/mapa.ts;
+// ADR-0009, adenda del 2026-12-14), con las mismas figuras, letreros y encuadre. El mapa
 // no se vuelve a crear con cada consulta: cambian sus figuras. Se encuadra cuando cambian los lugares de las figuras
 // (otro rango, otra agrupación) y no cuando solo cambian sus cifras, así la consulta periódica no mueve lo que se ve; el
 // encuadre espera a que el mapa esté listo (onMapReady), como el del monitoreo (src/administracion/monitoreo/). Mientras
@@ -31,6 +32,9 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker, Polygon, type LatLng, type Region } from 'react-native-maps';
 
+import { mapaDeLaApp } from '../../cercanas/mapa';
+import { MapaAlterno } from '../../mapa-alterno/MapaAlterno';
+import type { Coordenada, FiguraDelMapa, Vista } from '../../mapa-alterno/pagina';
 import { letra } from '../../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../../tema/theme';
 import type { ColoniaDelMapa, MapaDeCalor as ElMapaDeCalor, Punto, ZonaDelMapa } from './api';
@@ -104,14 +108,109 @@ function regionDeLosLugares(lugares: LatLng[]): Region | undefined {
   };
 }
 
+/** Los lugares de las figuras como una firma: se encuadra solo cuando cambia. */
+function firmaDe(mapa: ElMapaDeCalor, lugares: LatLng[]): string {
+  return `${mapa.agrupacion}:${lugares.map(({ latitude, longitude }) => `${latitude},${longitude}`).join(';')}`;
+}
+
 export function MapaDeCalor({ mapa }: { mapa: ElMapaDeCalor }) {
+  return mapaDeLaApp() === 'alterno' ? <MapaDeCalorAlterno mapa={mapa} /> : <MapaDeCalorNativo mapa={mapa} />;
+}
+
+/** La región de los lugares como la caja con la que abre el alterno. */
+function vistaDeLosLugares(lugares: LatLng[]): Vista | undefined {
+  const region = regionDeLosLugares(lugares);
+  if (!region) {
+    return undefined;
+  }
+  return {
+    sur: region.latitude - region.latitudeDelta / 2,
+    oeste: region.longitude - region.longitudeDelta / 2,
+    norte: region.latitude + region.latitudeDelta / 2,
+    este: region.longitude + region.longitudeDelta / 2,
+  };
+}
+
+function enElAlterno({ latitud, longitud }: Punto): Coordenada {
+  return [latitud, longitud];
+}
+
+/** Las figuras del alterno: las mismas del nativo, con sus letreros y lo que dicen al lector de pantalla. */
+function figurasDelAlterno(mapa: ElMapaDeCalor): FiguraDelMapa[] {
+  if (mapa.agrupacion === 'colonia') {
+    return mapa.colonias.flatMap((colonia, indice): FiguraDelMapa[] => {
+      const letraDeLaFila = letraDeLaColonia(indice);
+      return [
+        {
+          tipo: 'circulo',
+          punto: enElAlterno(colonia),
+          radioEnMetros: RADIO_MINIMO_EN_METROS + RADIO_POR_INTENSIDAD_EN_METROS * colonia.intensidad,
+          color: colonia.color,
+          opacidad: OPACIDAD_DEL_CIRCULO,
+        },
+        {
+          tipo: 'letrero',
+          punto: enElAlterno(colonia),
+          etiqueta: `${letraDeLaFila} · ${coloniaEnTexto(colonia)}: ${pedidosEnTexto(colonia.pedidos)}`,
+          renglones: [{ texto: letraDeLaFila }],
+        },
+      ];
+    });
+  }
+  return mapa.zonas.flatMap((zona): FiguraDelMapa[] => {
+    const poligonos: FiguraDelMapa[] = zona.poligonos.map((poligono) => ({
+      tipo: 'poligono',
+      contornos: [poligono.contorno, ...poligono.huecos].map((anillo) => anillo.map(enElAlterno)),
+      color: zona.color,
+      opacidad: OPACIDAD_DE_LA_ZONA,
+    }));
+    if (zona.poligonos.length === 0) {
+      return poligonos;
+    }
+    return [
+      ...poligonos,
+      {
+        tipo: 'letrero',
+        punto: enElAlterno(centroDeLaZona(zona)),
+        etiqueta: `${zona.zona}: ${pedidosEnTexto(zona.pedidos)}`,
+        renglones: [{ texto: zona.zona }, { texto: String(zona.pedidos), cifra: true }],
+      },
+    ];
+  });
+}
+
+function MapaDeCalorAlterno({ mapa }: { mapa: ElMapaDeCalor }) {
+  const lugares = lugaresDelMapa(mapa);
+  // Como el nativo, abre sobre las figuras con que llega.
+  const [vistaInicial] = useState(() => vistaDeLosLugares(lugares));
+
+  return (
+    <View style={estilos.marco}>
+      <MapaAlterno
+        testID="mapa"
+        style={StyleSheet.absoluteFill}
+        accessibilityLabel={TEXTOS.elMapa[mapa.agrupacion]}
+        vista={vistaInicial}
+        figuras={figurasDelAlterno(mapa)}
+        encuadre={{
+          firma: firmaDe(mapa, lugares),
+          puntos: lugares.map(({ latitude, longitude }) => [latitude, longitude]),
+          abarcaConUno: ABARCA_CON_UNO_EN_GRADOS,
+          margen: MARGEN_DEL_ENCUADRE.top,
+        }}
+      />
+    </View>
+  );
+}
+
+function MapaDeCalorNativo({ mapa }: { mapa: ElMapaDeCalor }) {
   const referencia = useRef<MapView>(null);
   const [listo, setListo] = useState(false);
   const lugares = lugaresDelMapa(mapa);
   // La librería lee la región inicial solo al crear el mapa: la de las figuras con que abre.
   const [regionInicial] = useState(() => regionDeLosLugares(lugares));
   // Los lugares de las figuras, para encuadrar solo cuando cambian.
-  const firma = `${mapa.agrupacion}:${lugares.map(({ latitude, longitude }) => `${latitude},${longitude}`).join(';')}`;
+  const firma = firmaDe(mapa, lugares);
   const encuadrada = useRef<string | null>(null);
 
   useEffect(() => {

@@ -307,6 +307,8 @@ solo pone la administración dentro de la app (Cláusula I) y dice qué hace (M�
     agregados del servidor (puntos por colonia, zonas pintadas) con los colores de `App\Indicadores\Intensidad`, sin la
     capa de calor del proveedor (ADR-0009, decisión 3, aplicada a la app). Sin la llave de Android, el mapa no se monta
     y la pantalla lo dice, como hoy (`movil/src/cercanas/mapa.ts`); las cifras siguen en la lista o la tabla.
+    **Nota del 2026-12-14:** desde la adenda del 2026-12-14 de ADR-0009 (C-290), sin la llave de Android los dos mapas
+    son el alterno, con las mismas figuras, en lugar del aviso; con la llave, el de Google, como dice esta decisión.
 14. **Los indicadores** van en una pantalla con una pestaña por cada categoría del A.5 (Operaciones, Usuarios, Socios,
     Financiero y Geográfico), con la pieza `Pestanas`, y el rango y la granularidad arriba. Se consulta la categoría
     visible, con el intervalo de `indicadores.refresco` que trae la respuesta (adenda del 2026-11-22 de ADR-0007; 30 s

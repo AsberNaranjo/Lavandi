@@ -21,7 +21,6 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AvisoDeLaBusqueda } from '../src/cercanas/AvisoDeLaBusqueda';
-import { hayMapaNativo } from '../src/cercanas/mapa';
 import { MapaDeLavanderias } from '../src/cercanas/MapaDeLavanderias';
 import { rutaDeLaLista, rutaDelPerfil } from '../src/cercanas/rutas';
 import { detalleDeLavanderia, mensajeDeLaFalla, resumenDeLasCercanas, TEXTOS } from '../src/cercanas/textos';
@@ -74,7 +73,7 @@ export default function Inicio() {
           <AvisoDeLaBusqueda estado={estado} permitir={permitir} />
         )}
         {estado.fase === 'lista' ? (
-          <Text style={estilos.resumen}>{resumenDeLasCercanas(lavanderias.length, hayMapaNativo())}</Text>
+          <Text style={estilos.resumen}>{resumenDeLasCercanas(lavanderias.length)}</Text>
         ) : null}
       </View>
       {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
