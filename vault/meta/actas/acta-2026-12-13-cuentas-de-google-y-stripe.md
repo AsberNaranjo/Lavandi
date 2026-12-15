@@ -79,6 +79,14 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
 - C-294 (Arthur Naranjo, 2026-12-15). Al abrir la app en su teléfono, la pantalla de arranque mostraba el ícono de la
   plantilla de Expo: "Cuando se abre hay que dejar el logo de Lavandi, porfa". La pantalla de arranque lleva el
   logotipo de la app sobre el fondo del tema (rama `feat/app-pantalla-de-arranque`).
+- C-295 (Arthur Naranjo, 2026-12-15). Al probar en su teléfono la dirección nueva:
+  - Sobre los avisos que quedaban fuera de la vista: "Cuando doy guardar se pone en rojo el input, pero debería
+    también redirigirme a ese input que falta o faltan". Al no guardarse, la pantalla baja al primer campo que falta.
+  - Sobre las sugerencias: "Ahí más bien deberían salir sugerencias, así como cuando en Uber o en el mismo Maps de
+    Google salen sugerencias de las direcciones", y "¿de qué sirve el pin de mapa si no hace su función?".
+  - La regla de llenado que sale de esto, como en Uber y Maps: mover el pin, pasar al mapa o elegir una sugerencia
+    llena todos los campos de la dirección; lo que la persona corrige después se respeta hasta que vuelve a mover el
+    pin.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
