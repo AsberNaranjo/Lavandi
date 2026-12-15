@@ -12,6 +12,7 @@ use App\Http\Resources\PedidoResource;
 use App\Models\Lavanderia;
 use App\Models\Usuario;
 use App\Pedidos\CreacionDePedido;
+use App\Pedidos\KilosEstimados;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -58,8 +59,9 @@ use Illuminate\Support\Str;
  *           "nombre": "Lavado estándar",
  *           "unidad": { "codigo": "kg", "nombre": "kilo" },
  *           "precio_unitario": "18.00",               texto en pesos, con dos decimales: el copiado al crear el pedido
- *           "cantidad_estimada": null,                vacía hasta DD-012
- *           "monto_estimado": null                    vacío hasta DD-012; la base lo calcula, cantidad por precio
+ *           "cantidad_estimada": "5.50" | null,       los kilos que la persona calculó, en texto con dos decimales
+ *                                                     (C-296); vacía en un pedido creado antes de pedirlos
+ *           "monto_estimado": "99.00" | null          kilos por precio por kilo: lo calcula la base
  *         }
  *       ],                                            uno por ahora; varios, si DD-098 lo pide
  *       "zona_horaria": "America/Mexico_City",        la de la plaza de la lavandería
@@ -83,7 +85,9 @@ use Illuminate\Support\Str;
  *         "longitud": -104.6532
  *       },
  *       "entrega": { ...igual que recogida... },      la misma copia si se entrega en la recogida
- *       "monto_estimado": null,                       vacío hasta DD-012 y DD-010 (confirmacion-E02)
+ *       "monto_estimado": "99.00" | null,             el precio estimado del pedido, la suma de sus servicios, sin el
+ *                                                     envío (confirmacion-E02; C-296): es el monto de su cobro
+ *                                                     (pago-E14). Vacío en un pedido creado antes de pedir los kilos
  *       "envio": null,                                vacío hasta DD-019 y DD-025 (confirmacion-E03)
  *       "cancelacion": {                              si su dueño lo puede cancelar ahora (C-259 y C-289; estados-E28
  *         "se_puede": true,                           y E29): el detalle está en CancelacionesController
@@ -105,6 +109,10 @@ use Illuminate\Support\Str;
  *     {
  *       "lavanderia": "01jd8x6m3v2c9q4w5e7r8t0y1u",    obligatorio: el id_publico de la lavandería elegida
  *       "servicio": "estandar",                         obligatorio: el código del servicio, de los que da su perfil
+ *       "kilos": 5.5,                                   obligatorio: los kilos que la persona calcula que lleva, número
+ *                                                       o texto, con hasta dos decimales, entre el mínimo y el máximo
+ *                                                       y en el paso que da el perfil de la lavandería en "kilos"
+ *                                                       (config/pedidos.php; C-296; confirmacion-E17)
  *       "ventana": {                                    obligatoria: tal como la dio
  *         "inicio": "2026-12-03T11:00:00-06:00",        GET /api/lavanderias/{id_publico}/ventanas
  *         "fin": "2026-12-03T12:00:00-06:00"
@@ -116,7 +124,8 @@ use Illuminate\Support\Str;
  *
  *     201  { "pedido": { ...el pedido... } }
  *          El pedido nace en el estado previo al pago: "folio" y "confirmado_en" vacíos y "estado.visible_usuario"
- *          false. Pasa a Confirmado solo cuando la pasarela confirma el pago (C-188); la app sigue al pago.
+ *          false, con sus kilos y su precio estimado. Pasa a Confirmado solo cuando la pasarela confirma el pago
+ *          (C-188); la app sigue al pago, que crea el cobro por ese precio estimado (pago-E14).
  *
  *     Antes de crear nada, el servidor vuelve a validar la ventana y las direcciones con las mismas reglas con que se
  *     ofrecieron (confirmacion-E08). Cada error va en su campo, para que la app lleve a elegir solo eso de nuevo, con
@@ -146,7 +155,15 @@ use Illuminate\Support\Str;
  *                                                  nuevo para usarla." La app ofrece guardarla otra vez
  *                                                  (POST /api/direcciones) y usa la nueva
  *     422  { "message": "...", "errors": { "servicio": ["La lavandería no ofrece ese servicio."] } }
- *          El servicio no lo ofrece la lavandería, o no está activo.
+ *          El servicio no lo ofrece la lavandería, o no está activo; o no se cobra por kilo: "Ese servicio todavía no
+ *          se puede pedir por kilos." (el lavado en seco espera su unidad, DD-010).
+ *     422  { "message": "Los kilos van de 1 a 50.", "errors": { "kilos": ["Los kilos van de 1 a 50."] } }
+ *          Los kilos faltan o no sirven, con los límites de la configuración (confirmacion-E17). Los motivos:
+ *            "Falta cuántos kilos calculas que llevas."
+ *            "Los kilos van en número."
+ *            "Los kilos van con hasta dos decimales."
+ *            "Los kilos van de <mínimo> a <máximo>."
+ *            "Los kilos van de <paso> en <paso>."
  *     422  { "message": "...", "errors": { "recogida": ["Falta la dirección de recogida."] } }
  *          Falta un campo o no es válido.
  *     404  { "message": "No existe la lavandería." }
@@ -156,7 +173,8 @@ use Illuminate\Support\Str;
  *     503  { "message": "La agenda de la plaza no está configurada." }
  *          A la plaza le falta una de las dos claves de su agenda (App\Agenda\ParametrosDeAgenda).
  *     503  { "message": "Todavía no se pueden crear pedidos." }
- *          Falta el estado previo al pago (config/pedidos.php; DD-123).
+ *          Falta el estado previo al pago (config/pedidos.php; DD-123), o los kilos de config/pedidos.php no sirven
+ *          (App\Pedidos\KilosEstimados).
  *
  *     En ningún error se crea el pedido.
  *
@@ -248,6 +266,7 @@ class PedidosController extends Controller
             $usuario,
             $lavanderia,
             $peticion->validated('servicio'),
+            KilosEstimados::normalizar($peticion->validated('kilos')),
             $peticion->validated('ventana'),
             $direcciones,
         );

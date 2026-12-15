@@ -316,6 +316,7 @@ class BarridoContraFugasTest extends TestCase
             'entrega' => $otraPlaza['direccion']->id_publico,
             'lavanderia' => $propia['lavanderia']->id_publico,
             'servicio' => 'estandar',
+            'kilos' => self::KILOS_DE_PRUEBA,
             'ventana' => ['inicio' => self::JUEVES_DE_PRUEBA.'T11:00:00-06:00', 'fin' => self::JUEVES_DE_PRUEBA.'T12:00:00-06:00'],
             'latitud' => 10.5,
             'longitud' => -117.5,

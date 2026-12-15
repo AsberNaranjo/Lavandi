@@ -76,8 +76,9 @@ class CrearPedidoTest extends TestCase
         $this->assertTrue($ventana->inicio);
         $this->assertTrue($ventana->fin);
 
-        // Lo que espera su fila de la deuda nace vacío: el estimado (DD-012), el envío (DD-019, DD-025) y la comisión.
-        $this->assertNull($pedido->monto_estimado);
+        // El precio estimado nace con el pedido: kilos por precio por kilo (C-296; confirmacion-E16). Lo que espera su
+        // fila de la deuda nace vacío: el envío (DD-019, DD-025), el monto al pesar (DD-012) y la comisión.
+        $this->assertSame(self::PRECIO_ESTIMADO_DE_PRUEBA, $pedido->monto_estimado);
         $this->assertNull($pedido->envio);
         $this->assertNull($pedido->monto_final);
         $this->assertNull($pedido->comision_porcentaje);
@@ -103,8 +104,8 @@ class CrearPedidoTest extends TestCase
                 'nombre' => 'Lavado estándar',
                 'unidad' => ['codigo' => 'kg', 'nombre' => 'kilo'],
                 'precio_unitario' => '18.00',
-                'cantidad_estimada' => null,
-                'monto_estimado' => null,
+                'cantidad_estimada' => '5.50',
+                'monto_estimado' => self::PRECIO_ESTIMADO_DE_PRUEBA,
             ]],
             'zona_horaria' => 'America/Mexico_City',
             'ventana' => [
@@ -116,7 +117,7 @@ class CrearPedidoTest extends TestCase
             ],
             'recogida' => $this->copiaEsperada($casa),
             'entrega' => $this->copiaEsperada($casa),
-            'monto_estimado' => null,
+            'monto_estimado' => self::PRECIO_ESTIMADO_DE_PRUEBA,
             'envio' => null,
             // Mientras espera su pago no se cancela (estados-E30); el límite es 30 minutos antes de la ventana (C-259 y
             // C-289), en la hora de la plaza. Sin cancelar, no hay devolución.
@@ -130,7 +131,7 @@ class CrearPedidoTest extends TestCase
         ]]);
     }
 
-    #[TestDox('confirmacion-E05: el servicio queda en pedido_servicios con su unidad y el precio por kilo copiado de la lavandería, sin cantidad todavía')]
+    #[TestDox('confirmacion-E05 y confirmacion-E16: el servicio queda en pedido_servicios con su unidad, el precio por kilo copiado de la lavandería, los kilos que la persona calculó y el monto que calcula la base')]
     public function test_confirmacion_e05_el_servicio_queda_con_el_precio_por_kilo_copiado(): void
     {
         $cuenta = $this->cuentaDeUsuario();
@@ -142,9 +143,11 @@ class CrearPedidoTest extends TestCase
         $this->assertSame(TipoServicio::where('codigo', 'estandar')->sole()->getKey(), $servicio->id_tipos_servicio);
         $this->assertSame(UnidadMedida::where('codigo', 'kg')->sole()->getKey(), $servicio->id_unidades_medida);
         $this->assertSame(self::PRECIO_POR_KILO, $servicio->precio_unitario);
-        // La cantidad estimada espera DD-012.
-        $this->assertNull($servicio->cantidad_estimada);
-        $this->assertNull($servicio->fresh()->monto_estimado);
+        // Los kilos que mandó la app y su monto, 5.5 × 18.00 (C-296). El peso real espera DD-012.
+        $this->assertSame('5.50', $servicio->cantidad_estimada);
+        $this->assertSame(self::PRECIO_ESTIMADO_DE_PRUEBA, $servicio->fresh()->monto_estimado);
+        $this->assertNull($servicio->cantidad_real);
+        $this->assertNull($servicio->fresh()->monto_real);
     }
 
     #[TestDox('confirmacion-E05: la recogida y la entrega quedan copiadas en pedido_direcciones, con sus señas, su punto y de cuál salieron')]

@@ -34,6 +34,15 @@ trait PedidosDePrueba
 
     protected const PRECIO_POR_KILO = '18.00';
 
+    /**
+     * Los kilos que la persona calcula que lleva en el resumen de omisión, como los manda la app (C-296). Con el precio
+     * de prueba, el precio estimado es 5.5 × 18.00 = 99.00. Ficticios, dentro de los límites provisionales de
+     * config/pedidos.php.
+     */
+    protected const KILOS_DE_PRUEBA = 5.5;
+
+    protected const PRECIO_ESTIMADO_DE_PRUEBA = '99.00';
+
     protected Plaza $plaza;
 
     protected Zona $zona;
@@ -108,8 +117,8 @@ trait PedidosDePrueba
     }
 
     /**
-     * Lo que manda la app al aceptar el resumen: la lavandería, el servicio, la ventana tal como la dio la agenda y las
-     * direcciones, con lo que se pase encima.
+     * Lo que manda la app al aceptar el resumen: la lavandería, el servicio con sus kilos, la ventana tal como la dio la
+     * agenda y las direcciones, con lo que se pase encima.
      *
      * @param  array<string, mixed>  $datos
      * @return array<string, mixed>
@@ -119,6 +128,7 @@ trait PedidosDePrueba
         return [
             'lavanderia' => $this->lavanderia->id_publico,
             'servicio' => 'estandar',
+            'kilos' => self::KILOS_DE_PRUEBA,
             'ventana' => [
                 'inicio' => self::JUEVES_DE_PRUEBA.'T11:00:00-06:00',
                 'fin' => self::JUEVES_DE_PRUEBA.'T12:00:00-06:00',

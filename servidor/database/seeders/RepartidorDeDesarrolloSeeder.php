@@ -55,6 +55,9 @@ class RepartidorDeDesarrolloSeeder extends Seeder
 
     private const LAVANDERIA = 'Lavandería de prueba Durango Norte';
 
+    /** Los kilos que calcula el usuario de prueba en cada pedido: ficticios, para sembrar (C-296). */
+    private const KILOS = '5.00';
+
     /** Un punto de la zona de prueba Durango Centro, cerca de la lavandería de prueba Durango Norte. */
     private const RECOGIDA = ['latitud' => 24.0420, 'longitud' => -104.6550];
 
@@ -239,8 +242,8 @@ class RepartidorDeDesarrolloSeeder extends Seeder
     }
 
     /**
-     * Un pedido del lavado estándar en esa ventana, creado como al aceptar el resumen y pagado con la pasarela simulada,
-     * que lo confirma por su cobro.
+     * Un pedido del lavado estándar en esa ventana, creado como al aceptar el resumen y pagado con la pasarela simulada
+     * por su precio estimado, que lo confirma por su cobro.
      */
     private function pedido(
         CreacionDePedido $creacion,
@@ -251,7 +254,14 @@ class RepartidorDeDesarrolloSeeder extends Seeder
         DireccionesDelPedido $direcciones,
     ): Pedido {
         $datos = $ventana->toArray();
-        $pedido = $creacion->crear($usuario, $lavanderia, 'estandar', ['inicio' => $datos['inicio'], 'fin' => $datos['fin']], $direcciones);
+        $pedido = $creacion->crear(
+            $usuario,
+            $lavanderia,
+            'estandar',
+            self::KILOS,
+            ['inicio' => $datos['inicio'], 'fin' => $datos['fin']],
+            $direcciones,
+        );
 
         return $cobro->pagar($pedido);
     }
