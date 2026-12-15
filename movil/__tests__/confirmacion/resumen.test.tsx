@@ -1,11 +1,11 @@
-// Spec: openspec/changes/resumen-y-confirmacion/specs/confirmacion/spec.md, confirmacion-E01 y E07, con lo que la app
-// hace en confirmacion-E08 y E15 (tarea 2.1). El resumen del pedido nuevo ("Pedido nuevo · 4 de 4") con el componente 6
-// del design system (vault/design-system/componentes.md): la lavandería, el servicio, la fecha con su ventana en la hora
-// de la plaza, la recogida y la entrega, el renglón de precio estimado reservado sin cifra (confirmacion-E02 espera
-// DD-012 y DD-010) y la política de cancelación con su texto y la hora límite de la ventana elegida (confirmacion-E04;
-// C-259 y C-289, que cierran DD-016). El envío no lleva renglón: el Módulo A #9 enumera
-// servicio, fecha, dirección, precio estimado y política de cancelación, y si el envío es un cargo aparte lo dicen DD-019
-// y DD-025 (confirmacion-E03).
+// Spec: openspec/changes/resumen-y-confirmacion/specs/confirmacion/spec.md, confirmacion-E01, E02, E07 y E16, con lo
+// que la app hace en confirmacion-E08 y E15 (tareas 2.1 y 3.4). El resumen del pedido nuevo ("Pedido nuevo · 4 de 4")
+// con el componente 6 del design system (vault/design-system/componentes.md): la lavandería, el servicio con los kilos
+// que la persona calculó, la fecha con su ventana en la hora de la plaza, la recogida y la entrega, el precio estimado
+// con su cifra, kilos por precio por kilo, y "No incluye el envío." (confirmacion-E02 y E16; C-296), y la política de
+// cancelación con su texto y la hora límite de la ventana elegida (confirmacion-E04; C-259 y C-289, que cierran
+// DD-016). El envío no lleva renglón: el Módulo A #9 enumera servicio, fecha, dirección, precio estimado y política de
+// cancelación, y si el envío es un cargo aparte, y cuánto, lo dicen DD-019 y DD-025 (confirmacion-E03).
 //
 // El botón dice que lleva al pago y manda POST /api/pedidos con lo del pedido en curso, como lo pide
 // servidor/app/Http/Requests/CrearPedidoRequest.php. Con 201, el pedido nació antes del pago (C-188): la app guarda su
@@ -77,6 +77,9 @@ function ventana(hora: number): Ventana {
 const ONCE = ventana(11);
 const DOCE = ventana(12);
 
+// Los kilos que calcula la persona en el paso del servicio: 5.5 kg de lavado estándar a $45.00 dan $247.50.
+const KILOS = 5.5;
+
 const CASA: Direccion = {
   id_publico: '01jd00000000000000000000c1',
   alias: 'Casa',
@@ -133,15 +136,15 @@ function pedidoCreado(cuerpo: Cuerpo) {
           nombre: 'Lavado estándar',
           unidad: { codigo: 'kg', nombre: 'kilo' },
           precio_unitario: '45.00',
-          cantidad_estimada: null,
-          monto_estimado: null,
+          cantidad_estimada: '5.50',
+          monto_estimado: '247.50',
         },
       ],
       zona_horaria: 'Asia/Tokyo',
       ventana: laVentana,
       recogida: copia(cuerpo.recogida),
       entrega: copia(cuerpo.entrega ?? cuerpo.recogida),
-      monto_estimado: null,
+      monto_estimado: '247.50',
       envio: null,
     },
   };
@@ -163,6 +166,7 @@ type Respuesta = ReturnType<typeof respuesta>;
 interface Cuerpo {
   lavanderia: string;
   servicio: string;
+  kilos: number;
   ventana: { inicio: string; fin: string };
   recogida: string;
   entrega?: string | null;
@@ -243,10 +247,11 @@ async function conSesion(plataforma: Plataforma) {
   await guardarToken(TOKEN);
 }
 
-// El pedido en curso completo, como lo dejan los pasos anteriores: lavandería, servicio, ventana, recogida y entrega.
+// El pedido en curso completo, como lo dejan los pasos anteriores: lavandería, servicio con sus kilos, ventana, recogida
+// y entrega.
 function pedidoEnCursoCompleto({ entrega = CASA }: { entrega?: Direccion } = {}) {
   empezarPedido(LAVANDERIA);
-  elegirServicio('estandar');
+  elegirServicio('estandar', KILOS);
   elegirVentana(ONCE);
   elegirDirecciones({ recogida: CASA, entrega });
 }
@@ -350,18 +355,40 @@ describe('confirmacion-E01: el resumen muestra servicio, fecha y direcciones', (
   });
 
   test.each(PLATAFORMAS)(
-    'confirmacion-E01 — (%s) el renglón de precio estimado va reservado, sin cifra inventada (DD-012, DD-010)',
+    'confirmacion-E02 y E16 — (%s) debajo del servicio van los kilos que la persona calculó, y el precio estimado lleva su cifra, kilos por precio por kilo, con "No incluye el envío." (C-296)',
     async (plataforma) => {
       await abrirElResumen(plataforma);
 
+      const kilos = within(resumen().getByTestId('dato-kilos'));
+      expect(kilos.getByText('Kilos que calculas')).toBeOnTheScreen();
+      expect(kilos.getByText('5.5 kg')).toBeOnTheScreen();
       const renglon = within(resumen().getByTestId('renglon-precio-estimado'));
       expect(renglon.getByText('Precio estimado')).toBeOnTheScreen();
-      expect(renglon.getByText('Por confirmar')).toBeOnTheScreen();
-      expect(renglon.queryByText(/\d/)).not.toBeOnTheScreen();
-      // Ningún monto en todo el resumen: ni el precio por kilo del perfil ni un envío.
-      expect(screen.queryByText(/\$/)).not.toBeOnTheScreen();
+      // 5.5 kg × $45.00 el kilo.
+      expect(renglon.getByText('$247.50')).toBeOnTheScreen();
+      expect(renglon.getByText('No incluye el envío.')).toBeOnTheScreen();
+      expect(renglon.getByLabelText('Precio estimado, $247.50')).toBeOnTheScreen();
+      expect(renglon.queryByText('Por confirmar')).not.toBeOnTheScreen();
+      // Es el único monto del resumen: ni el precio por kilo del perfil ni un envío.
+      expect(screen.getAllByText(/\$/)).toHaveLength(1);
     },
   );
+
+  test('confirmacion-E16 — con otro servicio y otros kilos, el precio estimado es el de ese servicio por esos kilos', async () => {
+    await conSesion('android');
+    empezarPedido(LAVANDERIA);
+    elegirServicio('planchado', 2.5);
+    elegirVentana(ONCE);
+    elegirDirecciones({ recogida: CASA, entrega: CASA });
+
+    await renderRouter(APP, { initialUrl: '/pedido/resumen' });
+    await screen.findByRole('header', { name: 'Revisa tu pedido' });
+
+    expect(resumen().getByText('Planchado')).toBeOnTheScreen();
+    expect(within(resumen().getByTestId('dato-kilos')).getByText('2.5 kg')).toBeOnTheScreen();
+    // 2.5 kg × $30.00 el kilo.
+    expect(within(resumen().getByTestId('renglon-precio-estimado')).getByText('$75.00')).toBeOnTheScreen();
+  });
 
   test.each(PLATAFORMAS)(
     'confirmacion-E04 — (%s) antes del botón, la política de cancelación en palabras llanas: hasta qué hora de la plaza se puede cancelar, 30 minutos antes de la ventana elegida, con la devolución del pago, y que después ya no (C-259, C-289)',
@@ -389,9 +416,10 @@ describe('confirmacion-E01: el resumen muestra servicio, fecha y direcciones', (
       await abrirElResumen(plataforma);
 
       expect(resumen().queryByTestId('renglon-envio')).not.toBeOnTheScreen();
-      expect(resumen().queryByText(/env[ií]o/i)).not.toBeOnTheScreen();
-      // El renglón reservado del precio es el único que dice "Por confirmar".
-      expect(resumen().getAllByText('Por confirmar')).toHaveLength(1);
+      // El envío solo se nombra para decir que el precio estimado no lo incluye: sin cifra ni renglón propio.
+      expect(resumen().getAllByText(/env[ií]o/i)).toHaveLength(1);
+      expect(resumen().getByText('No incluye el envío.')).toBeOnTheScreen();
+      expect(resumen().queryByText('Por confirmar')).not.toBeOnTheScreen();
     },
   );
 
@@ -439,13 +467,14 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
         {
           lavanderia: LAVANDERIA.id_publico,
           servicio: 'estandar',
+          kilos: KILOS,
           ventana: { inicio: ONCE.inicio, fin: ONCE.fin },
           recogida: CASA.id_publico,
           entrega: null,
         },
       ]);
-      // Ni folio, ni estado, ni que ya pagó: la app no tiene cómo confirmar el pedido.
-      expect(Object.keys(peticiones[0]).sort()).toEqual(['entrega', 'lavanderia', 'recogida', 'servicio', 'ventana']);
+      // Ni folio, ni estado, ni que ya pagó, ni un monto: la app no tiene cómo confirmar el pedido ni fijar su precio.
+      expect(Object.keys(peticiones[0]).sort()).toEqual(['entrega', 'kilos', 'lavanderia', 'recogida', 'servicio', 'ventana']);
       expect(leerPedidoEnCurso()?.creado).toBe(ID_DEL_PEDIDO);
       expect(await screen.findByRole('header', { name: 'Pago' })).toBeOnTheScreen();
       expect(screen.queryByText(/confirmado/i)).not.toBeOnTheScreen();
@@ -538,6 +567,20 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
     expect(screen).toHavePathname('/pedido/resumen');
   });
 
+  test('confirmacion-E17 — si el servidor rechaza los kilos, dice su motivo y no crea nada', async () => {
+    servidor({
+      crear: () =>
+        respuesta(422, { message: 'Los kilos van de 1 a 50.', errors: { kilos: ['Los kilos van de 1 a 50.'] } }),
+    });
+    await abrirElResumen('android');
+
+    await aceptarElResumen();
+
+    expect(await within(screen.getByTestId('acciones')).findByRole('alert')).toHaveTextContent('Los kilos van de 1 a 50.');
+    expect(screen).toHavePathname('/pedido/resumen');
+    expect(leerPedidoEnCurso()?.creado).toBeUndefined();
+  });
+
   test.each(PLATAFORMAS)(
     'confirmacion-E07 — (%s) sin conexión con el servidor, lo dice con el mensaje de la app y no avanza',
     async (plataforma) => {
@@ -608,6 +651,7 @@ describe('confirmacion-E08: la ventana dejó de estar disponible', () => {
       expect(peticionesA('/pedidos').at(-1)).toEqual({
         lavanderia: LAVANDERIA.id_publico,
         servicio: 'estandar',
+        kilos: KILOS,
         ventana: { inicio: DOCE.inicio, fin: DOCE.fin },
         recogida: CASA.id_publico,
         entrega: null,

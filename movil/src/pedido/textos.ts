@@ -20,6 +20,24 @@ export const TEXTOS_DEL_PEDIDO = {
   faltaElServicio: 'Elige un tipo de servicio para continuar.',
 } as const;
 
+// Los kilos que la persona calcula que lleva, en el paso del servicio (C-296; confirmacion-E16). La ayuda dice cómo
+// calcularlos con una báscula, sin suponer cuánto pesa cada prenda: no hay tabulador de pesos (DD-124). Lo que pasa si
+// al pesar sale otra cantidad no se dice, porque no está decidido (DD-012).
+export const TEXTOS_DE_LOS_KILOS = {
+  pregunta: '¿Cuántos kilos calculas que llevas?',
+  kilosQueLlevas: 'Kilos que calculas',
+  quitar: (paso: string) => `Quitar ${paso}`,
+  agregar: (paso: string) => `Agregar ${paso}`,
+  limites: (minimo: string, maximo: string) => `Puedes elegir de ${minimo} a ${maximo}.`,
+  precioEstimado: 'Precio estimado',
+  // Sin servicio elegido no hay precio por kilo con que estimar.
+  eligeUnServicio: 'Elige un servicio',
+  comoCalcular:
+    'Para calcularlos, pésate en una báscula con tu ropa en la bolsa y después sin ella: la diferencia son los kilos que llevas.',
+  // El envío sigue sin precio (DD-019, DD-025): el estimado no lo incluye y no se inventa.
+  sinEnvio: 'El precio estimado es por los kilos que indicas y no incluye el envío.',
+} as const;
+
 // El resumen, con el título del mock A09 y el componente 6 del design system (vault/design-system/componentes.md).
 export const TEXTOS_DEL_RESUMEN = {
   titulo: 'Revisa tu pedido',
@@ -29,11 +47,14 @@ export const TEXTOS_DEL_RESUMEN = {
   entrega: 'Entrega',
   // La entrega en la misma dirección de la recogida (direcciones-E09).
   mismaDeLaRecogida: 'La misma de la recogida',
-  // El renglón reservado: el precio se presenta como estimado (confirmacion-E02, DD-012 y DD-010), sin cifra inventada:
-  // solo el lugar, marcado. La política de cancelación lleva su texto (confirmacion-E04; src/pedido/cancelacion.ts). El
-  // envío no lleva renglón: el Módulo A #9 no lo enumera, y si es un cargo aparte lo dicen DD-019 y DD-025
-  // (confirmacion-E03).
+  // Los kilos que la persona calculó, debajo del servicio (C-296; confirmacion-E16).
+  kilos: 'Kilos que calculas',
+  // El precio se presenta como estimado (confirmacion-E02): kilos por precio por kilo del servicio (C-296). La política
+  // de cancelación lleva su texto (confirmacion-E04; src/pedido/cancelacion.ts). El envío no lleva renglón: el Módulo A
+  // #9 no lo enumera, y si es un cargo aparte lo dicen DD-019 y DD-025 (confirmacion-E03); una línea bajo el precio dice
+  // que no lo incluye.
   precioEstimado: 'Precio estimado',
+  noIncluyeElEnvio: 'No incluye el envío.',
   politicaDeCancelacion: 'Política de cancelación',
   porConfirmar: 'Por confirmar',
   // Lo que espera una decisión, sin su número: las DD se quedan en el código (M17 de la auditoría del 2026-12-07).

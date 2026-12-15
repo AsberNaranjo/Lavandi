@@ -314,9 +314,11 @@ describe('agenda-E08: el usuario elige una ventana', () => {
 
       await waitFor(() => expect(screen).toHavePathname('/pedido/direccion'));
       expect(await screen.findByText('Pedido nuevo · 3 de 4')).toBeOnTheScreen();
+      // Sin límites del servidor, los kilos de omisión: el mínimo (confirmacion-E16).
       expect(leerPedidoEnCurso()).toEqual({
-        lavanderia: LAVANDERIA,
+        lavanderia: { ...LAVANDERIA, kilos: null },
         servicio: 'estandar',
+        kilos: 1,
         ventana: {
           inicio: `2026-12-03T10:00:00${DESFASE}`,
           fin: `2026-12-03T11:00:00${DESFASE}`,

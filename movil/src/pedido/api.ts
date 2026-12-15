@@ -20,12 +20,17 @@ export const CONTRATO_DEL_PEDIDO = {
   confirmado: 'confirmado',
 } as const;
 
-/** Lo que la app manda al aceptar el resumen: la lavandería, el servicio, la ventana y las direcciones. */
+/** Lo que la app manda al aceptar el resumen: la lavandería, el servicio con sus kilos, la ventana y las direcciones. */
 export interface SolicitudDePedido {
   /** El id_publico de la lavandería. */
   lavanderia: string;
   /** El código del servicio, de los que da su perfil. */
   servicio: string;
+  /**
+   * Los kilos que la persona calcula que lleva, en el paso y dentro de los límites del perfil (C-296; confirmacion-E16).
+   * El servidor los valida otra vez y calcula el precio estimado: la app nunca manda un monto.
+   */
+  kilos: number;
   /** Tal como la dio la agenda, sin cambiarla. */
   ventana: Pick<Ventana, 'inicio' | 'fin'>;
   /** El id_publico de la dirección de recogida. */
@@ -48,7 +53,8 @@ export interface DireccionDelPedido {
 
 /**
  * El pedido como lo devuelve el servidor, con lo que la app muestra. El precio, la cantidad, el envío y la zona horaria
- * no se leen: los montos esperan DD-012, DD-010, DD-019 y DD-025, y la ventana ya viene en la hora de la plaza.
+ * no se leen: el resumen ya mostró el precio estimado antes de crearlo (confirmacion-E02), el envío espera DD-019 y
+ * DD-025, y la ventana ya viene en la hora de la plaza.
  */
 export interface Pedido {
   id_publico: string;

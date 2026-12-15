@@ -3,6 +3,7 @@
 // consultas, nunca lanza: devuelve un Resultado.
 import { pedir, type Resultado } from '../configuracion/api';
 import { esObjeto, fotoFirmada, numero, numeroOVacio, type FotoFirmada } from '../configuracion/lectura';
+import { leerLimitesDeKilos, type LimitesDeKilos } from '../pedido/kilos';
 
 /**
  * El contrato de la consulta con el servidor (tarea 1.2 de perfil-de-lavanderia), en un solo lugar para ajustarlo:
@@ -49,6 +50,11 @@ export interface PerfilDeLavanderia {
    */
   fotos: FotoFirmada[];
   servicios: ServicioDeLavanderia[];
+  /**
+   * Cómo se eligen los kilos del pedido, los mismos que valida el servidor (C-296; confirmacion-E16). null si no llegan
+   * o no sirven: el selector usa entonces los de omisión (src/pedido/kilos.ts).
+   */
+  kilos: LimitesDeKilos | null;
   /** El promedio de 1 a 5, o null si aún no tiene calificaciones (perfil-lavanderia-E07). */
   calificacion_promedio: number | null;
   numero_de_calificaciones: number;
@@ -94,6 +100,8 @@ function leerPerfil(datos: unknown): PerfilDeLavanderia | null {
     descripcion,
     fotos,
     servicios,
+    // Sin ellos el perfil se muestra igual: no son de la lavandería, sino del pedido.
+    kilos: leerLimitesDeKilos(datos.kilos),
     calificacion_promedio: promedio,
     numero_de_calificaciones: calificaciones,
     resenas,

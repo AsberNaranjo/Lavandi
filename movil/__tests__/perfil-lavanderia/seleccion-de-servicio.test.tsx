@@ -43,6 +43,8 @@ const PERFIL = {
   descripcion: null,
   fotos: [],
   servicios: [ESTANDAR, PLANCHADO],
+  // Los límites de los kilos del pedido, como los da el servidor (confirmacion-E16).
+  kilos: { minimo: '1.00', maximo: '50.00', paso: '0.50' },
   calificacion_promedio: null,
   numero_de_calificaciones: 0,
   resenas: [],
@@ -168,9 +170,16 @@ describe('perfil-lavanderia-E12: la elección queda en el pedido en curso', () =
       await fireEvent.press(within(screen.getByTestId('acciones')).getByRole('button', { name: 'Continuar' }));
 
       await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
+      // Con los kilos del selector, que empieza en el mínimo (confirmacion-E16).
       expect(leerPedidoEnCurso()).toEqual({
-        lavanderia: { id_publico: ID, nombre: PERFIL.nombre, servicios: PERFIL.servicios },
+        lavanderia: {
+          id_publico: ID,
+          nombre: PERFIL.nombre,
+          servicios: PERFIL.servicios,
+          kilos: { minimo: 1, maximo: 50, paso: 0.5 },
+        },
         servicio: 'estandar',
+        kilos: 1,
         ventana: null,
       });
       expect(await screen.findByText('Pedido nuevo · 2 de 4')).toBeOnTheScreen();
