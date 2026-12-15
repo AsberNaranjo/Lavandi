@@ -174,7 +174,27 @@ primero):
 & $adb emu geo fix -104.6532 24.0277
 ```
 
-Las lavanderías de prueba salen del sembrado: `php artisan db:seed` en `servidor\`, y nunca en producción.
+Para ver las de La Laguna, ponla en Torreón (C-293); también salen desde Gómez Palacio, Lerdo o Matamoros:
+
+```powershell
+& $adb emu geo fix -103.4105 25.5427
+```
+
+Cada punto ve solo las lavanderías de la plaza cuya zona lo contiene. Fuera de las zonas de prueba, la app dice "No hay
+servicio cerca de ti todavía." (cercanas-E08 y E14).
+
+Las lavanderías de prueba salen del sembrado: `php artisan db:seed` en `servidor\`, y nunca en producción. En una base
+local que ya tiene el sembrado anterior, basta con volver a correr las plazas y las lavanderías de prueba; no duplica
+nada:
+
+```powershell
+php artisan db:seed --class="Database\Seeders\PlazasDePruebaSeeder"
+php artisan db:seed --class="Database\Seeders\LavanderiasDePruebaSeeder"
+```
+
+En local, las cuatro de La Laguna entran a la app con la misma contraseña de prueba que las de Durango
+(`LavanderiasDePruebaSeeder::CONTRASENA_DE_PRUEBA`): `lavanderia.torreon.centro@ejemplo.com`,
+`lavanderia.torreon.oriente@ejemplo.com`, `lavanderia.gomez.palacio@ejemplo.com` y `lavanderia.matamoros@ejemplo.com`.
 
 **Los avisos al teléfono (Firebase)** solo entran al APK si el entorno trae el archivo de Firebase de Android:
 - **La variable:** `GOOGLE_SERVICES_JSON` en `movil\.env`, con la ruta absoluta al `google-services.json`.
