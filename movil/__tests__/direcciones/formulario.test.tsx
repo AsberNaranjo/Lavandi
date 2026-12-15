@@ -14,13 +14,14 @@ import path from 'node:path';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { Platform, ScrollView, TextInput } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { olvidarMunicipios } from '../../src/direcciones/useMunicipios';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { elegirServicio, empezarPedido, leerPedidoEnCurso, vaciarPedidoEnCurso } from '../../src/pedido/pedidoEnCurso';
 import { guardarToken } from '../../src/sesion/almacen';
+import { espaciado } from '../../src/tema/theme';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -310,6 +311,120 @@ describe('direcciones-E02: la colonia es obligatoria', () => {
     expect(within(screen.getByTestId('campo-alias')).getByRole('alert')).toHaveTextContent(
       'Falta el nombre de la favorita.',
     );
+  });
+
+  // C-295: "cuando doy guardar se pone en rojo el input pero debería también redirigirme a ese input que falta o faltan".
+  describe('direcciones-E02: al rechazar campos, la pantalla lleva la vista al primero con error (C-295)', () => {
+    // El método de la simulación de React Native, sin las llamadas de pruebas anteriores: en sus simulaciones ya es un
+    // jest.fn, así que jest.spyOn devuelve el mismo y sus llamadas se acumulan.
+    function espiar<T extends object>(prototipo: T, metodo: keyof T & string) {
+      const espia = jest.spyOn(prototipo, metodo as never) as unknown as jest.SpyInstance;
+      espia.mockClear();
+      return espia;
+    }
+
+    // Los desplazamientos de la pantalla, sin los de las listas de dentro, como la del municipio.
+    function desplazamientosDeLaPantalla(desplazar: jest.SpyInstance) {
+      return desplazar.mock.calls.filter(
+        (_llamada, indice) => (desplazar.mock.contexts[indice] as { props: { testID?: string } }).props.testID === 'desplazamiento',
+      );
+    }
+
+    // El campo de texto que se enfocó, por su etiqueta.
+    function enfocados(enfocar: jest.SpyInstance) {
+      return enfocar.mock.contexts.map((campo) => (campo as { props: { accessibilityLabel: string } }).props.accessibilityLabel);
+    }
+
+    // Dónde dibujó el teléfono los campos: el bloque de los campos y cada campo dentro de él.
+    async function dibujarLosCampos(lugares: Record<string, number>) {
+      await fireEvent(screen.getByTestId('campos-de-la-direccion'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 300, width: 360, height: 900 } },
+      });
+      for (const [campo, y] of Object.entries(lugares)) {
+        await fireEvent(screen.getByTestId(`lugar-${campo}`), 'layout', {
+          nativeEvent: { layout: { x: 0, y, width: 360, height: 80 } },
+        });
+      }
+    }
+
+    test('direcciones-E02 — con varios campos rechazados, se desplaza al primero en el orden del formulario y lo enfoca', async () => {
+      servidor(() =>
+        respuesta(422, {
+          message: 'Falta la colonia.',
+          errors: { alias: ['Falta el nombre de la favorita.'], colonia: ['Falta la colonia.'] },
+        }),
+      );
+      await abrirElFormulario('android');
+      await escribirLaDireccion({ sinColonia: true });
+      await fireEvent(screen.getByRole('switch', { name: 'Guardar como favorita' }), 'valueChange', true);
+      await dibujarLosCampos({ colonia: 420, alias: 760 });
+      const desplazar = espiar(ScrollView.prototype, 'scrollTo');
+      const enfocar = espiar(TextInput.prototype, 'focus');
+
+      await guardar();
+
+      // El bloque empieza en 300 y la colonia, 420 más abajo; queda un poco de aire arriba para ver su etiqueta.
+      await waitFor(() =>
+        expect(desplazamientosDeLaPantalla(desplazar)).toEqual([[{ y: 300 + 420 - espaciado[4], animated: true }]]),
+      );
+      expect(enfocados(enfocar)).toEqual(['Colonia']);
+    });
+
+    test('direcciones-E02 — la calle va antes que las referencias, aunque el servidor las nombre al revés', async () => {
+      servidor(() =>
+        respuesta(422, {
+          message: 'Este campo es demasiado largo.',
+          errors: { referencias: ['Este campo es demasiado largo.'], calle: ['Falta la calle.'] },
+        }),
+      );
+      await abrirElFormulario('ios');
+      await escribirLaDireccion();
+      await dibujarLosCampos({ calle: 0, referencias: 640 });
+      const desplazar = espiar(ScrollView.prototype, 'scrollTo');
+      const enfocar = espiar(TextInput.prototype, 'focus');
+
+      await guardar();
+
+      await waitFor(() =>
+        expect(desplazamientosDeLaPantalla(desplazar)).toEqual([[{ y: 300 - espaciado[4], animated: true }]]),
+      );
+      expect(enfocados(enfocar)).toEqual(['Calle']);
+    });
+
+    test('direcciones-E02 — si el primero es el municipio, que es una lista, solo lo trae a la vista, sin enfocar nada', async () => {
+      servidor(() =>
+        respuesta(422, {
+          message: 'Elige un municipio de la lista.',
+          errors: { municipio: ['Elige un municipio de la lista.'] },
+        }),
+      );
+      await abrirElFormulario('android');
+      await escribirLaDireccion();
+      await dibujarLosCampos({ municipio: 520 });
+      const desplazar = espiar(ScrollView.prototype, 'scrollTo');
+      const enfocar = espiar(TextInput.prototype, 'focus');
+
+      await guardar();
+
+      await waitFor(() =>
+        expect(desplazamientosDeLaPantalla(desplazar)).toEqual([[{ y: 300 + 520 - espaciado[4], animated: true }]]),
+      );
+      expect(enfocados(enfocar)).toEqual([]);
+    });
+
+    test('direcciones-E03 — si la falla no es de un campo, como la dirección que no se encontró, no se desplaza', async () => {
+      servidor(() =>
+        respuesta(422, { message: 'No encontramos la dirección. Márcala en el mapa.', motivo: 'direccion_no_encontrada' }),
+      );
+      await abrirElFormulario('ios');
+      await escribirLaDireccion();
+      const desplazar = espiar(ScrollView.prototype, 'scrollTo');
+
+      await guardar();
+
+      await screen.findByText('No encontramos la dirección. Márcala en el mapa.');
+      expect(desplazamientosDeLaPantalla(desplazar)).toEqual([]);
+    });
   });
 
   test('direcciones-E03 — el aviso de que no se encontró la dirección, y "Marcarla en el mapa", van junto al botón', async () => {

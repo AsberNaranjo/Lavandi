@@ -25,8 +25,15 @@ Criterio: A43-6
 - **CUANDO** intenta guardarla
 - **ENTONCES** el servidor la rechaza con un error que nombra el campo
 - **Y** la app señala el campo de la colonia y no consulta la geocodificación
+- **Y** la pantalla lleva la vista al primer campo con error, en el orden del formulario, y lo enfoca si es de texto;
+  si es una lista, como el municipio, solo lo trae a la vista
+- **Y** junto al botón de guardar dice qué campos revisar, porque el botón está fijo y los errores pueden quedar fuera de
+  la vista
 - **Y** pasa igual si escribió un código postal del catálogo y no eligió ni escribió la colonia: la lista ayuda, no la
   llena sola
+
+Decisión: llevar la vista al campo con error lo pidió Arthur Naranjo al probar en su teléfono: "cuando doy guardar se
+pone en rojo el input pero debería también redirigirme a ese input que falta o faltan" (C-295).
 
 #### Scenario: direcciones-E03 — La dirección escrita no se encuentra
 
@@ -56,7 +63,7 @@ Google en Android. Cuando el pin se asienta, el servidor DEBE (MUST) sugerir las
 la persona las revise y las corrija. La sugerencia NO DEBE (MUST NOT) bloquear guardar. El punto marcado DEBE (MUST)
 guardarse tal cual, sin geocodificarlo al guardar, y la colonia sigue siendo obligatoria.
 
-Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`; C → C-291 (`acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama `reporte-cliente/lavandi`); D → ADR-0009, con su adenda del 2026-12-14 sobre la dirección del pin
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`; C → C-291 y C-295 (`acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama `reporte-cliente/lavandi`); D → ADR-0009, con su adenda del 2026-12-14 sobre la dirección del pin
 
 #### Scenario: direcciones-E04 — Marcar la dirección en el mapa
 
@@ -110,8 +117,7 @@ Criterio: A43-6
 - **Y** al volver al mapa desde "Escribirla", la sugerencia del pin vuelve a llenar, sin otra consulta
 
 Decisión: C-291 pidió que el pin llene la dirección. La regla de cuándo reemplaza lo escrito la pidió Arthur Naranjo el
-2026-12-14, con el comportamiento de las apps de viajes y de mapas, por medio del coordinador de la sesión; falta
-asentarla en el acta con su C-NN.
+2026-12-14, con el comportamiento de las apps de viajes y de mapas (C-295).
 
 #### Scenario: direcciones-E29 — Sin llave, OpenStreetMap con su política de uso
 
@@ -324,7 +330,7 @@ número, la colonia, el código postal y el municipio, y la dirección DEBE (MUS
 geocodificarla. Sin servicio o con una falla, la calle DEBE (MUST) seguir siendo texto libre y el resto del formulario
 NO DEBE (MUST NOT) cambiar.
 
-Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5` (Google retiró el crédito gratuito y cada función tiene su cuota; RN-23); C → C-238; C → C-292 (`acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama `reporte-cliente/lavandi`); D → ADR-0009, adenda del 2026-11-21 (decisión 7) y adenda del 2026-12-14 sobre las sugerencias al escribir
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5` (Google retiró el crédito gratuito y cada función tiene su cuota; RN-23); C → C-238; C → C-292 y C-295 (`acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama `reporte-cliente/lavandi`); D → ADR-0009, adenda del 2026-11-21 (decisión 7) y adenda del 2026-12-14 sobre las sugerencias al escribir
 
 #### Scenario: direcciones-E21 — Mientras escribe, la lista de sugerencias del territorio
 

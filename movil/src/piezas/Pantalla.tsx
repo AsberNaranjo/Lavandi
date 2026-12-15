@@ -2,7 +2,7 @@
 // de las imágenes de la Propuesta 04 (C-230): el encabezado con regreso y título arriba, si la pantalla lo lleva; el
 // contenido con el margen del mock; y, si los hay, los botones fijos abajo, a todo lo ancho.
 // Las de formulario son desplazables, para que el teclado no tape los campos ni el botón (registro-E04).
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,6 +20,8 @@ interface Props {
   encabezado?: { titulo: string; alRegresar?: () => void };
   /** Los botones fijos abajo, fuera del contenido: la bienvenida y las informativas. */
   acciones?: ReactNode;
+  /** El desplazamiento de una pantalla desplazable, para llevar la vista a un campo, como al primero con error (C-295). */
+  desplazamiento?: Ref<ComponentRef<typeof ScrollView>>;
 }
 
 export function Pantalla({
@@ -29,6 +31,7 @@ export function Pantalla({
   desplazable = false,
   encabezado,
   acciones,
+  desplazamiento,
 }: Props) {
   const contenido = (
     <View
@@ -48,7 +51,13 @@ export function Pantalla({
     <SafeAreaView style={estilos.marco} testID={testID}>
       {encabezado ? <Encabezado titulo={encabezado.titulo} alRegresar={encabezado.alRegresar} /> : null}
       {desplazable ? (
-        <ScrollView style={estilos.ocupa} contentContainerStyle={estilos.crece} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={desplazamiento}
+          testID="desplazamiento"
+          style={estilos.ocupa}
+          contentContainerStyle={estilos.crece}
+          keyboardShouldPersistTaps="handled"
+        >
           {contenido}
         </ScrollView>
       ) : (
