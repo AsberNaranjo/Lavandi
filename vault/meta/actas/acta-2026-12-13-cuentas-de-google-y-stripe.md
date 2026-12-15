@@ -64,6 +64,12 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   [[presupuesto-de-mapas]] y direcciones-E04, que pedían guardar el punto sin geocodificación inversa: ahora cuesta una
   consulta por dirección nueva marcada en el mapa, no una por pedido. Mientras no esté la llave de Google, la consulta
   va por la alternativa sin llave, como el mapa de C-290.
+- C-292 (Arthur Naranjo, 2026-12-14). Amplía C-291: "Solo pedía que cuando el usuario quiera poner su dirección con el
+  mapa se llene toda la info en automático, y al escribirla también debería haber un prellenado para que facilite el
+  llenado de los datos, aunque usemos OpenStreetMap o Google Maps". Pide sugerencias mientras la persona escribe la
+  dirección; al elegir una se llenan los demás datos. Funciona con Google cuando haya llave y sin ella con la
+  alternativa de OpenStreetMap. Responde el pendiente "si el autocompletado de direcciones usa un servicio de pago o
+  una lista propia" de [[presupuesto-de-mapas]]: usa el servicio.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
