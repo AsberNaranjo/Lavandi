@@ -11,6 +11,11 @@
 //   marcadores, "estados": cada estado activo con su código y su nombre, en el orden del modelo del pedido, también sin
 //   pedidos (Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO; administracion-app-E69).
 //
+// - GET /administracion/monitoreo/{id}/repartidores y POST /administracion/monitoreo/{id}/asignacion: el pedido con los
+//   repartidores activos de su plaza y su asignación (servidor/app/Http/Controllers/Api/Administracion/
+//   AsignacionDelMonitoreoController.php; repartidor-E38 a E40). Cada pedido sale con quién lo reparte y si se le puede
+//   asignar uno.
+//
 // El servidor simulado no ordena: devuelve los pedidos en el orden en que la prueba los guardó, como si fuera el de la
 // recolección más próxima. Los datos son de prueba, no del negocio: las plazas y los folios de la imagen 25 de la
 // Propuesta 06 (la Plaza de prueba Durango es la de servidor/database/seeders/PlazasDePruebaSeeder.php; la de Torreón
@@ -19,7 +24,13 @@
 // simulado de la administración responde por omisión con los estados de aquí sin que los dos apoyos se carguen el uno
 // al otro.
 import type { ServidorDeLaAdministracion } from '../administracion';
-import { copia, respuesta, type Peticion } from '../lavanderia';
+import {
+  copia,
+  respuesta,
+  type Peticion,
+  type RepartidorDeLaLavanderiaDePrueba,
+  type RepartidorDelPedidoDePrueba,
+} from '../lavanderia';
 
 export const RUTA_DEL_MONITOREO = '/administracion/monitoreo';
 
@@ -86,7 +97,18 @@ export interface PedidoGuardado {
   recoleccion: Punto;
   /** La entrega en otra dirección; null si se entrega en la misma de la recolección. */
   entrega: Punto | null;
+  /** Quién lo reparte; sin él, nunca se asignó. */
+  repartidor?: RepartidorDelPedidoDePrueba | null;
 }
+
+/** Los repartidores activos de las plazas de prueba, los que da GET …/repartidores (repartidor-E38). */
+export const REPARTIDORES_DE_LA_PLAZA: RepartidorDeLaLavanderiaDePrueba[] = [
+  { id_publico: '01jd8x6m3v2c9q4w5e7r8t0ra1', nombre: 'Ana de prueba', tipo_vehiculo: 'Motocicleta', lavanderia: 'Lavandería de prueba Durango Norte' },
+  { id_publico: '01jd8x6m3v2c9q4w5e7r8t0ra2', nombre: 'Beto de prueba', tipo_vehiculo: 'Bicicleta', lavanderia: null },
+];
+
+/** Los estados en que el pedido se puede asignar (Pedido::ESTADOS_ACTIVOS_DEL_REPARTIDOR): no el rechazado ni el entregado. */
+const ASIGNABLES: readonly EstadoOperativo[] = ['confirmado', 'aceptado', 'recolectado', 'en_proceso', 'listo', 'en_entrega'];
 
 /** En proceso en Durango, con la entrega en otra dirección: dos marcadores, R y E. */
 export const EN_PROCESO: PedidoGuardado = {
@@ -201,6 +223,8 @@ export function pedidoComoSale(pedido: PedidoGuardado) {
       hora_inicio: pedido.hora_inicio,
       hora_fin: pedido.hora_fin,
     },
+    repartidor: pedido.repartidor ? { ...pedido.repartidor } : null,
+    asignable: ASIGNABLES.includes(pedido.estado),
   };
 }
 
@@ -245,8 +269,20 @@ export class PedidosDelMonitoreo {
     this.pedidos = copia(pedidos);
   }
 
-  /** Contesta GET /administracion/monitoreo; lo demás, undefined. */
-  readonly manejador = ({ metodo, ruta }: Peticion): unknown => {
+  /** Los repartidores que se le pueden asignar a cualquier pedido de la prueba. */
+  repartidores: RepartidorDeLaLavanderiaDePrueba[] = copia(REPARTIDORES_DE_LA_PLAZA);
+
+  /** El pedido guardado. */
+  pedido(idPublico: string): PedidoGuardado | undefined {
+    return this.pedidos.find((guardado) => guardado.id_publico === idPublico);
+  }
+
+  /** Contesta GET /administracion/monitoreo y la asignación de un pedido; lo demás, undefined. */
+  readonly manejador = ({ metodo, ruta, cuerpo }: Peticion): unknown => {
+    const deLaAsignacion = new RegExp(`^${RUTA_DEL_MONITOREO}/([^/]+)/(repartidores|asignacion)$`).exec(ruta);
+    if (deLaAsignacion) {
+      return this.asignacion(metodo, deLaAsignacion[1], deLaAsignacion[2], cuerpo);
+    }
     if (metodo !== 'GET' || ruta !== RUTA_DEL_MONITOREO) {
       return undefined;
     }
@@ -257,6 +293,35 @@ export class PedidosDelMonitoreo {
       estados: copia(ESTADOS_DEL_MONITOREO),
     });
   };
+
+  // GET …/repartidores y POST …/asignacion, como AsignacionDelMonitoreoController: 404 si el pedido no existe, 422 si el
+  // repartidor no es de la lista, 409 si el pedido ya no se asigna; si no, queda ofrecido a él.
+  private asignacion(metodo: string, idPublico: string, accion: string, cuerpo: unknown): unknown {
+    const pedido = this.pedido(idPublico);
+    if (!pedido) {
+      return respuesta(404, { message: 'No existe el pedido.' });
+    }
+    if (metodo === 'GET' && accion === 'repartidores') {
+      return respuesta(200, { pedido: pedidoComoSale(pedido), repartidores: copia(this.repartidores) });
+    }
+    if (metodo !== 'POST' || accion !== 'asignacion') {
+      return undefined;
+    }
+    const id = typeof cuerpo === 'object' && cuerpo !== null ? (cuerpo as Record<string, unknown>).repartidor : undefined;
+    const elegido = this.repartidores.find((repartidor) => repartidor.id_publico === id);
+    if (!elegido) {
+      const mensaje = 'Ese repartidor no se puede asignar a este pedido. Elige otro de la lista.';
+      return respuesta(422, { message: mensaje, errors: { repartidor: [mensaje] } });
+    }
+    if (!ASIGNABLES.includes(pedido.estado)) {
+      return respuesta(409, { message: 'El pedido ya no se puede asignar.' });
+    }
+    const actual = pedido.repartidor;
+    if (!actual || actual.id_publico !== elegido.id_publico || actual.asignacion === 'rechazado') {
+      pedido.repartidor = { id_publico: elegido.id_publico, nombre: elegido.nombre, asignacion: 'ofrecido', motivo: null };
+    }
+    return respuesta(200, { pedido: pedidoComoSale(pedido) });
+  }
 }
 
 /**

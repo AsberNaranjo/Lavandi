@@ -219,6 +219,16 @@ describe('avisos-E03: la app registra el token del teléfono', () => {
     expect(registros()).toEqual([]);
   });
 
+  test('repartidor-E14 — una cuenta de repartidor registra el teléfono, para el aviso del pedido que se le asigna (lectura provisional de DD-054)', async () => {
+    rolDeLaCuenta = 'repartidor';
+    await conSesionGuardada();
+    await renderRouter(APP, { initialUrl: '/' });
+    await esperarLaSesion();
+
+    await waitFor(() => expect(registros()).toHaveLength(1));
+    expect(registros()[0]?.autorizacion).toBe(`Bearer ${TOKEN_GUARDADO}`);
+  });
+
   test('avisos-E03 — en una compilación sin el archivo de Firebase, la app abre y no carga la mensajería', async () => {
     compilacionConFirebase(false);
     await conSesionGuardada();

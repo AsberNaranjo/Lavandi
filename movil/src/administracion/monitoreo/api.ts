@@ -26,7 +26,11 @@
 //                  "fecha": "2026-12-03",
 //                  "hora_inicio": "11:00",
 //                  "hora_fin": "12:00"
-//                }
+//                },
+//                "repartidor": null | { "id_publico", "nombre", "asignacion", "motivo" },
+//                                                              quién lo reparte (src/asignacion/api.ts); null si nunca
+//                                                              se asignó
+//                "asignable": true                             si se le puede asignar uno ahora (repartidor-E38)
 //              }
 //            ],
 //            "marcadores": [
@@ -66,6 +70,7 @@
 //
 // Va sobre el cliente de la administración (src/administracion/api.ts). Como las demás consultas, nunca lanza: devuelve
 // un Resultado. Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
+import { leerLaAsignacionDelPedido, type RepartidorDelPedido } from '../../asignacion/api';
 import { esObjeto, numero } from '../../configuracion/lectura';
 import type { PedirALaAdministracion, ResultadoDeLaAdministracion } from '../api';
 
@@ -100,6 +105,10 @@ export interface PedidoDelMonitoreo {
   estado: EstadoDelMonitoreo;
   plaza: string;
   ventana: VentanaDelMonitoreo;
+  /** Quién lo reparte; null si nunca se asignó (repartidor-E42). */
+  repartidor: RepartidorDelPedido | null;
+  /** Si se le puede asignar un repartidor ahora (repartidor-E38). */
+  asignable: boolean;
 }
 
 /** Un marcador del mapa, como sale en "marcadores". */
@@ -148,7 +157,7 @@ function leerElMonitoreo(datos: unknown): Monitoreo | null {
   ) {
     return null;
   }
-  const pedidos = datos.pedidos.map(leerPedido);
+  const pedidos = datos.pedidos.map(leerPedidoDelMonitoreo);
   const marcadores = datos.marcadores.map(leerMarcador);
   const estados = datos.estados.map(leerEstado);
   if (
@@ -173,14 +182,16 @@ function leerEstado(valor: unknown): EstadoDelMonitoreo | null {
   return { codigo: valor.codigo, nombre: valor.nombre };
 }
 
-function leerPedido(valor: unknown): PedidoDelMonitoreo | null {
+/** Un pedido del monitoreo, como sale en "pedidos" y en la asignación; null si no es del contrato. */
+export function leerPedidoDelMonitoreo(valor: unknown): PedidoDelMonitoreo | null {
   if (!esObjeto(valor) || !esObjeto(valor.estado) || !esObjeto(valor.ventana)) {
     return null;
   }
   const { id_publico: idPublico, folio, estado, plaza, ventana } = valor;
   const textos = [idPublico, folio, estado.codigo, estado.nombre, plaza];
   const horas = [ventana.inicio, ventana.fin, ventana.fecha, ventana.hora_inicio, ventana.hora_fin];
-  if (![...textos, ...horas].every(esTexto)) {
+  const asignacion = leerLaAsignacionDelPedido(valor);
+  if (![...textos, ...horas].every(esTexto) || !asignacion) {
     return null;
   }
   return {
@@ -195,6 +206,7 @@ function leerPedido(valor: unknown): PedidoDelMonitoreo | null {
       hora_inicio: ventana.hora_inicio as string,
       hora_fin: ventana.hora_fin as string,
     },
+    ...asignacion,
   };
 }
 

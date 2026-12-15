@@ -5,10 +5,26 @@
 // acreditado (C-188). Como las demás consultas, nunca lanza: devuelve un Resultado.
 //
 // El pedido trae su folio, su estado con el nombre que le da la lavandería, si espera su respuesta, el único botón que
-// puede tocar, su servicio y su ventana de recolección. No trae datos del usuario ni direcciones
-// (pedidos-lavanderia-E04, DD-022 y DD-014), ni montos.
+// puede tocar, su servicio, su ventana de recolección, quién lo reparte y si se le puede asignar uno de sus repartidores
+// (C-260; repartidor-E41 y E42). Desde que la lavandería lo acepta y mientras lo atiende, trae también el nombre y el
+// teléfono del cliente y las dos direcciones completas, con su punto (pedidos-lavanderia-E04, lectura provisional de
+// DD-022; src/atencion/api.ts); antes, en null. Nunca montos.
 import type { Ventana } from '../agenda/api';
 import { leerVentana } from '../agenda/api';
+import {
+  CAMPO_DEL_REPARTIDOR,
+  leerLaAsignacion,
+  leerLaAsignacionDelPedido,
+  type AsignacionDelPedido,
+  type RepartidorDelPedido,
+  type ResultadoDeLaAsignacion,
+} from '../asignacion/api';
+import {
+  leerCliente,
+  leerDireccionConPunto,
+  type ClienteDelPedido,
+  type DireccionConPunto,
+} from '../atencion/api';
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
 import { formularioDeLaRecoleccion, leerFotosDelPaso, type FotosDelPaso } from '../estados/fotosDeEvidencia';
@@ -30,6 +46,10 @@ export const CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA = {
    * Recolectado, siempre las fotos de lo que recolecta, en multipart, como "fotos[0]", "fotos[1]"… (C-263; E25).
    */
   estado: 'estado',
+  /** GET <ruta>/<id_publico>/<repartidores>: el pedido y sus repartidores (repartidor-E41). */
+  repartidores: 'repartidores',
+  /** POST <ruta>/<id_publico>/<asignacion>, con { "repartidor": "<id_publico>" } (repartidor-E38 a E41). */
+  asignacion: 'asignacion',
 } as const;
 
 /** El estado operativo del pedido (ADR-0021 y su adenda), con el nombre que le da la app de la lavandería. */
@@ -59,6 +79,18 @@ export interface PedidoDeLaLavanderia {
   servicios: { codigo: string; nombre: string }[];
   /** La recolección, con la fecha y las horas ya en la hora de la plaza. */
   ventana: Ventana;
+  /** Quién lo reparte; null si nunca se asignó (repartidor-E42). */
+  repartidor: RepartidorDelPedido | null;
+  /** Si se le puede asignar uno de sus repartidores ahora (repartidor-E41). */
+  asignable: boolean;
+  /** El cliente, desde que la lavandería lo acepta y mientras lo atiende; si no, null (pedidos-lavanderia-E04). */
+  cliente: ClienteDelPedido | null;
+  /** La dirección de recogida completa, con la misma regla que el cliente. */
+  recogida: DireccionConPunto | null;
+  /** La de entrega; sin entrega distinta, la misma de la recogida. */
+  entrega: DireccionConPunto | null;
+  /** Si la entrega es en la misma dirección de la recogida; null sin direcciones. */
+  entrega_en_la_recogida: boolean | null;
 }
 
 /** GET de los pedidos activos de la lavandería, con la sesión (pedidos-lavanderia-E01 y E03). */
@@ -126,6 +158,40 @@ export function recolectarPedido(token: string, idPublico: string, fotos: { uri:
   return mandarAccion(token, idPublico, estado, { formulario: formularioDeLaRecoleccion(estado, fotos) });
 }
 
+/** La pantalla de la asignación de la lavandería: lo que pide y lo que manda, con su sesión (repartidor-E41). */
+export function fuentesDeLaAsignacion(token: string, idPublico: string) {
+  const { ruta, repartidores, asignacion, pedido } = CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA;
+  const delPedido = `${ruta}/${encodeURIComponent(idPublico)}`;
+  return {
+    /** GET del pedido con los repartidores de la lavandería. */
+    async consultar(): Promise<ResultadoDeLaAsignacion<AsignacionDelPedido<PedidoDeLaLavanderia>>> {
+      const { resultado, estado } = await pedirConEstado<unknown>(`${delPedido}/${repartidores}`, { metodo: 'GET', token });
+      if (!resultado.ok) {
+        return estado === 404 ? { ok: false, motivo: 'no-existe', mensaje: 'mensaje' in resultado ? resultado.mensaje : undefined } : resultado;
+      }
+      const leida = leerLaAsignacion(resultado.datos, leerPedidoDeLaLavanderia);
+      return leida ? { ok: true, datos: leida } : { ok: false, motivo: 'servidor' };
+    },
+    /** POST de la asignación a ese repartidor, o la reasignación. */
+    async asignar(repartidor: string): Promise<ResultadoDeLaAsignacion<PedidoDeLaLavanderia>> {
+      const { resultado, estado } = await pedirConEstado<unknown>(`${delPedido}/${asignacion}`, {
+        metodo: 'POST',
+        token,
+        cuerpo: { [CAMPO_DEL_REPARTIDOR]: repartidor },
+      });
+      if (!resultado.ok) {
+        const mensaje = 'mensaje' in resultado ? resultado.mensaje : undefined;
+        if (estado === 409) {
+          return { ok: false, motivo: 'conflicto', mensaje };
+        }
+        return estado === 404 ? { ok: false, motivo: 'no-existe', mensaje } : resultado;
+      }
+      const leido = esObjeto(resultado.datos) ? leerPedidoDeLaLavanderia(resultado.datos[pedido]) : null;
+      return leido ? { ok: true, datos: leido } : { ok: false, motivo: 'servidor' };
+    },
+  };
+}
+
 async function mandarAccion(
   token: string,
   idPublico: string,
@@ -165,7 +231,22 @@ export function leerPedidoDeLaLavanderia(datos: unknown): PedidoDeLaLavanderia |
   const siguiente = datos.siguiente === null ? null : leerPaso(datos.siguiente);
   const servicios = datos.servicios.map(leerServicio);
   const ventana = leerVentana(datos.ventana);
-  if (!estado || siguiente === undefined || !ventana || !servicios.every((servicio) => servicio !== null)) {
+  const asignacion = leerLaAsignacionDelPedido(datos);
+  const cliente = leerCliente(datos.cliente);
+  const recogida = leerDireccionConPunto(datos.recogida);
+  const entrega = leerDireccionConPunto(datos.entrega);
+  const entregaEnLaRecogida = datos.entrega_en_la_recogida;
+  if (
+    !estado ||
+    siguiente === undefined ||
+    !ventana ||
+    !servicios.every((servicio) => servicio !== null) ||
+    !asignacion ||
+    cliente === undefined ||
+    recogida === undefined ||
+    entrega === undefined ||
+    !(entregaEnLaRecogida === null || typeof entregaEnLaRecogida === 'boolean')
+  ) {
     return null;
   }
   return {
@@ -176,6 +257,11 @@ export function leerPedidoDeLaLavanderia(datos: unknown): PedidoDeLaLavanderia |
     siguiente,
     servicios: servicios as PedidoDeLaLavanderia['servicios'],
     ventana,
+    ...asignacion,
+    cliente,
+    recogida,
+    entrega,
+    entrega_en_la_recogida: entregaEnLaRecogida,
   };
 }
 

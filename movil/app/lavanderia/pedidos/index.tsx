@@ -14,6 +14,10 @@
 // recolectado" no se manda desde la tarjeta: abre la recolección, que pide las fotos de lo que recolecta antes de
 // marcarlo (C-263; estados-E25).
 //
+// Desde que la acepta, cada tarjeta trae el cliente, su teléfono y las dos direcciones con "Abrir en el mapa"
+// (pedidos-lavanderia-E04), y "Asignar repartidor", que abre la asignación a uno de sus repartidores (C-260;
+// repartidor-E41).
+//
 // Bajo el título, las entradas a lo demás del Módulo B, como enlaces, igual que en el inicio del usuario mientras no
 // exista una barra inferior: el historial de pedidos (historial-lavanderia-E01), las estadísticas
 // (historial-lavanderia-E05) y el perfil y horarios (alta-lavanderias-E19).
@@ -32,7 +36,7 @@ import {
 } from '../../../src/historial-lavanderia/rutas';
 import { TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA } from '../../../src/historial-lavanderia/textos';
 import { ESTADO_RECOLECTADO } from '../../../src/estados/fotosDeEvidencia';
-import { rutaDeLaRecoleccion, rutaDelRechazo } from '../../../src/pedidos-lavanderia/rutas';
+import { rutaDeLaAsignacion, rutaDeLaRecoleccion, rutaDelRechazo } from '../../../src/pedidos-lavanderia/rutas';
 import { TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA as TEXTOS } from '../../../src/pedidos-lavanderia/textos';
 import { useAccionesDeLaLavanderia } from '../../../src/pedidos-lavanderia/useAccionesDeLaLavanderia';
 import { usePedidosDeLaLavanderia } from '../../../src/pedidos-lavanderia/usePedidosDeLaLavanderia';
@@ -86,6 +90,7 @@ export default function PedidosDeLaLavanderia() {
           enviando={acciones.enviandoEl(pedido)}
           alAceptar={() => acciones.aceptar(pedido)}
           alRechazar={() => router.push(rutaDelRechazo(pedido.id_publico))}
+          alAsignar={() => router.push(rutaDeLaAsignacion(pedido.id_publico))}
           alAvanzar={() =>
             pedido.siguiente?.estado === ESTADO_RECOLECTADO
               ? router.push(rutaDeLaRecoleccion(pedido.id_publico))

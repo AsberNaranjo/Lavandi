@@ -73,6 +73,7 @@ function PantallasDelModulo() {
       <Stack.Protected guard={registrada} redirectTo={RUTA_DEL_REGISTRO_DE_LA_LAVANDERIA}>
         <Stack.Screen name="pedidos/index" />
         <Stack.Screen name="pedidos/rechazo/[id]" />
+        <Stack.Screen name="pedidos/asignacion/[id]" />
         <Stack.Screen name="historial" />
         <Stack.Screen name="estadisticas" />
         <Stack.Screen name="perfil" />

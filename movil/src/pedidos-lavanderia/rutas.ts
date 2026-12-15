@@ -9,6 +9,11 @@ export function rutaDeLaRecoleccion(idPublico: string): Href {
   return { pathname: '/lavanderia/pedidos/recoleccion/[id]', params: { id: idPublico } };
 }
 
+/** La asignación de un pedido a uno de sus repartidores (C-260; repartidor-E41). */
+export function rutaDeLaAsignacion(idPublico: string): Href {
+  return { pathname: '/lavanderia/pedidos/asignacion/[id]', params: { id: idPublico } };
+}
+
 /** El rechazo de un pedido, con su motivo obligatorio. */
 export function rutaDelRechazo(idPublico: string): Href {
   return { pathname: '/lavanderia/pedidos/rechazo/[id]', params: { id: idPublico } };

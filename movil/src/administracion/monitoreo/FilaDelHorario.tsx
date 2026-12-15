@@ -12,7 +12,8 @@
 // - Las horas son las de la plaza, como llegan en la ventana; la fecha va en el encabezado de su día, no en la fila.
 // - Se lee en un solo anuncio, en el orden de la vista: "Recolección de 09:00 a 10:00. Pedido 7K2M9QXA, En proceso, Plaza
 //   de prueba Durango". La fila se sigue llamando "pedido-<id_publico>", como la tarjeta a la que reemplaza.
-// - Solo se lee: el monitoreo no tiene acciones.
+// - La fila solo se lee. Quién reparte el pedido y su asignación van debajo, fuera de la fila, en
+//   src/asignacion/QuienLoReparte.tsx (repartidor-E38 y E42), para que la fila siga anunciándose en uno solo.
 //
 // Las medidas de la .hor que tokens.json no tiene se arman con los tokens de espaciado, la más cercana y, en un empate,
 // la mayor, como las piezas de la Propuesta 7 (design.md, sección 5, «Lo que se decide aquí», punto 14): la columna de

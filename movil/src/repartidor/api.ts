@@ -18,6 +18,7 @@ import {
   type PedidoEntregado,
   type PromedioDeCalificaciones,
 } from '../historial-lavanderia/api';
+import { leerCliente, leerPunto, type ClienteDelPedido, type Punto } from '../atencion/api';
 import { leerDireccionDelPedido, type DireccionDelPedido } from '../pedido/api';
 
 /** El contrato con el servidor, en un solo lugar para ajustarlo. */
@@ -202,7 +203,10 @@ export interface LavanderiaDelPedido {
   codigo_postal: string | null;
 }
 
-/** Un pedido como lo ve el repartidor al que se le ofreció. Sin datos de la cuenta que lo hizo ni montos (E26). */
+/**
+ * Un pedido como lo ve el repartidor al que se le ofreció. De la cuenta que lo hizo, solo el nombre y el teléfono, y solo
+ * en un pedido que aceptó y que sigue en curso (repartidor-E43). Sin montos (E26).
+ */
 export interface PedidoDelRepartidor {
   id_publico: string;
   folio: string;
@@ -224,6 +228,10 @@ export interface PedidoDelRepartidor {
   entrega: DireccionDelPedido;
   /** Si la entrega es la misma dirección completa de la recogida, como lo dice el servidor. */
   entrega_en_la_recogida: boolean;
+  /** El punto de cada dirección, para abrirla en el mapa: solo en el pedido que aceptó; si no, null. */
+  puntos: { recogida: Punto | null; entrega: Punto | null };
+  /** El cliente, en el pedido que aceptó y que sigue en curso; si no, null (repartidor-E43). */
+  cliente: ClienteDelPedido | null;
   lavanderia: LavanderiaDelPedido;
   /** Las fotos de evidencia del pedido, sin ruta ni URL: solo su tipo y su hora (repartidor-E23). */
   evidencias: { tipo: string; tomada_en: string }[];
@@ -460,7 +468,9 @@ export function leerPedidoDelRepartidor(datos: unknown): PedidoDelRepartidor | n
   const entrega = leerDireccionDelPedido(datos.entrega);
   const lavanderia = leerLavanderia(datos.lavanderia);
   const evidencias = datos.evidencias.map(leerEvidencia);
+  const cliente = leerCliente(datos.cliente);
   if (
+    cliente === undefined ||
     !estado ||
     oferta === undefined ||
     siguiente === undefined ||
@@ -483,6 +493,8 @@ export function leerPedidoDelRepartidor(datos: unknown): PedidoDelRepartidor | n
     recogida,
     entrega,
     entrega_en_la_recogida: datos.entrega_en_la_recogida,
+    puntos: { recogida: leerPunto(datos.recogida), entrega: leerPunto(datos.entrega) },
+    cliente,
     lavanderia,
     evidencias: evidencias as PedidoDelRepartidor['evidencias'],
   };

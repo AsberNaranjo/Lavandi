@@ -13,9 +13,13 @@
 //
 // Del canvas no entran: el pin de la dirección (la app no tiene librería de íconos ni de SVG, y agregarla es una
 // dependencia nueva), la distancia (sin ubicación del teléfono: el Módulo C no la usa) ni el acumulado del día (DD-019 y
-// DD-013, repartidor-E29). No tiene datos de la cuenta que hizo el pedido: la API no los manda. Colores y medidas de
-// theme.ts (ADR-0013).
+// DD-013, repartidor-E29). De la cuenta que hizo el pedido, solo el nombre y el teléfono, con "Llamar", y solo en el
+// pedido que aceptó y que sigue en curso; con él, cada dirección lleva "Abrir en el mapa" (repartidor-E43;
+// src/atencion/DatosDelCliente.tsx). Colores y medidas de theme.ts (ADR-0013).
 import { StyleSheet, Text, View } from 'react-native';
+
+import type { Punto } from '../atencion/api';
+import { ContactoDelCliente, EnlaceAlMapa } from '../atencion/DatosDelCliente';
 
 import { complementoEnTexto, senasEnTexto } from '../direcciones/textos';
 import { marcarComo, pedidoConFolio } from '../estados/textos';
@@ -76,11 +80,22 @@ export function TarjetaDePedidoDeRepartidor({ pedido, alAceptar, alRechazar, alA
         />
       </View>
       <Dato testID="dato-recoleccion" etiqueta={TEXTOS.recoleccion} valor={recoleccionEnTexto(pedido.ventana)} />
-      <DatoDeDireccion testID="dato-recogida" etiqueta={TEXTOS.recogerEn} direccion={pedido.recogida} />
+      {pedido.cliente ? <ContactoDelCliente cliente={pedido.cliente} /> : null}
+      <DatoDeDireccion
+        testID="dato-recogida"
+        etiqueta={TEXTOS.recogerEn}
+        direccion={pedido.recogida}
+        punto={pedido.puntos.recogida}
+      />
       {seEntregaDondeSeRecoge(pedido) ? (
         <Dato testID="dato-entrega" etiqueta={TEXTOS.entregarEn} valor={TEXTOS.mismaDeLaRecogida} />
       ) : (
-        <DatoDeDireccion testID="dato-entrega" etiqueta={TEXTOS.entregarEn} direccion={pedido.entrega} />
+        <DatoDeDireccion
+          testID="dato-entrega"
+          etiqueta={TEXTOS.entregarEn}
+          direccion={pedido.entrega}
+          punto={pedido.puntos.entrega}
+        />
       )}
       <Dato
         testID="dato-lavanderia"
@@ -141,10 +156,23 @@ function Dato({ etiqueta, valor, lineas = [], testID }: PropiedadesDelDato) {
 }
 
 // Una dirección del pedido: las señas, que es por donde la busca el repartidor, y debajo el municipio y las
-// referencias.
-function DatoDeDireccion({ etiqueta, direccion, testID }: { etiqueta: string; direccion: DireccionDelPedido; testID: string }) {
+// referencias; con su punto, que llega en el pedido que aceptó, "Abrir en el mapa" (repartidor-E43).
+function DatoDeDireccion({
+  etiqueta,
+  direccion,
+  punto,
+  testID,
+}: {
+  etiqueta: string;
+  direccion: DireccionDelPedido;
+  punto: Punto | null;
+  testID: string;
+}) {
   return (
-    <Dato testID={testID} etiqueta={etiqueta} valor={senasEnTexto(direccion)} lineas={[complementoEnTexto(direccion)]} />
+    <View>
+      <Dato testID={testID} etiqueta={etiqueta} valor={senasEnTexto(direccion)} lineas={[complementoEnTexto(direccion)]} />
+      {punto ? <EnlaceAlMapa direccion={{ ...direccion, punto }} deQue={etiqueta} /> : null}
+    </View>
   );
 }
 
