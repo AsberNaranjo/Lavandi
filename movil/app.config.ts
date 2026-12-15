@@ -13,6 +13,13 @@ import permisoDeUbicacion from './src/cercanas/permiso-de-ubicacion.json';
 // misma razón.
 import permisosDeLaFoto from './src/alta-lavanderias/permisos-de-la-foto.json';
 
+// La pantalla de arranque (C-294): el logotipo de la app sobre el fondo del tema. El color es color.semantico.fondo de
+// src/tema/theme.ts, escrito aquí porque la configuración no puede importar TypeScript de src/; una prueba comprueba
+// que coinciden. El logotipo es assets/marca/logotipo.png, el mismo de la app (src/contenido/logotipo.ts): en el
+// repositorio es el marcador neutro y la compilación pone el del cliente, así que la marca no se escribe aquí.
+const LOGOTIPO_DE_ARRANQUE = './assets/marca/logotipo.png';
+const FONDO_DE_ARRANQUE = '#F7F4EF';
+
 // Versiones mínimas (ADR-0009): iOS 18 y Android 11, que es la API 30. El SDK 58 pide menos, así que mandan estas.
 const IOS_MINIMO = '18.0';
 const ANDROID_API_MINIMA = 30;
@@ -237,6 +244,18 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
           cameraPermission: permisosDeLaFoto.camara,
           photosPermission: permisosDeLaFoto.fotos,
           microphonePermission: false,
+        },
+      ],
+      // La pantalla de arranque (C-294). Con el teléfono en modo oscuro se queda el fondo claro: la app es solo de
+      // modo claro (userInterfaceStyle), y el logotipo está hecho para ese fondo.
+      [
+        'expo-splash-screen',
+        {
+          image: LOGOTIPO_DE_ARRANQUE,
+          imageWidth: 200,
+          resizeMode: 'contain',
+          backgroundColor: FONDO_DE_ARRANQUE,
+          dark: { image: LOGOTIPO_DE_ARRANQUE, backgroundColor: FONDO_DE_ARRANQUE },
         },
       ],
     ],
