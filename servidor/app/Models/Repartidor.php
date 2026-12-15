@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * (repartidor-E01 y E05). Solo un repartidor activo ve y mueve pedidos (repartidor-E03 y E06); quién opera lo decide
  * App\Autorizacion\Autorizacion. La baja es borrado suave, con estado baja: sus entregas se conservan (repartidor-E07).
  *
+ * Si es uno de los repartidores propios de una lavandería, queda ligado a ella en id_lavanderias, de su misma plaza: esa
+ * lavandería le asigna sus pedidos (C-260; repartidor-E41). Sin lavandería, solo la administración se los asigna.
+ *
  * La API lo identifica por su id_publico, un ULID (modelo-E15). No tiene documentos: la verificación documental está
  * excluida (Módulo C).
  */
@@ -45,7 +48,7 @@ class Repartidor extends Modelo
 
     protected $primaryKey = 'id_repartidores';
 
-    protected $fillable = ['id_plazas', 'id_usuarios', 'tipo_vehiculo', 'estado', 'aprobado_en'];
+    protected $fillable = ['id_plazas', 'id_usuarios', 'id_lavanderias', 'tipo_vehiculo', 'estado', 'aprobado_en'];
 
     /**
      * @return array<string, string>
@@ -65,6 +68,16 @@ class Repartidor extends Modelo
     public function plaza(): BelongsTo
     {
         return $this->belongsTo(Plaza::class, 'id_plazas');
+    }
+
+    /**
+     * La lavandería con la que trabaja, si es uno de sus repartidores propios (C-260); ninguna si no.
+     *
+     * @return BelongsTo<Lavanderia, $this>
+     */
+    public function lavanderia(): BelongsTo
+    {
+        return $this->belongsTo(Lavanderia::class, 'id_lavanderias');
     }
 
     /**

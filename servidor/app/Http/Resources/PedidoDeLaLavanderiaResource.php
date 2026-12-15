@@ -6,7 +6,9 @@ use App\Models\EstadoPedido;
 use App\Models\Pedido;
 use App\Models\PedidoServicio;
 use App\Pedidos\CambioDeEstado;
+use App\Pedidos\DatosParaAtenderElPedido;
 use App\Pedidos\FotosDeEvidencia;
+use App\Repartidores\RepartidorDelPedido;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,8 +17,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * spec.md, pedidos-lavanderia-E03): su folio, su servicio, su fecha y su ventana de recolección, su estado operativo y
  * si espera su respuesta. La forma exacta está en App\Http\Controllers\Api\PedidosDeLaLavanderiaController.
  *
- * No lleva ningún dato del usuario ni las direcciones: cuáles ve la lavandería lo fijan DD-022 y DD-014
- * (pedidos-lavanderia-E04). Tampoco la llave interna, la plaza ni los montos.
+ * Lleva quién lo reparte y si se le puede asignar uno de sus repartidores (C-260; repartidor-E41 y E42;
+ * App\Repartidores\RepartidorDelPedido). Desde que la lavandería lo acepta y mientras lo atiende, lleva además el
+ * nombre y el teléfono del cliente y las dos direcciones completas, con su punto (App\Pedidos\DatosParaAtenderElPedido;
+ * pedidos-lavanderia-E04, lectura provisional de DD-022); antes de aceptarlo, ninguno. Nunca la llave interna, la plaza
+ * ni los montos.
  *
  * @mixin Pedido
  */
@@ -65,16 +70,25 @@ class PedidoDeLaLavanderiaResource extends JsonResource
      */
     public static function delPedido(Pedido $pedido): self
     {
-        return new self($pedido->loadMissing(self::RELACIONES));
+        return new self($pedido->load(self::relaciones()));
     }
 
-    /** Lo que la respuesta lee del pedido, para cargarlo junto con una lista. */
-    public const RELACIONES = [
-        'plaza',
-        'estado',
-        'servicios.tipo',
-        'servicios.unidad',
-    ];
+    /**
+     * Lo que la respuesta lee del pedido, para cargarlo junto con una lista.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function relaciones(): array
+    {
+        return [
+            'plaza',
+            'estado',
+            'servicios.tipo',
+            'servicios.unidad',
+            ...RepartidorDelPedido::RELACIONES,
+            ...DatosParaAtenderElPedido::relaciones(),
+        ];
+    }
 
     /**
      * @return array<string, mixed>
@@ -114,6 +128,29 @@ class PedidoDeLaLavanderiaResource extends JsonResource
                 'hora_inicio' => $inicio->format('H:i'),
                 'hora_fin' => $fin->format('H:i'),
             ],
+            // Quién lo reparte, o null si nunca se asignó; y si se le puede asignar uno ahora (repartidor-E41 y E42).
+            'repartidor' => RepartidorDelPedido::de($this->resource),
+            'asignable' => $this->seAsigna(),
+            // El contacto del cliente y las direcciones, solo desde que la lavandería lo acepta y mientras lo atiende
+            // (pedidos-lavanderia-E04).
+            ...$this->datosDelCliente(),
+        ];
+    }
+
+    /**
+     * El cliente, la recogida, la entrega y si se entrega en la misma, o todos en null si la lavandería no los ve.
+     *
+     * @return array<string, mixed>
+     */
+    private function datosDelCliente(): array
+    {
+        if (! DatosParaAtenderElPedido::laLavanderiaLosVe($this->resource)) {
+            return ['cliente' => null, 'recogida' => null, 'entrega' => null, 'entrega_en_la_recogida' => null];
+        }
+
+        return [
+            'cliente' => DatosParaAtenderElPedido::cliente($this->resource),
+            ...DatosParaAtenderElPedido::direcciones($this->resource),
         ];
     }
 }

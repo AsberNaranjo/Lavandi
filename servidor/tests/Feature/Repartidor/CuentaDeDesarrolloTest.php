@@ -3,6 +3,7 @@
 namespace Tests\Feature\Repartidor;
 
 use App\Models\EstadoPedido;
+use App\Models\Lavanderia;
 use App\Models\Pago;
 use App\Models\Pedido;
 use App\Models\PedidoAsignacion;
@@ -20,8 +21,9 @@ use Tests\TestCase;
 /**
  * La cuenta de desarrollo del Módulo C: en local, el sembrado deja repartidor@ejemplo.com, un repartidor activo en la
  * plaza de prueba de Durango, con pedidos de prueba asignados a él, para probar la app del repartidor en un teléfono
- * (openspec/changes/repartidor/design.md, "Cómo se prueba en local"). Quién asigna en la operación real espera DD-014:
- * aquí la oferta la crea el sembrado.
+ * (openspec/changes/repartidor/design.md, "Cómo se prueba en local"). La lavandería de prueba Durango Norte se los
+ * asigna con la operación real (App\Repartidores\AsignacionDeRepartidor). Cada otra lavandería de prueba de Durango y
+ * de La Laguna tiene también su repartidor de prueba ligado (C-260; repartidor-E41).
  *
  * Los pedidos nacen por el camino real (CreacionDePedido, el pago con la pasarela simulada, que los confirma por su
  * cobro, y CambioDeEstado), con la lavandería de prueba Durango Norte, y sin mandar avisos ni correos. Son ficticios y solo existen en local.
@@ -65,6 +67,11 @@ class CuentaDeDesarrolloTest extends TestCase
             array_column(array_column($pedidos, 'estado'), 'codigo'),
         );
 
+        // Se los asignó su lavandería, con la operación real.
+        $socio = Lavanderia::query()->where('nombre', 'Lavandería de prueba Durango Norte')->sole()->administrador;
+        $this->assertSame([$socio->getKey()], PedidoAsignacion::query()->distinct()->pluck('id_usuarios')->all());
+        $this->assertSame('Lavandería de prueba Durango Norte', $repartidor->lavanderia->nombre);
+
         foreach ($pedidos as $pedido) {
             $this->assertSame(PedidoAsignacion::OFRECIDO, $pedido['asignacion']['estado']);
             $this->assertNotNull($pedido['folio']);
@@ -73,6 +80,48 @@ class CuentaDeDesarrolloTest extends TestCase
             $cobro = Pedido::query()->where('id_publico', $pedido['id_publico'])->sole()->cobro;
             $this->assertSame([Pago::PAGADO, Pago::PASARELA_SIMULADA], [$cobro->estado, $cobro->pasarela]);
         }
+    }
+
+    #[TestDox('repartidor-E41, datos de prueba: en local, cada lavandería de prueba de Durango y de La Laguna tiene un repartidor de prueba ligado, activo en su plaza, que entra a la app con la contraseña de prueba')]
+    public function test_en_local_cada_lavanderia_de_prueba_tiene_su_repartidor(): void
+    {
+        $this->enLocal();
+        $this->travelTo(CarbonImmutable::parse('2026-12-03 08:00', 'America/Mexico_City'));
+
+        $this->seed();
+
+        $nombres = ['Lavandería de prueba Durango Norte', ...array_keys(RepartidorDeDesarrolloSeeder::REPARTIDORES_DE_LAS_LAVANDERIAS)];
+        foreach ($nombres as $nombre) {
+            $lavanderia = Lavanderia::query()->where('nombre', $nombre)->sole();
+            $suyos = Repartidor::query()->where('id_lavanderias', $lavanderia->getKey())->get();
+
+            $this->assertCount(1, $suyos, $nombre);
+            $this->assertSame([Repartidor::ACTIVO, $lavanderia->id_plazas], [$suyos[0]->estado, $suyos[0]->id_plazas], $nombre);
+        }
+
+        [$correo] = RepartidorDeDesarrolloSeeder::REPARTIDORES_DE_LAS_LAVANDERIAS['Lavandería de prueba Torreón Centro'];
+        $this->postJson('/api/sesion', ['correo' => $correo, 'password' => UsuarioFactory::CONTRASENA])
+            ->assertOk()
+            ->assertJsonPath('usuario.rol', Rol::REPARTIDOR);
+    }
+
+    #[TestDox('repartidor-E41, datos de prueba: el sembrado no cambia la lavandería de un repartidor de prueba que ya tiene una ni lo duplica')]
+    public function test_el_sembrado_no_cambia_la_lavanderia_que_ya_tiene(): void
+    {
+        $this->enLocal();
+        $this->travelTo(CarbonImmutable::parse('2026-12-03 08:00', 'America/Mexico_City'));
+        $this->seed();
+
+        [$correo] = RepartidorDeDesarrolloSeeder::REPARTIDORES_DE_LAS_LAVANDERIAS['Lavandería de prueba Durango Sur'];
+        $repartidor = Repartidor::query()->whereHas('cuenta', fn ($cuenta) => $cuenta->where('correo', $correo))->sole();
+        $centro = Lavanderia::query()->where('nombre', 'Lavandería de prueba Durango Centro')->sole();
+        $repartidor->forceFill(['id_lavanderias' => $centro->getKey()])->save();
+        $cuantos = Repartidor::withTrashed()->count();
+
+        $this->seed();
+
+        $this->assertSame($centro->getKey(), $repartidor->fresh()->id_lavanderias);
+        $this->assertSame($cuantos, Repartidor::withTrashed()->count());
     }
 
     #[TestDox('repartidor-E10, datos de prueba: sembrar dos veces no duplica la cuenta, el repartidor ni sus pedidos')]

@@ -70,7 +70,7 @@ class MonitoreoTest extends TestCase
     private const MONITOREO = '/api/administracion/monitoreo';
 
     /** Las llaves de cada pedido de la lista, en el orden del contrato del controlador. */
-    private const LLAVES_DEL_PEDIDO = ['id_publico', 'folio', 'estado', 'plaza', 'ventana'];
+    private const LLAVES_DEL_PEDIDO = ['id_publico', 'folio', 'estado', 'plaza', 'ventana', 'repartidor', 'asignable'];
 
     /** Las llaves de la respuesta, en el orden del contrato del controlador. */
     private const LLAVES_DE_LA_RESPUESTA = ['pedidos', 'marcadores', 'estados'];
@@ -125,6 +125,9 @@ class MonitoreoTest extends TestCase
                 'hora_inicio' => '10:00',
                 'hora_fin' => '11:00',
             ],
+            // Nunca se asignó, y se le puede asignar uno (repartidor-E38 y E42).
+            'repartidor' => null,
+            'asignable' => true,
         ], $pedidos[0]);
         $this->assertSame($enProceso->folio, $pedidos[1]['folio']);
         $this->assertSame(['codigo' => EstadoPedido::EN_PROCESO, 'nombre' => 'En proceso'], $pedidos[1]['estado']);
@@ -192,16 +195,13 @@ class MonitoreoTest extends TestCase
         $this->assertSame([$confirmado->id_publico, $porPagar->id_publico], array_column($siguiente->json('marcadores'), 'pedido'));
     }
 
-    #[TestDox('administracion-app-E28: el monitoreo no trae nada de ningún repartidor, ni del que lleva un pedido activo ni del que entregó: ni su posición, ni su nombre, ni su teléfono, ni su correo, ni su identificador')]
-    public function test_administracion_app_e28_el_monitoreo_no_trae_ningun_repartidor(): void
+    #[TestDox('administracion-app-E28 y repartidor-E42: el monitoreo no trae la posición de ningún repartidor (DD-077), ni su teléfono, ni su correo, ni nada del que entregó; del que lleva un pedido activo, solo su identificador, su nombre y cómo va su oferta, en "repartidor" de ese pedido, para asignarlo o reasignarlo')]
+    public function test_administracion_app_e28_el_monitoreo_no_trae_la_posicion_ni_el_contacto_de_ningun_repartidor(): void
     {
         [, $enProceso] = $this->sembrarElMonitoreo();
         $this->assertNotNull($enProceso->fresh()->id_repartidores, 'El pedido En proceso lleva su repartidor.');
 
         $respuesta = $this->monitoreoDe($this->cuentaDeAdministracion())->assertOk();
-        $contenido = $respuesta->getContent();
-
-        $this->assertNotContains('repartidor', $this->llavesDe($respuesta->json()));
         $this->assertSame([], array_diff(
             array_column($respuesta->json('marcadores'), 'tipo'),
             [MarcadoresDelMonitoreo::RECOLECCION, MarcadoresDelMonitoreo::ENTREGA],
@@ -209,11 +209,24 @@ class MonitoreoTest extends TestCase
 
         $repartidores = Repartidor::query()->with('cuenta')->get();
         $this->assertCount(2, $repartidores, 'El del pedido En proceso y el del entregado.');
+        $delEnProceso = $enProceso->fresh()->repartidor;
+
+        // Lo único del repartidor: en su pedido, su identificador, su nombre y su oferta; nada en los marcadores.
+        foreach ($respuesta->json('pedidos') as $pedido) {
+            $esperado = $pedido['id_publico'] === $enProceso->id_publico
+                ? ['id_publico' => $delEnProceso->id_publico, 'nombre' => $delEnProceso->cuenta->nombre, 'asignacion' => 'aceptado', 'motivo' => null]
+                : null;
+            $this->assertSame($esperado, $pedido['repartidor']);
+        }
+        $sinElRepartidorDelPedido = json_encode([
+            ...$respuesta->json(),
+            'pedidos' => array_map(fn (array $pedido): array => [...$pedido, 'repartidor' => null], $respuesta->json('pedidos')),
+        ], JSON_UNESCAPED_UNICODE);
 
         foreach ($repartidores as $repartidor) {
             foreach ([$repartidor->id_publico, $repartidor->cuenta->id_publico, $repartidor->cuenta->nombre, $repartidor->cuenta->correo, $repartidor->cuenta->telefono] as $dato) {
                 if (filled($dato)) {
-                    $this->assertStringNotContainsStringIgnoringCase($dato, $contenido);
+                    $this->assertStringNotContainsStringIgnoringCase($dato, $sinElRepartidorDelPedido);
                 }
             }
         }

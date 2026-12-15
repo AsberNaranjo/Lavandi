@@ -120,6 +120,14 @@ class ListaTest extends TestCase
                 'hora_inicio' => '11:00',
                 'hora_fin' => '12:00',
             ],
+            // Sin repartidor todavía, y se le puede asignar uno (repartidor-E41 y E42).
+            'repartidor' => null,
+            'asignable' => true,
+            // Por aceptar: nada del cliente ni de sus direcciones (pedidos-lavanderia-E04).
+            'cliente' => null,
+            'recogida' => null,
+            'entrega' => null,
+            'entrega_en_la_recogida' => null,
         ]]]);
     }
 

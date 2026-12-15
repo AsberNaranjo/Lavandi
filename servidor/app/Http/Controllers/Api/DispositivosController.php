@@ -9,14 +9,16 @@ use App\Models\Usuario;
 use Illuminate\Http\Response;
 
 /**
- * El teléfono que recibe los avisos de la cuenta (openspec/changes/avisos/, tarea 2.1; ADR-0008).
+ * El teléfono que recibe los avisos de la cuenta (openspec/changes/avisos/, tarea 2.1; ADR-0008): los de sus pedidos, si
+ * es de usuario, y el de un pedido que se le asigna, si es de repartidor (repartidor-E14; lectura provisional de
+ * DD-054).
  *
  * Contrato para la app. La ruta lleva sesión y pasa por el componente de autorización:
  *
- *     Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usuario)
+ *     Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usuario,repartidor)
  *
  *     401  { "message": "Unauthenticated." }              sin sesión
- *     403  { "message": "Esta cuenta no tiene acceso." }  la cuenta no tiene el rol de usuario
+ *     403  { "message": "Esta cuenta no tiene acceso." }  la cuenta no tiene el rol de usuario ni el de repartidor
  *
  * ---------------------------------------------------------------------------------------------------------------------
  *

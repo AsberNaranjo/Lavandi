@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Avisos\AvisarAlRepartidor;
 use App\Avisos\AvisarAlUsuario;
 use App\Avisos\MandarCorreoDeConfirmacion;
 use App\Exportacion\Exportacion;
@@ -11,6 +12,7 @@ use App\Http\Requests\FormularioDeInteresRequest;
 use App\Models\Usuario;
 use App\Pedidos\EstadoDelPedidoCambiado;
 use App\Pedidos\PedidoConfirmado;
+use App\Repartidores\PedidoAsignado;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -44,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
         // openspec/changes/avisos/design.md).
         Event::listen(PedidoConfirmado::class, AvisarAlUsuario::class);
         Event::listen(EstadoDelPedidoCambiado::class, AvisarAlUsuario::class);
+
+        // El aviso al teléfono del repartidor cuelga de la asignación de un pedido (repartidor-E14; lectura provisional de
+        // DD-054).
+        Event::listen(PedidoAsignado::class, AvisarAlRepartidor::class);
 
         // La ruta de descarga de Filament pregunta a esta Policy, que solo pasa la pregunta al componente único de
         // autorización (exportacion-E11; ADR-0019).

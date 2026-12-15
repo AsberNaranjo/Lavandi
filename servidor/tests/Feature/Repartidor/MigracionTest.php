@@ -93,17 +93,19 @@ class MigracionTest extends TestCase
     #[TestDox('modelo-E01 a modelo-E17: las columnas son las del modelo de datos, en su orden, con sus fechas de alta y de cambio; repartidores no tiene columnas de documentos')]
     public function test_modelo_e01_a_e17_las_columnas_son_las_del_modelo_de_datos(): void
     {
+        // Al final, las que suma la migración hacia adelante 2026_12_15_100000 (repartidor-E38 a E41): la lavandería del
+        // repartidor, y quién ofreció y cuándo se retiró la oferta. Las prueba MigracionDeLaAsignacionTest.
         $this->assertSame(
             [
                 'id_repartidores', 'id_publico', 'id_plazas', 'id_usuarios', 'tipo_vehiculo', 'estado', 'aprobado_en',
-                'created_at', 'updated_at', 'deleted_at',
+                'created_at', 'updated_at', 'deleted_at', 'id_lavanderias',
             ],
             Schema::getColumnListing('repartidores'),
         );
         $this->assertSame(
             [
                 'id_pedido_asignaciones', 'id_pedidos', 'id_plazas', 'id_repartidores', 'estado', 'motivo', 'respondido_en',
-                'created_at', 'updated_at',
+                'created_at', 'updated_at', 'id_usuarios', 'retirado_en',
             ],
             Schema::getColumnListing('pedido_asignaciones'),
         );
@@ -218,9 +220,11 @@ class MigracionTest extends TestCase
     #[TestDox('modelo-E09 y modelo-E10: repartidores lleva sus llaves a la plaza y a la cuenta, ON DELETE RESTRICT, y el único (id_repartidores, id_plazas) para las llaves compuestas de sus hijas')]
     public function test_modelo_e09_y_e10_las_llaves_de_repartidores(): void
     {
+        // La de la lavandería la suma la migración 2026_12_15_100000 (MigracionDeLaAsignacionTest).
         $this->assertEqualsCanonicalizing([
             [['id_plazas'], 'plazas', ['id_plazas'], 'restrict'],
             [['id_usuarios'], 'usuarios', ['id_usuarios'], 'restrict'],
+            [['id_lavanderias', 'id_plazas'], 'lavanderias', ['id_lavanderias', 'id_plazas'], 'restrict'],
         ], $this->llaves('repartidores'));
 
         $this->assertContains(['id_repartidores', 'id_plazas'], $this->unicos('repartidores'));
@@ -240,7 +244,7 @@ class MigracionTest extends TestCase
         [$pedido, $repartidor] = $this->pedidoYRepartidorEnLaMismaPlaza();
         $ahora = now();
 
-        foreach (['asignado', 'entregado', ''] as $estado) {
+        foreach (['asignado', 'entregado', 'cancelado', ''] as $estado) {
             $this->assertRechazada(fn () => $this->insertarAsignacion($pedido, $repartidor, ['estado' => $estado]), self::CHECK_INCUMPLIDO);
         }
 
@@ -280,10 +284,12 @@ class MigracionTest extends TestCase
     #[TestDox('modelo-E06 y modelo-E09: pedido_asignaciones lleva las llaves compuestas con la plaza hacia pedidos y hacia repartidores, ON DELETE RESTRICT; la base rechaza ofrecer un pedido de una plaza a un repartidor de otra, o a uno pendiente sin plaza')]
     public function test_modelo_e06_y_e09_las_llaves_de_pedido_asignaciones(): void
     {
+        // La de la cuenta que ofreció la suma la migración 2026_12_15_100000 (MigracionDeLaAsignacionTest).
         $this->assertEqualsCanonicalizing([
             [['id_plazas'], 'plazas', ['id_plazas'], 'restrict'],
             [['id_pedidos', 'id_plazas'], 'pedidos', ['id_pedidos', 'id_plazas'], 'restrict'],
             [['id_repartidores', 'id_plazas'], 'repartidores', ['id_repartidores', 'id_plazas'], 'restrict'],
+            [['id_usuarios'], 'usuarios', ['id_usuarios'], 'restrict'],
         ], $this->llaves('pedido_asignaciones'));
 
         $plazaA = $this->plazaDePrueba('Plaza de prueba A');

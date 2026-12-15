@@ -54,6 +54,15 @@ class RolPorModuloTest extends TestCase
         'GET api/catalogos/municipios',
     ];
 
+    /**
+     * El teléfono que recibe los avisos: del usuario, por sus pedidos, y del repartidor, por el pedido que se le asigna
+     * (repartidor-E14; lectura provisional de DD-054).
+     */
+    private const DE_LOS_AVISOS = ['POST api/dispositivos'];
+
+    /** Los roles que registran su teléfono para los avisos. */
+    private const ROLES_DE_LOS_AVISOS = [Rol::USUARIO, Rol::REPARTIDOR];
+
     /** Las rutas del catálogo del territorio comunes a los tres roles de los Módulos A, B y C: las colonias. */
     private const DEL_CATALOGO = [
         'GET api/codigos-postales/{codigo_postal}/colonias',
@@ -88,6 +97,8 @@ class RolPorModuloTest extends TestCase
                 $esperados = self::ROLES;
             } elseif (in_array($nombre, self::DEL_CATALOGO, true)) {
                 $esperados = self::ROLES_DEL_CATALOGO;
+            } elseif (in_array($nombre, self::DE_LOS_AVISOS, true)) {
+                $esperados = self::ROLES_DE_LOS_AVISOS;
             } else {
                 $modulo = $this->moduloDe($nombre);
                 $esperados = [self::ROL_DEL_MODULO[$modulo]];

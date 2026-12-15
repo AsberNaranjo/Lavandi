@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Lavanderia;
 use App\Models\Plaza;
 use App\Models\Repartidor;
 use App\Models\Rol;
@@ -63,6 +64,14 @@ class RepartidorFactory extends Factory
     public function en(Plaza $plaza): static
     {
         return $this->state(['id_plazas' => $plaza->getKey()]);
+    }
+
+    /**
+     * Uno de los repartidores propios de esa lavandería: dado de alta en su plaza y ligado a ella (C-260).
+     */
+    public function deLaLavanderia(Lavanderia $lavanderia): static
+    {
+        return $this->state(['id_plazas' => $lavanderia->id_plazas, 'id_lavanderias' => $lavanderia->getKey()]);
     }
 
     /**
