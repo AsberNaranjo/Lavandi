@@ -9,6 +9,7 @@ use App\Models\PedidoDireccion;
 use App\Models\PedidoServicio;
 use App\Models\Reembolso;
 use App\Pedidos\CancelacionDelPedido;
+use App\Pedidos\PagoPendiente;
 use App\Pedidos\PlazoDeCancelacion;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -99,11 +100,13 @@ class PedidoResource extends JsonResource
             ],
             'recogida' => self::direccion($direcciones[PedidoDireccion::RECOLECCION]),
             'entrega' => self::direccion($direcciones[PedidoDireccion::ENTREGA]),
-            // Vacíos hasta DD-012 y DD-010, y DD-019 y DD-025.
+            // El precio estimado por kilos (C-296); el envío espera DD-019 y DD-025.
             'monto_estimado' => $this->monto_estimado,
             'envio' => $this->envio,
             'cancelacion' => self::cancelacion(CancelacionDelPedido::plazo($this->resource), $zona),
             'reembolso' => self::reembolso($this->cobro),
+            // El pago que espera, si sigue por pagar, para pagarlo desde el detalle (pago-E27).
+            'por_pagar' => PagoPendiente::de($this->resource)?->paraLaApp(),
         ];
     }
 

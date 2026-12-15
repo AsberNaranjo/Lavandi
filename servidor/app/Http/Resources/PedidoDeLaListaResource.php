@@ -3,13 +3,15 @@
 namespace App\Http\Resources;
 
 use App\Models\Pedido;
+use App\Pedidos\PagoPendiente;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Un pedido en el historial del usuario: su folio, su fecha, su lavandería y su estado (historial-E01;
  * openspec/changes/historial-y-calificacion/specs/historial/spec.md), y su calificación del servicio, si ya lo calificó
- * (historial-E06). La forma exacta está en App\Http\Controllers\Api\PedidosController.
+ * (historial-E06). Uno que espera su pago no tiene folio y lleva el pago que espera, para pagarlo desde la lista
+ * (pago-E27). La forma exacta está en App\Http\Controllers\Api\PedidosController.
  *
  * La fecha es la de la recolección en la hora de la plaza, la misma que "ventana.fecha" del resumen
  * (App\Http\Resources\PedidoResource; design.md, decisión 1). El estado se nombra como en el resumen. No lleva la llave
@@ -38,6 +40,7 @@ class PedidoDeLaListaResource extends JsonResource
             'calificacion' => $this->calificacionDelServicio === null
                 ? null
                 : new CalificacionResource($this->calificacionDelServicio),
+            'por_pagar' => PagoPendiente::de($this->resource)?->paraLaApp(),
         ];
     }
 }

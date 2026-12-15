@@ -21,6 +21,15 @@ final class CobroQueNoSePaga extends RuntimeException
         return new self('Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.');
     }
 
+    /**
+     * El pedido sigue por pagar, pero su ventana de recolección ya empezó: no se paga una recolección cuya hora pasó
+     * (pago-E27; App\Pedidos\PagoPendiente).
+     */
+    public static function horaPasada(): self
+    {
+        return new self('La hora de recolección de este pedido ya pasó. Haz un pedido nuevo.');
+    }
+
     public static function yaPagado(): self
     {
         return new self('Este pedido ya está pagado.');

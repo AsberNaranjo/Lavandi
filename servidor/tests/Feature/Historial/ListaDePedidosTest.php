@@ -19,8 +19,8 @@ use Tests\TestCase;
  * solo los que hizo la cuenta de la sesión (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #13;
  * NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3, Separación por tipo de usuario).
  *
- * Entran solo los pedidos confirmados: uno que espera su pago no entró al flujo (C-188; ADR-0021) y no tiene folio ni
- * estado que nombrar (design.md, decisión 4). La fecha es la de la recolección en la hora de la plaza (design.md,
+ * Entran los pedidos confirmados y, desde C-296, los que esperan su pago, sin folio y con el pago que esperan, para que
+ * su dueño los pague desde la lista (pago-E27). La fecha es la de la recolección en la hora de la plaza (design.md,
  * decisión 1). Quién ve qué pedido lo dice el componente de autorización (ADR-0019).
  *
  * Escenarios: historial-E01 y historial-E02 · Spec: openspec/changes/historial-y-calificacion/specs/historial/spec.md ·
@@ -103,8 +103,8 @@ class ListaDePedidosTest extends TestCase
         $this->consultarPedido($cuenta, $pedido->id_publico)->assertOk()->assertJsonPath('pedido.ventana.fecha', '2026-12-03');
     }
 
-    #[TestDox('historial-E01: un pedido que espera su pago no aparece en la lista: no entró al flujo y no tiene folio')]
-    public function test_historial_e01_un_pedido_que_espera_su_pago_no_aparece(): void
+    #[TestDox('pago-E27: un pedido que espera su pago aparece en la lista sin folio, en el estado previo al pago y con el pago que espera: su precio estimado y que todavía se puede pagar')]
+    public function test_pago_e27_un_pedido_que_espera_su_pago_aparece_para_pagarlo(): void
     {
         $cuenta = $this->cuentaDeUsuario();
 
@@ -114,8 +114,29 @@ class ListaDePedidosTest extends TestCase
 
         $respuesta = $this->pedirHistorial($cuenta)->assertOk();
 
-        $this->assertSame([$confirmado->id_publico], $this->idsDe($respuesta));
-        $this->assertStringNotContainsStringIgnoringCase($porPagar->id_publico, $respuesta->getContent());
+        $this->assertSame([$porPagar->id_publico, $confirmado->id_publico], $this->idsDe($respuesta));
+        $respuesta
+            ->assertJsonPath('pedidos.0.folio', null)
+            ->assertJsonPath('pedidos.0.estado', ['codigo' => EstadoPedido::POR_PAGAR, 'nombre' => 'Por pagar', 'visible_usuario' => false])
+            ->assertJsonPath('pedidos.0.por_pagar', ['monto' => self::PRECIO_ESTIMADO_DE_PRUEBA, 'se_puede' => true, 'motivo' => null])
+            ->assertJsonPath('pedidos.1.por_pagar', null);
+    }
+
+    #[TestDox('pago-E27: un pedido por pagar cuya ventana de recolección ya empezó sigue en la lista, pero ya no se puede pagar, y dice por qué')]
+    public function test_pago_e27_un_pedido_por_pagar_con_su_hora_pasada_ya_no_se_paga(): void
+    {
+        $cuenta = $this->cuentaDeUsuario();
+        $porPagar = $this->pedidoPorPagarEl($cuenta, '2026-12-05');
+
+        $this->travelTo($porPagar->ventana_inicio->addMinute());
+
+        $this->pedirHistorial($cuenta)
+            ->assertOk()
+            ->assertJsonPath('pedidos.0.por_pagar', [
+                'monto' => self::PRECIO_ESTIMADO_DE_PRUEBA,
+                'se_puede' => false,
+                'motivo' => 'hora_de_recoleccion_pasada',
+            ]);
     }
 
     #[TestDox('historial-E01: el usuario sin pedidos recibe la lista vacía')]
@@ -187,6 +208,8 @@ class ListaDePedidosTest extends TestCase
             'estado' => $estado,
             // Sin calificar todavía (historial-E06).
             'calificacion' => null,
+            // Ya pagados: no esperan ningún pago (pago-E27).
+            'por_pagar' => null,
         ];
     }
 

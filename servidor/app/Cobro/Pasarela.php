@@ -48,6 +48,16 @@ interface Pasarela
     public function checkoutVigente(string $idOrden): ?string;
 
     /**
+     * En qué va la orden, para la espera del pago de la app (pago-E29): ya se cobró o se está cobrando aunque su aviso no
+     * haya llegado, la persona eligió pagar en efectivo y su ficha espera el pago, o la persona no completó el pago (los
+     * valores de App\Cobro\EstadoDeLaOrden). Solo lee: no cambia ningún cobro, y solo el aviso auténtico lo da por pagado
+     * (pago-E07).
+     *
+     * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
+     */
+    public function estadoDeLaOrden(string $idOrden): string;
+
+    /**
      * Si el aviso (webhook) viene de verdad de la pasarela: su prueba de autenticidad, como una firma, sobre el cuerpo
      * exacto que llegó (pago-E07 y pago-E09; ADR-0024). Solo un aviso auténtico se guarda y cambia algo.
      *

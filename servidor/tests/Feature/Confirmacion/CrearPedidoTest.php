@@ -128,6 +128,8 @@ class CrearPedidoTest extends TestCase
                 'hora_limite' => '10:30',
             ],
             'reembolso' => null,
+            // Espera su pago: su precio estimado, y todavía se puede pagar (pago-E27).
+            'por_pagar' => ['monto' => self::PRECIO_ESTIMADO_DE_PRUEBA, 'se_puede' => true, 'motivo' => null],
         ]]);
     }
 

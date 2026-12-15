@@ -98,6 +98,11 @@ use Illuminate\Support\Str;
  *       "reembolso": null | { "estado": "reembolsado", "monto": "180.00", "metodo": "tarjeta",
  *                              "reembolsado_en": "2026-12-03T16:00:00Z" }
  *                                                     la devolución de su pago, si lo canceló (pago-E16 y pago-E24)
+ *       "por_pagar": null | {                         el pago que espera, mientras sigue en el estado previo al pago
+ *         "monto": "99.00" | null,                    (pago-E27; App\Pedidos\PagoPendiente): su precio estimado,
+ *         "se_puede": true,                           si todavía se paga y, si no, por qué: sin precio estimado o
+ *         "motivo": null | "sin_precio_estimado" | "hora_de_recoleccion_pasada"   con su ventana ya empezada.
+ *       }                                             null si ya se pagó, se canceló o está en otro estado
  *     }
  *
  * La cancelación es POST /api/pedidos/{id_publico}/cancelar, con su contrato en CancelacionesController.
@@ -211,17 +216,20 @@ use Illuminate\Support\Str;
  *            "pedidos": [
  *              {
  *                "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1z",   el de GET /api/pedidos/{id_publico}
- *                "folio": "X4TCWWR5",                          siempre lleno: solo vienen pedidos confirmados
+ *                "folio": "X4TCWWR5" | null,                   vacío en un pedido que espera su pago
  *                "fecha": "2026-12-03",                        la de la recolección, en la hora de la plaza
  *                "lavanderia": { "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1u", "nombre": "Lavandería de prueba 1" },
  *                "estado": { "codigo": "entregado", "nombre": "Entregado", "visible_usuario": true },
- *                "calificacion": null | { "estrellas": 4, "comentario": "La ropa llegó limpia." | null }
- *              }                                             la calificación del servicio, si ya la hizo
+ *                "calificacion": null | { "estrellas": 4, "comentario": "La ropa llegó limpia." | null },
+ *                                                            la calificación del servicio, si ya la hizo
  *                                                            (historial-E06; POST /api/pedidos/{id_publico}/calificacion)
+ *                "por_pagar": null | { "monto": "99.00" | null, "se_puede": true,
+ *                                      "motivo": null | "sin_precio_estimado" | "hora_de_recoleccion_pasada" }
+ *              }                                             el pago que espera, igual que en el pedido (pago-E27)
  *            ]
  *          }
- *          Solo los pedidos de la cuenta (historial-E02) y solo los confirmados, con "confirmado_en" lleno: uno que
- *          espera su pago no entró al flujo y no tiene folio ni estado que nombrar (C-188; ADR-0021). Del más reciente
+ *          Solo los pedidos de la cuenta (historial-E02): los confirmados, con "confirmado_en" lleno, y los que esperan
+ *          su pago, sin folio, para que su dueño los pague desde la lista (pago-E27; C-296). Del más reciente
  *          al más antiguo por la recolección, y con la misma recolección, del más nuevo al más viejo. Sin paginación:
  *          todos los del rango. Sin pedidos, o sin pedidos en el rango, "pedidos" llega vacía (historial-E04).
  *     422  { "message": "...", "errors": { "desde": ["La fecha desde va como AAAA-MM-DD."] } }
@@ -307,7 +315,7 @@ class PedidosController extends Controller
         $usuario = $peticion->user();
 
         $pedidos = $this->autorizacion->pedidosVisibles($usuario)
-            ->confirmados()
+            ->confirmadosOPorPagar()
             ->recolectadosEntre($peticion->validated('desde'), $peticion->validated('hasta'))
             ->delMasRecienteAlMasAntiguo()
             ->with(['plaza', 'lavanderia', 'estado.paso', 'calificacionDelServicio'])

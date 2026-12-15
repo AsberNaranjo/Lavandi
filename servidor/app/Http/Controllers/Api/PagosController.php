@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Autorizacion\Autorizacion;
 use App\Cobro\CheckoutDelCobro;
+use App\Cobro\EsperaDelCobro;
 use App\Cobro\PagoNoVisible;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PedirCheckoutRequest;
@@ -41,7 +42,11 @@ use Illuminate\Support\Str;
  *
  * GET /api/pagos/{id_publico} (pago-E04 y pago-E08)
  *
- *     200  { "pago": { …el pago… } }: lo que consulta "Procesando pago" cada 5 s, hasta 3 minutos (decisión 32).
+ *     200  { "pago": { …el pago… }, "espera": null | "pago_en_camino" | "pago_en_tienda" | "sin_completar" }:
+ *          lo que consulta "Procesando pago" cada 5 s, hasta 3 minutos (decisión 32). "espera", solo con el cobro
+ *          pendiente y su orden, es lo que dice la pasarela de esa orden (pago-E29; App\Cobro\EsperaDelCobro): su pago va
+ *          en camino y falta el aviso; la persona eligió efectivo y su ficha espera el pago en la tienda; o no completó el
+ *          pago, porque cerró el checkout o venció. null si no está pendiente o la pasarela no respondió.
  *          pendiente, sigue esperando; pagado, el pedido ya está Confirmado; fallido, el intento se rechazó y se puede
  *          volver a intentar con POST /api/pagos/checkout.
  *     401  sin sesión · 403 sin el rol de usuario
@@ -76,7 +81,7 @@ class PagosController extends Controller
      * Un cobro de la cuenta, por su identificador público. Solo lee: aunque la petición diga que ya pagó, no cambia nada
      * (pago-E07).
      */
-    public function mostrar(Request $peticion, string $pago): JsonResponse
+    public function mostrar(Request $peticion, string $pago, EsperaDelCobro $esperas): JsonResponse
     {
         /** @var Usuario $usuario */
         $usuario = $peticion->user();
@@ -88,7 +93,9 @@ class PagosController extends Controller
                 ->first()
             : null;
 
-        return response()->json(['pago' => new PagoResource($encontrado ?? throw new PagoNoVisible)]);
+        $cobro = $encontrado ?? throw new PagoNoVisible;
+
+        return response()->json(['pago' => new PagoResource($cobro), 'espera' => $esperas->de($cobro)]);
     }
 
     /**

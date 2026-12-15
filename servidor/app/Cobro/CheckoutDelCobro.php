@@ -4,7 +4,7 @@ namespace App\Cobro;
 
 use App\Models\Pago;
 use App\Models\Pedido;
-use Brick\Math\BigDecimal;
+use App\Pedidos\PagoPendiente;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,6 +50,7 @@ final class CheckoutDelCobro
                 $this->revisarQueSeCobra($bloqueado);
             } else {
                 $this->revisar($cobro);
+                $this->revisarLaHora($bloqueado);
             }
 
             $pasarela = $this->pasarelas->configurada();
@@ -70,16 +71,32 @@ final class CheckoutDelCobro
     }
 
     /**
-     * Un pedido sin cobro se cobra si sigue en el estado previo al pago y tiene su precio estimado.
+     * Un pedido sin cobro se cobra si espera su pago y se puede pagar: con su precio estimado y antes de que empiece su
+     * ventana de recolección (App\Pedidos\PagoPendiente; pago-E14 y pago-E27).
      *
      * @throws CobroQueNoSePaga
      */
     private function revisarQueSeCobra(Pedido $pedido): void
     {
-        $previo = $pedido->estado?->codigo === config('pedidos.estado_previo_al_pago') && $pedido->confirmado_en === null;
+        $pendiente = PagoPendiente::de($pedido) ?? throw CobroQueNoSePaga::yaNoSePaga();
 
-        if (! $previo || $pedido->monto_estimado === null || ! BigDecimal::of((string) $pedido->monto_estimado)->isPositive()) {
-            throw CobroQueNoSePaga::sinPrecioEstimado();
+        match ($pendiente->motivo) {
+            PagoPendiente::SIN_PRECIO_ESTIMADO => throw CobroQueNoSePaga::sinPrecioEstimado(),
+            PagoPendiente::HORA_PASADA => throw CobroQueNoSePaga::horaPasada(),
+            default => null,
+        };
+    }
+
+    /**
+     * Un cobro que ya existe no abre otro checkout si su pedido sigue por pagar y su ventana de recolección ya empezó
+     * (pago-E27): no se paga una recolección cuya hora pasó.
+     *
+     * @throws CobroQueNoSePaga
+     */
+    private function revisarLaHora(Pedido $pedido): void
+    {
+        if (PagoPendiente::de($pedido) !== null && ! $pedido->ventana_inicio->isFuture()) {
+            throw CobroQueNoSePaga::horaPasada();
         }
     }
 
