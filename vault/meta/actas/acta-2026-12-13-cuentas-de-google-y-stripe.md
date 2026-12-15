@@ -57,6 +57,13 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
 - C-290 (Arthur Naranjo, 2026-12-14). Sobre los mapas: "Te pedí otra forma de usar los maps de manera alterna en lo
   que se resuelve lo del SDK de Google". Pide un mapa alterno en Android mientras no esté la llave de Google Maps; no
   toma la recomendación de crear la llave en su cuenta.
+- C-291 (Arthur Naranjo, 2026-12-14). Al probar el APK con el mapa alterno en su teléfono: "Tenemos problemas con las
+  direcciones, y cuando usamos el mapa no se coloca nada", y "en teoría el pin debería llenar todo". Pide que, al
+  marcar la dirección en el mapa, el pin llene la calle, el número, la colonia, el municipio y el código postal que se
+  puedan deducir del punto, y que la persona los corrija si hace falta. Cambia la decisión 4 de
+  [[presupuesto-de-mapas]] y direcciones-E04, que pedían guardar el punto sin geocodificación inversa: ahora cuesta una
+  consulta por dirección nueva marcada en el mapa, no una por pedido. Mientras no esté la llave de Google, la consulta
+  va por la alternativa sin llave, como el mapa de C-290.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
