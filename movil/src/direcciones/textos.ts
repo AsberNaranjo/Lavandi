@@ -5,14 +5,15 @@
 // direcciones-E17, E19 y E20; decisión 29 del acta del 2026-11-20).
 import { MENSAJES, mensajeGeneral } from '../acceso/mensajes';
 import { DERECHOS_DE_OPENSTREETMAP } from '../mapa-alterno/pagina';
-import type { Direccion, FallaDelAlta, Municipio, Rechazo } from './api';
+import type { Direccion, FallaDelAlta, MotivoDeRechazo, Municipio, Rechazo } from './api';
 
 export const TEXTOS_DE_DIRECCIONES = {
   // El paso de la dirección, con el tablero "Dirección (3 de 4)" de la Propuesta 5 corregida.
   tituloDeLaRecogida: '¿Dónde recogemos?',
   favoritas: 'Tus direcciones favoritas',
-  // Las que se agregaron sin marcarlas como favoritas: solo viven en este pedido (direcciones-E08).
-  soloEstePedido: 'Solo para este pedido',
+  // Las que guardó o usó sin marcarlas como favoritas: salen del servidor y siguen ahí en otro pedido, también después
+  // de cerrar y abrir la app (C-297; direcciones-E30). No entran a las favoritas (direcciones-E08).
+  usadasAntes: 'Usadas antes',
   sinFavoritas: 'Todavía no tienes direcciones favoritas.',
   cargandoFavoritas: 'Cargando tus direcciones…',
   agregarOtra: 'Agregar otra dirección',
@@ -164,6 +165,17 @@ const AVISOS_DE_RECHAZO: Record<string, string> = {
 /** El aviso de una dirección rechazada; con un motivo que la app no conoce, el mensaje del servidor. */
 export function avisoDeRechazo({ motivo, mensaje }: Rechazo): string {
   return AVISOS_DE_RECHAZO[motivo] ?? mensaje ?? MENSAJES.servidor;
+}
+
+// Bajo una "Usada antes" que no sirve para la lavandería del pedido, por su motivo (direcciones-E31).
+const POR_QUE_NO_SIRVE: Record<string, string> = {
+  fuera_de_la_zona_de_servicio: 'Está fuera de la zona de servicio.',
+  fuera_de_la_plaza_de_la_lavanderia: 'Esta lavandería no da servicio aquí.',
+};
+
+/** Por qué una "Usada antes" no sirve para la lavandería; con un motivo que la app no conoce, uno general. */
+export function porQueNoSirve(motivo: MotivoDeRechazo): string {
+  return POR_QUE_NO_SIRVE[motivo] ?? 'No sirve para esta lavandería.';
 }
 
 /** Las señas de una dirección guardada o de la copia que guardó un pedido (resumen-y-confirmacion). */

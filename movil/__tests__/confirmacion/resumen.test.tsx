@@ -210,6 +210,10 @@ function servidor({
     if (ruta === '/direcciones/favoritas') {
       return respuesta(200, { direcciones: [CASA, OFICINA] });
     }
+    // Las usadas antes del paso de la dirección (direcciones-E30): ninguna.
+    if (ruta === '/direcciones/usadas-antes') {
+      return respuesta(200, { direcciones: [] });
+    }
     // La lista del territorio, que la dirección nueva pide al abrirse (direcciones-E17).
     if (ruta === '/catalogos/municipios') {
       return respuesta(200, {

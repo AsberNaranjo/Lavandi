@@ -22,6 +22,8 @@ export const CONTRATO_DE_DIRECCIONES = {
   ruta: 'direcciones',
   clave: 'direccion',
   favoritas: 'direcciones/favoritas',
+  /** GET direcciones/usadas-antes?lavanderia=.. (C-297; direcciones-E30 y E31). */
+  usadasAntes: 'direcciones/usadas-antes',
   lista: 'direcciones',
   recogidaYEntrega: 'direcciones/recogida-y-entrega',
   municipios: 'catalogos/municipios',
@@ -167,6 +169,42 @@ export async function consultarFavoritas(token: string): Promise<Resultado<Direc
     return resultado;
   }
   return listaDelContrato(resultado.datos, lista, leerDireccion);
+}
+
+/**
+ * Una dirección "Usada antes" (C-297; direcciones-E30): la cuenta la guardó o la usó en un pedido y no es favorita. Con
+ * la lavandería del pedido, el motivo por el que no sirve para ella, o null si sirve (direcciones-E31); sin lavandería,
+ * null.
+ */
+export interface UsadaAntes {
+  direccion: Direccion;
+  rechazo: MotivoDeRechazo | null;
+}
+
+/**
+ * GET de las "Usadas antes" de la cuenta, las más recientes primero, con su punto guardado (direcciones-E30). Con la
+ * lavandería del pedido, cada una dice si sirve para ella, con la misma regla que la recogida y la entrega
+ * (direcciones-E31). Salen del servidor: no se pierden al cerrar y abrir la app.
+ */
+export async function consultarUsadasAntes(token: string, lavanderia?: string): Promise<Resultado<UsadaAntes[]>> {
+  const { usadasAntes, lista } = CONTRATO_DE_DIRECCIONES;
+  const ruta = lavanderia === undefined ? usadasAntes : `${usadasAntes}?lavanderia=${encodeURIComponent(lavanderia)}`;
+  const resultado = await pedir<unknown>(ruta, { metodo: 'GET', token });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  return listaDelContrato(resultado.datos, lista, leerUsadaAntes);
+}
+
+// La dirección y su motivo de rechazo: texto, null o ausente (sin lavandería); otra cosa no es del contrato.
+function leerUsadaAntes(fila: unknown): UsadaAntes | null {
+  const direccion = leerDireccion(fila);
+  const rechazo = esObjeto(fila) ? textoOVacio(fila.motivo_de_rechazo) : undefined;
+  const sinMotivo = esObjeto(fila) && fila.motivo_de_rechazo === undefined;
+  if (!direccion || (rechazo === undefined && !sinMotivo)) {
+    return null;
+  }
+  return { direccion, rechazo: rechazo ?? null };
 }
 
 /**

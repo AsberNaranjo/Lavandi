@@ -1,10 +1,13 @@
 // El paso de la dirección del pedido nuevo, "Pedido nuevo · 3 de 4" (openspec/changes/direcciones, direcciones-E06 a
 // E11). Llega desde el paso de fecha y hora con el pedido en curso.
 //
-// - Las favoritas de la cuenta, que trae el servidor con su punto guardado, son las opciones para la recogida; elegir
-//   una no geocodifica (direcciones-E06 y E07). "Agregar otra dirección" abre la dirección nueva para la recogida o
-//   para la entrega; al volver, la nueva queda elegida para lo que se agregó. Una favorita entra con las favoritas; una
-//   que no lo es queda aparte, solo para este pedido, y en un pedido nuevo ya no está (direcciones-E08).
+// - Las favoritas de la cuenta y, debajo, las "Usadas antes" (las que guardó o usó y no son favoritas), que trae el
+//   servidor con su punto guardado, son las opciones; elegir una no geocodifica (direcciones-E06, E07 y E30). Como
+//   salen del servidor, siguen ahí en otro pedido, también después de cerrar y abrir la app (C-297). Con la lavandería
+//   del pedido, la usada antes que no sirve para ella lleva su motivo y no se puede elegir (direcciones-E31).
+// - "Agregar otra dirección" abre la dirección nueva para la recogida o para la entrega; al volver, la nueva queda
+//   elegida para lo que se agregó. Una favorita entra con las favoritas; una que no lo es, arriba de las usadas antes, y
+//   nunca entre las favoritas (direcciones-E08).
 // - "Entregar en la misma dirección" viene encendido: el pedido lleva la recogida en las dos (direcciones-E09).
 //   Apagado, una segunda lista deja elegir la entrega (direcciones-E10).
 // - "Continuar" manda la recogida y la entrega al servidor, que las acepta solo dentro de la zona de servicio de la
@@ -27,10 +30,11 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
 import type { Falla } from '../../src/configuracion/api';
-import { validarRecogidaYEntrega, type Direccion, type Rechazo } from '../../src/direcciones/api';
+import { validarRecogidaYEntrega, type Direccion, type Rechazo, type UsadaAntes } from '../../src/direcciones/api';
 import { OpcionDeDireccion } from '../../src/direcciones/OpcionDeDireccion';
-import { avisoDeRechazo, TEXTOS_DE_DIRECCIONES } from '../../src/direcciones/textos';
-import { useFavoritas, type EstadoDeLasFavoritas } from '../../src/direcciones/useFavoritas';
+import { avisoDeRechazo, porQueNoSirve, TEXTOS_DE_DIRECCIONES } from '../../src/direcciones/textos';
+import { useFavoritas } from '../../src/direcciones/useFavoritas';
+import { useUsadasAntes } from '../../src/direcciones/useUsadasAntes';
 import { useRegresar } from '../../src/navegacion/regresar';
 import {
   elegirDirecciones,
@@ -64,12 +68,16 @@ interface Eleccion {
 
 type Elecciones = Record<ParaQueEsLaDireccion, Eleccion>;
 
+/** Una lista del servidor, o las dos juntas: cargando mientras falte una; error si una no llegó, con su falla. */
+type EstadoDeLasListas = { fase: 'cargando' } | { fase: 'listas' } | { fase: 'error'; falla: Falla };
+
 export default function PasoDeLaDireccion() {
   const router = useRouter();
   const regresar = useRegresar(RUTA_DE_FECHA_Y_HORA);
   const { token } = useSesion();
   const pedido = usePedidoEnCurso();
   const favoritas = useFavoritas();
+  const usadas = useUsadasAntes(pedido?.lavanderia.id_publico);
   const [elecciones, setElecciones] = useState<Elecciones>(() => eleccionesIniciales(pedido));
   const [misma, setMisma] = useState(() => entregaEnLaMisma(pedido));
   const [rechazadas, setRechazadas] = useState<Partial<Record<ParaQueEsLaDireccion, DireccionRechazada>>>({});
@@ -85,7 +93,8 @@ export default function PasoDeLaDireccion() {
   const delServidor = favoritas.fase === 'listas' ? favoritas.favoritas : [];
   const nuevas = agregadas.map(({ direccion }) => direccion);
   const listaDeFavoritas = sinRepetir([...delServidor, ...nuevas.filter((direccion) => direccion.es_favorita)]);
-  const soloEste = sinRepetir(nuevas.filter((direccion) => !direccion.es_favorita));
+  const listaDeUsadas = usadasConLasNuevas(usadas.fase === 'listas' ? usadas.usadas : [], nuevas);
+  const estadoDeLasListas = juntar([favoritas, usadas]);
 
   const elegidas: Record<ParaQueEsLaDireccion, string | null> = {
     recogida: elegidaPara('recogida', elecciones, agregadas),
@@ -150,9 +159,9 @@ export default function PasoDeLaDireccion() {
     return (
       <Direcciones
         para={para}
-        estado={favoritas}
+        estado={estadoDeLasListas}
         favoritas={listaDeFavoritas}
-        soloEste={soloEste}
+        usadas={listaDeUsadas}
         elegida={elegidas[para]}
         rechazo={rechazoPara(para)}
         alElegir={(id) => elegir(para, id)}
@@ -215,30 +224,51 @@ function sinRepetir(direcciones: Direccion[]): Direccion[] {
   );
 }
 
+// Las usadas antes: arriba las que se agregaron en este pedido sin ser favoritas, la última primero, y luego las del
+// servidor, que ya vienen de la más reciente a la más vieja. Si el servidor ya trae una agregada, va la suya, que dice si
+// sirve para la lavandería.
+function usadasConLasNuevas(delServidor: UsadaAntes[], nuevas: Direccion[]): UsadaAntes[] {
+  const yaVienen = new Set(delServidor.map(({ direccion }) => direccion.id_publico));
+  const agregadas = sinRepetir([...nuevas].reverse())
+    .filter((direccion) => !direccion.es_favorita && !yaVienen.has(direccion.id_publico))
+    .map((direccion) => ({ direccion, rechazo: null }));
+  return [...agregadas, ...delServidor];
+}
+
+// Las favoritas y las usadas antes, como un solo estado para la pantalla: un solo mensaje si alguna no llegó.
+function juntar(estados: EstadoDeLasListas[]): EstadoDeLasListas {
+  const fallida = estados.find((estado) => estado.fase === 'error');
+  if (fallida) {
+    return fallida;
+  }
+  return estados.some((estado) => estado.fase === 'cargando') ? { fase: 'cargando' } : { fase: 'listas' };
+}
+
 interface PropiedadesDeDirecciones {
   para: ParaQueEsLaDireccion;
-  estado: EstadoDeLasFavoritas;
+  estado: EstadoDeLasListas;
   favoritas: Direccion[];
-  soloEste: Direccion[];
+  usadas: UsadaAntes[];
   elegida: string | null;
   rechazo?: Rechazo;
   alElegir: (id: string) => void;
   alAgregar: () => void;
 }
 
-// Las opciones para la recogida o para la entrega: las favoritas, las de solo este pedido, el aviso si el servidor
-// rechazó la elegida y "Agregar otra dirección".
-function Direcciones({ para, estado, favoritas, soloEste, elegida, rechazo, alElegir, alAgregar }: PropiedadesDeDirecciones) {
-  const hayOpciones = favoritas.length + soloEste.length > 0;
-  const grupo = (testID: string, titulo: string, direcciones: Direccion[]) => (
+// Las opciones para la recogida o para la entrega: las favoritas, las usadas antes, el aviso si el servidor rechazó la
+// elegida y "Agregar otra dirección".
+function Direcciones({ para, estado, favoritas, usadas, elegida, rechazo, alElegir, alAgregar }: PropiedadesDeDirecciones) {
+  const hayOpciones = favoritas.length + usadas.length > 0;
+  const grupo = (testID: string, titulo: string, opciones: UsadaAntes[]) => (
     <View testID={testID} accessibilityRole="radiogroup" style={estilos.grupo}>
       <Text style={[estilos.etiqueta, letra('cuerpo', 'semifuerte')]}>{titulo}</Text>
-      {direcciones.map((direccion) => (
+      {opciones.map(({ direccion, rechazo: motivo }) => (
         <OpcionDeDireccion
           key={direccion.id_publico}
           direccion={direccion}
           elegida={direccion.id_publico === elegida}
           alElegir={() => alElegir(direccion.id_publico)}
+          noSirve={motivo ? porQueNoSirve(motivo) : undefined}
         />
       ))}
     </View>
@@ -253,11 +283,17 @@ function Direcciones({ para, estado, favoritas, soloEste, elegida, rechazo, alEl
         </View>
       ) : null}
       {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
-      {favoritas.length > 0 ? grupo(`favoritas-de-${para}`, TEXTOS_DE_DIRECCIONES.favoritas, favoritas) : null}
+      {favoritas.length > 0
+        ? grupo(
+            `favoritas-de-${para}`,
+            TEXTOS_DE_DIRECCIONES.favoritas,
+            favoritas.map((direccion) => ({ direccion, rechazo: null })),
+          )
+        : null}
       {estado.fase === 'listas' && !hayOpciones ? (
         <Text style={estilos.suave}>{TEXTOS_DE_DIRECCIONES.sinFavoritas}</Text>
       ) : null}
-      {soloEste.length > 0 ? grupo(`solo-este-pedido-de-${para}`, TEXTOS_DE_DIRECCIONES.soloEstePedido, soloEste) : null}
+      {usadas.length > 0 ? grupo(`usadas-antes-de-${para}`, TEXTOS_DE_DIRECCIONES.usadasAntes, usadas) : null}
       {rechazo ? (
         <View style={estilos.aviso}>
           <MensajeDeError texto={avisoDeRechazo(rechazo)} />

@@ -1,8 +1,9 @@
-// Las direcciones guardadas del perfil (perfil-usuario-E05): las favoritas de la cuenta, que el servidor da solo de la
-// sesión (GET /api/direcciones/favoritas, del cambio direcciones). Una dirección que no es favorita vive solo en su
-// pedido (direcciones-E08) y no aparece aquí. Cada una con su nombre, sus señas y, si los tiene, el municipio y las
-// referencias, en una tarjeta con una fila por dirección, como la sección "Direcciones guardadas" de la imagen
-// a15-perfil de la Propuesta 04.
+// Las direcciones guardadas del perfil (perfil-usuario-E05): las favoritas de la cuenta y, debajo, las "Usadas antes",
+// las que guardó o usó sin marcarlas como favoritas, que el servidor da solo de la sesión (GET /api/direcciones/favoritas
+// y GET /api/direcciones/usadas-antes, del cambio direcciones). Las usadas antes también están guardadas en la cuenta:
+// mostrarlas aquí dice que no se perdieron (C-297; decisión 15 de openspec/changes/direcciones/design.md). Cada una con
+// su nombre, sus señas y, si los tiene, el municipio y las referencias, en una tarjeta con una fila por dirección, como
+// la sección "Direcciones guardadas" de la imagen a15-perfil de la Propuesta 04.
 //
 // Del mock no entran el lápiz de cada fila ni "Agregar dirección": la edición de una dirección guardada no existe todavía
 // en el cambio direcciones ni en el servidor (el "Y" de perfil-usuario-E05), y el alta vive en el paso de la dirección
@@ -13,19 +14,30 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { mensajeDeLaFalla } from '../cercanas/textos';
 import type { Direccion } from '../direcciones/api';
-import { complementoEnTexto, senasEnTexto } from '../direcciones/textos';
+import { complementoEnTexto, senasEnTexto, TEXTOS_DE_DIRECCIONES } from '../direcciones/textos';
 import type { EstadoDeLasFavoritas } from '../direcciones/useFavoritas';
+import type { EstadoDeLasUsadasAntes } from '../direcciones/useUsadasAntes';
 import { MensajeDeError } from '../piezas/MensajeDeError';
 import { TituloDeSeccion } from '../piezas/TituloDeSeccion';
 import { letra } from '../tema/letra';
 import { color, espaciado, radio, tipografia } from '../tema/theme';
 import { TEXTOS_DEL_PERFIL_DE_USUARIO } from './textos';
 
-export function DireccionesGuardadas({ favoritas }: { favoritas: EstadoDeLasFavoritas }) {
+interface Propiedades {
+  favoritas: EstadoDeLasFavoritas;
+  usadas: EstadoDeLasUsadasAntes;
+}
+
+export function DireccionesGuardadas({ favoritas, usadas }: Propiedades) {
+  const deFavoritas = favoritas.fase === 'listas' ? favoritas.favoritas : [];
+  const deUsadas = usadas.fase === 'listas' ? usadas.usadas.map(({ direccion }) => direccion) : [];
+  // Un solo mensaje si alguna de las dos no llegó.
+  const fallida = [favoritas, usadas].find((estado) => estado.fase === 'error');
+  const listas = favoritas.fase === 'listas' && usadas.fase === 'listas';
   return (
     <View style={estilos.seccion} testID="direcciones-guardadas">
       <TituloDeSeccion>{TEXTOS_DEL_PERFIL_DE_USUARIO.direccionesGuardadas}</TituloDeSeccion>
-      {favoritas.fase === 'cargando' ? (
+      {!fallida && !listas ? (
         <View style={estilos.fila}>
           <ActivityIndicator color={color.semantico.accion} />
           <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>
@@ -33,17 +45,27 @@ export function DireccionesGuardadas({ favoritas }: { favoritas: EstadoDeLasFavo
           </Text>
         </View>
       ) : null}
-      {favoritas.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(favoritas.falla)} /> : null}
-      {favoritas.fase === 'listas' && favoritas.favoritas.length === 0 ? (
+      {fallida?.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(fallida.falla)} /> : null}
+      {listas && deFavoritas.length + deUsadas.length === 0 ? (
         <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DEL_PERFIL_DE_USUARIO.sinDirecciones}</Text>
       ) : null}
-      {favoritas.fase === 'listas' && favoritas.favoritas.length > 0 ? (
-        <View style={estilos.tarjeta}>
-          {favoritas.favoritas.map((direccion, indice) => (
-            <FilaDeDireccion key={direccion.id_publico} direccion={direccion} primera={indice === 0} />
-          ))}
+      {deFavoritas.length > 0 ? <Tarjeta direcciones={deFavoritas} /> : null}
+      {deUsadas.length > 0 ? (
+        <View style={estilos.grupo} testID="usadas-antes-del-perfil">
+          <Text style={[estilos.etiqueta, letra('cuerpo', 'semifuerte')]}>{TEXTOS_DE_DIRECCIONES.usadasAntes}</Text>
+          <Tarjeta direcciones={deUsadas} />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+function Tarjeta({ direcciones }: { direcciones: Direccion[] }) {
+  return (
+    <View style={estilos.tarjeta}>
+      {direcciones.map((direccion, indice) => (
+        <FilaDeDireccion key={direccion.id_publico} direccion={direccion} primera={indice === 0} />
+      ))}
     </View>
   );
 }
@@ -69,6 +91,13 @@ function FilaDeDireccion({ direccion, primera }: { direccion: Direccion; primera
 const estilos = StyleSheet.create({
   seccion: {
     gap: espaciado[3],
+  },
+  grupo: {
+    gap: espaciado[2],
+  },
+  etiqueta: {
+    color: color.semantico.texto,
+    fontSize: tipografia.escala.menor,
   },
   fila: {
     flexDirection: 'row',

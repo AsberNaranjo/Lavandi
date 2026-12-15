@@ -8,10 +8,13 @@ use App\Direcciones\DireccionNoEncontrada;
 use App\Direcciones\GeocodificacionNoDisponible;
 use App\Direcciones\RecogidaYEntrega;
 use App\Direcciones\SugerenciasDeDireccion;
+use App\Direcciones\UsadasAntes;
+use App\Direcciones\ZonaDeServicio;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GuardarDireccionRequest;
 use App\Http\Requests\RecogidaYEntregaRequest;
 use App\Http\Resources\DireccionResource;
+use App\Models\Direccion;
 use App\Models\Lavanderia;
 use App\Models\Usuario;
 use Illuminate\Http\JsonResponse;
@@ -115,6 +118,25 @@ use LogicException;
  *          Solo las favoritas de la cuenta, en el orden en que se guardaron; vacía si no tiene. Cada una trae su punto
  *          guardado: elegirla no consulta la geocodificación (direcciones-E07). Las que no son favoritas no salen
  *          (direcciones-E08).
+ *
+ * ---------------------------------------------------------------------------------------------------------------------
+ *
+ *     GET /api/direcciones/usadas-antes?lavanderia={id_publico}    Las "Usadas antes" de la cuenta (direcciones-E30, E31)
+ *
+ *     lavanderia  opcional: el id_publico de la lavandería del pedido, para saber si cada una sirve para ella.
+ *
+ *     200  { "direcciones": [ { ...la dirección..., "motivo_de_rechazo": null } ] }
+ *          Las que la cuenta guardó o usó en un pedido y no son favoritas (C-297): las favoritas tienen su lista
+ *          (direcciones-E08). Las más recientes primero, por el último pedido que la usó o, si ninguno, por cuándo se
+ *          guardó; hasta el límite de config/direcciones.php (DIRECCIONES_USADAS_ANTES_LIMITE). Sin las borradas ni las
+ *          de otra cuenta. La misma dirección guardada varias veces sale una vez, la más reciente. Vacía si no hay.
+ *          Cada una trae su punto guardado: elegirla no geocodifica (direcciones-E07).
+ *          Con "lavanderia", cada una trae "motivo_de_rechazo": null si sirve para un pedido con esa lavandería, o el
+ *          mismo motivo con que POST /api/direcciones/recogida-y-entrega la rechazaría (direcciones-E11 y E12):
+ *            fuera_de_la_zona_de_servicio | fuera_de_la_plaza_de_la_lavanderia
+ *          Sin "lavanderia", no lo trae.
+ *     404  { "message": "No existe la lavandería." }
+ *          La lavandería no existe, o el usuario no la ve, como en la recogida y la entrega.
  *
  * ---------------------------------------------------------------------------------------------------------------------
  *
@@ -222,6 +244,37 @@ class DireccionesController extends Controller
         return response()->json(['direcciones' => DireccionResource::collection($favoritas)]);
     }
 
+    /**
+     * Las "Usadas antes" de la cuenta (C-297). La lista la arma App\Direcciones\UsadasAntes; con la lavandería, cada una
+     * dice si sirve con la misma regla que la recogida y la entrega (App\Direcciones\ZonaDeServicio).
+     */
+    public function usadasAntes(Request $peticion, UsadasAntes $usadasAntes, ZonaDeServicio $zona): JsonResponse
+    {
+        /** @var Usuario $usuario */
+        $usuario = $peticion->user();
+
+        $lavanderia = null;
+        if ($peticion->query->has('lavanderia')) {
+            $lavanderia = $this->lavanderiaVisible($peticion->query('lavanderia'));
+
+            if ($lavanderia === null) {
+                return response()->json(['message' => 'No existe la lavandería.'], 404);
+            }
+        }
+
+        $direcciones = $usadasAntes->de($usuario)->map(
+            function (Direccion $direccion) use ($peticion, $lavanderia, $zona): array {
+                $fila = (new DireccionResource($direccion))->toArray($peticion);
+
+                return $lavanderia === null
+                    ? $fila
+                    : [...$fila, 'motivo_de_rechazo' => $zona->motivoDeRechazo($direccion, $lavanderia)];
+            },
+        );
+
+        return response()->json(['direcciones' => $direcciones]);
+    }
+
     public function mostrar(Request $peticion, string $direccion): JsonResponse
     {
         /** @var Usuario $usuario */
@@ -240,11 +293,7 @@ class DireccionesController extends Controller
         /** @var Usuario $usuario */
         $usuario = $peticion->user();
 
-        $lavanderia = Lavanderia::query()
-            ->visiblesParaElUsuario()
-            // HasUlids guarda el ULID en minúsculas.
-            ->where('id_publico', Str::lower($peticion->validated('lavanderia')))
-            ->first();
+        $lavanderia = $this->lavanderiaVisible($peticion->validated('lavanderia'));
 
         if ($lavanderia === null) {
             return response()->json(['message' => 'No existe la lavandería.'], 404);
@@ -263,5 +312,22 @@ class DireccionesController extends Controller
             'recogida' => new DireccionResource($direcciones->recogida),
             'entrega' => new DireccionResource($direcciones->entrega),
         ]);
+    }
+
+    /**
+     * La lavandería del pedido, si el usuario la ve; null si no existe, si no la ve (suspendida, dada de baja, borrada o
+     * de una plaza no activa) o si el identificador no es texto.
+     */
+    private function lavanderiaVisible(mixed $idPublico): ?Lavanderia
+    {
+        if (! is_string($idPublico)) {
+            return null;
+        }
+
+        return Lavanderia::query()
+            ->visiblesParaElUsuario()
+            // HasUlids guarda el ULID en minúsculas.
+            ->where('id_publico', Str::lower($idPublico))
+            ->first();
     }
 }

@@ -61,7 +61,7 @@ function servidor({ borrar }: { borrar?: () => ReturnType<typeof respuesta> } = 
         perfil: { id_publico: USUARIO.id_publico, nombre: 'Nombre de prueba', correo: USUARIO.correo, foto: null },
       });
     }
-    if (ruta === '/direcciones/favoritas' && metodo === 'GET') {
+    if ((ruta === '/direcciones/favoritas' || ruta === '/direcciones/usadas-antes') && metodo === 'GET') {
       return respuesta(200, { direcciones: [] });
     }
     if (ruta === '/cuenta' && metodo === 'DELETE') {

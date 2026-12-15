@@ -55,11 +55,19 @@ Desde la adenda del 2026-12-14 de ADR-0009 sobre la dirección del pin (decisió
 
 - [x] 7.1 direcciones-E02, direcciones-E03: si el servidor rechaza campos, la pantalla de la dirección nueva lleva la vista al primero con error, en el orden del formulario, y lo enfoca si es de texto (el municipio, que es una lista, solo se trae a la vista); junto al botón fijo dice qué campos revisar, o el mensaje de la falla, con "Marcarla en el mapa" — test: `movil/__tests__/direcciones/formulario.test.tsx` — tamaño S — vive en `movil/`
 
+## 8. Las direcciones usadas antes (C-297)
+
+Decisión 15 de `design.md`. Mismo orden: rojo, verde, refactor.
+
+- [x] 8.1 direcciones-E30, direcciones-E31: `GET /api/direcciones/usadas-antes` con `App\Direcciones\UsadasAntes`: las de la cuenta que no son favoritas, sin las borradas, una vez cada dirección, de la más reciente (último pedido o alta) a la más vieja, hasta `DIRECCIONES_USADAS_ANTES_LIMITE` de `config/direcciones.php`; con `?lavanderia=`, `motivo_de_rechazo` de `ZonaDeServicio`, y 404 si la lavandería no es visible — test: `servidor/tests/Feature/Direcciones/UsadasAntesTest.php` — tamaño S — vive en `servidor/`
+- [x] 8.2 direcciones-E08, direcciones-E30, direcciones-E31: la sección "Usadas antes" en el paso de la dirección, en la recogida y en la entrega, pedida al montar la pantalla con la lavandería (`useUsadasAntes`, `consultarUsadasAntes`); la agregada sin favorita va arriba; la que no sirve, apagada y con su motivo; y en el perfil, debajo de las favoritas — test: `movil/__tests__/direcciones/recogida-y-entrega.test.tsx` y `movil/__tests__/perfil-usuario/perfil.test.tsx` — tamaño S — vive en `movil/`
+
 ## Horas
 
 - **Banda media de S-006:** S = 2 h, M = 5 h.
 - **Listas:** 51 h (7 M y 8 S). Antes eran 25 h; la dirección asistida (tareas 4.1 a 5.2: 4 M y 3 S) suma 26 h.
 - **Bloqueadas:** 19 h (3 M y 2 S). Antes eran 2 h; el autocompletado (tareas 3.2 a 3.4) suma 12 h y la vigencia del
   punto de Google (tarea 3.5, DD-139) suma 5 h.
+- **Usadas antes (C-297):** 4 h (tareas 8.1 y 8.2: 2 S), fuera del plan.
 - **El plan:** le da 12 h a F-A08. Las listas quedan 39 h por encima (antes, 13). El plan de sprints no tenía la
   dirección asistida, que llegó con C-238.

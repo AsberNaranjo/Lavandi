@@ -24,7 +24,7 @@ export const TEXTOS_DEL_PERFIL_DE_USUARIO = {
   // El correo solo se ve: no se cambia desde el perfil (proposal.md, "Qué NO cambia").
   correo: 'Correo',
   ayudaDelCorreo: 'Es el correo con el que entras.',
-  // Las direcciones guardadas son las favoritas de la cuenta (perfil-usuario-E05).
+  // Las direcciones guardadas son las favoritas de la cuenta y las usadas antes (perfil-usuario-E05; C-297).
   direccionesGuardadas: 'Direcciones guardadas',
   cargandoDirecciones: 'Cargando tus direcciones…',
   sinDirecciones: 'Todavía no tienes direcciones guardadas.',

@@ -7,7 +7,8 @@
 //   servidor quita los espacios de los lados; el perfil muestra el nombre que guardó. Vacío o solo con espacios, la API
 //   lo rechaza y el error va junto al campo; el nombre guardado no cambia (perfil-usuario-E02).
 // - El correo solo se ve: el numeral 15 no lo lista y no se cambia desde el perfil.
-// - Las direcciones guardadas son las favoritas de la cuenta (perfil-usuario-E05).
+// - Las direcciones guardadas son las favoritas de la cuenta y, debajo, las usadas antes (perfil-usuario-E05; C-297,
+//   direcciones-E30).
 // - "Notificaciones" dice si los avisos están activos en el teléfono y, si no, ofrece pedir el permiso o abrir los
 //   ajustes (perfil-usuario-E08; src/perfil-usuario/Notificaciones.tsx). Sin avisos en la compilación no aparece. No
 //   depende del perfil: se ve aunque no llegue.
@@ -29,6 +30,7 @@ import { errorDeCampo } from '../../src/acceso/mensajes';
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
 import type { Falla } from '../../src/configuracion/api';
 import { useFavoritas } from '../../src/direcciones/useFavoritas';
+import { useUsadasAntes } from '../../src/direcciones/useUsadasAntes';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { cambiarNombre, type PerfilDeUsuario } from '../../src/perfil-usuario/api';
 import { BorrarCuenta } from '../../src/perfil-usuario/BorrarCuenta';
@@ -51,6 +53,7 @@ export default function MiPerfil() {
   const regresar = useRegresar('/inicio');
   const { estado, actualizar } = usePerfilDeUsuario();
   const favoritas = useFavoritas();
+  const usadas = useUsadasAntes();
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.miPerfil, alRegresar: regresar }}>
@@ -65,7 +68,7 @@ export default function MiPerfil() {
         <>
           <FotoDePerfil foto={estado.perfil.foto} alGuardar={actualizar} />
           <NombreYCorreo perfil={estado.perfil} alGuardar={actualizar} />
-          <DireccionesGuardadas favoritas={favoritas} />
+          <DireccionesGuardadas favoritas={favoritas} usadas={usadas} />
         </>
       ) : null}
       <Notificaciones />
