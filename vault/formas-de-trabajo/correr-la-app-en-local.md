@@ -196,6 +196,62 @@ En local, las cuatro de La Laguna entran a la app con la misma contraseña de pr
 (`LavanderiasDePruebaSeeder::CONTRASENA_DE_PRUEBA`): `lavanderia.torreon.centro@ejemplo.com`,
 `lavanderia.torreon.oriente@ejemplo.com`, `lavanderia.gomez.palacio@ejemplo.com` y `lavanderia.matamoros@ejemplo.com`.
 
+### La cuenta de cliente y sus direcciones, que no se pierden
+
+Para no volver a capturar la cuenta ni las direcciones cada vez que se prueba en el teléfono (lo pidió Arthur el
+2026-12-15), `ClienteDeDesarrolloSeeder` deja en la base:
+- **La cuenta** `persona.tarjeta@ejemplo.com`, con el rol de usuario y la contraseña de las cuentas de prueba,
+  `contrasena-de-prueba` (`UsuarioFactory::CONTRASENA`). Si no tiene nombre ni teléfono, le pone unos de prueba.
+- **Dos favoritas:** "Casa de prueba Torreón", en la plaza de prueba La Laguna, y "Casa de prueba Durango", en la de
+  Durango. Están sobre una calle real, en la vía pública y sin número, para no señalar la casa ni el negocio de nadie. Si
+  el catálogo de municipios está cargado, llevan su municipio; si no, quedan sin él.
+
+Necesita las plazas de prueba: sin ellas, deja la cuenta sin direcciones, y las crea al correrlo otra vez con las plazas.
+Solo corre en local (`APP_ENV=local`). Desde `servidor\`, con la base que usa el servidor del teléfono:
+
+```powershell
+$env:DB_DATABASE = "<la base del servidor del teléfono>"   # solo si el .env dice otra
+php artisan db:seed --class="Database\Seeders\PlazasDePruebaSeeder"
+php artisan db:seed --class="Database\Seeders\ClienteDeDesarrolloSeeder"
+Remove-Item Env:DB_DATABASE                                # antes de correr cualquier prueba en esta terminal
+```
+
+La variable se quita al terminar: las pruebas del servidor usan la base de `DB_DATABASE` si la variable está puesta, y la
+borran.
+
+**Correrlo otra vez no duplica ni borra nada.** La cuenta se reconoce por su correo y cada favorita por su nombre. Lo
+que la cuenta ya tenga se queda: sus otras direcciones, sus pedidos, su nombre y su teléfono. La contraseña solo vuelve a
+la de prueba si alguien la cambió. Una cuenta o una favorita borradas en suave se restauran
+(`servidor/database/seeders/ClienteDeDesarrolloSeeder.php`; la prueba es
+`servidor/tests/Feature/Direcciones/ClienteDeDesarrolloTest.php`).
+
+**Ningún sembrador borra cuentas, direcciones ni pedidos:** ninguno trunca ni borra filas. Los que sí cambian algo al
+correr otra vez:
+- `LavanderiasDePruebaSeeder` regresa cada lavandería de prueba a sus datos de prueba: sus señas, su punto, su estado y
+  los precios de sus servicios. También regresa a la de prueba la contraseña de las cuentas de las lavanderías de
+  Durango y de La Laguna.
+- `PlazasDePruebaSeeder` vuelve a cargar las zonas de prueba de su archivo.
+
+Lo que **sí** borra la base: `php artisan migrate:fresh` y las pruebas. Las del servidor (`php artisan test`) y las de
+navegador (`npx playwright test`) usan `nsv_lavanderia_pruebas`, o la base de la variable de entorno `DB_DATABASE` si
+está puesta (`servidor/phpunit.xml`, `servidor/playwright.config.js`). Ninguna se corre con esa variable apuntando a la
+base del teléfono.
+
+**Por qué parecía que se perdían:**
+- **Las direcciones que no son favoritas no vuelven a aparecer.** Se guardan en la base, pero "Guardar como favorita"
+  viene apagado (`movil/app/pedido/direccion-nueva.tsx:180`). Una que no es favorita solo se ve en el pedido en curso, que
+  vive en la memoria de la app (`movil/src/pedido/pedidoEnCurso.ts:76`). Al cerrar la app o al empezar otro pedido, el
+  paso de la dirección y el perfil solo muestran las favoritas
+  (`servidor/app/Http/Controllers/Api/DireccionesController.php:216`). Para que una dirección quede a la mano, se guarda
+  como favorita. direcciones-E08 solo pide que la que no es favorita no entre a la lista de favoritas; que no vuelva a
+  aparecer en un pedido nuevo es como lo resolvieron la app y el servidor. Mostrarla otra vez sería un cambio de la spec.
+- **La sesión se pierde si el servidor cambia de base.** Al abrirse, la app pregunta al servidor por su token. Si el
+  servidor responde que no lo conoce, la app lo borra del teléfono (`movil/src/sesion/ProveedorDeSesion.tsx:61`,
+  registro-E11). Los tokens de las cuentas de la app no vencen (`servidor/config/sanctum.php:53`). Si el servidor se
+  levanta con otra base (otro `.env`, otra copia del repositorio o sin la variable `DB_DATABASE`), el teléfono pierde la
+  sesión y la cuenta parece no existir, aunque sigue en la otra base. Por eso el servidor del teléfono se levanta siempre
+  con la misma base.
+
 **Los avisos al teléfono (Firebase)** solo entran al APK si el entorno trae el archivo de Firebase de Android:
 - **La variable:** `GOOGLE_SERVICES_JSON` en `movil\.env`, con la ruta absoluta al `google-services.json`.
 - **El paquete:** el del archivo tiene que ser el mismo `APP_IDENTIFIER` de `movil\.env`.
