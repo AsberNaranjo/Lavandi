@@ -2,9 +2,9 @@
 // (alta-lavanderias-E19): lo que la persona captura, cómo se vuelve lo que manda la API y cómo cada error del servidor
 // vuelve a su campo. Sin pantalla: la pantalla está en FormularioDeLaLavanderia.tsx.
 //
-// - Los servicios son los que el servidor registra hoy, cada uno con su precio por kilo (alta-lavanderias-E05): el
-//   lavado estándar y el lavado con planchado. El lavado en seco entra cuando DD-010 fije su unidad
-//   (alta-lavanderias-E07): el servidor lo rechaza mientras tanto.
+// - Los servicios son los tres que el servidor registra, cada uno con su precio por kilo (alta-lavanderias-E05 y E07):
+//   el lavado estándar, el lavado con planchado y el lavado en seco. El contrato dice "precios por kilo" (Módulo A #5);
+//   si la respuesta de DD-010 le da otra unidad al lavado en seco, cambian el servidor y esta lista.
 // - Las ventanas son de una hora, por día de la semana (alta-lavanderias-E21 y E22), en punto: las 24 de cada día, de
 //   00:00 – 01:00 a 23:00 – 24:00. Una ventana más larga que llega del servidor, como las franjas de las lavanderías de
 //   prueba, se ve como sus horas; si la persona cambia el horario, se manda en ventanas de una hora (design.md,
@@ -33,6 +33,7 @@ import { avisoDeLaDireccion, esMotivoDeLaDireccion } from './textos';
 export const SERVICIOS_QUE_SE_REGISTRAN = [
   { tipo: 'estandar', nombre: 'Lavado estándar' },
   { tipo: 'planchado', nombre: 'Lavado con planchado' },
+  { tipo: 'seco', nombre: 'Lavado en seco' },
 ] as const;
 
 /** Los días de la semana como los cuenta la API: del 1, el lunes, al 7, el domingo. */

@@ -56,6 +56,10 @@ use Illuminate\Http\Request;
  *                  "nombre": "En proceso"                      su nombre operativo, el mismo del panel y de los
  *                },                                            marcadores
  *                "plaza": "Plaza de prueba",                   el nombre de la plaza del pedido
+ *                "para_reasignar": false,                      true si nadie lo puede seguir atendiendo: su lavandería
+ *                                                              o su repartidor está suspendido o dado de baja, o se le
+ *                                                              ofreció a un repartidor así y no respondió
+ *                                                              (Pedido::paraReasignar(); lectura provisional de DD-104)
  *                "ventana": {                                  la recolección, como en los pedidos de la lavandería
  *                  "inicio": "2026-12-03T11:00:00-06:00",      y del repartidor: instantes con el desfase de la plaza,
  *                  "fin": "2026-12-03T12:00:00-06:00",         y la fecha y las horas en su hora
@@ -124,6 +128,7 @@ class MonitoreoController extends Controller
 
         $pedidos = $this->autorizacion->pedidosActivosDelPanel($cuenta)
             ->deLaRecoleccionMasProxima()
+            ->conLaMarcaParaReasignar()
             ->with(PedidoDelMonitoreoResource::RELACIONES)
             ->get();
 

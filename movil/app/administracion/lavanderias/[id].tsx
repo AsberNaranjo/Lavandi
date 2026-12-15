@@ -414,7 +414,12 @@ function Acciones({ lavanderia, enCurso, alCambiar }: PropiedadesDeLasAcciones) 
   return (
     <>
       {pedidosEnCurso ? (
-        <PorConfirmar etiqueta={pedidosEnCurso} dd={DECISIONES.pedidosEnCurso} testID="pedidos-en-curso" />
+        <PorConfirmar
+          etiqueta={pedidosEnCurso}
+          dd={DECISIONES.pedidosEnCurso}
+          texto={TEXTOS.mientrasSeDefine}
+          testID="pedidos-en-curso"
+        />
       ) : null}
       {principal ? (
         <Boton ocupado={enCurso === principal.clave} deshabilitado={enCurso !== null} onPress={principal.alTocar}>

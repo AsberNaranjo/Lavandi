@@ -70,7 +70,7 @@ class MonitoreoTest extends TestCase
     private const MONITOREO = '/api/administracion/monitoreo';
 
     /** Las llaves de cada pedido de la lista, en el orden del contrato del controlador. */
-    private const LLAVES_DEL_PEDIDO = ['id_publico', 'folio', 'estado', 'plaza', 'ventana', 'repartidor', 'asignable'];
+    private const LLAVES_DEL_PEDIDO = ['id_publico', 'folio', 'estado', 'plaza', 'para_reasignar', 'ventana', 'repartidor', 'asignable'];
 
     /** Las llaves de la respuesta, en el orden del contrato del controlador. */
     private const LLAVES_DE_LA_RESPUESTA = ['pedidos', 'marcadores', 'estados'];
@@ -118,6 +118,8 @@ class MonitoreoTest extends TestCase
             'folio' => $confirmado->folio,
             'estado' => ['codigo' => EstadoPedido::CONFIRMADO, 'nombre' => 'Confirmado'],
             'plaza' => $this->plaza->nombre,
+            // Su lavandería lo sigue atendiendo (Pedido::paraReasignar(); AccesoDeLosSociosTest).
+            'para_reasignar' => false,
             'ventana' => [
                 'inicio' => self::JUEVES_DE_PRUEBA.'T10:00:00-06:00',
                 'fin' => self::JUEVES_DE_PRUEBA.'T11:00:00-06:00',

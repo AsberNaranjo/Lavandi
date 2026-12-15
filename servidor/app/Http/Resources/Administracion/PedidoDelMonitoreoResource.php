@@ -20,6 +20,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * marcadores de App\Pedidos\MarcadoresDelMonitoreo, y la posición del repartidor está fuera del contrato (DD-077).
  * Tampoco la llave interna ni los montos.
  *
+ * Sí lleva si el pedido está para reasignar, como la tabla del panel: lo trae la consulta con
+ * Pedido::conLaMarcaParaReasignar(), que le pone el controlador (lectura provisional de DD-104).
+ *
  * @mixin Pedido
  */
 class PedidoDelMonitoreoResource extends JsonResource
@@ -51,6 +54,7 @@ class PedidoDelMonitoreoResource extends JsonResource
                 'nombre' => NombresDelEstado::nombre($this->estado),
             ],
             'plaza' => $this->plaza->nombre,
+            'para_reasignar' => (bool) $this->para_reasignar,
             // La recolección, como en los pedidos de la lavandería y del repartidor: instantes con el desfase de la plaza,
             // y la fecha y las horas en su hora.
             'ventana' => [

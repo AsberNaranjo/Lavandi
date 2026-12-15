@@ -25,7 +25,8 @@ use Tests\TestCase;
  * si no (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1, "suspensión"; :16:Módulo A #3, "lavanderías cercanas
  * activas"; design.md, "Cómo usa los estados este cambio").
  *
- * Lo que pasa con los pedidos en curso al suspender espera DD-104 (alta-lavanderias-E16): aquí no se tocan.
+ * Lo que pasa con su socio y con sus pedidos en curso, la lectura provisional de DD-104 (alta-lavanderias-E16 y E36), lo
+ * prueba tests/Feature/Socios/AccesoDeLosSociosTest.php.
  *
  * Escenarios: alta-lavanderias-E14 y alta-lavanderias-E15 · Tarea 3.2 · Spec:
  * openspec/changes/alta-de-lavanderias/specs/alta-lavanderias/spec.md
@@ -67,14 +68,15 @@ class PanelSuspensionTest extends TestCase
         $this->assertSame(0, Pedido::count());
     }
 
-    #[TestDox('M17: la confirmación de suspender dice que lo de los pedidos en curso no está definido, sin el número de la decisión')]
+    #[TestDox('M17 y alta-lavanderias-E16: la confirmación de suspender dice qué pasa con su socio y con sus pedidos en curso, sin el número de la decisión')]
     public function test_m17_la_confirmacion_de_suspender_no_dice_el_numero_de_la_decision(): void
     {
         $this->comoAdministracion();
 
         Livewire::test(EditLavanderia::class, ['record' => $this->lavanderia->getRouteKey()])
             ->mountAction('suspender')
-            ->assertMountedActionModalSee('Lo que pasa con sus pedidos en curso todavía no está definido.')
+            ->assertMountedActionModalSee('su socio no entra a la app si no tiene otra lavandería activa')
+            ->assertMountedActionModalSee('Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo.')
             ->assertMountedActionModalDontSee('DD-');
     }
 

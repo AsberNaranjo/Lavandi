@@ -417,12 +417,16 @@ describe('administracion-app-E21: suspender a un repartidor y levantar la suspen
 
       expect(suspension).toEqual({
         titulo: 'Suspender al repartidor',
-        texto: 'Mientras esté suspendido, no ve ni mueve pedidos. Sigue entrando a la app, que le dice que está suspendido.',
+        // La lectura provisional de DD-104: no entra y sus pedidos en curso quedan para reasignar.
+        texto:
+          'Mientras esté suspendido, no entra a la app ni ve pedidos, y se cierran sus sesiones abiertas. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo.',
       });
       await waitFor(() => expect(botonesDeLaFicha()).toEqual(['Levantar la suspensión', 'Editar', 'Dar de baja']));
       expect(screen.getByText('Suspendido')).toBeOnTheScreen();
       expect(
-        screen.getByText('Al levantar la suspensión, vuelve a estar activo, en su misma plaza, y recupera sus pedidos.'),
+        screen.getByText(
+          'Al levantar la suspensión, vuelve a estar activo, en su misma plaza: vuelve a entrar a la app y recupera sus pedidos.',
+        ),
       ).toBeOnTheScreen();
       expect(repartidores().de(ACTIVO.id_publico).estado).toBe('suspendido');
 
@@ -430,7 +434,7 @@ describe('administracion-app-E21: suspender a un repartidor y levantar la suspen
 
       expect(levantamiento).toEqual({
         titulo: 'Levantar la suspensión',
-        texto: 'El repartidor vuelve a estar activo, en su misma plaza, y recupera sus pedidos.',
+        texto: 'El repartidor vuelve a estar activo, en su misma plaza: vuelve a entrar a la app y recupera sus pedidos.',
       });
       await waitFor(() => expect(botonesDeLaFicha()).toEqual(['Editar', 'Suspender', 'Dar de baja']));
       expect(screen.getByText('Activo')).toBeOnTheScreen();
@@ -463,7 +467,7 @@ describe('administracion-app-E22: dar de baja a un repartidor', () => {
       expect(baja).toEqual({
         titulo: 'Dar de baja al repartidor',
         texto:
-          'Ya no podrá iniciar sesión y se cierran sus sesiones abiertas. Sus entregas completadas se quedan en la base. La baja no se deshace desde la app.',
+          'Ya no podrá iniciar sesión y se cierran sus sesiones abiertas. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo. Sus entregas completadas se quedan en la base. La baja no se deshace desde la app.',
       });
       await waitFor(() => expect(botonesDeLaFicha()).toEqual(['Editar']));
       expect(screen.getByText('Dado de baja')).toBeOnTheScreen();

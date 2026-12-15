@@ -139,12 +139,14 @@ class GestionEnElPanelTest extends TestCase
         app(EstadoDelRepartidor::class)->darDeAlta($activo, $this->plazaDePrueba('Plaza de prueba 2'));
     }
 
-    #[TestDox('repartidor-E06: al suspenderlo en el panel, la API le rechaza ver y mover pedidos, con su estado; al quitarle la suspensión recupera ese acceso')]
+    #[TestDox('repartidor-E06: al suspenderlo en el panel, su sesión deja de servir y la API le rechaza ver y mover pedidos, también con un token que le quedara; al quitarle la suspensión recupera ese acceso')]
     public function test_repartidor_e06_la_suspension_le_quita_y_le_devuelve_los_pedidos(): void
     {
         $repartidor = Repartidor::factory()->en($this->plaza)->create();
         $pedido = $this->pedidoConfirmadoDe($this->cuentaDeUsuario());
-        $this->comoRepartidor($repartidor)->getJson('/api/repartidor/pedidos')->assertOk();
+        $sesion = $repartidor->cuenta->createToken('app')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($sesion)->getJson('/api/repartidor/pedidos')->assertOk();
         $administracion = $this->comoAdministracion();
 
         Livewire::test(ListRepartidores::class)
@@ -155,20 +157,18 @@ class GestionEnElPanelTest extends TestCase
 
         $this->assertSame(Repartidor::SUSPENDIDO, $repartidor->fresh()->estado);
 
-        $suspendido = [
-            'message' => 'Tu cuenta de repartidor está suspendida.',
-            'estado' => Repartidor::SUSPENDIDO,
-        ];
-        $this->comoRepartidor($repartidor)->getJson('/api/repartidor/pedidos')->assertForbidden()->assertExactJson($suspendido);
-        $this->comoRepartidor($repartidor)->getJson("/api/repartidor/pedidos/{$pedido->id_publico}")->assertForbidden()->assertExactJson($suspendido);
+        // Su sesión abierta deja de servir (DD-104, lectura provisional): la app lo manda a la entrada, que le dice por
+        // qué no entra (tests/Feature/Socios/AccesoDeLosSociosTest.php).
+        $this->app['auth']->forgetGuards();
+        $this->withToken($sesion)->getJson('/api/repartidor/pedidos')->assertUnauthorized();
+        // Y aunque le quedara un token, ninguna ruta lo deja pasar, tampoco su perfil.
+        $sinAcceso = 'Esta cuenta no tiene acceso.';
+        $this->comoRepartidor($repartidor)->getJson('/api/repartidor/pedidos')->assertForbidden()->assertJsonPath('message', $sinAcceso);
+        $this->comoRepartidor($repartidor)->getJson("/api/repartidor/pedidos/{$pedido->id_publico}")->assertForbidden()->assertJsonPath('message', $sinAcceso);
         $this->comoRepartidor($repartidor)->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/estado", ['estado' => EstadoPedido::RECOLECTADO])
             ->assertForbidden()
-            ->assertExactJson($suspendido);
-        // Sigue viendo su perfil, que le dice que está suspendido.
-        $this->comoRepartidor($repartidor)->getJson('/api/repartidor/perfil')
-            ->assertOk()
-            ->assertJsonPath('repartidor.estado', Repartidor::SUSPENDIDO)
-            ->assertJsonPath('repartidor.puede_operar', false);
+            ->assertJsonPath('message', $sinAcceso);
+        $this->comoRepartidor($repartidor)->getJson('/api/repartidor/perfil')->assertForbidden()->assertJsonPath('message', $sinAcceso);
 
         // Las peticiones de la app olvidan la sesión web: la administración vuelve a entrar al panel.
         $this->actingAs($administracion, 'web');

@@ -64,7 +64,8 @@ final class AccionesDeEstado
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Suspender al repartidor')
-            ->modalDescription('Mientras esté suspendido, no ve ni mueve pedidos. Sigue entrando a la app, que le dice que está suspendido.')
+            // Que no entre y que sus pedidos en curso queden para reasignar es la lectura provisional de DD-104.
+            ->modalDescription('Mientras esté suspendido, no entra a la app ni ve pedidos, y se cierran sus sesiones abiertas. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo.')
             ->modalSubmitActionLabel('Suspender')
             ->visible(fn (Repartidor $record): bool => app(EstadoDelRepartidor::class)->puedeSuspenderse($record))
             ->action(function (Repartidor $record, Action $action): void {
@@ -82,7 +83,7 @@ final class AccionesDeEstado
             ->color('success')
             ->requiresConfirmation()
             ->modalHeading('Levantar la suspensión')
-            ->modalDescription('El repartidor vuelve a estar activo, en su misma plaza, y recupera sus pedidos.')
+            ->modalDescription('El repartidor vuelve a estar activo, en su misma plaza: vuelve a entrar a la app y recupera sus pedidos.')
             ->modalSubmitActionLabel('Levantar la suspensión')
             ->visible(fn (Repartidor $record): bool => app(EstadoDelRepartidor::class)->puedeLevantarseLaSuspension($record))
             ->action(function (Repartidor $record, Action $action): void {
@@ -101,7 +102,7 @@ final class AccionesDeEstado
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Dar de baja al repartidor')
-            ->modalDescription('Ya no podrá iniciar sesión y se cierran sus sesiones abiertas. Sus entregas completadas se quedan en la base. La baja no se deshace desde el panel.')
+            ->modalDescription('Ya no podrá iniciar sesión y se cierran sus sesiones abiertas. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo. Sus entregas completadas se quedan en la base. La baja no se deshace desde el panel.')
             ->modalSubmitActionLabel('Dar de baja')
             ->visible(fn (Repartidor $record): bool => app(EstadoDelRepartidor::class)->puedeDarseDeBaja($record))
             ->action(function (Repartidor $record, Action $action): void {

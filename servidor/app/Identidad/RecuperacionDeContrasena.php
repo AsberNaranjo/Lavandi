@@ -22,7 +22,10 @@ use Illuminate\Support\Facades\Notification;
  */
 final class RecuperacionDeContrasena
 {
-    public function __construct(private readonly PasswordBrokerFactory $brokers) {}
+    public function __construct(
+        private readonly PasswordBrokerFactory $brokers,
+        private readonly SesionesDeLaCuenta $sesiones,
+    ) {}
 
     /**
      * Manda el enlace al correo si tiene cuenta (registro-E22). Si no la tiene, no manda nada (registro-E23).
@@ -92,7 +95,7 @@ final class RecuperacionDeContrasena
 
                 DB::transaction(function () use ($usuario, $hash): void {
                     $usuario->forceFill(['password' => $hash])->save();
-                    $usuario->tokens()->delete();
+                    $this->sesiones->cerrarTodas($usuario);
                 });
             },
         );

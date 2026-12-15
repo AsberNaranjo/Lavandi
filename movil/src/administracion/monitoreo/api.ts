@@ -20,6 +20,10 @@
 //                                                              el estado operativo y su nombre, el mismo del panel y
 //                                                              de los marcadores
 //                "plaza": "Plaza de prueba",                   el nombre de la plaza del pedido
+//                "para_reasignar": false,                      true si nadie lo puede seguir atendiendo: su lavandería
+//                                                              o su repartidor está suspendido o dado de baja, o se le
+//                                                              ofreció a un repartidor así y no respondió (lectura
+//                                                              provisional de DD-104, que decide el servidor)
 //                "ventana": {                                  la recolección: instantes con el desfase de la plaza,
 //                  "inicio": "2026-12-03T11:00:00-06:00",      y la fecha y las horas en su hora
 //                  "fin": "2026-12-03T12:00:00-06:00",
@@ -52,8 +56,8 @@
 //            ]
 //          }
 //
-//          "pedidos": cada uno con su folio, su estado operativo, su plaza y su recolección, y nada más (design.md,
-//          F-D04): sin la zona horaria de la plaza, porque la recolección ya llega en su hora. De la recolección más
+//          "pedidos": cada uno con su folio, su estado operativo, su plaza, si está para reasignar y su recolección, y
+//          nada más (design.md, F-D04): sin la zona horaria de la plaza, porque la recolección ya llega en su hora. De la recolección más
 //          próxima a la más lejana, sin paginación. Sin pedidos activos, "pedidos" y "marcadores" llegan vacías.
 //          "marcadores": solo de los pedidos de "pedidos" y en su orden, uno en la recolección de cada pedido y,
 //          después, otro en la entrega cuando es en otra dirección; si se entrega en la misma, un solo marcador, el de la
@@ -104,6 +108,8 @@ export interface PedidoDelMonitoreo {
   folio: string;
   estado: EstadoDelMonitoreo;
   plaza: string;
+  /** Nadie lo puede seguir atendiendo: su lavandería o su repartidor ya no opera (DD-104, lectura provisional). */
+  para_reasignar: boolean;
   ventana: VentanaDelMonitoreo;
   /** Quién lo reparte; null si nunca se asignó (repartidor-E42). */
   repartidor: RepartidorDelPedido | null;
@@ -187,11 +193,11 @@ export function leerPedidoDelMonitoreo(valor: unknown): PedidoDelMonitoreo | nul
   if (!esObjeto(valor) || !esObjeto(valor.estado) || !esObjeto(valor.ventana)) {
     return null;
   }
-  const { id_publico: idPublico, folio, estado, plaza, ventana } = valor;
+  const { id_publico: idPublico, folio, estado, plaza, para_reasignar: paraReasignar, ventana } = valor;
   const textos = [idPublico, folio, estado.codigo, estado.nombre, plaza];
   const horas = [ventana.inicio, ventana.fin, ventana.fecha, ventana.hora_inicio, ventana.hora_fin];
   const asignacion = leerLaAsignacionDelPedido(valor);
-  if (![...textos, ...horas].every(esTexto) || !asignacion) {
+  if (![...textos, ...horas].every(esTexto) || typeof paraReasignar !== 'boolean' || !asignacion) {
     return null;
   }
   return {
@@ -199,6 +205,7 @@ export function leerPedidoDelMonitoreo(valor: unknown): PedidoDelMonitoreo | nul
     folio: folio as string,
     estado: { codigo: estado.codigo as string, nombre: estado.nombre as string },
     plaza: plaza as string,
+    para_reasignar: paraReasignar,
     ventana: {
       inicio: ventana.inicio as string,
       fin: ventana.fin as string,

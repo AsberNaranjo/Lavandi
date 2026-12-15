@@ -213,9 +213,9 @@ Resumen. El detalle de cada fila va después.
   - la edición, con las piezas del formulario del registro de la lavandería (`movil/src/alta-lavanderias/`) en su orden
     (`movil/src/alta-lavanderias/FormularioDeLaLavanderia.tsx:167-360`): los datos y la dirección (12), el municipio y
     las fotos (60), otra foto y los servicios y precios (13), y las ventanas de disponibilidad (61), con "Guardar
-    cambios" fijo abajo. El lavado en seco va en ámbar con "Por confirmar · DD-010", sin interruptor, como en el
-    registro (`movil/src/alta-lavanderias/formulario.ts:5-7`; alta-lavanderias-E07). Las instrucciones de las fotos y
-    de las ventanas hablan de la lavandería, no de tú (administracion-app-E14).
+    cambios" fijo abajo. El lavado en seco es uno de los tres servicios, con su interruptor y su precio por kilo, como
+    en el registro (`movil/src/alta-lavanderias/formulario.ts:5-7`; alta-lavanderias-E07). Las instrucciones de las
+    fotos y de las ventanas hablan de la lavandería, no de tú (administracion-app-E14).
 - **Con la Propuesta 7 (C-249; P7-06 y P7-07):**
   - **la lista** (administracion-app-E75 y E76) lleva arriba el resumen por estado, con el alta en espera dentro, y
     debajo la búsqueda y los grupos por estado, cada uno con su cuenta: Pendientes, Suspendidas, Activas y Dadas de baja.
@@ -231,8 +231,8 @@ Resumen. El detalle de cada fila va después.
     consulta que ya tiene la app (`consultarIndicadores()` y `consultarComisiones()`), sin cambiar cómo se lee ninguna
     respuesta.
 - **Reglas:** alta-lavanderias-E13, E14, E15, E17 y E31; al editar, también E05 a E10, E25 y E26 a E30.
-- **Bloqueados:** el alta, E11 y E12 (DD-053); los pedidos en curso al suspender o dar de baja, E16 (DD-104). No hay
-  ruta de alta mientras DD-053 no responda, como en el panel.
+- **Bloqueados:** el alta, E11 y E12 (DD-053). Los pedidos en curso al suspender o dar de baja, E16 (DD-104), van con
+  su lectura provisional (administracion-app-E18). No hay ruta de alta mientras DD-053 no responda, como en el panel.
 
 #### F-D02 — Gestión de repartidores
 

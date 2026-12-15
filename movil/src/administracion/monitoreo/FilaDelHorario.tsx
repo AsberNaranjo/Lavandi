@@ -9,6 +9,9 @@
 // - El rechazado lleva, bajo su plaza, "Qué pasa con él:" y su marca, "Por confirmar · DD-103, DD-016": sigue activo
 //   mientras esas DD no digan qué pasa con él (MonitoreoController.php:92). Lo reconoce por el código que el conteo
 //   pone aparte (ESTADO_APARTE, conteos.ts), el mismo de App\Models\EstadoPedido::RECHAZADO.
+// - El que nadie puede seguir atendiendo, porque su lavandería o su repartidor está suspendido o dado de baja, lleva bajo
+//   su plaza la insignia "Para reasignar", en el color de error, como la marca del monitoreo del panel (lectura
+//   provisional de DD-104; el servidor decide cuál lo está, en "para_reasignar").
 // - Las horas son las de la plaza, como llegan en la ventana; la fecha va en el encabezado de su día, no en la fila.
 // - Se lee en un solo anuncio, en el orden de la vista: "Recolección de 09:00 a 10:00. Pedido 7K2M9QXA, En proceso, Plaza
 //   de prueba Durango". La fila se sigue llamando "pedido-<id_publico>", como la tarjeta a la que reemplaza.
@@ -63,6 +66,17 @@ export function FilaDelHorario({ pedido, trasOtroPedido }: Propiedades) {
           />
         </View>
         <Text style={[estilos.plaza, letra('cuerpo', 'regular')]}>{plaza}</Text>
+        {pedido.para_reasignar ? (
+          <View style={estilos.marca}>
+            <InsigniaDeEstado
+              codigo="para_reasignar"
+              nombre={TEXTOS.paraReasignar}
+              forma="cuadrada"
+              tono={color.estado.error}
+              testID="para-reasignar"
+            />
+          </View>
+        ) : null}
         {esElRechazado ? (
           <View style={estilos.espera}>
             <Text style={[estilos.quePasa, letra('cuerpo', 'regular')]}>{TEXTOS.quePasaConEl}</Text>
@@ -124,6 +138,9 @@ const estilos = StyleSheet.create({
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
     lineHeight: tipografia.escala.menor * tipografia.interlineado.normal,
+  },
+  marca: {
+    alignItems: 'flex-start',
   },
   espera: {
     alignItems: 'flex-start',

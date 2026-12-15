@@ -27,6 +27,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -36,7 +37,9 @@ use Illuminate\Database\Eloquent\Builder;
  * administracion-E06 y E07). Es de solo lectura, y se refresca sola cada 30 segundos mientras está abierta (ADR-0007).
  *
  * Los pedidos salen del componente de autorización (Autorizacion::pedidosActivosDelPanel()); cuáles están activos lo dice
- * el modelo del pedido (Pedido::activosDelMonitoreo()).
+ * el modelo del pedido (Pedido::activosDelMonitoreo()). El que nadie puede seguir atendiendo, porque su lavandería o su
+ * repartidor está suspendido o dado de baja, lleva la marca "Para reasignar", y un filtro deja solo esos
+ * (Pedido::paraReasignar(); lectura provisional de DD-104, recomendación de Claude; la DD sigue abierta).
  *
  * Arriba de la tabla, el mapa de los mismos pedidos (tarea 2.4; administracion-E09 y E10): un marcador en la recolección
  * de cada pedido y otro en la entrega cuando es en otra dirección (App\Pedidos\MarcadoresDelMonitoreo). Es Google Maps
@@ -69,6 +72,9 @@ class MonitoreoDePedidos extends Page implements HasTable
      */
     public const REFRESCO = '30s';
 
+    /** La marca del pedido que nadie puede seguir atendiendo (Pedido::paraReasignar()). */
+    public const PARA_REASIGNAR = 'Para reasignar';
+
     public static function canAccess(): bool
     {
         return app(Autorizacion::class)->puedeEntrarAlPanel(self::cuenta());
@@ -78,6 +84,7 @@ class MonitoreoDePedidos extends Page implements HasTable
     {
         return $table
             ->query(fn (): Builder => app(Autorizacion::class)->pedidosActivosDelPanel(self::cuenta())
+                ->conLaMarcaParaReasignar()
                 ->with(['estado', 'plaza', ...RepartidorDelPedido::RELACIONES]))
             ->columns([
                 TextColumn::make('folio')->label('Folio')->searchable(),
@@ -96,6 +103,17 @@ class MonitoreoDePedidos extends Page implements HasTable
                 TextColumn::make('repartidor_del_pedido')
                     ->label('Repartidor')
                     ->state(fn (Pedido $record): string => self::repartidorEnTexto($record)),
+                TextColumn::make('para_reasignar')
+                    ->label('Reasignar')
+                    ->badge()
+                    ->state(fn (Pedido $record): ?string => $record->para_reasignar ? self::PARA_REASIGNAR : null)
+                    ->color('danger'),
+            ])
+            ->filters([
+                Filter::make('paraReasignar')
+                    ->label('Solo los que están para reasignar')
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->paraReasignar()),
             ])
             ->recordActions([self::asignarRepartidor()])
             // De la recolección más próxima a la más lejana, como la lista de la lavandería; Filament desempata por la

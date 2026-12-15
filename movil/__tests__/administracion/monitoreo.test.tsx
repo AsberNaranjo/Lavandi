@@ -876,6 +876,41 @@ describe('administracion-app-E80: el monitoreo con el resumen por estado y por p
   });
 });
 
+// El pedido que nadie puede seguir atendiendo, porque su lavandería o su repartidor está suspendido o dado de baja: el
+// servidor lo dice en "para_reasignar" (lectura provisional de DD-104) y la fila lo marca, como el monitoreo del panel.
+describe('administracion-app-E18 (DD-104, lectura provisional): el monitoreo marca los pedidos para reasignar', () => {
+  test.each(PLATAFORMAS)(
+    'administracion-app-E18 — (%s) el pedido para reasignar lleva "Para reasignar" bajo su plaza, y lo dice al lector de pantalla; los demás, no',
+    async (plataforma) => {
+      monitoreo().poner([{ ...EN_PROCESO, para_reasignar: true }, CONFIRMADO]);
+      await abrirElMonitoreoConLaLista(plataforma, EN_PROCESO);
+
+      const fila = within(screen.getByTestId(`pedido-${EN_PROCESO.id_publico}`));
+      expect(fila.getByTestId('para-reasignar')).toHaveTextContent('Para reasignar');
+      expect(screen.getAllByTestId('para-reasignar')).toHaveLength(1);
+      expect(within(screen.getByTestId(`pedido-${CONFIRMADO.id_publico}`)).queryByTestId('para-reasignar')).toBeNull();
+      expect(
+        screen.getByLabelText(
+          'Recolección de 09:00 a 10:00. Pedido 7K2M9QXA, En proceso, Plaza de prueba Durango, Para reasignar',
+        ),
+      ).toBeOnTheScreen();
+    },
+  );
+
+  test('administracion-app-E18 — al levantar la suspensión, la siguiente consulta quita la marca', async () => {
+    jest.useFakeTimers();
+    monitoreo().poner([{ ...EN_PROCESO, para_reasignar: true }]);
+    await abrirElMonitoreoConLaLista('ios', EN_PROCESO);
+    expect(screen.getByTestId('para-reasignar')).toBeOnTheScreen();
+
+    monitoreo().poner([EN_PROCESO]);
+    await pasan(TREINTA_SEGUNDOS);
+
+    await waitFor(() => expect(screen.queryByTestId('para-reasignar')).not.toBeOnTheScreen());
+    expect(screen.getByTestId(`pedido-${EN_PROCESO.id_publico}`)).toBeOnTheScreen();
+  });
+});
+
 // Lo que la pantalla hace sin un escenario propio en la spec: lo que pasa si la consulta no llega, como la imagen 05 de
 // la Propuesta 06, y lo que el mapa hace como el del panel
 // (servidor/resources/views/filament/pages/monitoreo-de-pedidos/mapa.blade.php). No cubren ningún escenario.

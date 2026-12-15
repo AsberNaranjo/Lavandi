@@ -297,10 +297,17 @@ class LavanderiasTest extends TestCase
                 $estado,
             );
             $this->assertSame($estado, $lavanderia->fresh()->estado);
-            // Su socio ve los datos nuevos en la app, en cualquier estado.
-            $this->consultar($cuenta, $lavanderia->id_publico)
-                ->assertOk()
-                ->assertJsonPath('lavanderia.nombre', "Lavandería de prueba editada {$estado}");
+
+            // Su socio ve los datos nuevos en la app, pendiente o activa. Suspendida o de baja, su socio no entra
+            // (alta-lavanderias-E36; DD-104, lectura provisional), y los datos se quedan guardados.
+            if (in_array($estado, Lavanderia::ESTADOS_SIN_ACCESO, true)) {
+                $this->consultar($cuenta, $lavanderia->id_publico)->assertForbidden();
+                $this->assertSame("Lavandería de prueba editada {$estado}", $lavanderia->fresh()->nombre);
+            } else {
+                $this->consultar($cuenta, $lavanderia->id_publico)
+                    ->assertOk()
+                    ->assertJsonPath('lavanderia.nombre', "Lavandería de prueba editada {$estado}");
+            }
         }
     }
 

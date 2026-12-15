@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\Log;
  * - un correo que ya tiene cuenta se liga a ella, y antes se cierran sus sesiones y se anula su contraseña
  *   (registro-E18; C-224, DD-091 cerrada; DD-132);
  * - una cuenta borrada no vuelve a entrar, y tampoco se crea otra con su correo, que sigue ocupado;
- * - una cuenta bloqueada desde el panel no entra, ya ligada o por su correo, y no se le liga nada ni se le cierra nada
- *   (administracion-E03): lo decide Autorizacion::puedeIniciarSesion();
+ * - una cuenta bloqueada desde el panel, o de un socio suspendido o dado de baja, no entra, ya ligada o por su correo, y
+ *   no se le liga nada ni se le cierra nada (administracion-E03; DD-104): lo decide Autorizacion::motivoSinAcceso();
  * - una cuenta de administración no entra, ya ligada o por su correo: entra con su correo y su contraseña, y no se le
  *   liga nada, ni se le anula la contraseña, ni se le cierra nada (administracion-app-E08; ADR-0022, decisión 5). Lo
  *   decide Autorizacion::puedeEntrarConProveedorExterno(), antes de las dos ramas.
@@ -37,6 +37,7 @@ final class EntradaConGoogle
         private readonly VerificadorDeGoogle $verificador,
         private readonly AltaDeCuenta $alta,
         private readonly Autorizacion $autorizacion,
+        private readonly SesionesDeLaCuenta $sesiones,
     ) {}
 
     /**
@@ -92,7 +93,8 @@ final class EntradaConGoogle
 
     /**
      * La misma cuenta, si el componente de autorización la deja abrir sesión con Google: la de administración no entra
-     * con un proveedor externo (administracion-app-E08), y una bloqueada desde el panel no entra (administracion-E03).
+     * con un proveedor externo (administracion-app-E08), y una bloqueada desde el panel o de un socio suspendido o de
+     * baja no entra (administracion-E03; DD-104).
      * Las dos ramas de cuentaDe() preguntan aquí antes de devolver la cuenta o de ligarla.
      *
      * @throws EntradaConGoogleRechazada
@@ -103,7 +105,9 @@ final class EntradaConGoogle
             throw EntradaConGoogleRechazada::deAdministracion();
         }
 
-        return $this->autorizacion->puedeIniciarSesion($usuario) ? $usuario : throw EntradaConGoogleRechazada::bloqueada();
+        $sinAcceso = $this->autorizacion->motivoSinAcceso($usuario);
+
+        return $sinAcceso === null ? $usuario : throw EntradaConGoogleRechazada::sinAcceso($sinAcceso);
     }
 
     /**
@@ -118,6 +122,6 @@ final class EntradaConGoogle
     private function cerrarElAccesoAnterior(Usuario $usuario): void
     {
         $usuario->forceFill(['password' => null])->save();
-        $usuario->tokens()->delete();
+        $this->sesiones->cerrarTodas($usuario);
     }
 }

@@ -74,7 +74,7 @@ use Illuminate\Support\Str;
  *       direccion[municipio]       obligatorio: el codigo de un municipio de GET /api/catalogos/municipios
  *       foto                       obligatorio: una imagen de los tipos de config/fotos.php (jpg, jpeg, png o webp)
  *                                  y de hasta su peso máximo (5120 KB por omisión). La app la comprime antes.
- *       servicios[N][tipo]         al menos uno: estandar o planchado (el lavado en seco espera DD-010)
+ *       servicios[N][tipo]         al menos uno: estandar, planchado o seco (alta-lavanderias-E07)
  *       servicios[N][precio]       obligatorio: pesos por kilo, sin signo y con hasta dos decimales, como "18.50"
  *       ventanas[N][dia_semana]    al menos una: 1, el lunes, a 7, el domingo
  *       ventanas[N][hora_inicio]   obligatorio, HH:MM en la hora de la plaza

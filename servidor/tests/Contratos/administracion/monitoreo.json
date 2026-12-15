@@ -4,13 +4,14 @@
     "cuerpo": {
         "pedidos": [
             {
-                "id_publico": "01m9wphhhnm1xbeyrmmh6aemnd",
-                "folio": "6ME39RF8",
+                "id_publico": "01m9wxckg1n6svecf99y70912a",
+                "folio": "9DB17AF1",
                 "estado": {
                     "codigo": "confirmado",
                     "nombre": "Confirmado"
                 },
                 "plaza": "Plaza de prueba 1",
+                "para_reasignar": false,
                 "ventana": {
                     "inicio": "2026-12-03T10:00:00-06:00",
                     "fin": "2026-12-03T11:00:00-06:00",
@@ -22,13 +23,14 @@
                 "asignable": true
             },
             {
-                "id_publico": "01m9wphj1qh6wkcef039qfqgkf",
-                "folio": "V9XF63ZG",
+                "id_publico": "01m9wxcped2bxxzrsfs2jxvby1",
+                "folio": "5R7RGFSE",
                 "estado": {
                     "codigo": "en_proceso",
                     "nombre": "En proceso"
                 },
                 "plaza": "Plaza de prueba 2",
+                "para_reasignar": false,
                 "ventana": {
                     "inicio": "2026-12-03T11:00:00-06:00",
                     "fin": "2026-12-03T12:00:00-06:00",
@@ -37,8 +39,8 @@
                     "hora_fin": "12:00"
                 },
                 "repartidor": {
-                    "id_publico": "01m9wphjexfswzn3dgxzz55vth",
-                    "nombre": "Repartidor de prueba 73310",
+                    "id_publico": "01m9wxcr5kbzh1bw4htc9vnht0",
+                    "nombre": "Repartidor de prueba 291247",
                     "asignacion": "aceptado",
                     "motivo": null
                 },
@@ -47,8 +49,8 @@
         ],
         "marcadores": [
             {
-                "pedido": "01m9wphhhnm1xbeyrmmh6aemnd",
-                "folio": "6ME39RF8",
+                "pedido": "01m9wxckg1n6svecf99y70912a",
+                "folio": "9DB17AF1",
                 "estado": "Confirmado",
                 "plaza": "Plaza de prueba 1",
                 "tipo": "recoleccion",
@@ -57,8 +59,8 @@
                 "longitud": -119.8
             },
             {
-                "pedido": "01m9wphj1qh6wkcef039qfqgkf",
-                "folio": "V9XF63ZG",
+                "pedido": "01m9wxcped2bxxzrsfs2jxvby1",
+                "folio": "5R7RGFSE",
                 "estado": "En proceso",
                 "plaza": "Plaza de prueba 2",
                 "tipo": "recoleccion",
@@ -67,8 +69,8 @@
                 "longitud": -117.7
             },
             {
-                "pedido": "01m9wphj1qh6wkcef039qfqgkf",
-                "folio": "V9XF63ZG",
+                "pedido": "01m9wxcped2bxxzrsfs2jxvby1",
+                "folio": "5R7RGFSE",
                 "estado": "En proceso",
                 "plaza": "Plaza de prueba 2",
                 "tipo": "entrega",

@@ -61,9 +61,13 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y #6`; A
 #### Scenario: alta-lavanderias-E07 — Precio del lavado en seco
 - **DADO** el registro de una lavandería que ofrece lavado en seco
 - **CUANDO** captura el precio de ese servicio
-- **ENTONCES** el servidor lo guarda en la unidad que fije DD-010: por kilo o por prenda
+- **ENTONCES** el servidor lo guarda por kilo, como el lavado estándar y el lavado con planchado
+- **Y** el perfil de la lavandería lo muestra con su precio y la unidad "kilo"
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E07 (DD-010; BR-16)
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5` ("precios por kilo") y `#6` (los tres tipos
+estándar). La libreta de EL CLIENTE da el lavado en seco por pieza; esa diferencia es la pregunta 6 de la lista para
+EL CLIENTE (DD-010, BR-16). Si su respuesta cambia la unidad, cambia este escenario; mientras tanto se sigue el contrato
+(`design.md`, «El lavado en seco, por kilo»).
 
 #### Scenario: alta-lavanderias-E08 — Reglas del precio
 - **DADO** un precio que la lavandería captura o edita
@@ -169,10 +173,33 @@ Criterio: A43-6
 #### Scenario: alta-lavanderias-E16 — Pedidos en curso al suspender o dar de baja
 - **DADO** una lavandería con pedidos aceptados que aún no llegan a Entregado
 - **CUANDO** la administración la suspende o le da de baja
-- **ENTONCES** esos pedidos siguen la regla que se fije: terminarse, pasar a otra lavandería o cancelarse con reembolso
-- **Y** la lavandería ve en su app lo que esa misma regla fije
+- **ENTONCES** esos pedidos no se pierden ni cambian de estado: el monitoreo de la administración, en el panel y en la
+  app, los marca "Para reasignar"
+- **Y** su socio ya no los ve en su app; al levantar la suspensión, los vuelve a ver y dejan de estar para reasignar
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E16 (DD-104)
+Implementación provisional, recomendación de Claude; DD-104 sigue abierta. Si EL CLIENTE decide que se terminan, pasan
+a otra lavandería o se cancelan con reembolso, cambia este escenario. Reasignarlos es otra pieza (M8 de la auditoría
+del 2026-12-07). Ver `design.md`, «La suspensión y la baja de un socio».
+
+#### Scenario: alta-lavanderias-E36 — El socio de una lavandería suspendida o de baja no entra
+- **DADO** el socio de una lavandería activa, con su sesión abierta en la app
+- **CUANDO** la administración suspende su lavandería, o le da de baja, en el panel o en la app
+- **ENTONCES** su sesión abierta deja de servir, en todos sus teléfonos
+- **Y** al intentar entrar, con su correo o con Google, la app le dice por qué no entra: "Tu lavandería está
+  suspendida…" o "Tu lavandería está dada de baja."
+- **Y** al levantar la suspensión vuelve a entrar con su contraseña
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` ("Alta, baja, suspensión"). Implementación
+provisional, recomendación de Claude; DD-104 sigue abierta. Una cuenta de socio sin lavanderías, recién invitada, o con
+una pendiente, sí entra.
+
+#### Scenario: alta-lavanderias-E37 — El socio con otra lavandería activa sigue entrando
+- **DADO** un socio con dos lavanderías activas y su sesión abierta
+- **CUANDO** la administración suspende una de ellas
+- **ENTONCES** su sesión sigue abierta y sigue entrando
+- **Y** los pedidos de la suspendida ya no le salen ni los puede mover; los de la activa, sí
+
+Implementación provisional, recomendación de Claude; DD-104 sigue abierta.
 
 ### Requirement: Baja de una lavandería
 El panel DEBE (MUST) permitir dar de baja una lavandería sin borrar sus datos ni su historial de pedidos. Una

@@ -93,18 +93,18 @@ export const TEXTOS_DE_LAS_LAVANDERIAS = {
   /** Provisional: texto nuevo de la app. */
   sinFotos: 'Sin fotos',
   editar: 'Editar',
-  // Lo que pasa con los pedidos en curso espera DD-104 (administracion-app-E18): la ficha lo marca sobre los botones.
+  // Lo que pasa con los pedidos en curso espera DD-104 (administracion-app-E18): la ficha lo marca sobre los botones,
+  // con lo que pasa mientras se define, la lectura provisional de Claude que hace el servidor (Pedido::paraReasignar()).
   pedidosEnCursoAlSuspenderODarDeBaja: 'Pedidos en curso al suspender o dar de baja',
   pedidosEnCursoAlDarDeBaja: 'Pedidos en curso al dar de baja',
+  /** Provisional: lo que pasa con ellos mientras DD-104 no se define. */
+  mientrasSeDefine: 'Mientras se define, se quedan en su estado y el monitoreo los marca para reasignar.',
   alLevantarLaSuspension:
-    'Al levantar la suspensión, la lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no.',
+    'Al levantar la suspensión, la lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no. Su socio vuelve a entrar a la app.',
   deBaja: 'Ninguna acción de estado sale de la baja. Sus datos y sus pedidos pasados se quedan.',
   // La edición (administracion-app-E14; imágenes 12, 60, 13 y 61).
   editarLavanderia: 'Editar lavandería',
   guardarCambios: TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.guardarCambios,
-  // El lavado en seco espera la unidad que fije DD-010 (alta-lavanderias-E07): sin interruptor (imagen 13).
-  lavadoEnSeco: 'Lavado en seco',
-  sinLavadoEnSeco: 'La app no lo ofrece mientras no se fije su unidad.',
   // La invitación del socio lavandería (administracion-app-E82; alta-lavanderias-E32 a E34), con los textos de la acción
   // del panel (servidor/app/Filament/Resources/Lavanderias/Pages/ListLavanderias.php), para que digan lo mismo. Las
   // propuestas de los mocks no la dibujan: son textos provisionales, como los de arriba.
@@ -134,8 +134,6 @@ export function invitacionMandada({ correo, cuenta_nueva: cuentaNueva }: { corre
 export const DECISIONES = {
   /** Los pedidos en curso al suspender o dar de baja (administracion-app-E18). */
   pedidosEnCurso: 'DD-104',
-  /** La unidad del lavado en seco (alta-lavanderias-E07). */
-  lavadoEnSeco: 'DD-010',
 } as const;
 
 /**
@@ -247,9 +245,9 @@ export function comisionDeLaFicha({ aplica }: Pick<ComisionDeLaLavanderia, 'apli
 
 /**
  * El botón de cada transición y su confirmación con el diálogo del sistema (src/administracion/confirmar.ts): el
- * título, lo que pasa en palabras del dueño y el botón que la hace (imágenes 08, 57 y 59). La de suspender dice, como
- * el panel, que lo que pasa con los pedidos en curso todavía no está definido, sin decir qué pasa ni el número de la
- * DD: eso espera DD-104 (administracion-app-E18). Suspender y dar de baja van en rojo (B9).
+ * título, lo que pasa en palabras del dueño y el botón que la hace (imágenes 08, 57 y 59). Suspender y dar de baja dicen,
+ * como el panel, qué pasa con su socio y con sus pedidos en curso, sin el número de la DD: es la lectura provisional de
+ * DD-104, que sigue abierta (administracion-app-E18). Suspender y dar de baja van en rojo (B9).
  */
 export const ACCIONES_DE_ESTADO: Record<
   Transicion,
@@ -266,19 +264,19 @@ export const ACCIONES_DE_ESTADO: Record<
     boton: 'Suspender',
     titulo: 'Suspender la lavandería',
     texto:
-      'Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos. Lo que pasa con sus pedidos en curso todavía no está definido.',
+      'Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos, y su socio no entra a la app si no tiene otra lavandería activa. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo.',
   },
   levantar_suspension: {
     boton: 'Levantar la suspensión',
     titulo: 'Levantar la suspensión',
-    texto: 'La lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no.',
+    texto: 'La lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no. Su socio vuelve a entrar a la app.',
   },
   dar_de_baja: {
     destructiva: true,
     boton: 'Dar de baja',
     titulo: 'Dar de baja la lavandería',
     texto:
-      'Deja de aparecer a los usuarios y de recibir pedidos. Sus datos y sus pedidos pasados se quedan en la base. La baja no se deshace desde la app.',
+      'Deja de aparecer a los usuarios y de recibir pedidos, y su socio no entra a la app si no tiene otra lavandería activa. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo. Sus datos y sus pedidos pasados se quedan en la base. La baja no se deshace desde la app.',
   },
 };
 

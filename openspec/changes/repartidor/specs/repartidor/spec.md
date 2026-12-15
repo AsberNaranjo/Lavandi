@@ -49,16 +49,30 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #2) y `NSV
 Criterio: A43-6
 
 #### Scenario: repartidor-E06 — La administración suspende a un repartidor
-- **DADO** un repartidor activo
-- **CUANDO** la administración lo suspende
-- **ENTONCES** la API le rechaza ver y mover pedidos
-- **Y** al quitarle la suspensión recupera ese acceso
+- **DADO** un repartidor activo, con su sesión abierta en la app
+- **CUANDO** la administración lo suspende, en el panel o en la app
+- **ENTONCES** la API le rechaza ver y mover pedidos, y su sesión abierta deja de servir, en todos sus teléfonos
+- **Y** al intentar entrar, con su correo o con Google, la app le dice "Tu cuenta de repartidor está suspendida…"
+- **Y** al quitarle la suspensión vuelve a entrar y recupera ese acceso
+
+Que el suspendido no entre es la implementación provisional de DD-104, recomendación de Claude; la DD sigue abierta
+(`design.md`, «La suspensión y la baja del repartidor»).
 
 #### Scenario: repartidor-E07 — La administración da de baja a un repartidor
 - **DADO** un repartidor activo con entregas completadas
 - **CUANDO** la administración lo da de baja
 - **ENTONCES** ya no puede iniciar sesión
 - **Y** sus entregas completadas se conservan para el historial y para el indicador de entregas por repartidor (`NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`)
+
+#### Scenario: repartidor-E44 — Los pedidos del repartidor suspendido o de baja quedan para reasignar
+- **DADO** un repartidor con un pedido aceptado que no llega a Entregado y otro que se le ofreció y no ha respondido
+- **CUANDO** la administración lo suspende o lo da de baja
+- **ENTONCES** los dos pedidos se quedan como estaban, con su repartidor y su oferta
+- **Y** el monitoreo de la administración, en el panel y en la app, los marca "Para reasignar"
+- **Y** al quitarle la suspensión dejan de estar para reasignar
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #2` y `#4`. Implementación provisional,
+recomendación de Claude; DD-104 sigue abierta. Reasignarlos es otra pieza (M8 de la auditoría del 2026-12-07).
 
 #### Scenario: repartidor-E08 — La administración edita a un repartidor
 - **DADO** un repartidor registrado

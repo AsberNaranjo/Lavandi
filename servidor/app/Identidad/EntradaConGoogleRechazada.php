@@ -2,6 +2,7 @@
 
 namespace App\Identidad;
 
+use App\Autorizacion\SinAcceso;
 use RuntimeException;
 
 /**
@@ -19,12 +20,12 @@ final class EntradaConGoogleRechazada extends RuntimeException
     }
 
     /**
-     * La cuenta está bloqueada desde el panel (administracion-E03). Se dice solo después de verificar el idToken: quien
-     * lo manda ya probó que el correo es suyo.
+     * La cuenta no puede entrar: está bloqueada desde el panel (administracion-E03), o es de un socio suspendido o dado
+     * de baja (DD-104). Se dice solo después de verificar el idToken: quien lo manda ya probó que el correo es suyo.
      */
-    public static function bloqueada(): self
+    public static function sinAcceso(SinAcceso $motivo): self
     {
-        return new self('Esta cuenta está bloqueada.');
+        return new self($motivo->mensaje());
     }
 
     /**

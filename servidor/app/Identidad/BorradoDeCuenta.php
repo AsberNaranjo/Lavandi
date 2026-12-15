@@ -25,12 +25,15 @@ use Illuminate\Support\Facades\DB;
  */
 final class BorradoDeCuenta
 {
-    public function __construct(private readonly TelefonosRegistrados $telefonos) {}
+    public function __construct(
+        private readonly TelefonosRegistrados $telefonos,
+        private readonly SesionesDeLaCuenta $sesiones,
+    ) {}
 
     public function borrar(Usuario $usuario): void
     {
         DB::transaction(function () use ($usuario): void {
-            $usuario->tokens()->delete();
+            $this->sesiones->cerrarTodas($usuario);
             $this->telefonos->olvidarTodos($usuario);
             $usuario->delete();
         });

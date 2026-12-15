@@ -140,7 +140,7 @@ class EstadisticasTest extends TestCase
             ->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
     }
 
-    #[TestDox('repartidor-E28: sin entregas, los dos en 0; un repartidor pendiente o suspendido recibe el rechazo de la API')]
+    #[TestDox('repartidor-E28: sin entregas, los dos en 0; un repartidor pendiente o suspendido recibe el rechazo de la API: el pendiente, con su estado; el suspendido no pasa ninguna ruta (DD-104)')]
     public function test_repartidor_e28_sin_entregas_y_sin_acceso(): void
     {
         $this->estadisticasDelRepartidor($this->repartidorActivo())
@@ -150,7 +150,8 @@ class EstadisticasTest extends TestCase
         $this->estadisticasDelRepartidor(Repartidor::factory()->pendiente()->create())->assertForbidden()->assertJsonPath('estado', Repartidor::PENDIENTE);
         $this->estadisticasDelRepartidor(Repartidor::factory()->en($this->plaza)->suspendido()->create())
             ->assertForbidden()
-            ->assertJsonPath('estado', Repartidor::SUSPENDIDO);
+            ->assertJsonPath('message', 'Esta cuenta no tiene acceso.')
+            ->assertJsonMissingPath('estado');
     }
 
     /**

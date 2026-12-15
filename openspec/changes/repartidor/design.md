@@ -279,7 +279,8 @@ escenario no hay código): la fila del modelo de datos, la migración, el escena
   vacía. `darDeBaja()` no cambia: `baja`, `deleted_at` y los tokens revocados. El botón "Dar de baja" del panel aparece
   también en el pendiente.
 - **Después de la baja** no inicia sesión, como en E07, y ninguna acción la deshace: el alta ya no aparece. Qué más
-  puede hacer una cuenta dada de baja es DD-104, de EL CLIENTE: no se decide aquí.
+  puede hacer una cuenta dada de baja es DD-104, de EL CLIENTE; mientras tanto, la lectura provisional de «La
+  suspensión y la baja del repartidor».
 
 ### Los pedidos asignados (tarea 1.3)
 
@@ -803,11 +804,27 @@ Con el servidor sembrado como dice "Cómo se prueba en local", la app apuntando 
 4. **Entregar:** "En tránsito" y luego "Entregado", que abre la entrega: "Tomar foto" abre la cámara del emulador y
    "Marcar entregado" lo manda con la foto.
 5. **Historial y estadísticas:** "Historial de entregas" y "Mis estadísticas", bajo el título.
-6. **La espera:** con `admin@ejemplo.com`, suspender al repartidor en `/admin/repartidores`; a los 30 s la lista lo
-   lleva a la espera, y "Revisar de nuevo" lo regresa al quitarle la suspensión.
+6. **La suspensión:** con `admin@ejemplo.com`, suspender al repartidor en `/admin/repartidores`; a los 30 s la lista
+   recibe 401 y la app regresa a la entrada. Al entrar, dice "Tu cuenta de repartidor está suspendida…"; al quitarle
+   la suspensión, vuelve a entrar (DD-104, lectura provisional).
 7. **El registro:** no tiene enlace (DD-053). Se abre con el enlace de la app, `<esquema>://registro-de-repartidor`,
    donde el esquema es el `APP_IDENTIFIER` de la configuración; por ejemplo en Android,
    `adb shell am start -a android.intent.action.VIEW -d "<esquema>://registro-de-repartidor"`, sin sesión abierta.
+
+## La suspensión y la baja del repartidor
+
+Decisión técnica de Claude, grado D, del 2026-12-15 (P9 c de la auditoría de esa noche). Es la **implementación
+provisional de DD-104, recomendación de Claude; la DD sigue abierta**, y es la misma regla del socio lavandería
+(`openspec/changes/alta-de-lavanderias/design.md`, «La suspensión y la baja de un socio», que tiene el detalle):
+
+- Suspendido o de baja, el repartidor no entra (`Autorizacion::motivoSinAcceso()`): se le cierran sus sesiones al
+  suspenderlo, como ya pasaba al darlo de baja (`App\Identidad\SesionesDeLaCuenta`), y al intentar entrar la app le
+  dice por qué. Antes el suspendido seguía entrando y la app le mostraba su espera; ahora la pantalla de espera solo es
+  del pendiente (E03).
+- Sus pedidos en curso se quedan con él, y sus ofertas abiertas también: el monitoreo de la administración los marca
+  "Para reasignar" (E44; `Pedido::paraReasignar()`). Quien asigne o reasigne (DD-014, M8) solo debe ofrecer pedidos a un
+  repartidor que opera (`Autorizacion::repartidorOpera()`).
+- Al quitarle la suspensión vuelve a entrar con su contraseña, y sus pedidos dejan de estar para reasignar.
 
 ## Risks / Trade-offs
 

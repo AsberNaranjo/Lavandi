@@ -17,9 +17,10 @@ que a su vez lee las tablas de la tarea 1.1 (ver `design.md`, Open Questions).
   `id_publico`, con descripción, servicios activos con su precio y su unidad, promedio, número de calificaciones y
   reseñas sin datos de quien califica; suspendida o dada de baja, sin perfil — test:
   `servidor/tests/Feature/PerfilLavanderia/PerfilTest.php` — tamaño M
-- [ ] 1.3 perfil-lavanderia-E06 (`servidor/`): precio y unidad del lavado en seco — test:
-  `servidor/tests/Feature/PerfilLavanderia/LavadoEnSecoTest.php` — tamaño S. **No entra al sprint** mientras DD-010
-  siga abierta
+- [x] 1.3 perfil-lavanderia-E06 (`servidor/`): precio y unidad del lavado en seco, por kilo como dice el contrato (P8 c
+  de la auditoría del 2026-12-15; la pregunta 6 a EL CLIENTE, DD-010, puede cambiar la unidad); las lavanderías de
+  prueba de Durango y de La Laguna ofrecen los tres servicios — test:
+  `servidor/tests/Feature/PerfilLavanderia/PerfilTest.php` — tamaño S
 - [ ] 1.4 perfil-lavanderia-E18 (`servidor/`): las calificaciones al repartidor no cuentan en el perfil de la
   lavandería — test: `servidor/tests/Feature/PerfilLavanderia/PerfilTest.php` — tamaño S. **No entra al sprint**
   mientras DD-052 siga abierta, ni antes de que existan `pedidos` y `repartidores`

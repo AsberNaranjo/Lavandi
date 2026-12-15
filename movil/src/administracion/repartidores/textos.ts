@@ -75,22 +75,26 @@ export const TEXTOS_DE_LOS_REPARTIDORES = {
   // Sin plaza elegida, el botón no se puede tocar y dice qué falta (administracion-app-E20).
   eligeUnaPlaza: 'Elige una plaza para darlo de alta',
   // Lo que pasa al levantar la suspensión (imagen 19).
-  alLevantarLaSuspension: 'Al levantar la suspensión, vuelve a estar activo, en su misma plaza, y recupera sus pedidos.',
+  alLevantarLaSuspension:
+    'Al levantar la suspensión, vuelve a estar activo, en su misma plaza: vuelve a entrar a la app y recupera sus pedidos.',
   editar: 'Editar',
   darDeAlta: 'Dar de alta',
   suspender: 'Suspender',
   levantarLaSuspension: 'Levantar la suspensión',
   darDeBaja: 'Dar de baja',
-  // Las confirmaciones, con el diálogo del sistema (imágenes 17 y 63 a 65).
+  // Las confirmaciones, con el diálogo del sistema (imágenes 17 y 63 a 65), con los textos del panel
+  // (servidor/app/Filament/Resources/Repartidores/Actions/AccionesDeEstado.php). Lo que pasa con su acceso y con sus
+  // pedidos en curso es la lectura provisional de DD-104 (la DD sigue abierta).
   confirmarElAlta: 'Dar de alta al repartidor',
   confirmarLaSuspension: 'Suspender al repartidor',
   queHaceLaSuspension:
-    'Mientras esté suspendido, no ve ni mueve pedidos. Sigue entrando a la app, que le dice que está suspendido.',
+    'Mientras esté suspendido, no entra a la app ni ve pedidos, y se cierran sus sesiones abiertas. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo.',
   confirmarElLevantamiento: 'Levantar la suspensión',
-  queHaceElLevantamiento: 'El repartidor vuelve a estar activo, en su misma plaza, y recupera sus pedidos.',
+  queHaceElLevantamiento:
+    'El repartidor vuelve a estar activo, en su misma plaza: vuelve a entrar a la app y recupera sus pedidos.',
   confirmarLaBaja: 'Dar de baja al repartidor',
   queHaceLaBaja:
-    'Ya no podrá iniciar sesión y se cierran sus sesiones abiertas. Sus entregas completadas se quedan en la base. La baja no se deshace desde la app.',
+    'Ya no podrá iniciar sesión y se cierran sus sesiones abiertas. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo. Sus entregas completadas se quedan en la base. La baja no se deshace desde la app.',
 
   // La edición (imagen 20).
   tituloDeLaEdicion: 'Editar repartidor',

@@ -180,7 +180,8 @@ El recurso de lavanderías de Filament (ADR-0003, ADR-0011) vive en `servidor/ap
   `App\Lavanderias\EstadoDeLaLavanderia`, con la fila bloqueada: se suspende una activa o una pendiente; levantar
   regresa a `activa` si `aprobada_en` tiene fecha y a `pendiente` si no. El efecto en la búsqueda, el perfil y los
   pedidos nuevos sale solo de `Lavanderia::visiblesParaElUsuario()`, que ya excluía las suspendidas: no se tocó la
-  creación del pedido. Los pedidos en curso no se tocan (E16, DD-104).
+  creación del pedido. Lo que pasa con su socio y con sus pedidos en curso está en «La suspensión y la baja de un
+  socio», abajo (E16, E36 y E37; DD-104, lectura provisional).
 - **Dar de baja** (E17) es otra acción, con confirmación, desde cualquier estado que no sea `baja`. Pone
   `estado = 'baja'` y deja `deleted_at` vacío: el panel la sigue listando como "Dada de baja", y sus servicios, su
   horario, sus calificaciones y sus pedidos pasados se quedan y la siguen encontrando. Es la lectura de la pregunta
@@ -247,6 +248,56 @@ spec, no del contrato ni del cliente:
 
 Si DD-053 decide otra entrada (por ejemplo, que la lavandería se registre sola desde la entrada de la app, o que la
 administración capture la lavandería completa), cambian E04 y E32 a E35; el registro del Módulo B (E01 a E03) no cambia.
+
+## La suspensión y la baja de un socio
+
+Decisión técnica de Claude, grado D, del 2026-12-15 (P9 c de la auditoría de esa noche; M5 de la del 2026-12-07; U1 y
+D6 de la del 2026-12-09). Es la **implementación provisional de DD-104, recomendación de Claude; la DD sigue
+abierta**: EL CLIENTE no ha dicho qué pasa con los pedidos en curso ni si el socio vuelve a entrar. Aplica igual al
+socio lavandería (Módulo D #1) y al repartidor (Módulo D #2; `openspec/changes/repartidor/design.md`, «La suspensión y
+la baja del repartidor»):
+
+1. **Una sola regla de la entrada.** `Autorizacion::motivoSinAcceso()` dice por qué una cuenta no entra: bloqueada,
+   repartidor suspendido o de baja, o socio lavandería con **todas** sus lavanderías suspendidas o de baja
+   (`Lavanderia::ESTADOS_SIN_ACCESO` y `Repartidor::ESTADOS_SIN_ACCESO`). La usan el inicio de sesión con correo, la
+   entrada con Google y cada ruta (`permite()`). El motivo sale con su mensaje (`App\Autorizacion\SinAcceso`), solo a
+   quien ya probó que la cuenta es suya. Un socio sin lavanderías, recién invitado (DD-053), o con una pendiente, entra;
+   uno con otra lavandería activa, también (E37).
+2. **Un solo componente cierra las sesiones.** `App\Identidad\SesionesDeLaCuenta`: al suspender o dar de baja, si con
+   su estado nuevo la cuenta ya no entra, revoca todos sus tokens, en la misma transacción del cambio de estado. Lo usan
+   también el bloqueo, el borrado, la recuperación de la contraseña y la entrada con Google, que antes borraban los
+   tokens cada uno por su cuenta (U1).
+3. **La baja de la lavandería es su estado.** La autorización ya no mira solo `deleted_at`:
+   `pedidosDeLaLavanderia()` deja fuera las lavanderías suspendidas o de baja (D6). No se quitó el borrado suave del
+   modelo, que no se usa para la baja; el ranking de los indicadores sigue filtrando por `deleted_at`
+   (`app/Indicadores/RankingDeLavanderias.php`, de otro paquete de trabajo), y una lavandería de baja todavía aparece en
+   él: queda anotado.
+4. **Los pedidos en curso no se pierden.** No cambian de estado ni de lavandería ni de repartidor.
+   `Pedido::paraReasignar()` los marca: activos del monitoreo cuya lavandería o cuyo repartidor está suspendido, de baja
+   o borrado, o con una oferta abierta a un repartidor así. El monitoreo del panel lleva la marca "Para reasignar" y un
+   filtro; el de la app, la misma marca en la fila (`para_reasignar` en `GET /api/administracion/monitoreo`). Es una
+   consulta, no una columna: al levantar la suspensión la marca se va sola, y repetir la suspensión no la duplica.
+   Reasignarlos es otra pieza (M8).
+5. **Al levantar la suspensión vuelve a entrar,** con su contraseña o con Google: no se le restaura ninguna sesión.
+6. **Repetir una transición no cambia nada.** Suspender una suspendida sigue respondiendo 409 con el mensaje de
+   `TransicionNoPermitida` (administracion-app-E12), sin efectos: la regla es la del estado de la base.
+7. **Los avisos masivos** dejan fuera a las mismas cuentas (`telefonosQueRecibenElAvisoMasivo()`, con la regla escrita
+   en SQL y una prueba que compara las dos).
+
+Si EL CLIENTE responde DD-104 de otra forma (por ejemplo, que el socio suspendido entre a ver su historial, o que sus
+pedidos se cancelen con reembolso), cambian E16, E36 y E37, `SinAcceso` y `paraReasignar()`; la regla sigue en un solo
+lugar.
+
+## El lavado en seco, por kilo
+
+Decisión de Claude, grado D, del 2026-12-15 (P8 c de la auditoría de esa noche): el contrato dice "precios por kilo" y
+nombra los tres tipos estándar sin distinguir la unidad (`NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y
+#6`), así que el lavado en seco se registra por kilo como los otros dos (`ServiciosYVentanas::UNIDAD_POR_TIPO`). La
+libreta de EL CLIENTE lo da por pieza: es la pregunta 6 de la lista para EL CLIENTE
+(`vault/cliente/comunicaciones/2026-12-14-preguntas-pendientes-para-el-cliente.md`, en la rama `reporte-cliente/lavandi`,
+todavía sin unir; DD-010, BR-16). Si la respuesta lo
+cambia, se siembra la pieza en `unidades_medida` y se cambia su unidad en esa constante; la unidad ya se guarda como
+dato en cada servicio, así que no hace falta migración.
 
 ## La descripción y las fotos del perfil
 
@@ -348,7 +399,8 @@ responden 401; con otro rol, 403 (`{ "message": "Esta cuenta no tiene acceso." }
   `maximo_de_fotos` es el máximo de la configuración (alta-lavanderias-E30).
 - `precio` es texto en pesos con dos decimales. `dia_semana` va del 1, el lunes, al 7, el domingo; las horas, en la
   hora local de la plaza.
-- No sale el estado de la lavandería: lo que ve suspendida o de baja es DD-104 (E16).
+- No sale el estado de la lavandería: con todas sus lavanderías suspendidas o de baja, el socio no entra, y una
+  suspendida no le da pedidos (E36 y E37; DD-104, lectura provisional).
 
 **`POST /api/socio/lavanderias`**: el registro (E01, E02, E05, E06, E09, E10). En `multipart/form-data`, porque lleva
 la foto:
@@ -473,7 +525,8 @@ que ya tiene no se vuelve a consultar.
    La edición se rechaza con el motivo `en_otra_plaza`, desde la app y desde el panel (alta-lavanderias-E25), y una
    lavandería que se muda de plaza se da de baja y se registra con otra cuenta.
 6. **Lo que pasa con los pedidos en curso** de una lavandería suspendida o dada de baja, y lo que ve en su app mientras
-   está suspendida (E16). Es DD-104.
+   está suspendida (E16). Es DD-104, que sigue abierta. Mientras tanto, la lectura provisional de «La suspensión y la
+   baja de un socio».
 7. **El cupo por ventana** (BR-17, E23). Es DD-099. Cuando responda, entra como columna de `lavanderia_horarios`
    (`modelo-de-datos.md`).
 8. **DD-022.** Si la lavandería puede entregar con su propia gente, ¿el registro tiene que declararlo? Hoy el Módulo B

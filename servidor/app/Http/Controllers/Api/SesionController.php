@@ -22,9 +22,17 @@ use Illuminate\Validation\ValidationException;
  *
  * - POST /api/sesion abre una sesión nueva: un token nuevo por cada inicio (registro-E07 y registro-E08), creado por
  *   App\Identidad\TokensDeLaApp. La cuenta de administración recibe el suyo, con su habilidad y su vencimiento
- *   (administracion-app-E01). A una cuenta bloqueada desde el panel no se le abre: con la contraseña correcta, responde
- *   422 { "message": "Esta cuenta está bloqueada.", "errors": { "correo": ["Esta cuenta está bloqueada."] } }, sin
- *   token; con otra contraseña, la respuesta de siempre (administracion-E03). A una cuenta sin ningún rol de la app,
+ *   (administracion-app-E01). A una cuenta que no puede entrar no se le abre: con la contraseña correcta, responde 422
+ *   con el motivo en el correo, sin token; con otra contraseña, la respuesta de siempre. El motivo es el de
+ *   App\Autorizacion\SinAcceso (administracion-E03; DD-104, lectura provisional):
+ *
+ *       422 { "message": "Esta cuenta está bloqueada.", "errors": { "correo": ["Esta cuenta está bloqueada."] } }
+ *       422 { "message": "Tu lavandería está suspendida. Podrás entrar cuando la administración levante la
+ *             suspensión.", "errors": { "correo": [ …el mismo… ] } }
+ *       y así con "Tu lavandería está dada de baja.", "Tu cuenta de repartidor está suspendida. Podrás entrar cuando la
+ *       administración levante la suspensión." y "Tu cuenta de repartidor está dada de baja.".
+ *
+ *   A una cuenta sin ningún rol de la app,
  *   403 { "message": "Esta cuenta no tiene acceso a la app." }, sin token (administracion-app-E09);
  * - DELETE /api/sesion la cierra: revoca el token con el que llegó la petición, y solo ese (registro-E12).
  *
@@ -43,9 +51,6 @@ use Illuminate\Validation\ValidationException;
  */
 class SesionController extends Controller
 {
-    /** El mensaje a quien escribe bien su contraseña, pero tiene la cuenta bloqueada desde el panel. */
-    public const CUENTA_BLOQUEADA = 'Esta cuenta está bloqueada.';
-
     /** El mensaje a una cuenta sin ningún rol de la app (administracion-app-E09). */
     public const SIN_ACCESO_A_LA_APP = 'Esta cuenta no tiene acceso a la app.';
 
@@ -75,9 +80,12 @@ class SesionController extends Controller
             throw ValidationException::withMessages(['correo' => 'Las credenciales no son válidas.']);
         }
 
-        // Solo con la contraseña correcta se dice que la cuenta está bloqueada (administracion-E03).
-        if (! $autorizacion->puedeIniciarSesion($usuario)) {
-            throw ValidationException::withMessages(['correo' => self::CUENTA_BLOQUEADA]);
+        // Solo con la contraseña correcta se dice por qué no entra: bloqueada, o un socio suspendido o de baja
+        // (administracion-E03; DD-104).
+        $sinAcceso = $autorizacion->motivoSinAcceso($usuario);
+
+        if ($sinAcceso !== null) {
+            throw ValidationException::withMessages(['correo' => $sinAcceso->mensaje()]);
         }
 
         // Solo los roles con módulo en la app reciben token, también la administración (registro-E33;

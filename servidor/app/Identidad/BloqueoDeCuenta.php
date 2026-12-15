@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
  * openspec/changes/administracion/design.md, lectura 3; administracion-E03 y E04).
  *
  * Bloquear escribe usuarios.estado = 'bloqueado' con la hora en bloqueado_en y revoca todos los tokens de Sanctum de la
- * cuenta, en todos sus teléfonos, como el borrado de cuenta (App\Identidad\BorradoDeCuenta): la siguiente petición de la
- * app con la sesión que tenía abierta se rechaza. Mientras siga bloqueada, ninguna entrada le abre sesión: lo decide
+ * cuenta, en todos sus teléfonos, con App\Identidad\SesionesDeLaCuenta, como el borrado de cuenta: la siguiente petición
+ * de la app con la sesión que tenía abierta se rechaza. Mientras siga bloqueada, ninguna entrada le abre sesión: lo decide
  * App\Autorizacion\Autorizacion::puedeIniciarSesion().
  *
  * Levantar el bloqueo la deja activa y sin bloqueado_en; la persona vuelve a entrar con su contraseña o con Google.
@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class BloqueoDeCuenta
 {
+    public function __construct(private readonly SesionesDeLaCuenta $sesiones) {}
+
     /**
      * Bloquea la cuenta. Una ya bloqueada se queda como está, con su hora de bloqueo.
      */
@@ -37,7 +39,7 @@ final class BloqueoDeCuenta
                 ])->save();
             }
 
-            $usuario->tokens()->delete();
+            $this->sesiones->cerrarTodas($usuario);
         });
     }
 

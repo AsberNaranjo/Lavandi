@@ -50,7 +50,9 @@ final class AccionesDeEstado
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Dar de baja la lavandería')
-            ->modalDescription('Deja de aparecer a los usuarios y de recibir pedidos. Sus datos y sus pedidos pasados se quedan en la base. La baja no se deshace desde el panel.')
+            // Lo que pasa con su socio y sus pedidos en curso es la lectura provisional de DD-104; el número no sale en
+            // pantalla (M17 de la auditoría).
+            ->modalDescription('Deja de aparecer a los usuarios y de recibir pedidos, y su socio no entra a la app si no tiene otra lavandería activa. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo. Sus datos y sus pedidos pasados se quedan en la base. La baja no se deshace desde el panel.')
             ->modalSubmitActionLabel('Dar de baja')
             ->visible(fn (Lavanderia $record): bool => app(EstadoDeLaLavanderia::class)->puedeDarseDeBaja($record))
             ->action(function (Lavanderia $record, Action $action): void {
@@ -68,8 +70,9 @@ final class AccionesDeEstado
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Suspender la lavandería')
-            // Lo que pasa con los pedidos en curso espera DD-104; el número no sale en pantalla (M17 de la auditoría).
-            ->modalDescription('Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos. Lo que pasa con sus pedidos en curso todavía no está definido.')
+            // Lo que pasa con su socio y sus pedidos en curso es la lectura provisional de DD-104; el número no sale en
+            // pantalla (M17 de la auditoría).
+            ->modalDescription('Mientras esté suspendida, no aparece a los usuarios ni recibe pedidos nuevos, y su socio no entra a la app si no tiene otra lavandería activa. Sus pedidos en curso se quedan, marcados para reasignar en el monitoreo.')
             ->modalSubmitActionLabel('Suspender')
             ->visible(fn (Lavanderia $record): bool => app(EstadoDeLaLavanderia::class)->puedeSuspenderse($record))
             ->action(function (Lavanderia $record, Action $action): void {
@@ -87,7 +90,7 @@ final class AccionesDeEstado
             ->color('success')
             ->requiresConfirmation()
             ->modalHeading('Levantar la suspensión')
-            ->modalDescription('La lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no.')
+            ->modalDescription('La lavandería recupera el estado que tenía: activa si ya tenía alta, pendiente si no. Su socio vuelve a entrar a la app.')
             ->modalSubmitActionLabel('Levantar la suspensión')
             ->visible(fn (Lavanderia $record): bool => app(EstadoDeLaLavanderia::class)->puedeLevantarseLaSuspension($record))
             ->action(function (Lavanderia $record, Action $action): void {
