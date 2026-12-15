@@ -4,6 +4,7 @@ import { MENSAJES } from '../acceso/mensajes';
 import { fechaDelSelector } from '../agenda/textos';
 import { CANCELADO } from '../estados/api';
 import { pedidoConFolio } from '../estados/textos';
+import { TEXTOS_POR_PAGAR } from '../pago/porPagar';
 import { ESTRELLAS_DE_LA_CALIFICACION, type FallaAlCalificar, type PedidoDelHistorial } from './api';
 
 const ESTRELLAS_MAXIMAS = ESTRELLAS_DE_LA_CALIFICACION.length;
@@ -106,17 +107,20 @@ export function fechaDelPedido(fecha: string): string {
  * Si la lista nombra el estado del pedido: uno de los cinco, o el cancelado, que su dueño canceló a tiempo (estados-E20).
  * Los demás fuera de los cinco, como el rechazado, esperan su decisión (estados-E19) y no se nombran.
  */
-export function seNombra(estado: PedidoDelHistorial['estado']): boolean {
-  return estado.visible_usuario || estado.codigo === CANCELADO;
+export function seNombra({ estado, por_pagar: porPagar }: Pick<PedidoDelHistorial, 'estado' | 'por_pagar'>): boolean {
+  // El que espera su pago se nombra para pagarlo: "Por pagar" (pago-E27).
+  return estado.visible_usuario || estado.codigo === CANCELADO || porPagar !== null;
 }
 
 /**
  * Lo que lee el lector de pantalla en cada pedido, todo junto: "Pedido 7KQ2M9XA, Lavandería Centro, Lunes 23 de
  * noviembre, En proceso". Sin el estado si el usuario no lo ve.
  */
-export function pedidoParaLeer({ folio, lavanderia, fecha, estado }: PedidoDelHistorial): string {
-  const partes = [pedidoConFolio(folio), lavanderia.nombre, fechaDelPedido(fecha)];
-  if (seNombra(estado)) {
+export function pedidoParaLeer(pedido: PedidoDelHistorial): string {
+  const { folio, lavanderia, fecha, estado } = pedido;
+  const titulo = folio === null ? TEXTOS_POR_PAGAR.pedidoPorPagar : pedidoConFolio(folio);
+  const partes = [titulo, lavanderia.nombre, fechaDelPedido(fecha)];
+  if (seNombra(pedido)) {
     partes.push(estado.nombre);
   }
   return partes.join(', ');

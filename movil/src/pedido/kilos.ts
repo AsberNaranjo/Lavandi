@@ -86,6 +86,27 @@ export function precioEstimadoEnCentavos(kilos: number, precioPorKilo: string): 
   return Math.round((kilosEnCentesimos * precioEnCentavos) / CENTESIMOS);
 }
 
+/** Un monto del servidor en texto con dos decimales ("99.00") en centavos; null si no es de esa forma. */
+export function centavosDeTexto(monto: string): number | null {
+  if (!/^\d+\.\d{2}$/.test(monto)) {
+    return null;
+  }
+  const [enteros, decimales] = monto.split('.');
+  return Number(enteros) * CENTESIMOS + Number(decimales);
+}
+
+/** "99.00" del servidor como "$99.00"; null si no es un monto de esa forma. */
+export function montoEnTexto(monto: string | null): string | null {
+  const centavos = monto === null ? null : centavosDeTexto(monto);
+  return centavos === null ? null : pesosEnTexto(centavos);
+}
+
+/** Los kilos del servidor en texto ("5.50") como "5.5 kg"; null si no vienen. */
+export function kilosDelServidorEnTexto(kilos: string | null): string | null {
+  const numero = kilos === null ? Number.NaN : Number(kilos);
+  return Number.isFinite(numero) && numero > 0 ? kilosEnTexto(numero) : null;
+}
+
 /** "$99.00", "$1,234.50": en pesos, con dos decimales. */
 export function pesosEnTexto(centavos: number): string {
   const enteros = Math.floor(centavos / CENTESIMOS);

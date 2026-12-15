@@ -16,8 +16,16 @@ import { abrirCheckout } from './checkout';
 import { rutaDeLaEspera } from './rutas';
 import { mensajeDelCheckout, TEXTOS_DEL_PAGO } from './textos';
 
-/** mensajeInicial: lo que la pantalla dice al abrirse, como un intento rechazado; se va al volver a intentar. */
-export function usePagoDelPedido(pedido: string | undefined, mensajeInicial?: string) {
+/**
+ * mensajeInicial: lo que la pantalla dice al abrirse, como un intento rechazado; se va al volver a intentar.
+ * alVolverDelCheckout: lo que pasa cuando la persona vuelve del checkout; sin él, la app pasa a la espera de su cobro. La
+ * espera misma lo usa para volver a abrir la ficha de OXXO y seguir esperando ahí (pago-E29).
+ */
+export function usePagoDelPedido(
+  pedido: string | undefined,
+  mensajeInicial?: string,
+  alVolverDelCheckout?: (cobro: string) => void,
+) {
   const router = useRouter();
   const { token } = useSesion();
   const enCamino = useRef(false);
@@ -61,7 +69,11 @@ export function usePagoDelPedido(pedido: string | undefined, mensajeInicial?: st
         return;
       }
       terminar();
-      router.replace(rutaDeLaEspera(cobro.id_publico));
+      if (alVolverDelCheckout) {
+        alVolverDelCheckout(cobro.id_publico);
+      } else {
+        router.replace(rutaDeLaEspera(cobro.id_publico));
+      }
     } catch {
       // Lo que no se esperaba: se dice como una falla del servidor y el botón vuelve a servir.
       terminar(MENSAJES.servidor);

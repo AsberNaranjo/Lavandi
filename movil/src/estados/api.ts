@@ -7,6 +7,7 @@
 // Como las demás consultas, nunca lanza: devuelve un Resultado.
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
+import { leerPorPagar, type PagoPorHacer } from '../pago/porPagar';
 
 /**
  * El contrato de la consulta con el servidor, en un solo lugar para ajustarlo: GET <ruta>/<id_publico>, con la sesión,
@@ -72,6 +73,8 @@ export interface PedidoEnSeguimiento {
   cancelacion: CancelacionDelPedido | null;
   /** La devolución de su pago, si se canceló; null si no hay. */
   reembolso: ReembolsoDelPedido | null;
+  /** El pago que espera, si sigue por pagar, para pagarlo desde el detalle (pago-E27); null si no espera ninguno. */
+  por_pagar: PagoPorHacer | null;
 }
 
 // La fecha y la hora al principio de un instante ISO 8601: "2026-12-03T10:05".
@@ -115,6 +118,7 @@ function leerPedido(datos: unknown): PedidoEnSeguimiento | null {
     lavanderia: { nombre: datos.lavanderia.nombre },
     cancelacion,
     reembolso,
+    por_pagar: leerPorPagar(datos.por_pagar),
   };
 }
 

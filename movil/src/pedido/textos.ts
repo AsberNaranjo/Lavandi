@@ -3,7 +3,8 @@
 // último, el resumen (resumen-y-confirmacion). Después vienen el pago (sus textos, en src/pago/textos.ts) y la
 // confirmación.
 import { MENSAJES, mensajeGeneral } from '../acceso/mensajes';
-import type { FallaAlCrear } from './api';
+import type { FallaAlCrear, Pedido } from './api';
+import { kilosDelServidorEnTexto } from './kilos';
 
 const PASOS_DEL_PEDIDO = 4;
 
@@ -72,10 +73,24 @@ export const TEXTOS_DE_LA_CONFIRMACION = {
   // Antes de su pago el pedido no tiene folio, y su estado no se nombra (DD-123, ADR-0021).
   tuPedido: 'Tu pedido',
   sinConfirmar: 'Todavía no está confirmado.',
+  // Lo que se pagó: el monto del cobro, el precio estimado del pedido (pago-E28; C-296).
+  pagaste: 'Pagaste',
   // No existe o es de otra cuenta: el servidor responde igual (confirmacion-E12).
   noEncontrado: 'No encontramos este pedido.',
   volverAlInicio: 'Volver al inicio',
 } as const;
+
+/**
+ * Debajo del monto del pedido, en la pantalla de pago y en la confirmación (pago-E28): de dónde sale, los kilos que
+ * calculó la persona y su servicio, y que no incluye el envío (C-296; DD-019, DD-025). "Precio estimado por 5.5 kg de
+ * Lavado estándar. No incluye el envío."
+ */
+export function notaDelPrecioEstimado({ servicios }: Pick<Pedido, 'servicios'>): string {
+  const [servicio] = servicios;
+  const kilos = servicio ? kilosDelServidorEnTexto(servicio.cantidad_estimada) : null;
+  const deQue = servicio && kilos ? ` por ${kilos} de ${servicio.nombre}` : ' de tu pedido';
+  return `Precio estimado${deQue}. ${TEXTOS_DEL_RESUMEN.noIncluyeElEnvio}`;
+}
 
 /**
  * El mensaje de un resumen que no se pudo aceptar y que no regresa a otro paso: el del servidor cuando dice por qué no

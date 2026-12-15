@@ -7,6 +7,10 @@
 // - pagado: la pasarela confirmó el pago con su aviso y el pedido ya está Confirmado (pago-E18).
 // - fallido: el último intento se rechazó (pago-E04); se vuelve a intentar con el mismo cobro.
 // - vencido o cancelado: ya no se paga. Hoy no los pone nada (DD-056, DD-012 y DD-016).
+// - pendiente, con lo que dice la pasarela de su orden (pago-E29; "espera" en la consulta del cobro): si la persona no
+//   completó el pago, porque cerró la página de pago o venció, deja de esperar y lo dice, para intentarlo de nuevo; si
+//   eligió OXXO y su ficha espera el pago en la tienda, deja de esperar y lo dice; si el pago va en camino, o la pasarela
+//   no lo sabe, sigue esperando. Así, cerrar el checkout sin pagar ya no se confunde con un pago en revisión.
 // - 404: el cobro no existe o es de otra cuenta. Deja de consultar.
 // - Sin conexión o con el servidor caído, sin escenario propio: como el seguimiento del pedido, la falla se dice y la
 //   consulta sigue; la siguiente respuesta la quita.
@@ -17,7 +21,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Falla } from '../configuracion/api';
 import { useConsultaPeriodica } from '../estados/useConsultaPeriodica';
 import { useSesion } from '../sesion/ProveedorDeSesion';
-import { consultarCobro, type FallaDelCobro, type Cobro } from './api';
+import { consultarCobro, type CobroConsultado, type FallaDelCobro } from './api';
 
 /** Decisión 32: cada 5 segundos. */
 export const CADA_CUANTO_SE_CONSULTA_EL_COBRO_MS = 5_000;
@@ -29,6 +33,8 @@ export type FaseDeLaEspera =
   | { fase: 'en-revision' }
   | { fase: 'pagado'; pedido: string }
   | { fase: 'rechazado'; pedido: string }
+  | { fase: 'sin-completar'; pedido: string }
+  | { fase: 'pago-en-tienda'; pedido: string }
   | { fase: 'ya-no-se-puede' }
   | { fase: 'no-encontrado' };
 
@@ -44,7 +50,7 @@ export function useEsperaDelCobro(cobro: string | undefined) {
     [esperando, token, cobro],
   );
 
-  const alLlegar = useCallback((resultado: { ok: true; datos: Cobro } | FallaDelCobro) => {
+  const alLlegar = useCallback((resultado: { ok: true; datos: CobroConsultado } | FallaDelCobro) => {
     if (!resultado.ok) {
       if (resultado.motivo === 'no-encontrado') {
         setEspera({ fase: 'no-encontrado' });
@@ -54,13 +60,17 @@ export function useEsperaDelCobro(cobro: string | undefined) {
       return;
     }
     setFalla(null);
-    const { estado, pedido } = resultado.datos;
+    const { estado, pedido, espera: queDiceLaPasarela } = resultado.datos;
     if (estado === 'pagado') {
       setEspera({ fase: 'pagado', pedido });
     } else if (estado === 'fallido') {
       setEspera({ fase: 'rechazado', pedido });
     } else if (estado === 'vencido' || estado === 'cancelado') {
       setEspera({ fase: 'ya-no-se-puede' });
+    } else if (queDiceLaPasarela === 'sin_completar') {
+      setEspera({ fase: 'sin-completar', pedido });
+    } else if (queDiceLaPasarela === 'pago_en_tienda') {
+      setEspera({ fase: 'pago-en-tienda', pedido });
     }
   }, []);
 

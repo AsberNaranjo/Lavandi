@@ -3,7 +3,9 @@
 // pedidos del usuario y la muestra del más reciente al más antiguo, como llega: cada pedido con su folio, su fecha, su
 // lavandería y la insignia de su estado, la del componente 3 del design system. Al tocar un pedido se abre su
 // seguimiento (estados-E02). Un pedido Entregado sin calificar ofrece "Calificar", que abre su calificación, y uno ya
-// calificado dice sus estrellas (historial-E06). Al volver de calificar, la lista se pide de nuevo y lo muestra. Sin ningún pedido, un mensaje neutro. Si la lista no llega, sin escenario propio: los mensajes generales
+// calificado dice sus estrellas (historial-E06). Al volver de calificar, la lista se pide de nuevo y lo muestra. Un
+// pedido que espera su pago sale sin folio, "Por pagar", con "Pagar" y su monto, que abre la pantalla de pago del
+// pedido, la misma del resumen (pago-E27; C-296): así se vuelve a pagar después de cerrar el checkout o la app. Sin ningún pedido, un mensaje neutro. Si la lista no llega, sin escenario propio: los mensajes generales
 // de la app, como el seguimiento, la agenda y el perfil.
 //
 // Arriba, el filtro por fecha (historial-E03): con un rango, la lista muestra lo que el servidor devuelve para esos días,
@@ -25,6 +27,7 @@ import { TarjetaDePedido } from '../../src/historial/TarjetaDePedido';
 import { TEXTOS_DEL_HISTORIAL } from '../../src/historial/textos';
 import { useHistorial } from '../../src/historial/useHistorial';
 import { useRegresar } from '../../src/navegacion/regresar';
+import { rutaDelPago } from '../../src/pedido/rutas';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
@@ -64,6 +67,7 @@ export default function MisPedidos() {
               pedido={pedido}
               alTocar={() => router.push(rutaDelSeguimiento(pedido.id_publico))}
               alCalificar={() => router.push(rutaDeLaCalificacion(pedido))}
+              alPagar={() => router.push(rutaDelPago(pedido.id_publico))}
             />
           ))
         : null}

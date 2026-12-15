@@ -79,6 +79,18 @@ export async function pedirCheckout(
   return checkout && cobro ? { ok: true, datos: { checkout, cobro } } : { ok: false, motivo: 'servidor' };
 }
 
+/**
+ * Lo que dice la pasarela de un cobro pendiente al volver del checkout (pago-E29): su pago va en camino y falta el aviso;
+ * la persona eligió OXXO y su ficha espera el pago en la tienda; o la persona no completó el pago.
+ */
+export type EsperaDelCobro = 'pago_en_camino' | 'pago_en_tienda' | 'sin_completar';
+const ESPERAS: readonly EsperaDelCobro[] = ['pago_en_camino', 'pago_en_tienda', 'sin_completar'];
+
+/** El cobro como lo da su consulta, con lo que dice la pasarela; espera es null si no está pendiente o no se sabe. */
+export interface CobroConsultado extends Cobro {
+  espera: EsperaDelCobro | null;
+}
+
 /** El cobro no existe, no es un ULID o es de un pedido de otra cuenta: el servidor responde igual (404). */
 export type FallaDelCobro = Falla | { ok: false; motivo: 'no-encontrado' };
 
@@ -86,7 +98,7 @@ export type FallaDelCobro = Falla | { ok: false; motivo: 'no-encontrado' };
 export async function consultarCobro(
   token: string,
   idPublico: string,
-): Promise<{ ok: true; datos: Cobro } | FallaDelCobro> {
+): Promise<{ ok: true; datos: CobroConsultado } | FallaDelCobro> {
   const { cobro: ruta, clave } = CONTRATO_DEL_PAGO;
   const { resultado, estado } = await pedirConEstado<unknown>(`${ruta}/${encodeURIComponent(idPublico)}`, {
     metodo: 'GET',
@@ -95,8 +107,14 @@ export async function consultarCobro(
   if (!resultado.ok) {
     return estado === 404 ? { ok: false, motivo: 'no-encontrado' } : resultado;
   }
-  const cobro = esObjeto(resultado.datos) ? leerCobro(resultado.datos[clave]) : null;
-  return cobro ? { ok: true, datos: cobro } : { ok: false, motivo: 'servidor' };
+  const datos = esObjeto(resultado.datos) ? resultado.datos : null;
+  const cobro = datos ? leerCobro(datos[clave]) : null;
+  if (!datos || !cobro) {
+    return { ok: false, motivo: 'servidor' };
+  }
+  // Un servidor que no la manda, o un valor que no conoce, es como no saber: la espera sigue como antes.
+  const espera = ESPERAS.includes(datos.espera as EsperaDelCobro) ? (datos.espera as EsperaDelCobro) : null;
+  return { ok: true, datos: { ...cobro, espera } };
 }
 
 function leerCheckout(fila: unknown): Checkout | null {
