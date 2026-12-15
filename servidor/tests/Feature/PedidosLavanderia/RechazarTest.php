@@ -23,8 +23,9 @@ use Tests\TestCase;
  * (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #2), con POST /api/lavanderia/pedidos/{id_publico}/rechazar.
  *
  * Rechazar pasa el pedido a rechazado y agrega su evento, con el motivo, la hora y la cuenta de la lavandería, en la
- * misma transacción (design.md, "Tablas y migración"). Sin motivo no hay rechazo. Lo que pasa después con el pedido, el
- * cobro y lo que ve el usuario espera DD-016, DD-012 y DD-103 (pedidos-lavanderia-E14, tarea 3.4).
+ * misma transacción (design.md, "Tablas y migración"). Sin motivo no hay rechazo. Lo que pasa después con el cobro y lo
+ * que ve el usuario (pedidos-lavanderia-E14; lectura provisional de DD-103: se devuelve todo lo pagado) lo prueba
+ * tests/Feature/Pago/ReembolsoAlRechazarTest.php.
  *
  * Escenarios: pedidos-lavanderia-E12, pedidos-lavanderia-E13 y, del pedido ya rechazado, pedidos-lavanderia-E08 · Spec:
  * openspec/changes/pedidos-de-la-lavanderia/specs/pedidos-lavanderia/spec.md · Tarea 1.3

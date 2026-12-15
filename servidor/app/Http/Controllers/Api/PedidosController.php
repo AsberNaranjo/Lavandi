@@ -93,7 +93,11 @@ use Illuminate\Support\Str;
  *       },
  *       "reembolso": null | { "estado": "reembolsado", "monto": "180.00", "metodo": "tarjeta",
  *                              "reembolsado_en": "2026-12-03T16:00:00Z" }
- *                                                     la devolución de su pago, si lo canceló (pago-E16 y pago-E24)
+ *                                                     la devolución de su pago, si lo canceló o si la lavandería lo
+ *                                                     rechazó (pago-E16, pago-E24 y pago-E25)
+ *       "rechazo": null | { "motivo": "Hoy no tenemos lugar.", "rechazado_en": "2026-12-03T15:30:00Z" }
+ *                                                     si la lavandería lo rechazó: su motivo y la hora, en UTC
+ *                                                     (estados-E19, lectura provisional de DD-103)
  *     }
  *
  * La cancelación es POST /api/pedidos/{id_publico}/cancelar, con su contrato en CancelacionesController.

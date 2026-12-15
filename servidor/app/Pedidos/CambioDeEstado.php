@@ -2,6 +2,7 @@
 
 namespace App\Pedidos;
 
+use App\Cobro\ReembolsoDelCobro;
 use App\Models\EstadoPedido;
 use App\Models\Evidencia;
 use App\Models\Pedido;
@@ -28,11 +29,19 @@ use Illuminate\Validation\ValidationException;
  * sus filas de evidencias se crean en la misma transacción que el cambio. Sin fotos, el cambio se rechaza con 422 y el
  * pedido no cambia, venga de donde venga.
  *
+ * Rechazar un pedido pagado le devuelve todo lo pagado a su dueño, por el mismo camino que la cancelación a tiempo
+ * (App\Cobro\ReembolsoDelCobro; pago-E25): es la lectura provisional de DD-103, que sigue abierta.
+ *
  * No decide quién ve el pedido: lo recibe ya leído por App\Autorizacion\Autorizacion. La confirmación por el pago es de
  * App\Pedidos\ConfirmacionDePedido.
  */
 final class CambioDeEstado
 {
+    /**
+     * Por qué se reembolsa al rechazar, en reembolsos.motivo. El motivo de la lavandería queda en el evento del rechazo.
+     */
+    public const MOTIVO_DEL_REEMBOLSO = 'La lavandería rechazó el pedido.';
+
     /**
      * Los botones de la lavandería, en el orden del contrato: "Recolectado → En proceso → Listo → En proceso de entrega"
      * (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #3). Cada uno es el estado al que lleva el pedido.
@@ -60,6 +69,8 @@ final class CambioDeEstado
     private const SIN_ACEPTAR = 'Primero acepta el pedido.';
 
     private const NO_ES_EL_SIGUIENTE = 'Ese no es el paso siguiente del pedido.';
+
+    public function __construct(private readonly ReembolsoDelCobro $reembolsos) {}
 
     /**
      * Los pasos que solo se marcan con fotos de evidencia, con el tipo con que se guardan y el mensaje sin ellas
@@ -185,14 +196,28 @@ final class CambioDeEstado
 
     /**
      * La lavandería rechaza con su motivo el pedido que espera su respuesta (pedidos-lavanderia-E12). El motivo queda en
-     * el evento. Uno ya respondido no cambia (pedidos-lavanderia-E08). Qué pasa después con el pedido y el cobro espera
-     * DD-103 (pedidos-lavanderia-E14).
+     * el evento. Uno ya respondido no cambia (pedidos-lavanderia-E08).
+     *
+     * El pedido termina rechazado y se le devuelve a su dueño todo lo que pagó (pedidos-lavanderia-E14 y pago-E25,
+     * lectura provisional de DD-103): el reembolso pendiente se registra en la misma transacción que el rechazo y, ya
+     * guardados, se le pide a la pasarela del cobro. Si la pasarela falla, el pedido sigue rechazado y el reembolso
+     * pendiente, para la administración.
      *
      * @throws CambioDeEstadoNoPermitido
      */
     public function rechazar(Pedido $pedido, Usuario $lavanderia, string $motivo): Pedido
     {
-        return $this->cambiar($pedido, $lavanderia, EstadoPedido::RECHAZADO, self::YA_RESPONDIDO, $motivo);
+        [$rechazado, $reembolso] = DB::transaction(function () use ($pedido, $lavanderia, $motivo): array {
+            $rechazado = $this->cambiar($pedido, $lavanderia, EstadoPedido::RECHAZADO, self::YA_RESPONDIDO, $motivo);
+
+            return [$rechazado, $this->reembolsos->registrarTodoLoPagadoDelPedido($rechazado, self::MOTIVO_DEL_REEMBOLSO)];
+        });
+
+        if ($reembolso !== null) {
+            $this->reembolsos->enviar($reembolso);
+        }
+
+        return $rechazado;
     }
 
     /**

@@ -93,6 +93,28 @@ final class PasarelaStripe implements Pasarela
     /** Los estados del intento de pago en que el pago ya está hecho o en camino: no se abre otra sesión (I1). */
     private const PAGO_EN_CAMINO = ['succeeded', 'processing'];
 
+    /**
+     * Los avisos de un reembolso que se traducen: el que se creó, el que cambió y el que falló. Su objeto es el reembolso
+     * (grado E, docs.stripe.com/api/events/types, consultada el 2026-12-15: refund.created, "Occurs whenever a refund is
+     * created"; refund.updated, "Occurs whenever a refund is updated"; refund.failed, "Occurs whenever a refund has
+     * failed"). charge.refund.updated no: solo llega "on selected payment methods", y refund.updated los cubre todos.
+     */
+    private const AVISOS_DE_REEMBOLSO = ['refund.created', 'refund.updated', 'refund.failed'];
+
+    /**
+     * Los avisos a los que se suscribe el endpoint de avisos de Stripe, en su Dashboard, y los que se piden a
+     * `stripe listen --events` en la máquina: los cinco del cobro (ADR-0024, decisión 3) y los tres del reembolso (adenda
+     * del 2026-12-15). Uno que no está aquí se guarda como otro y no cambia nada.
+     */
+    public const AVISOS_ESPERADOS = [
+        'checkout.session.completed',
+        'checkout.session.async_payment_succeeded',
+        'checkout.session.async_payment_failed',
+        'checkout.session.expired',
+        'payment_intent.payment_failed',
+        ...self::AVISOS_DE_REEMBOLSO,
+    ];
+
     /** Cuánto se espera a Stripe, en segundos. */
     private const ESPERA_PARA_CONECTAR = 5;
 
@@ -193,6 +215,8 @@ final class PasarelaStripe implements Pasarela
      * - checkout.session.expired: vencido: la sesión venció sin completarse;
      * - payment_intent.payment_failed: rechazado: un intento de pago falló. No trae la sesión; trae el cobro en su
      *   metadata;
+     * - refund.created, refund.updated y refund.failed: reembolso, con su referencia, su estado traducido como en
+     *   reembolsar(), su monto, y el cobro y el reembolso de su metadata (adenda del 2026-12-15 de ADR-0024; pago-E26);
      * - cualquier otro: otro, se guarda y no cambia el cobro.
      *
      * Con los métodos que se ofrecen, tarjeta y OXXO, el único diferido es OXXO: por eso el aprobado de la sesión
@@ -208,6 +232,11 @@ final class PasarelaStripe implements Pasarela
         }
 
         $objeto = is_array($contenido['data']['object'] ?? null) ? $contenido['data']['object'] : [];
+
+        if (in_array($contenido['type'], self::AVISOS_DE_REEMBOLSO, true) && ($objeto['object'] ?? null) === 'refund') {
+            return self::avisoDeReembolso($contenido, $objeto);
+        }
+
         $pagada = ($objeto['payment_status'] ?? null) === 'paid';
 
         [$tipo, $metodo] = match ($contenido['type']) {
@@ -326,11 +355,47 @@ final class PasarelaStripe implements Pasarela
             throw new PasarelaNoDisponible('Stripe no devolvió el reembolso.');
         }
 
-        return new ReembolsoDePasarela($id, match ($respuesta->json('status')) {
+        return new ReembolsoDePasarela($id, self::estadoDelReembolso($respuesta->json('status')));
+    }
+
+    /**
+     * El estado de un reembolso de Stripe en reembolsos.estado (grado E, /api/refunds/object): succeeded es reembolsado;
+     * failed y canceled, fallido; pending, requires_action y cualquier otro, pendiente.
+     */
+    private static function estadoDelReembolso(mixed $estado): string
+    {
+        return match ($estado) {
             'succeeded' => Reembolso::REEMBOLSADO,
             'failed', 'canceled' => Reembolso::FALLIDO,
             default => Reembolso::PENDIENTE,
-        });
+        };
+    }
+
+    /**
+     * El aviso de un reembolso: su referencia y su estado, el monto en pesos, y el cobro y el reembolso que la plataforma
+     * guardó en su metadata al pedirlo. Uno sin referencia no se reconoce.
+     *
+     * @param  array<array-key, mixed>  $contenido
+     * @param  array<array-key, mixed>  $reembolso
+     *
+     * @throws AvisoNoReconocido si el reembolso no trae su id
+     */
+    private static function avisoDeReembolso(array $contenido, array $reembolso): AvisoDePasarela
+    {
+        $id = self::textoNoVacio($reembolso['id'] ?? null)
+            ?? throw new AvisoNoReconocido('El aviso del reembolso de Stripe no trae su id.');
+        $metadata = is_array($reembolso['metadata'] ?? null) ? $reembolso['metadata'] : [];
+
+        return new AvisoDePasarela(
+            $contenido['id'],
+            EventoPasarela::REEMBOLSO,
+            null,
+            $contenido,
+            idPago: self::textoNoVacio($metadata['pago'] ?? null),
+            monto: is_int($reembolso['amount'] ?? null) ? self::pesos($reembolso['amount']) : null,
+            reembolso: new ReembolsoDePasarela($id, self::estadoDelReembolso($reembolso['status'] ?? null)),
+            idReembolso: self::textoNoVacio($metadata['reembolso'] ?? null),
+        );
     }
 
     /**

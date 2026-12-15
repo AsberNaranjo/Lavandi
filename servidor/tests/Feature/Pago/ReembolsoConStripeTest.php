@@ -7,6 +7,7 @@ use App\Cobro\Pasarelas;
 use App\Cobro\PasarelaStripe;
 use App\Cobro\ReembolsoDelCobro;
 use App\Cobro\ReembolsoNoAdmitido;
+use App\Models\EventoPasarela;
 use App\Models\Pago;
 use App\Models\Reembolso;
 use Carbon\CarbonImmutable;
@@ -45,6 +46,9 @@ class ReembolsoConStripeTest extends TestCase
 
     /** La llave de prueba que este archivo pone en la configuración. No tiene la forma de una de Stripe. */
     private const LLAVE = 'llave-de-prueba-de-stripe';
+
+    /** La llave de prueba con que se firman los avisos. Tampoco tiene la forma de una de Stripe. */
+    private const LLAVE_DE_AVISOS = 'llave-de-avisos-de-prueba-de-stripe';
 
     private const SESION = 'https://api.stripe.com/v1/checkout/sessions/'.CargasDeStripe::SESION;
 
@@ -181,6 +185,81 @@ class ReembolsoConStripeTest extends TestCase
         $this->assertSame(Reembolso::PENDIENTE, $reembolso->fresh()->estado);
         $this->assertNull($reembolso->fresh()->id_pasarela_reembolso);
         Http::assertNothingSent();
+    }
+
+    #[TestDox('pago-E26: si Stripe no responde a tiempo, el reembolso queda pendiente; el reintento manda la misma llave de idempotencia y el mismo cuerpo, así que Stripe devuelve el mismo reembolso en lugar de hacer otro')]
+    public function test_pago_e26_el_reintento_manda_la_misma_llave_y_el_mismo_cuerpo(): void
+    {
+        Http::fake([
+            self::SESION => Http::response($this->sesionPagada()),
+            self::REEMBOLSOS => Http::sequence()
+                ->pushFailedConnection()
+                ->push(CargasDeStripe::reembolso('succeeded')),
+        ]);
+        $reembolso = $this->reembolsoPendiente(Pago::TARJETA);
+
+        app(ReembolsoDelCobro::class)->enviar($reembolso);
+        $this->assertSame(Reembolso::PENDIENTE, $reembolso->fresh()->estado);
+        $this->assertNull($reembolso->fresh()->id_pasarela_reembolso);
+
+        app(ReembolsoDelCobro::class)->reintentar($reembolso->fresh());
+        $this->assertSame(Reembolso::REEMBOLSADO, $reembolso->fresh()->estado);
+        $this->assertSame(CargasDeStripe::REEMBOLSO, $reembolso->fresh()->id_pasarela_reembolso);
+
+        $peticiones = Http::recorded(fn (Request $peticion): bool => $peticion->url() === self::REEMBOLSOS)
+            ->map(fn (array $par): array => [$par[0]->header('Idempotency-Key'), $par[0]->body()])
+            ->values();
+        $this->assertCount(2, $peticiones);
+        $this->assertSame(['reembolso:'.$reembolso->pago->id_publico.':'.$reembolso->getKey()], $peticiones[0][0]);
+        $this->assertSame($peticiones[0], $peticiones[1]);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function avisosDeReembolso(): array
+    {
+        return [
+            'refund.created con succeeded' => ['refund.created', 'succeeded', Reembolso::REEMBOLSADO],
+            'refund.updated con succeeded' => ['refund.updated', 'succeeded', Reembolso::REEMBOLSADO],
+            'refund.updated con pending' => ['refund.updated', 'pending', Reembolso::PENDIENTE],
+            'refund.updated con canceled' => ['refund.updated', 'canceled', Reembolso::FALLIDO],
+            'refund.failed' => ['refund.failed', 'failed', Reembolso::FALLIDO],
+        ];
+    }
+
+    #[DataProvider('avisosDeReembolso')]
+    #[TestDox('pago-E28: refund.created, refund.updated y refund.failed de Stripe se traducen a reembolso, con la referencia, el estado como en la respuesta, el monto en pesos y el cobro y el reembolso de su metadata')]
+    public function test_pago_e28_los_avisos_de_reembolso_de_stripe_se_traducen(string $tipo, string $deStripe, string $esperado): void
+    {
+        $aviso = $this->stripe()->traducir(CargasDeStripe::evento($tipo, CargasDeStripe::reembolso($deStripe, 18000, ['pago' => 'pago-de-prueba', 'reembolso' => '42'])));
+
+        $this->assertSame(EventoPasarela::REEMBOLSO, $aviso->tipo);
+        $this->assertNull($aviso->idOrden);
+        $this->assertSame(CargasDeStripe::REEMBOLSO, $aviso->reembolso?->id);
+        $this->assertSame($esperado, $aviso->reembolso->estado);
+        $this->assertSame('180.00', $aviso->monto);
+        $this->assertSame('pago-de-prueba', $aviso->idPago);
+        $this->assertSame('42', $aviso->idReembolso);
+        $this->assertContains($tipo, PasarelaStripe::AVISOS_ESPERADOS);
+    }
+
+    #[TestDox('pago-E26 y pago-E28: con Stripe, si la respuesta del reembolso se perdió, el aviso firmado refund.updated encuentra el reembolso por su metadata y lo deja reembolsado con su referencia')]
+    public function test_pago_e28_el_aviso_firmado_de_stripe_pone_al_dia_el_reembolso(): void
+    {
+        config(['pasarela.stripe.llave_avisos' => self::LLAVE_DE_AVISOS]);
+        $reembolso = $this->reembolsoPendiente(Pago::TARJETA);
+        $cuerpo = CargasDeStripe::evento('refund.updated', CargasDeStripe::reembolso('succeeded', 18000, [
+            'pago' => $reembolso->pago->id_publico,
+            'reembolso' => (string) $reembolso->getKey(),
+        ]), 'evt_reembolso_de_prueba');
+
+        $this->avisoCrudo($cuerpo, ['Stripe-Signature' => CargasDeStripe::firma($cuerpo, self::LLAVE_DE_AVISOS, CarbonImmutable::now()->getTimestamp())])
+            ->assertOk();
+
+        $this->assertSame(Reembolso::REEMBOLSADO, $reembolso->fresh()->estado);
+        $this->assertSame(CargasDeStripe::REEMBOLSO, $reembolso->fresh()->id_pasarela_reembolso);
+        $this->assertSame(EventoPasarela::REEMBOLSO, EventoPasarela::query()->where('id_pasarela_evento', 'evt_reembolso_de_prueba')->value('tipo'));
     }
 
     #[TestDox('pago-E17: sin la llave de Stripe no se le pide el reembolso, y se queda pendiente')]

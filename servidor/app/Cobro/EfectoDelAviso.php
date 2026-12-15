@@ -17,6 +17,8 @@ use Carbon\CarbonImmutable;
  *   checkout.
  * - Rechazado: el cobro pendiente queda fallido, sin pagar, y se puede volver a intentar (pago-E04). Un rechazo que llega
  *   después del pago no lo deshace.
+ * - Reembolso: un reembolso cambió en la pasarela; lo pone al día App\Cobro\ReembolsoDelCobro, la única operación que
+ *   escribe en reembolsos (pago-E26; ADR-0024, adenda del 2026-12-15).
  *
  * El cobro se busca por su orden en la pasarela que mandó el aviso, y se bloquea: dos avisos a la vez del mismo cobro no
  * lo pagan dos veces. Si ninguno tiene esa orden, o el aviso no trae orden, se busca por el cobro que la pasarela guarda
@@ -28,13 +30,20 @@ use Carbon\CarbonImmutable;
  */
 final class EfectoDelAviso
 {
-    public function __construct(private readonly ConfirmacionDePedido $confirmacion) {}
+    public function __construct(
+        private readonly ConfirmacionDePedido $confirmacion,
+        private readonly ReembolsoDelCobro $reembolsos,
+    ) {}
 
     /**
      * @return string|null la nota del aviso, o null si no hay nada que anotar
      */
     public function aplicar(Pasarela $pasarela, AvisoDePasarela $aviso): ?string
     {
+        if ($aviso->esDe(EventoPasarela::REEMBOLSO)) {
+            return $this->reembolsos->aplicarAviso($pasarela, $aviso);
+        }
+
         if (! $aviso->esDe(EventoPasarela::APROBADO) && ! $aviso->esDe(EventoPasarela::RECHAZADO)) {
             return null;
         }

@@ -87,6 +87,36 @@ trait CobrosDePrueba
     }
 
     /**
+     * El cobro de un pedido nuevo, pagado por la pasarela simulada con ese método, por el camino real: su checkout y el
+     * aviso de aprobado, que trae el método, por el webhook. El pedido queda confirmado.
+     */
+    protected function cobroPagadoCon(string $metodo): Pago
+    {
+        $cobro = $this->conCheckout($this->cobroPendiente($this->pedidoPorPagar()));
+        $aviso = $this->pasarelaSimulada()->avisoSimulado($cobro->id_pasarela_orden, 'aprobado', datos: ['metodo' => $metodo]);
+        $this->avisoCrudo($aviso['cuerpo'], $aviso['cabeceras'])->assertOk();
+
+        $pagado = $cobro->fresh();
+        $this->assertSame(Pago::PAGADO, $pagado->estado);
+        $this->assertSame($metodo, $pagado->metodo);
+
+        return $pagado;
+    }
+
+    /**
+     * Las peticiones de reembolso que recibió la pasarela simulada.
+     *
+     * @return list<array<string, string>>
+     */
+    protected function peticionesDeReembolso(): array
+    {
+        return array_values(array_filter(
+            $this->pasarelaSimulada()->peticiones(),
+            fn (array $peticion): bool => $peticion['operacion'] === 'reembolsar',
+        ));
+    }
+
+    /**
      * Llega al webhook una petición con ese cuerpo, tal cual, y esas cabeceras, sin sesión.
      *
      * @param  array<string, string>  $cabeceras

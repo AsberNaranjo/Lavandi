@@ -23,8 +23,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Lleva la copia del pedido, nunca la dirección guardada ni el precio actual de la lavandería (confirmacion-E14). No
  * lleva la llave interna, ni la cuenta, ni la plaza, ni de qué dirección guardada salió la copia.
  *
- * Lleva también si su dueño lo puede cancelar y hasta qué hora, y la devolución de su pago si lo canceló (estados-E20,
- * E28 y E29; pago-E16; C-259 y C-289).
+ * Lleva también si su dueño lo puede cancelar y hasta qué hora, la devolución de su pago si lo canceló o si la lavandería
+ * lo rechazó (estados-E20, E28 y E29; pago-E16 y pago-E25; C-259 y C-289), y, si lo rechazó, el motivo de la lavandería
+ * y la hora (estados-E19, lectura provisional de DD-103).
  *
  * @mixin Pedido
  */
@@ -104,6 +105,30 @@ class PedidoResource extends JsonResource
             'envio' => $this->envio,
             'cancelacion' => self::cancelacion(CancelacionDelPedido::plazo($this->resource), $zona),
             'reembolso' => self::reembolso($this->cobro),
+            'rechazo' => $this->rechazo(),
+        ];
+    }
+
+    /**
+     * Si la lavandería rechazó el pedido, su motivo y la hora, en UTC, del evento del rechazo (estados-E19; Módulo B #2:
+     * "rechazar con motivo"); null en cualquier otro estado. Espera cargados el estado y los eventos.
+     *
+     * @return array{motivo: string|null, rechazado_en: string}|null
+     */
+    private function rechazo(): ?array
+    {
+        if ($this->estado->codigo !== EstadoPedido::RECHAZADO) {
+            return null;
+        }
+
+        $evento = $this->eventos
+            ->where('id_estados_pedido', $this->id_estados_pedido)
+            ->sortBy([['ocurrido_en', 'asc'], ['id_pedido_eventos', 'asc']])
+            ->last();
+
+        return $evento === null ? null : [
+            'motivo' => $evento->motivo,
+            'rechazado_en' => $evento->ocurrido_en->utc()->toIso8601ZuluString(),
         ];
     }
 
