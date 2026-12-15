@@ -41,6 +41,11 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   "cobertor queen es 192". Confirma la falda normal larga y el traje de dama bordado. Después: "Para no batallar,
   házmelos en un CSV para poner los precios yo". El CSV es un archivo de trabajo, fuera del repositorio; los precios
   que Arthur fije ahí entran al vault cuando los regrese.
+- C-287 (Arthur Naranjo, 2026-12-14). Regresó el CSV (`notas-locales/PRECIOS/precios-lavandi.csv`, fuera del repositorio)
+  con la columna `precio_final` llena en los cuatro renglones marcados: bata de trabajo, 0.100 kg y $4; pants de
+  Tintorería, $165; almohada de Tintorería, 0; pants conjunto de Lavandería, 0. No cambió ningún otro renglón, así que
+  el cobertor queen size de Tintorería queda en $192 (C-286), la sudadera normal en 0.800 kg y $32, y el pantalón de bebé
+  en $26.60, como se leyeron. Qué quiere decir el 0 (que no se ofrece, o que se cobra de otra forma) no lo dijo.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |

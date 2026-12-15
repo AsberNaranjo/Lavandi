@@ -113,7 +113,7 @@ la CD, de Traje de caballero a Abrigos; la EF, de Gabardinas a Almohada.
 | Batas | Seda | — | $225 | |
 | Varios | Overol | — | $225 | |
 | Varios | Palazzo | — | $215 | |
-| Varios | Pants | — | $165 | Después de "Pants" hay una palabra tachada, `[ilegible]`. En Lavandería el mismo artículo dice "Pants conjunto" |
+| Varios | Pants | — | $165 | Después de "Pants" hay una palabra tachada, `[ilegible]`. En Lavandería el mismo artículo dice "Pants conjunto". Arthur fijó $165 (C-287) |
 | Varios | Pijama | — | $165 | |
 | Varios | Pijama de seda | — | $176 | |
 | Varios | Bufanda | — | $101 | |
@@ -134,7 +134,7 @@ la CD, de Traje de caballero a Abrigos; la EF, de Gabardinas a Almohada.
 | Cortinas | Ahulada | — | $87 por m² | |
 | Cortinas | Delgada | — | $89 por m² | |
 | Cortinas | Ahulada con forro | — | $90 por m² | |
-| — | Almohada | — | sin precio | Última línea de la página EF, en tinta azul sobre otra escritura. No tiene precio |
+| — | Almohada | — | sin precio | Última línea de la página EF, en tinta azul sobre otra escritura. Arthur puso 0 (C-287); falta saber si 0 es que no se ofrece |
 
 **83 renglones:** 81 con precio, 1 tachado y 1 sin precio.
 
@@ -175,12 +175,12 @@ una regla que el cliente haya dicho (acta del 2026-11-18, "Datos de la sesión")
 | Chalecos | Mezclilla | 0.250 kg | $10.00 | Sí | |
 | Chalecos | Pluma/grueso | 0.150 kg | $6.00 | Sí | Pesa menos que el de mezclilla; así está escrito |
 | Sudadera | Normal | 0.800 kg | $32.00 | Sí | Confirmado (C-285). La libreta dice "Sodadera" |
-| Batas | Trabajo | 0.100 kg (dudoso) | $4.00 (dudoso) | Sí, solo con esta lectura | Peso y precio escritos uno encima de otro: ampliado, el peso se lee también 0.200 kg y el precio sigue pareciendo $4.00. Es la única que C-285 no resolvió |
+| Batas | Trabajo | 0.100 kg | $4.00 | Sí | Peso y precio escritos uno encima de otro; Arthur fijó 0.100 kg y $4 (C-287) |
 | Batas | Casa/baño | 1.300 kg | $48.00 | **No** (36.92) | Confirmado (C-285). Es de las que no van a $40 el kilo (C-271: "casi todos, pero no todos") |
 | Batas | Seda | 0.800 kg | $32.00 | Sí | |
 | Varios | Overol | 1.00 kg | $40.00 | Sí | El 4 se ve como 7; la cuenta da 40 |
 | Varios | Palazzo | 0.350 kg | $14.00 | Sí | Se ve "74.00"; la cuenta da 14 |
-| Varios | Pants conjunto | 0.450 kg | sin precio | No aplica | La casilla del precio está vacía. A 40 el kilo serían 18.00 |
+| Varios | Pants conjunto | 0.450 kg | sin precio | No aplica | La casilla del precio está vacía. A 40 el kilo serían 18.00. Arthur puso 0 (C-287); falta saber si 0 es que no se ofrece |
 | Varios | Pijama | 0.300 kg | $12.00 | Sí | Se ve "72.00"; la cuenta da 12 |
 | Varios | Pijama de seda | 0.200 kg | $8.00 | Sí | |
 | Varios | Bufandas | 0.100 kg | $4.00 | Sí | |
@@ -233,9 +233,9 @@ tiene su precio en el mismo renglón. No hay cuenta que compruebe estas cifras.
 
 ## Lo que conviene confirmar con quien escribió la libreta
 
-1. La bata de trabajo, la única cifra que sigue `(dudoso)` después de C-285, y los dos renglones `[ilegible]` de Varios, que están tachados.
+1. Resuelto: Arthur fijó la bata de trabajo (C-287). Los dos renglones `[ilegible]` de Varios están tachados y no entran.
 2. Las 8 filas de Lavandería que no dan $40 por kilo: si son así o si hay un error de copia.
-3. El precio de Pants conjunto en Lavandería y el de Almohada en Tintorería, que están en blanco.
+3. El precio de Pants conjunto en Lavandería y el de Almohada en Tintorería: Arthur puso 0 (C-287). Falta saber si quiere decir que no se ofrecen.
 4. **Si falta una hoja.** Por las letras de la agenda (AB, CD, EF, MN, OP), entre la página de enfrente de EF y la MN
    podría haber una hoja que no se fotografió. No se sabe si tiene precios.
 5. Si hay otro precio además del "normal" de Tintorería. En las fotos no aparece.
