@@ -161,6 +161,11 @@ describe.each(PLATAFORMAS)('base-E11: en Expo Go, en %s, la app abre y no ofrece
       const usuario = userEvent.setup();
       await renderRouter(APP, { initialUrl: ruta });
 
+      // El registro pide además el nombre (registro-E36).
+      const conNombre = rutaDeLaApi === 'registro';
+      if (conNombre) {
+        await usuario.type(await screen.findByLabelText('Tu nombre'), 'Persona de prueba');
+      }
       await usuario.type(await screen.findByLabelText('Correo electrónico'), 'persona@ejemplo.com');
       await usuario.type(screen.getByLabelText('Contraseña'), 'contrasena-de-prueba');
       await usuario.press(screen.getByRole('button', { name: boton }));
@@ -170,6 +175,7 @@ describe.each(PLATAFORMAS)('base-E11: en Expo Go, en %s, la app abre y no ofrece
       const [url, opciones] = fetchFalso.mock.calls[0] as [string, RequestInit];
       expect(url).toBe(`${BASE}/${rutaDeLaApi}`);
       expect(JSON.parse(opciones.body as string)).toEqual({
+        ...(conNombre ? { nombre: 'Persona de prueba' } : {}),
         correo: 'persona@ejemplo.com',
         password: 'contrasena-de-prueba',
       });
