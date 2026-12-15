@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Avisos\AvisarAlUsuario;
 use App\Avisos\MandarCorreoDeConfirmacion;
+use App\Avisos\MandarCorreoDeRechazo;
 use App\Exportacion\Exportacion;
 use App\Exportacion\PoliticaDeExportacion;
 use App\Http\Requests\FormularioDeContactoRequest;
@@ -44,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
         // openspec/changes/avisos/design.md).
         Event::listen(PedidoConfirmado::class, AvisarAlUsuario::class);
         Event::listen(EstadoDelPedidoCambiado::class, AvisarAlUsuario::class);
+
+        // El correo del pedido que la lavandería rechaza, con su motivo y la devolución de su pago (avisos-E23; pago-E25).
+        Event::listen(EstadoDelPedidoCambiado::class, MandarCorreoDeRechazo::class);
 
         // La ruta de descarga de Filament pregunta a esta Policy, que solo pasa la pregunta al componente único de
         // autorización (exportacion-E11; ADR-0019).

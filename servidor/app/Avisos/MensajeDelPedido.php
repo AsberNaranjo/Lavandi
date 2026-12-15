@@ -11,9 +11,10 @@ use App\Models\Pedido;
  * Todo mensaje lleva en data el pedido, por su identificador público, y el código de su estado nuevo, para que la app
  * adelante la consulta del seguimiento (ADR-0007). FCM pide que cada valor de data sea texto.
  *
- * Si el estado es uno de los momentos de aviso (config/avisos.php, avisos.momentos), el mensaje es además un aviso
- * visible, con la parte de Android y la de iPhone, cada una con su título y su texto de la configuración
- * (avisos-E16). Si no, lleva solo los datos y el teléfono no muestra nada (avisos-E14).
+ * Si el estado es uno de los momentos de aviso (config/avisos.php, avisos.momentos) o una de las excepciones que se
+ * avisan, como el rechazo (avisos.excepciones; avisos-E22), el mensaje es además un aviso visible, con la parte de
+ * Android y la de iPhone, cada una con su título y su texto de la configuración (avisos-E16). Si no, lleva solo los
+ * datos y el teléfono no muestra nada (avisos-E14).
  */
 final class MensajeDelPedido
 {
@@ -21,11 +22,16 @@ final class MensajeDelPedido
     public const CAMBIO_DE_ESTADO = 'cambio_de_estado';
 
     /**
-     * Si el estado es uno de los momentos de aviso: está en la lista de config/avisos.php, la única (ADR-0008).
+     * El título y el texto del aviso visible de ese estado: el de su momento, de la lista de config/avisos.php, la única
+     * (ADR-0008), o el de su excepción; null si no se avisa.
+     *
+     * @return array{titulo: string, texto: string}|null
      */
-    public static function esMomento(string $estado): bool
+    private static function avisoDelEstado(string $estado): ?array
     {
-        return is_array(config("avisos.momentos.{$estado}"));
+        $aviso = config("avisos.momentos.{$estado}") ?? config("avisos.excepciones.{$estado}");
+
+        return is_array($aviso) ? $aviso : null;
     }
 
     /**
@@ -39,8 +45,10 @@ final class MensajeDelPedido
             'estado' => $estado,
         ];
 
-        return self::esMomento($estado)
-            ? ['data' => $datos, ...self::avisoVisible($pedido, config("avisos.momentos.{$estado}"))]
+        $aviso = self::avisoDelEstado($estado);
+
+        return $aviso !== null
+            ? ['data' => $datos, ...self::avisoVisible($pedido, $aviso)]
             : ['data' => $datos, ...self::soloDatos()];
     }
 

@@ -62,4 +62,21 @@ return [
         ],
     ],
 
+    /*
+     * Los avisos visibles de los estados fuera del flujo, por el código del estado que los dispara. No son momentos del
+     * contrato ni cuentan para el quinto del criterio A.4.3 (DD-011): avisan de una excepción que el usuario tiene que
+     * saber.
+     *
+     * - rechazado: la lavandería rechazó el pedido con su motivo y se le devuelve el pago (pago-E25; avisos-E22). Es la
+     *   lectura provisional de DD-103, que sigue abierta; el motivo lo ve en la app y en el correo, no en el aviso.
+     *
+     * Los textos son propuesta de EL PRESTADOR, como los de los momentos, hasta que Nadir los apruebe (DD-106).
+     */
+    'excepciones' => [
+        'rechazado' => [
+            'titulo' => 'Pedido rechazado',
+            'texto' => 'La lavandería no pudo tomar tu pedido :folio. Te devolvemos tu pago: abre tu pedido para ver cómo va.',
+        ],
+    ],
+
 ];
