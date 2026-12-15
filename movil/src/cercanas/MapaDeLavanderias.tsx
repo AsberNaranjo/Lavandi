@@ -2,12 +2,14 @@
 // (ADR-0009): sin provider, la librería usa MapKit en iPhone y Google Maps en Android. No se le pasa provider en ningún
 // caso, ni se fija Google en iPhone. Lleva un pin por lavandería y se abre centrado en el punto de la consulta.
 // Si la compilación de Android no trae la llave de Google Maps, el mapa es el alterno, con un marcador por lavandería
-// que al tocarse la elige igual (src/cercanas/mapa.ts; ADR-0009, adenda del 2026-12-14).
+// que al tocarse la elige igual (src/cercanas/mapa.ts; ADR-0009, adenda del 2026-12-14). En lugar de showsUserLocation
+// lleva el punto de la persona en el centro, que es su ubicación (cercanas-E04); no la sigue si se mueve.
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { StyleSheet } from 'react-native';
 
 import { MapaAlterno } from '../mapa-alterno/MapaAlterno';
 import { vistaAlrededorDe, type FiguraDelMapa } from '../mapa-alterno/pagina';
+import { TEXTOS_DEL_MAPA_ALTERNO } from '../mapa-alterno/textos';
 import { color } from '../tema/theme';
 import type { LavanderiaCercana, Punto } from './api';
 import { mapaDeLaApp } from './mapa';
@@ -32,13 +34,18 @@ function regionAlrededorDe({ latitud, longitud }: Punto): Region {
 
 export function MapaDeLavanderias({ centro, lavanderias, alElegir }: Propiedades) {
   if (mapaDeLaApp() === 'alterno') {
-    const marcadores: FiguraDelMapa[] = lavanderias.map((lavanderia) => ({
-      tipo: 'marcador',
-      id: lavanderia.id_publico,
-      punto: [lavanderia.latitud, lavanderia.longitud],
-      etiqueta: lavanderia.nombre,
-      relleno: 'lleno',
-    }));
+    const marcadores: FiguraDelMapa[] = [
+      { tipo: 'ubicacion', punto: [centro.latitud, centro.longitud], etiqueta: TEXTOS_DEL_MAPA_ALTERNO.estasAqui },
+      ...lavanderias.map(
+        (lavanderia): FiguraDelMapa => ({
+          tipo: 'marcador',
+          id: lavanderia.id_publico,
+          punto: [lavanderia.latitud, lavanderia.longitud],
+          etiqueta: lavanderia.nombre,
+          relleno: 'lleno',
+        }),
+      ),
+    ];
     return (
       <MapaAlterno
         testID="mapa"

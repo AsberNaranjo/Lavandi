@@ -4,4 +4,6 @@ export const TEXTOS_DEL_MAPA_ALTERNO = {
   // Cuando el mapa no carga, casi siempre por falta de internet: Leaflet y las teselas llegan por la red.
   sinConexion: 'No pudimos cargar el mapa. Revisa tu conexión a internet.',
   intentarDeNuevo: 'Intentar de nuevo',
+  // Lo que dice el lector de pantalla del punto de la persona, el que los mapas nativos pintan con showsUserLocation.
+  estasAqui: 'Estás aquí',
 } as const;

@@ -53,7 +53,9 @@ export interface Vista {
  * - marcador: un círculo que se toca, lleno con el color de acción o hueco con su borde, con o sin letra;
  * - circulo: un círculo con su radio en metros, que no se toca;
  * - poligono: una figura con sus contornos, el primero por fuera y los demás sus huecos, que no se toca;
- * - letrero: unos renglones sobre la superficie, centrados en su punto, que no se tocan.
+ * - letrero: unos renglones sobre la superficie, centrados en su punto, que no se tocan;
+ * - ubicacion: el punto de la persona, como el que pintan los mapas nativos con showsUserLocation, debajo de los
+ *   marcadores y que no se toca.
  */
 export type FiguraDelMapa =
   | {
@@ -67,7 +69,8 @@ export type FiguraDelMapa =
     }
   | { tipo: 'circulo'; punto: Coordenada; radioEnMetros: number; color: string; opacidad: number }
   | { tipo: 'poligono'; contornos: Coordenada[][]; color: string; opacidad: number }
-  | { tipo: 'letrero'; punto: Coordenada; etiqueta: string; renglones: { texto: string; cifra?: boolean }[] };
+  | { tipo: 'letrero'; punto: Coordenada; etiqueta: string; renglones: { texto: string; cifra?: boolean }[] }
+  | { tipo: 'ubicacion'; punto: Coordenada; etiqueta: string };
 
 /** Encuadrar unos puntos: con uno solo, la caja de `abarcaConUno` grados alrededor de él. */
 export interface Encuadre {
@@ -139,6 +142,10 @@ export function leerMensaje(datos: string): MensajeDelMapa | null {
 const MEDIDA_DEL_MARCADOR = espaciado[6];
 const AREA_DEL_MARCADOR = accesibilidad.area_tactil_minima_dp;
 const ORILLA = 2 * grosor.control;
+// El punto de la persona: más chico que un marcador, con el color de información y un halo, para no confundirlo con una
+// lavandería.
+const MEDIDA_DE_LA_UBICACION = espaciado[4];
+const HALO_DE_LA_UBICACION = espaciado[1];
 
 // La hoja de estilos de la página: el mapa ocupa todo el WebView, con el fondo del marco mientras llegan las teselas.
 const ESTILOS = `
@@ -157,6 +164,10 @@ body, #mapa { background: ${color.semantico.superficie_hundida}; font-family: sa
   border: ${grosor.control}px solid ${color.semantico.borde_fuerte}; background: ${color.semantico.superficie};
   color: ${color.semantico.texto}; font-size: ${tipografia.escala.menor}px; font-weight: ${tipografia.peso.semifuerte}; }
 .letrero .cifra { font-size: ${tipografia.escala.cuerpo}px; font-weight: ${tipografia.peso.fuerte}; }
+.ubicacion { box-sizing: border-box; width: ${MEDIDA_DE_LA_UBICACION}px; height: ${MEDIDA_DE_LA_UBICACION}px;
+  border-radius: ${radio.pildora}px; border: ${ORILLA}px solid ${color.semantico.superficie};
+  background: ${color.estado.informacion};
+  box-shadow: 0 0 0 ${HALO_DE_LA_UBICACION}px ${color.estado.informacion}40; }
 `;
 
 // El código de la página. Corre en el WebView: es JavaScript sin TypeScript, que solo usa Leaflet y el DOM.
@@ -208,11 +219,22 @@ const CODIGO = `
     return L.marker(figura.punto, { icon: icono, interactive: false, keyboard: false });
   }
 
+  // Debajo de los marcadores, para que un pin encima de la persona se pueda tocar.
+  function ubicacion(figura) {
+    var punto = document.createElement('div');
+    punto.className = 'ubicacion';
+    punto.setAttribute('role', 'img');
+    punto.setAttribute('aria-label', figura.etiqueta);
+    var icono = L.divIcon({ html: punto, className: 'icono', iconSize: [datos.area, datos.area] });
+    return L.marker(figura.punto, { icon: icono, interactive: false, keyboard: false, zIndexOffset: -1000 });
+  }
+
   function figuraEnElMapa(figura) {
     var trazo = { color: datos.orilla.color, weight: datos.orilla.grosor, opacity: 1, interactive: false };
     switch (figura.tipo) {
       case 'marcador': return marcador(figura);
       case 'letrero': return letrero(figura);
+      case 'ubicacion': return ubicacion(figura);
       case 'circulo':
         return L.circle(figura.punto, L.extend({ radius: figura.radioEnMetros, fillColor: figura.color,
           fillOpacity: figura.opacidad }, trazo));
