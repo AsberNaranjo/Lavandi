@@ -37,7 +37,7 @@ use Illuminate\Http\JsonResponse;
  *         }
  *       ],                                              vacía, sin error, si no hay ninguna (cercanas-E11)
  *       "en_zona_de_servicio": true | false             false si el punto no cae en la zona activa de ninguna
- *     }                                                 plaza activa; la lista va vacía (cercanas-E08 y E14)
+ *     }                                                 plaza activa; la lista va vacía (cercanas-E08 y E23)
  *
  *     401  { "message": "Unauthenticated." }            sin sesión (cercanas-E10)
  *     403  { "message": "Esta cuenta no tiene acceso." }  la cuenta no tiene el rol de usuario
