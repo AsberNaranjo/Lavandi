@@ -17,8 +17,9 @@ use Illuminate\Support\Facades\DB;
  * - Aceptar (repartidor-E15): la oferta pasa a aceptado y el pedido queda suyo, en pedidos.id_repartidores. Desde ahí
  *   tiene sus botones de estado (App\Pedidos\CambioDeEstado). A otro repartidor con una oferta del mismo pedido deja de
  *   aparecerle (App\Autorizacion\Autorizacion::pedidosDelRepartidor()).
- * - Rechazar (repartidor-E16): la oferta pasa a rechazado con su motivo, y el pedido deja de estar asignado a él. Qué
- *   pasa después con el pedido (se reasigna, se avisa o se detiene) espera DD-014 (repartidor-E18): aquí no se toca.
+ * - Rechazar (repartidor-E16): la oferta pasa a rechazado con su motivo, y el pedido deja de estar asignado a él. El
+ *   pedido queda para asignar otra vez, con quién lo rechazó y por qué (repartidor-E18; App\Repartidores\
+ *   AsignacionDeRepartidor): aquí no se toca.
  *
  * Ninguna de las dos cambia el estado del pedido ni agrega un evento a su historial: la oferta no es un estado del
  * pedido (ADR-0021). Una oferta ya respondida no se vuelve a responder, y no se acepta un pedido que ya no está en curso
