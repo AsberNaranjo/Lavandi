@@ -45,6 +45,12 @@ class EstadoPedido extends Modelo
     /** La lavandería rechazó el pedido con su motivo (Módulo B #2). Fuera de los cinco: la banda de excepción (C-201). */
     public const RECHAZADO = 'rechazado';
 
+    /**
+     * Su dueño lo canceló a tiempo, hasta 30 minutos antes del inicio de su ventana de recolección, con el reembolso de
+     * lo que pagó (C-259 y C-289; estados-E28). Fuera de los cinco: la banda de excepción (C-201), como rechazado.
+     */
+    public const CANCELADO = 'cancelado';
+
     protected $table = 'estados_pedido';
 
     protected $primaryKey = 'id_estados_pedido';

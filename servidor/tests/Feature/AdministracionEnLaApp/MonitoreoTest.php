@@ -346,8 +346,9 @@ class MonitoreoTest extends TestCase
     #[TestDox('administracion-app-E69: con un pedido en cada estado del catálogo, los estados de la respuesta son justo los de los pedidos que el monitoreo trae: un estado activo nunca falta en "estados" ni sobra uno que no lo es')]
     public function test_administracion_app_e69_un_estado_activo_nunca_falta_ni_sobra_uno_que_no_lo_es(): void
     {
-        // Un pedido en cada estado del catálogo, en su orden de botones: si el catálogo suma un estado, como cancelado, esta
-        // prueba falla hasta que se decide si el monitoreo lo cuenta como activo (administracion-E08; DD-016).
+        // Un pedido en cada estado del catálogo, en su orden de botones: si el catálogo suma un estado, esta prueba falla
+        // hasta que se decide si el monitoreo lo cuenta como activo. El cancelado ya se decidió: no es activo (adenda del
+        // 2026-12-14 de ADR-0021; C-259 y C-289).
         $sembrados = [];
 
         $sembrados[EstadoPedido::POR_PAGAR] = $this->pedidoPorPagarEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
@@ -356,6 +357,11 @@ class MonitoreoTest extends TestCase
         $rechazado = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
         $this->rechazarComoLaLavanderia($rechazado);
         $sembrados[EstadoPedido::RECHAZADO] = $rechazado;
+
+        // Su dueño lo cancela a tiempo: la ventana es a las 12:00 y el reloj, a las 09:30 (estados-E28).
+        $cancelado = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
+        $this->cancelarComoElUsuario($cancelado->usuario, $cancelado->id_publico)->assertOk();
+        $sembrados[EstadoPedido::CANCELADO] = $cancelado;
 
         $aceptado = $this->pedidoConfirmadoEn($this->lavanderia, $this->cuentaDeUsuario(), '12:00');
         $this->aceptarComoLaLavanderia($aceptado);

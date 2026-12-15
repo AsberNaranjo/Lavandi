@@ -3,6 +3,7 @@
 namespace App\Cobro;
 
 use App\Models\Pago;
+use App\Models\Reembolso;
 use Carbon\CarbonImmutable;
 
 /**
@@ -77,4 +78,15 @@ interface Pasarela
      * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
      */
     public function pagosDelPeriodo(CarbonImmutable $desde, CarbonImmutable $hasta): array;
+
+    /**
+     * Le pide a la pasarela que reembolse ese reembolso de su cobro pagado, por su monto, al mismo medio con que se pagó
+     * (C-289; pago-E16), autenticada con la llave de la configuración del entorno (pago-E17). La llamada lleva una llave
+     * de idempotencia del reembolso: pedirlo otra vez no reembolsa dos veces. No guarda nada: quien llama
+     * (App\Cobro\ReembolsoDelCobro) pone en la fila lo que respondió la pasarela.
+     *
+     * @throws ReembolsoNoAdmitido si la pasarela no reembolsa ese medio de pago, como el efectivo en OXXO (pago-E24)
+     * @throws PasarelaNoDisponible si falta la llave, la pasarela no responde o rechaza la petición
+     */
+    public function reembolsar(Reembolso $reembolso): ReembolsoDePasarela;
 }

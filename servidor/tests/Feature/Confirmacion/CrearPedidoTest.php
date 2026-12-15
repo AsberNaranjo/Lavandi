@@ -86,6 +86,7 @@ class CrearPedidoTest extends TestCase
             'id_publico' => $pedido->id_publico,
             'folio' => null,
             'confirmado_en' => null,
+            'cancelado_en' => null,
             'estado' => ['codigo' => EstadoPedido::POR_PAGAR, 'nombre' => 'Por pagar', 'visible_usuario' => false],
             // Los cinco del seguimiento, también mientras espera su pago, sin hora: no ha llegado a ninguno (estados-E01
             // y E24).
@@ -117,6 +118,15 @@ class CrearPedidoTest extends TestCase
             'entrega' => $this->copiaEsperada($casa),
             'monto_estimado' => null,
             'envio' => null,
+            // Mientras espera su pago no se cancela (estados-E30); el límite es 30 minutos antes de la ventana (C-259 y
+            // C-289), en la hora de la plaza. Sin cancelar, no hay devolución.
+            'cancelacion' => [
+                'se_puede' => false,
+                'motivo' => 'estado',
+                'limite' => '2026-12-03T10:30:00-06:00',
+                'hora_limite' => '10:30',
+            ],
+            'reembolso' => null,
         ]]);
     }
 

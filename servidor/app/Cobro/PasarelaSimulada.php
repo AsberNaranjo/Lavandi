@@ -4,6 +4,7 @@ namespace App\Cobro;
 
 use App\Models\EventoPasarela;
 use App\Models\Pago;
+use App\Models\Reembolso;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Cache;
@@ -27,7 +28,9 @@ use Illuminate\Support\Str;
  * - lleva sus propios libros: cada aviso de aprobado que manda es un pago que acreditó, con el monto de su orden, y la
  *   conciliación los lee con pagosDelPeriodo(), como leería los de la API de una pasarela real (segunda adenda del
  *   2026-11-22 de ADR-0010, decisión 6). Las pruebas pueden acreditar un pago distinto o quitar uno, para simular una
- *   diferencia (administracion-E21).
+ *   diferencia (administracion-E21);
+ * - reembolsa un cobro pagado con tarjeta, y como Stripe no reembolsa el efectivo de OXXO (pago-E24), tampoco el que se
+ *   pagó en efectivo (pago-E16). Las pruebas pueden dejarla sin responder a los reembolsos, como una pasarela caída.
  *
  * Las órdenes y los pagos de sus libros viven en la caché de la aplicación, no en la base: no son de la plataforma, sino
  * de la pasarela, y así duran entre una petición y otra en local, como los de una pasarela real. En las pruebas, la
@@ -53,9 +56,12 @@ final class PasarelaSimulada implements Pasarela
     /**
      * Las peticiones que recibió, en orden.
      *
-     * @var list<array{operacion: string, autorizacion: string, orden?: string, monto?: string, pago?: string, desde?: string, hasta?: string}>
+     * @var list<array{operacion: string, autorizacion: string, orden?: string, monto?: string, pago?: string, desde?: string, hasta?: string, reembolso?: string}>
      */
     private array $peticiones = [];
+
+    /** Si no responde a los reembolsos, como una pasarela caída. Solo para las pruebas. */
+    private bool $sinReembolsos = false;
 
     /**
      * Las órdenes cuyo checkout ya venció.
@@ -181,6 +187,46 @@ final class PasarelaSimulada implements Pasarela
     }
 
     /**
+     * Reembolsa el reembolso de un cobro pagado con tarjeta, con una referencia nueva: queda reembolsado. Como Stripe, no
+     * reembolsa el efectivo (pago-E24). Sin llave no hay petición (pago-E17).
+     *
+     * @throws ReembolsoNoAdmitido si el cobro se pagó en efectivo
+     * @throws PasarelaNoDisponible sin llave, o si una prueba la dejó sin responder a los reembolsos
+     */
+    public function reembolsar(Reembolso $reembolso): ReembolsoDePasarela
+    {
+        $cobro = $reembolso->pago;
+
+        // Como Stripe, lo rechaza antes de pedir nada: no llega ninguna petición.
+        if ($cobro->metodo === Pago::EFECTIVO) {
+            throw new ReembolsoNoAdmitido('La pasarela simulada, como Stripe, no reembolsa los pagos en efectivo.');
+        }
+
+        $this->peticiones[] = [
+            'operacion' => 'reembolsar',
+            'autorizacion' => $this->autorizacion(),
+            'orden' => (string) $cobro->id_pasarela_orden,
+            'monto' => (string) $reembolso->monto,
+            'pago' => $cobro->id_publico,
+            'reembolso' => (string) $reembolso->getKey(),
+        ];
+
+        if ($this->sinReembolsos) {
+            throw new PasarelaNoDisponible('La pasarela simulada no respondió al reembolso.');
+        }
+
+        return new ReembolsoDePasarela('reembolso-simulado-'.Str::lower((string) Str::ulid()), Reembolso::REEMBOLSADO);
+    }
+
+    /**
+     * Deja de responder a los reembolsos, como una pasarela caída. Solo para las pruebas.
+     */
+    public function sinResponderReembolsos(): void
+    {
+        $this->sinReembolsos = true;
+    }
+
+    /**
      * El aviso que mandaría la pasarela simulada para la orden, con su cuerpo y su cabecera de firma, para las pruebas y
      * las herramientas de desarrollo. Sin identificador, el aviso es nuevo. Si la orden es suya, el aviso trae su monto y
      * su cobro, como los de una pasarela real; lo que se pase en $datos los reemplaza. Un aviso de aprobado de una orden
@@ -252,7 +298,7 @@ final class PasarelaSimulada implements Pasarela
     /**
      * Las peticiones que recibió, para las pruebas.
      *
-     * @return list<array{operacion: string, autorizacion: string, orden?: string, monto?: string, pago?: string, desde?: string, hasta?: string}>
+     * @return list<array{operacion: string, autorizacion: string, orden?: string, monto?: string, pago?: string, desde?: string, hasta?: string, reembolso?: string}>
      */
     public function peticiones(): array
     {

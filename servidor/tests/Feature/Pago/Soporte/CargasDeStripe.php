@@ -212,6 +212,33 @@ final class CargasDeStripe
         ];
     }
 
+    /** El reembolso de los ejemplos de la documentación (docs.stripe.com/api/refunds/object). */
+    public const REEMBOLSO = 're_1Nispe2eZvKYlo2Cd31jOCgZ';
+
+    /**
+     * El reembolso que responde POST /v1/refunds.
+     *
+     * Grado E, SIN VERIFICAR: docs.stripe.com/api/refunds/create y /api/refunds/object, consultadas el 2026-12-14. status
+     * es pending, requires_action, succeeded, failed o canceled; amount va en centavos.
+     *
+     * @return array<string, mixed>
+     */
+    public static function reembolso(string $estado = 'succeeded', int $centavos = 18000): array
+    {
+        return [
+            'id' => self::REEMBOLSO,
+            'object' => 'refund',
+            'amount' => $centavos,
+            'charge' => 'ch_3MmlLrLkdIwHu7ix0snN0B15',
+            'created' => 1692942318,
+            'currency' => 'mxn',
+            'metadata' => [],
+            'payment_intent' => self::PAGO,
+            'reason' => 'requested_by_customer',
+            'status' => $estado,
+        ];
+    }
+
     /**
      * El cuerpo de un error de la API: { "error": { "type": …, "code": …, "message": … } }.
      *

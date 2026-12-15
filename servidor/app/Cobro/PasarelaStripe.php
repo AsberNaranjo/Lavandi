@@ -4,6 +4,7 @@ namespace App\Cobro;
 
 use App\Models\EventoPasarela;
 use App\Models\Pago;
+use App\Models\Reembolso;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -280,6 +281,80 @@ final class PasarelaStripe implements Pasarela
         usort($movimientos, fn (MovimientoDePasarela $uno, MovimientoDePasarela $otro): int => $otro->pagadoEn <=> $uno->pagadoEn);
 
         return $movimientos;
+    }
+
+    /**
+     * El reembolso del cobro, al mismo medio con que se pagó (C-289; pago-E16): GET /v1/checkout/sessions/{id} para el
+     * intento de pago de la sesión del cobro, y POST /v1/refunds con ese payment_intent, el monto del reembolso en
+     * centavos, el motivo requested_by_customer, el cobro y el reembolso en su metadata, y una llave de idempotencia del
+     * reembolso: pedirlo otra vez devuelve el mismo reembolso en lugar de crear otro (grado E, /api/refunds/create y
+     * /api/idempotent_requests, consultadas el 2026-12-14). El estado de Stripe se traduce así (/api/refunds/object):
+     *
+     * - succeeded: reembolsado;
+     * - pending y requires_action: pendiente, con su referencia;
+     * - failed y canceled: fallido.
+     *
+     * Un cobro en efectivo no se le pide: Stripe no reembolsa los pagos de OXXO ("OXXO payments can't be refunded",
+     * /payments/oxxo, "Reembolsos", consultada el 2026-12-14; pago-E24).
+     *
+     * @throws ReembolsoNoAdmitido si el cobro se pagó en efectivo
+     * @throws PasarelaNoDisponible sin llave, sin sesión con su intento de pago, o si Stripe no responde o lo rechaza
+     */
+    public function reembolsar(Reembolso $reembolso): ReembolsoDePasarela
+    {
+        $cobro = $reembolso->pago;
+
+        if ($cobro->metodo === Pago::EFECTIVO) {
+            throw new ReembolsoNoAdmitido('Stripe no reembolsa los pagos de OXXO: se devuelve por otro medio (pago-E24).');
+        }
+
+        $intento = $this->intentoDePagoDeLaSesion($cobro);
+
+        $respuesta = $this->enviar('crear el reembolso', fn (PendingRequest $api): Response => $api
+            ->asForm()
+            ->withHeaders(['Idempotency-Key' => implode(':', ['reembolso', $cobro->id_publico, (string) $reembolso->getKey()])])
+            ->post('/v1/refunds', [
+                'payment_intent' => $intento,
+                'amount' => self::centavos((string) $reembolso->monto),
+                'reason' => 'requested_by_customer',
+                'metadata' => ['pago' => $cobro->id_publico, 'reembolso' => (string) $reembolso->getKey()],
+            ]));
+
+        $id = self::textoNoVacio($respuesta->json('id'));
+
+        if ($id === null) {
+            throw new PasarelaNoDisponible('Stripe no devolvió el reembolso.');
+        }
+
+        return new ReembolsoDePasarela($id, match ($respuesta->json('status')) {
+            'succeeded' => Reembolso::REEMBOLSADO,
+            'failed', 'canceled' => Reembolso::FALLIDO,
+            default => Reembolso::PENDIENTE,
+        });
+    }
+
+    /**
+     * El intento de pago de la sesión del cobro: lo que reembolsa Stripe. La sesión completa lo trae como su id.
+     *
+     * @throws PasarelaNoDisponible si el cobro no tiene sesión, o la sesión no tiene intento de pago
+     */
+    private function intentoDePagoDeLaSesion(Pago $cobro): string
+    {
+        if ($cobro->id_pasarela_orden === null) {
+            throw new PasarelaNoDisponible('El cobro no tiene una sesión de Stripe que reembolsar.');
+        }
+
+        $sesion = $this->enviar(
+            'consultar la sesión que se reembolsa',
+            fn (PendingRequest $api): Response => $api->get('/v1/checkout/sessions/'.rawurlencode($cobro->id_pasarela_orden)),
+        );
+
+        $intento = $sesion->json('payment_intent');
+        // Si viniera expandido, su id.
+        $intento = is_array($intento) ? ($intento['id'] ?? null) : $intento;
+
+        return self::textoNoVacio($intento)
+            ?? throw new PasarelaNoDisponible('La sesión de Stripe del cobro no tiene un intento de pago que reembolsar.');
     }
 
     /**

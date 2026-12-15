@@ -40,6 +40,8 @@ class NombresDelEstadoTest extends TestCase
         'listo' => 'Listo',
         'en_entrega' => 'En proceso de entrega',
         'entregado' => 'Entregado',
+        // El que siembra la cancelación (C-259 y C-289; adenda del 2026-12-14 de ADR-0021): no lo tenía el panel.
+        'cancelado' => 'Cancelado',
     ];
 
     #[TestDox('administracion-app-E11: cada estado del catálogo se nombra como lo nombraba el panel, Aceptado y En proceso de entrega por su estado operativo y no por el paso que ve el usuario')]

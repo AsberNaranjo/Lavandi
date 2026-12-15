@@ -33,11 +33,13 @@ use Illuminate\Support\Str;
  *       "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1z",   el ULID del pedido; la API nunca lo identifica de otra forma
  *       "folio": null | "…",                          vacío hasta Confirmado; su formato, ADR-0020
  *       "confirmado_en": null | "2026-12-03T15:30:00Z",  el instante en que pasó a Confirmado, en UTC
+ *       "cancelado_en": null | "2026-12-03T16:00:00Z",   el instante en que su dueño lo canceló, en UTC (estados-E20)
  *       "estado": {
  *         "codigo": "confirmado",                     el paso del seguimiento en que el usuario ve el estado actual:
  *                                                     con la lavandería en "aceptado" sale "confirmado", y en
  *                                                     "en_entrega", "listo" (ADR-0021 y su adenda del 2026-11-22).
- *                                                     Fuera del flujo, el código del estado: "por_pagar" o "rechazado"
+ *                                                     Fuera del flujo, el código del estado: "por_pagar",
+ *                                                     "rechazado" o "cancelado"
  *         "nombre": "Confirmado",                     el nombre para el usuario
  *         "visible_usuario": true                     false fuera del flujo, como en el estado previo al pago (DD-123)
  *                                                     o en "rechazado" (estados-E19 espera DD-103): la app no lo nombra
@@ -82,10 +84,19 @@ use Illuminate\Support\Str;
  *       },
  *       "entrega": { ...igual que recogida... },      la misma copia si se entrega en la recogida
  *       "monto_estimado": null,                       vacío hasta DD-012 y DD-010 (confirmacion-E02)
- *       "envio": null                                 vacío hasta DD-019 y DD-025 (confirmacion-E03)
+ *       "envio": null,                                vacío hasta DD-019 y DD-025 (confirmacion-E03)
+ *       "cancelacion": {                              si su dueño lo puede cancelar ahora (C-259 y C-289; estados-E28
+ *         "se_puede": true,                           y E29): el detalle está en CancelacionesController
+ *         "motivo": null | "fuera_de_plazo" | "estado",
+ *         "limite": "2026-12-03T10:30:00-06:00",
+ *         "hora_limite": "10:30"
+ *       },
+ *       "reembolso": null | { "estado": "reembolsado", "monto": "180.00", "metodo": "tarjeta",
+ *                              "reembolsado_en": "2026-12-03T16:00:00Z" }
+ *                                                     la devolución de su pago, si lo canceló (pago-E16 y pago-E24)
  *     }
  *
- * La política de cancelación no viaja todavía: espera DD-016 (confirmacion-E04).
+ * La cancelación es POST /api/pedidos/{id_publico}/cancelar, con su contrato en CancelacionesController.
  *
  * ---------------------------------------------------------------------------------------------------------------------
  *

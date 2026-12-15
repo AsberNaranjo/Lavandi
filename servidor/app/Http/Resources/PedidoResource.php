@@ -3,9 +3,14 @@
 namespace App\Http\Resources;
 
 use App\Models\EstadoPedido;
+use App\Models\Pago;
 use App\Models\Pedido;
 use App\Models\PedidoDireccion;
 use App\Models\PedidoServicio;
+use App\Models\Reembolso;
+use App\Pedidos\CancelacionDelPedido;
+use App\Pedidos\PlazoDeCancelacion;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,6 +22,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * Lleva la copia del pedido, nunca la dirección guardada ni el precio actual de la lavandería (confirmacion-E14). No
  * lleva la llave interna, ni la cuenta, ni la plaza, ni de qué dirección guardada salió la copia.
+ *
+ * Lleva también si su dueño lo puede cancelar y hasta qué hora, y la devolución de su pago si lo canceló (estados-E20,
+ * E28 y E29; pago-E16; C-259 y C-289).
  *
  * @mixin Pedido
  */
@@ -34,6 +42,7 @@ class PedidoResource extends JsonResource
             'eventos',
             'servicios' => fn ($servicios) => $servicios->with(['tipo', 'unidad'])->orderBy('id_pedido_servicios'),
             'direcciones' => fn ($direcciones) => $direcciones->conCoordenadas(),
+            'cobro.reembolsos',
         ]));
     }
 
@@ -51,6 +60,8 @@ class PedidoResource extends JsonResource
             'id_publico' => $this->id_publico,
             'folio' => $this->folio,
             'confirmado_en' => $this->confirmado_en?->toIso8601ZuluString(),
+            // El instante en que su dueño lo canceló, en UTC; null si no está cancelado (estados-E20).
+            'cancelado_en' => $this->cancelado_en?->toIso8601ZuluString(),
             'estado' => self::estadoParaElUsuario($this->estado),
             // Los cinco estados que ve el usuario, en el orden del contrato, para pintar el seguimiento (estados-E01),
             // cada uno con la hora en que el pedido llegó a él, en la hora de la plaza, o null si no ha llegado
@@ -91,6 +102,51 @@ class PedidoResource extends JsonResource
             // Vacíos hasta DD-012 y DD-010, y DD-019 y DD-025.
             'monto_estimado' => $this->monto_estimado,
             'envio' => $this->envio,
+            'cancelacion' => self::cancelacion(CancelacionDelPedido::plazo($this->resource), $zona),
+            'reembolso' => self::reembolso($this->cobro),
+        ];
+    }
+
+    /**
+     * Si su dueño puede cancelar el pedido ahora, por qué no si no puede, y el límite, en la hora de la plaza
+     * (estados-E28, E29 y E32; C-259 y C-289). Lo decide el servidor: la app solo lo muestra.
+     *
+     * @return array{se_puede: bool, motivo: string|null, limite: string, hora_limite: string}
+     */
+    private static function cancelacion(PlazoDeCancelacion $plazo, string $zona): array
+    {
+        $limite = $plazo->limite->setTimezone($zona);
+
+        return [
+            'se_puede' => $plazo->sePuede(),
+            'motivo' => $plazo->motivo,
+            'limite' => $limite->toIso8601String(),
+            'hora_limite' => $limite->format('H:i'),
+        ];
+    }
+
+    /**
+     * La devolución más reciente del cobro, si la hay: en qué va, por cuánto y con qué se pagó, para que la app diga
+     * cómo va (estados-E20; pago-E16 y pago-E24). No lleva la referencia de la pasarela.
+     *
+     * @return array{estado: string, monto: string, metodo: string, reembolsado_en: string|null}|null
+     */
+    private static function reembolso(?Pago $cobro): ?array
+    {
+        /** @var Reembolso|null $reembolso */
+        $reembolso = $cobro?->reembolsos->sortByDesc('id_reembolsos')->first();
+
+        if ($cobro === null || $reembolso === null) {
+            return null;
+        }
+
+        return [
+            'estado' => $reembolso->estado,
+            'monto' => (string) $reembolso->monto,
+            'metodo' => $cobro->metodo,
+            'reembolsado_en' => $reembolso->reembolsado_en instanceof CarbonImmutable
+                ? $reembolso->reembolsado_en->toIso8601ZuluString()
+                : null,
         ];
     }
 

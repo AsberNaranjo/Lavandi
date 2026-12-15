@@ -35,4 +35,13 @@ return [
      */
     'comentario_de_calificacion_maximo' => 1000,
 
+    /*
+     * Hasta cuántos minutos antes del inicio de la ventana de recolección elegida puede su dueño cancelar el pedido
+     * pagado, con el reembolso de lo que pagó: 30 (C-259, "hasta 30 minutos antes de la recolección"; C-289, "cuentan
+     * desde que inicia" la ventana). Pasado ese límite la app no ofrece cancelar (estados-E29 y E32). Es una sola regla,
+     * no una por plaza: C-259 no las distingue. La app muestra el mismo número en el resumen
+     * (movil/src/pedido/cancelacion.ts; confirmacion-E04); si cambia aquí, cambia allá.
+     */
+    'minutos_para_cancelar' => 30,
+
 ];

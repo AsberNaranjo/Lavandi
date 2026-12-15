@@ -175,6 +175,17 @@ trait EstadosDePrueba
     }
 
     /**
+     * El usuario cancela el pedido con su sesión (estados-E28; C-259 y C-289). Olvida la cuenta de la petición anterior
+     * (forgetGuards), como dos peticiones reales al servidor.
+     */
+    protected function cancelarComoElUsuario(Usuario $cuenta, string $identificador): TestResponse
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withToken($cuenta->createToken('app')->plainTextToken)->postJson("/api/pedidos/{$identificador}/cancelar");
+    }
+
+    /**
      * La ruta de una foto de prueba ya guardada en la carpeta del pedido, si el paso a ese estado la pide; si no, ninguna.
      *
      * @return list<string>

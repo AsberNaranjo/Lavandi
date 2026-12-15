@@ -8,9 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Un reembolso de un pago, por la pasarela de ese pago (openspec/changes/pago/design.md, "Tablas y migración";
  * vault/arquitectura/modelo-de-datos.md, "Dinero").
  *
- * La tabla nace vacía: cuándo y cuánto se reembolsa esperan DD-012, DD-016 y DD-103 (pago-E15 y pago-E16). Toma la plaza
- * de su pago, y la base rechaza otra con la llave compuesta (id_pagos, id_plazas) (modelo-E06). No se borra nunca: el
- * trigger impedir_cambio() lo impide.
+ * Solo la escribe App\Cobro\ReembolsoDelCobro: hoy, al cancelar su dueño el pedido a tiempo, por todo lo pagado (C-259 y
+ * C-289; pago-E16). El ajuste espera DD-012 (pago-E15) y el rechazo, DD-103 (pago-E25). Toma la plaza de su pago, y la
+ * base rechaza otra con la llave compuesta (id_pagos, id_plazas) (modelo-E06). No se borra nunca: el trigger
+ * impedir_cambio() lo impide.
  */
 class Reembolso extends Modelo
 {

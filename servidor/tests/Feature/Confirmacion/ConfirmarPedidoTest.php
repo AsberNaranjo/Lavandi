@@ -274,12 +274,19 @@ class ConfirmarPedidoTest extends TestCase
             ->all();
 
         $this->assertContains('POST api/pedidos', $rutas);
-        // Las de consultar son el pedido y el historial de la cuenta (historial-y-calificacion, historial-E01). La otra
-        // que escribe es la calificación del servicio (historial-E06), que solo guarda la calificación: abajo se ve que
-        // no confirma nada.
+        // Las de consultar son el pedido y el historial de la cuenta (historial-y-calificacion, historial-E01). Las otras
+        // que escriben son la calificación del servicio (historial-E06), que solo guarda la calificación, y la
+        // cancelación de su dueño (estados-E28), que solo lleva un pedido confirmado a cancelado: abajo se ve que
+        // ninguna confirma nada.
         $this->assertSame([], array_values(array_diff(
             $rutas,
-            ['POST api/pedidos', 'GET api/pedidos', 'GET api/pedidos/{pedido}', 'POST api/pedidos/{pedido}/calificacion'],
+            [
+                'POST api/pedidos',
+                'GET api/pedidos',
+                'GET api/pedidos/{pedido}',
+                'POST api/pedidos/{pedido}/calificacion',
+                'POST api/pedidos/{pedido}/cancelar',
+            ],
         )));
 
         // Y una petición que intente confirmar no encuentra ruta.

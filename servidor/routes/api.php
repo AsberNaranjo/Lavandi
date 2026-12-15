@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AvisosDeLaPasarelaController;
 use App\Http\Controllers\Api\BorradoDeCuentaController;
 use App\Http\Controllers\Api\CalificacionesController;
+use App\Http\Controllers\Api\CancelacionesController;
 use App\Http\Controllers\Api\CatalogoDelTerritorioController;
 use App\Http\Controllers\Api\CuentaController;
 use App\Http\Controllers\Api\DireccionesController;
@@ -120,6 +121,9 @@ Route::middleware(['auth:sanctum', 'autorizar:usuario'])->group(function () {
     // La calificación del servicio de un pedido de la cuenta (historial-y-calificacion). El contrato está en el
     // controlador. Sin whereUlid por lo mismo: uno ajeno, uno que no existe y un folio responden el mismo 404.
     Route::post('pedidos/{pedido}/calificacion', CalificacionesController::class)->name('pedidos.calificacion');
+    // Su dueño cancela el pedido pagado hasta 30 minutos antes de su ventana, con el reembolso (C-259 y C-289; estados-E28
+    // a E30). El contrato está en el controlador. Sin whereUlid por lo mismo: uno ajeno y un folio responden el mismo 404.
+    Route::post('pedidos/{pedido}/cancelar', CancelacionesController::class)->name('pedidos.cancelar');
 
     // El perfil de la cuenta de la sesión, y ninguna otra (perfil-y-soporte). El contrato está en el controlador.
     Route::get('perfil', [PerfilController::class, 'mostrar'])->name('perfil.mostrar');

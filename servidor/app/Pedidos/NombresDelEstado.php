@@ -31,6 +31,8 @@ final class NombresDelEstado
         EstadoPedido::LISTO => 'Listo',
         EstadoPedido::EN_ENTREGA => 'En proceso de entrega',
         EstadoPedido::ENTREGADO => 'Entregado',
+        // Su dueño lo canceló a tiempo (C-259 y C-289; adenda del 2026-12-14 de ADR-0021).
+        EstadoPedido::CANCELADO => 'Cancelado',
     ];
 
     public static function nombre(EstadoPedido $estado): string
