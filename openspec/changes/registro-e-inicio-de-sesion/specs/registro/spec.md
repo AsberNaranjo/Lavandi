@@ -356,3 +356,33 @@ C → C-140, con su complemento, la decisión 56 del acta del 2026-11-20 (C-245)
 - **Y** una cuenta de administración recibe 403 en las dos rutas, sin datos
 - **Y** una cuenta de administración que inicia sesión en la app con su correo y su contraseña recibe 403, sin token
 - **Y**, con esa respuesta, la app no guarda nada y le ofrece abrir el panel (administracion-E25)
+
+### Requirement: Cada papel tiene su entrada y entra a su módulo
+
+El registro de la app DEBE (MUST) preguntar si la persona quiere pedir o repartir, y llevarla al registro del usuario o
+al del repartidor; la cuenta del socio lavandería NO DEBE (MUST NOT) salir de este registro, sino de la administración
+(alta-lavanderias-E32). Con su correo y su contraseña, la cuenta de cada papel DEBE (MUST) entrar a su módulo y no al
+de otro.
+
+Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` (los cuatro módulos accesibles y funcionales); A →
+`NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3, Módulo C #1` (registro del repartidor); C → C-256 ("al momento del
+registro debemos preguntar que quieres hacer, cliente, repartidor?"; las lavanderías se unen desde la administración);
+D → lectura provisional de DD-053, recomendación de Claude; la DD sigue abierta
+
+#### Scenario: registro-E34 — Las cuentas de prueba de cada papel entran a su módulo
+
+- **DADO** el sembrado de la máquina de desarrollo, con las cuentas de prueba de usuario, socio lavandería, repartidor y
+  administración
+- **CUANDO** cada una inicia sesión en la app con su correo y su contraseña de prueba
+- **ENTONCES** recibe su rol y abre la primera ruta de su módulo, y la de los otros módulos le responde 403
+- **Y** la cuenta de socio sin lavandería entra y no tiene lavandería: la app le abre el registro de la lavandería
+
+#### Scenario: registro-E35 — El registro pregunta "¿Quieres pedir o repartir?"
+
+- **DADO** la pantalla de registro de la app, sin sesión
+- **CUANDO** se abre
+- **ENTONCES** arriba pregunta "¿Quieres pedir o repartir?", con "Pedir" elegida: es el registro del usuario
+- **Y** "Repartir" la cambia por el registro del repartidor (repartidor-E04), y "Pedir" la regresa, sin apilar
+  pantallas: "atrás" vuelve a la pantalla que abrió el registro
+- **Y** debajo dice que la cuenta de quien tiene una lavandería la da la administración
+- **Y** los textos viven en el archivo de textos de la entrada, sin el nombre del producto

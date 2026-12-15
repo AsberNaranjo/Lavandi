@@ -172,7 +172,9 @@ El recurso de lavanderías de Filament (ADR-0003, ADR-0011) vive en `servidor/ap
   cambió desde que se abrió la página, como en el `PATCH` de la app: así una lavandería de prueba sin municipio, o con
   sus franjas largas de prueba, se edita en lo demás. La foto del registro es la primera de la lista de fotos
   (alta-lavanderias-E31, en la sección "La descripción y las fotos del perfil").
-- **No hay alta ni borrado:** el alta espera DD-053 (E11) y la baja no borra (E17).
+- **No hay página de crear ni borrado:** la lavandería la registra su socio desde la app (E01), el alta de una pendiente
+  es una acción (E11) y la baja no borra (E17). Al socio lo invita la acción "Invitar socio lavandería" de la lista
+  (E32 a E35; sección «La invitación del socio»).
 - **Suspender y levantar la suspensión** (E14, E15) son acciones de la lista y de la página de cada lavandería, con
   confirmación (`app/Filament/Resources/Lavanderias/Actions/AccionesDeEstado.php`). La regla vive en
   `App\Lavanderias\EstadoDeLaLavanderia`, con la fila bloqueada: se suspende una activa o una pendiente; levantar
@@ -212,6 +214,39 @@ direcciones-E15): solo ubica direcciones del municipio de Durango (`10005`), den
 Durango; cualquier otro municipio responde `direccion_no_encontrada`. Para registrar una lavandería desde la app en
 local, la dirección va en Durango, con el catálogo del territorio ya cargado (`php artisan direcciones:cargar-catalogo`,
 con los archivos de Correos de México que no se versionan, DD-138): sin él, ningún municipio pasa la validación.
+
+## La invitación del socio
+
+Adenda del 2026-12-15, con el hallazgo A7 de la auditoría del 2026-12-07: en producción nadie podía tener la cuenta de
+un socio lavandería, porque el alta de cuentas solo creaba usuarios y el panel no creaba socios. C-256 dice que las
+lavanderías se unen desde la administración, no desde el registro de la app, y pregunta "como abriran sesion, se les
+dara una cuenta o como sera?".
+
+**Implementación provisional, recomendación de Claude; DD-053 sigue abierta.** Son decisiones técnicas grado D de esta
+spec, no del contrato ni del cliente:
+
+1. **La administración invita; el socio registra su lavandería.** La invitación crea solo la cuenta: correo, nombre
+   opcional de la persona y el rol de socio lavandería. La lavandería no se captura en el panel: la registra el socio en
+   la app, que es la función del Módulo B #1 (`NSV-2026-001-v8.pdf:17`), y nace pendiente a nombre de su cuenta (E01,
+   E04 y E11). Así el panel no copia el formulario de la dirección, la foto, los servicios y el horario.
+2. **La cuenta nace sin contraseña** y el socio la fija con el enlace del correo. El enlace es el de la recuperación
+   (ADR-0018, decisión 4): el mismo token del broker en `password_reset_tokens`, la misma página web y el mismo plazo
+   (`RECUPERACION_VENCE_MINUTOS`, 60 por omisión). Solo cambia el correo (`App\Notifications\EnlaceDeInvitacion`), que
+   dice que lo dieron de alta y qué sigue. Si el enlace vence, el socio pide otro con "¿Olvidaste tu contraseña?" o la
+   administración lo invita otra vez. Un plazo más largo para la invitación sería otro broker con su propia página: no
+   se construye mientras nadie lo pida.
+3. **Invitar es idempotente.** Con el correo de una cuenta de socio lavandería que ya existe, no se crea otra: se le
+   vuelve a mandar el enlace y, si llega el nombre, se actualiza. La API responde 201 con la cuenta nueva y 200 con la
+   que ya existía (`cuenta_nueva`). Con el correo de una cuenta de otro rol, o de una borrada, se rechaza con el mensaje
+   de los registros (`CorreoSinCuenta`): en la v1 una cuenta tiene un solo rol (DD-053) y el correo es único entre todas.
+4. **El correo sale después de guardar la cuenta.** Si el transporte falla, la cuenta se queda y la administración
+   vuelve a invitar con el mismo correo. Sin proveedor configurado, el correo va a la bitácora (`MAIL_MAILER=log`).
+5. **Una sola clase para el panel y la API** (`App\Identidad\InvitacionDeSocioLavanderia`; ADR-0022, decisión 9), con
+   su validación (`validar()`) y su alta (`invitar()`); el permiso lo da el componente de autorización
+   (`Autorizacion::puedeInvitarSociosLavanderia()`): solo la administración.
+
+Si DD-053 decide otra entrada (por ejemplo, que la lavandería se registre sola desde la entrada de la app, o que la
+administración capture la lavandería completa), cambian E04 y E32 a E35; el registro del Módulo B (E01 a E03) no cambia.
 
 ## La descripción y las fotos del perfil
 
@@ -377,8 +412,9 @@ que ya tiene no se vuelve a consultar.
 ## Risks / Trade-offs
 
 - [DD-053 sigue abierta y define la entrada al registro y el alta] → Se construye sin esperarla lo que no depende de
-  ella: el registro, la plaza, el perfil, las ventanas, la edición, la suspensión y la baja. La entrada (E04) y el alta
-  (E11, E12) esperan. Si DD-053 decide que el alta la captura la administración sin registro previo en la app, las
+  ella: el registro, la plaza, el perfil, las ventanas, la edición, la suspensión y la baja. El alta (E11, E12) se
+  desbloqueó con C-256, y la entrada (E04) y la invitación del socio (E32 a E35) se construyeron el 2026-12-15 con una
+  lectura provisional (sección «La invitación del socio»). Si DD-053 decide que el alta la captura la administración sin registro previo en la app, las
   validaciones de E01 y E02 se reusan en el formulario del panel.
 - [El estado de la lavandería depende en parte de DD-053] → Suspendida y dada de baja salen del contrato. El modelo ya
   trae los cuatro valores de `lavanderias.estado`; DD-053 decide si un registro de la app pasa por `pendiente`.

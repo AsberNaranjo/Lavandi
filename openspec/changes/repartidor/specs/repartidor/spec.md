@@ -25,12 +25,15 @@ Criterio: A43-6
 - **ENTONCES** la API lo rechaza
 
 #### Scenario: repartidor-E04 — Cómo llega el repartidor a su registro
-- **DADO** la app instalada en el teléfono de una persona
-- **CUANDO** quiere registrarse como repartidor
-- **ENTONCES** llega al registro por la entrada que fije la respuesta pendiente
-- **Y** su cuenta tiene el rol o los roles que fije esa misma respuesta
+- **DADO** la app instalada en el teléfono de una persona, sin sesión
+- **CUANDO** abre el registro y, en "¿Quieres pedir o repartir?", elige "Repartir"
+- **ENTONCES** llega al registro del repartidor (repartidor-E01), y "Pedir" la regresa al registro del usuario, sin
+  apilar pantallas (registro-E35)
+- **Y** su cuenta tiene solo el rol de repartidor: una cuenta, un rol en la v1
 
-SIN RESPUESTA — bloquea: repartidor-E04 (DD-053)
+Implementación provisional, recomendación de Claude; DD-053 sigue abierta. Sigue a C-256: "al momento del registro
+debemos preguntar que quieres hacer, cliente, repartidor?". Si DD-053 decide otra entrada o más de un rol por cuenta,
+cambia este escenario.
 
 ### Requirement: Gestión de repartidores en la administración
 El panel de administración DEBE (MUST) permitir dar de alta, dar de baja, suspender y editar a los socios repartidores, y solo la administración DEBE (MUST) poder hacerlo.
