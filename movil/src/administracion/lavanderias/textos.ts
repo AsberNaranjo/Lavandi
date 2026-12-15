@@ -105,7 +105,30 @@ export const TEXTOS_DE_LAS_LAVANDERIAS = {
   // El lavado en seco espera la unidad que fije DD-010 (alta-lavanderias-E07): sin interruptor (imagen 13).
   lavadoEnSeco: 'Lavado en seco',
   sinLavadoEnSeco: 'La app no lo ofrece mientras no se fije su unidad.',
+  // La invitación del socio lavandería (administracion-app-E82; alta-lavanderias-E32 a E34), con los textos de la acción
+  // del panel (servidor/app/Filament/Resources/Lavanderias/Pages/ListLavanderias.php), para que digan lo mismo. Las
+  // propuestas de los mocks no la dibujan: son textos provisionales, como los de arriba.
+  /** Provisional: el botón de la lista y el título de su pantalla. */
+  invitarSocio: 'Invitar socio lavandería',
+  /** Provisional. */
+  queHaceLaInvitacion:
+    'Creamos su cuenta y le mandamos un correo con el enlace para crear su contraseña. Con ella entra a la app y registra su lavandería, que aparece en la lista como pendiente hasta que le des de alta. Si el correo ya es de un socio, le volvemos a mandar el enlace.',
+  /** Provisional. */
+  correoDelSocio: 'Correo del socio',
+  /** Provisional. */
+  nombreDelSocio: 'Nombre del socio (opcional)',
+  /** Provisional. */
+  mandarInvitacion: 'Mandar invitación',
+  /** Provisional. */
+  volverALasLavanderias: 'Volver a las lavanderías',
 } as const;
+
+/** Lo que dice la pantalla con la invitación mandada, como la notificación del panel (administracion-app-E82). */
+export function invitacionMandada({ correo, cuenta_nueva: cuentaNueva }: { correo: string; cuenta_nueva: boolean }): string {
+  return cuentaNueva
+    ? `Le mandamos la invitación a ${correo}.`
+    : `${correo} ya tenía su cuenta de socio: le volvimos a mandar el enlace.`;
+}
 
 /** Las decisiones que esperan las lavanderías, con su número (vault/meta/deuda/). */
 export const DECISIONES = {

@@ -10,8 +10,10 @@
 //   de cada estado, con el nombre de su insignia (administracion-app-E75). Son conteos de su campo, no las lavanderías
 //   activas frente a registradas (F-I06, DD-083). Un estado sin ninguna no lleva insignia; con una búsqueda, cuenta las
 //   que trae la respuesta. El alta de una pendiente va en su ficha, como en el panel (administracion-app-E17; C-256); el
-//   resumen ya no lleva el alta en espera (A9 de la auditoría del 2026-12-07, C-263). Cómo obtiene su cuenta el socio
-//   sigue en DD-053;
+//   resumen ya no lleva el alta en espera (A9 de la auditoría del 2026-12-07, C-263);
+// - "Invitar socio lavandería" abre la invitación del socio: su cuenta y el correo para crear su contraseña
+//   (administracion-app-E82; A7 de la misma auditoría; lectura provisional de DD-053). La lavandería la registra el socio
+//   desde la app y llega a esta lista como pendiente;
 // - debajo, la búsqueda y los grupos por estado, cada uno con su cuenta (TituloDeGrupo), en el orden Pendientes,
 //   Suspendidas, Activas y Dadas de baja; dentro de cada grupo, por nombre, en el orden de la ruta
 //   (LavanderiasController.php:102). Un estado sin ninguna no lleva grupo (design.md, sección 5, «Lo que se decide
@@ -31,7 +33,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import type { LavanderiaEnLaLista } from '../../../src/administracion/lavanderias/api';
 import { TONO_DEL_ESTADO } from '../../../src/administracion/lavanderias/EstadoYPlaza';
 import { FilaDeLavanderia } from '../../../src/administracion/lavanderias/FilaDeLavanderia';
-import { rutaDeLaFicha } from '../../../src/administracion/lavanderias/rutas';
+import { RUTA_DE_LA_INVITACION, rutaDeLaFicha } from '../../../src/administracion/lavanderias/rutas';
 import {
   calificacionDeLaFila,
   cuantasLavanderias,
@@ -94,6 +96,10 @@ export default function Lavanderias() {
           }))}
         />
       ) : null}
+
+      <Boton variante="secundario" onPress={() => router.push(RUTA_DE_LA_INVITACION)}>
+        {TEXTOS.invitarSocio}
+      </Boton>
 
       <CampoDeTexto nombre="buscar" etiqueta={TEXTOS.buscarPorNombre} valor={buscar} alCambiar={setBuscar} />
 
