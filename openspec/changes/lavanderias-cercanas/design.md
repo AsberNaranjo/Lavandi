@@ -54,7 +54,9 @@ una sesión de mapa por búsqueda y distancia en línea recta. Lo que falta es d
     `servidor/database/datos/plazas-de-prueba/plaza-de-prueba-la-laguna.geojson`, con una zona rectangular de unos 43
     por 23 km que envuelve las manchas urbanas de Torreón, Matamoros, Gómez Palacio y Lerdo, y cuatro lavanderías de
     prueba en `LavanderiasDePruebaSeeder`. Cada punto está sobre una calle real, sin negocio en él (OpenStreetMap,
-    consultado el 2026-12-14). La zona no es la zona de servicio real, que espera DD-093 y DD-094.
+    consultado el 2026-12-14). La zona no es la zona de servicio real, que espera DD-093 y DD-094. Con el límite por
+    zona, la de la plaza de prueba de Durango, un cuadro de unos 6 por 6 km sobre el centro, dejaba fuera colonias de
+    la ciudad como San José; ahora envuelve la ciudad, de la caja del límite de la localidad en OpenStreetMap.
 
 ## Tablas y migración
 
