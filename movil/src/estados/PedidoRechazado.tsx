@@ -8,21 +8,21 @@
 // - Que puede pedir con otra lavandería.
 //
 // En cualquier otro estado, nada. Colores y medidas de theme.ts (ADR-0013).
-import { useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { useRouter } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { rutaDeAyuda } from "../perfil-usuario/rutas";
-import { Enlace } from "../piezas/Enlace";
-import { letra } from "../tema/letra";
-import { color, espaciado, grosor, radio, tipografia } from "../tema/theme";
-import { RECHAZADO, type PedidoEnSeguimiento } from "./api";
+import { rutaDeAyuda } from '../perfil-usuario/rutas';
+import { Enlace } from '../piezas/Enlace';
+import { letra } from '../tema/letra';
+import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
+import { RECHAZADO, type PedidoEnSeguimiento } from './api';
 import {
   comoVaLaDevolucion,
   laDevolucionPideAyuda,
   motivoDelRechazo,
   TEXTOS_DE_LA_CANCELACION,
   TEXTOS_DEL_RECHAZO as TEXTOS,
-} from "./textos";
+} from './textos';
 
 export function PedidoRechazado({ pedido }: { pedido: PedidoEnSeguimiento }) {
   const router = useRouter();
@@ -43,42 +43,21 @@ export function PedidoRechazado({ pedido }: { pedido: PedidoEnSeguimiento }) {
 
   return (
     <View style={estilos.tarjeta} testID="pedido-rechazado">
-      <Text
-        accessibilityRole="header"
-        style={[estilos.titulo, letra("titulares", "fuerte")]}
-      >
+      <Text accessibilityRole="header" style={[estilos.titulo, letra('titulares', 'fuerte')]}>
         {TEXTOS.pedidoRechazado}
       </Text>
       {rechazo?.motivo ? (
-        <Text
-          style={[estilos.texto, letra("cuerpo", "regular")]}
-          testID="motivo-del-rechazo"
-        >
+        <Text style={[estilos.texto, letra('cuerpo', 'regular')]} testID="motivo-del-rechazo">
           {motivoDelRechazo(rechazo.motivo)}
         </Text>
       ) : null}
       {reembolso ? (
-        <Text
-          style={[estilos.texto, letra("cuerpo", "regular")]}
-          testID="devolucion"
-        >
-          {comoVaLaDevolucion(
-            reembolso.estado,
-            reembolso.monto,
-            reembolso.metodo,
-          )}
+        <Text style={[estilos.texto, letra('cuerpo', 'regular')]} testID="devolucion">
+          {comoVaLaDevolucion(reembolso.estado, reembolso.monto, reembolso.metodo)}
         </Text>
       ) : null}
-      <Text style={[estilos.texto, letra("cuerpo", "regular")]}>
-        {TEXTOS.otroPedido}
-      </Text>
-      {conAyuda ? (
-        <Enlace
-          texto={TEXTOS_DE_LA_CANCELACION.irAAyuda}
-          alTocar={abrirAyuda}
-          alinear="inicio"
-        />
-      ) : null}
+      <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{TEXTOS.otroPedido}</Text>
+      {conAyuda ? <Enlace texto={TEXTOS_DE_LA_CANCELACION.irAAyuda} alTocar={abrirAyuda} alinear="inicio" /> : null}
     </View>
   );
 }

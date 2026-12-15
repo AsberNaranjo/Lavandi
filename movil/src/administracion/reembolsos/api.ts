@@ -35,23 +35,20 @@
 //       "pedido": { "id_publico": "01jd…", "folio": "7KQ2M9XA" | null },
 //       "plaza": { "nombre": "Durango" }
 //     }
-import { esObjeto } from "../../configuracion/lectura";
-import type {
-  PedirALaAdministracion,
-  ResultadoDeLaAdministracion,
-} from "../api";
+import { esObjeto } from '../../configuracion/lectura';
+import type { PedirALaAdministracion, ResultadoDeLaAdministracion } from '../api';
 
 /** Las rutas y los campos del contrato, en un solo lugar para ajustarlo. */
 export const CONTRATO_DE_LOS_REEMBOLSOS = {
-  ruta: "reembolsos",
-  resolucion: "resolucion",
-  reintento: "reintento",
-  nota: "nota",
+  ruta: 'reembolsos',
+  resolucion: 'resolucion',
+  reintento: 'reintento',
+  nota: 'nota',
 } as const;
 
-const ESTADOS = ["pendiente", "reembolsado", "fallido"] as const;
-const RAZONES = ["efectivo", "sin_respuesta", "fallido"] as const;
-const METODOS = ["tarjeta", "efectivo"] as const;
+const ESTADOS = ['pendiente', 'reembolsado', 'fallido'] as const;
+const RAZONES = ['efectivo', 'sin_respuesta', 'fallido'] as const;
+const METODOS = ['tarjeta', 'efectivo'] as const;
 
 export type EstadoDelReembolso = (typeof ESTADOS)[number];
 /** Por qué espera: se pagó en OXXO, la pasarela no respondió, o la pasarela lo rechazó. */
@@ -84,14 +81,12 @@ export async function consultarReembolsos(
     return resultado;
   }
   const filas =
-    esObjeto(resultado.datos) && Array.isArray(resultado.datos.reembolsos)
-      ? resultado.datos.reembolsos
-      : null;
+    esObjeto(resultado.datos) && Array.isArray(resultado.datos.reembolsos) ? resultado.datos.reembolsos : null;
   const reembolsos = filas?.map(leerReembolso) ?? null;
   // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
   return reembolsos && reembolsos.every((fila) => fila !== null)
     ? { ok: true, datos: reembolsos as ReembolsoPorAtender[] }
-    : { ok: false, motivo: "servidor" };
+    : { ok: false, motivo: 'servidor' };
 }
 
 /** POST de la resolución a mano, con la nota de cómo se devolvió el dinero (pago-E27). */
@@ -102,13 +97,10 @@ export async function resolverReembolso(
 ): Promise<ResultadoDeLaAdministracion<ReembolsoPorAtender>> {
   const { ruta, resolucion } = CONTRATO_DE_LOS_REEMBOLSOS;
   return conElReembolso(
-    await pedir<unknown>(
-      `${ruta}/${encodeURIComponent(idPublico)}/${resolucion}`,
-      {
-        metodo: "POST",
-        cuerpo: { [CONTRATO_DE_LOS_REEMBOLSOS.nota]: nota },
-      },
-    ),
+    await pedir<unknown>(`${ruta}/${encodeURIComponent(idPublico)}/${resolucion}`, {
+      metodo: 'POST',
+      cuerpo: { [CONTRATO_DE_LOS_REEMBOLSOS.nota]: nota },
+    }),
   );
 }
 
@@ -119,10 +111,7 @@ export async function reintentarReembolso(
 ): Promise<ResultadoDeLaAdministracion<ReembolsoPorAtender>> {
   const { ruta, reintento } = CONTRATO_DE_LOS_REEMBOLSOS;
   return conElReembolso(
-    await pedir<unknown>(
-      `${ruta}/${encodeURIComponent(idPublico)}/${reintento}`,
-      { metodo: "POST" },
-    ),
+    await pedir<unknown>(`${ruta}/${encodeURIComponent(idPublico)}/${reintento}`, { metodo: 'POST' }),
   );
 }
 
@@ -132,57 +121,76 @@ function conElReembolso(
   if (!resultado.ok) {
     return resultado;
   }
-  const reembolso = esObjeto(resultado.datos)
-    ? leerReembolso(resultado.datos.reembolso)
-    : null;
-  return reembolso
-    ? { ok: true, datos: reembolso }
-    : { ok: false, motivo: "servidor" };
+  const reembolso = esObjeto(resultado.datos) ? leerReembolso(resultado.datos.reembolso) : null;
+  return reembolso ? { ok: true, datos: reembolso } : { ok: false, motivo: 'servidor' };
 }
 
 const MONTO = /^\d+\.\d{2}$/;
 
 function esUno<T extends string>(valor: unknown, de: readonly T[]): valor is T {
-  return typeof valor === "string" && (de as readonly string[]).includes(valor);
+  return typeof valor === 'string' && (de as readonly string[]).includes(valor);
 }
 
 function textoONulo(valor: unknown): valor is string | null {
-  return valor === null || typeof valor === "string";
+  return valor === null || typeof valor === 'string';
+}
+
+/** El pedido y la plaza del reembolso, tal como llegan, o null si no son del contrato. */
+function leerPedidoYPlaza(datos: Record<string, unknown>): Pick<ReembolsoPorAtender, 'pedido' | 'plaza'> | null {
+  const { pedido, plaza } = datos;
+  if (
+    !esObjeto(pedido) ||
+    typeof pedido.id_publico !== 'string' ||
+    !textoONulo(pedido.folio) ||
+    !esObjeto(plaza) ||
+    typeof plaza.nombre !== 'string'
+  ) {
+    return null;
+  }
+  return { pedido: { id_publico: pedido.id_publico, folio: pedido.folio }, plaza: { nombre: plaza.nombre } };
+}
+
+/** En qué va, por qué espera, cuánto y con qué se pagó, tal como llegan, o null si no son del contrato. */
+function leerElDinero(
+  datos: Record<string, unknown>,
+): Pick<ReembolsoPorAtender, 'estado' | 'razon' | 'monto' | 'metodo'> | null {
+  const { estado, razon, monto, metodo } = datos;
+  if (
+    !esUno(estado, ESTADOS) ||
+    !(razon === null || esUno(razon, RAZONES)) ||
+    typeof monto !== 'string' ||
+    !MONTO.test(monto) ||
+    !esUno(metodo, METODOS)
+  ) {
+    return null;
+  }
+  return { estado, razon, monto, metodo };
 }
 
 /** El reembolso tal como llega, o null si no es del contrato. */
 function leerReembolso(datos: unknown): ReembolsoPorAtender | null {
   if (
     !esObjeto(datos) ||
-    typeof datos.id_publico !== "string" ||
-    !esUno(datos.estado, ESTADOS) ||
-    !(datos.razon === null || esUno(datos.razon, RAZONES)) ||
-    typeof datos.monto !== "string" ||
-    !MONTO.test(datos.monto) ||
-    !esUno(datos.metodo, METODOS) ||
+    typeof datos.id_publico !== 'string' ||
+    typeof datos.creado_en !== 'string' ||
     !textoONulo(datos.motivo) ||
-    typeof datos.creado_en !== "string" ||
     !textoONulo(datos.resuelto_en) ||
-    !textoONulo(datos.nota) ||
-    !esObjeto(datos.pedido) ||
-    typeof datos.pedido.id_publico !== "string" ||
-    !textoONulo(datos.pedido.folio) ||
-    !esObjeto(datos.plaza) ||
-    typeof datos.plaza.nombre !== "string"
+    !textoONulo(datos.nota)
   ) {
+    return null;
+  }
+  const dinero = leerElDinero(datos);
+  const pedidoYPlaza = leerPedidoYPlaza(datos);
+  if (!dinero || !pedidoYPlaza) {
     return null;
   }
   return {
     id_publico: datos.id_publico,
-    estado: datos.estado,
-    razon: datos.razon,
-    monto: datos.monto,
-    metodo: datos.metodo,
+    ...dinero,
     motivo: datos.motivo,
     creado_en: datos.creado_en,
     resuelto_en: datos.resuelto_en,
     nota: datos.nota,
-    pedido: { id_publico: datos.pedido.id_publico, folio: datos.pedido.folio },
-    plaza: { nombre: datos.plaza.nombre },
+    ...pedidoYPlaza,
   };
 }

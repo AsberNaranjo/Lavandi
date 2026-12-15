@@ -12,20 +12,15 @@
 // - Uno que no existe, 404.
 //
 // Los datos son de prueba, no del negocio.
-import {
-  copia,
-  respuesta,
-  type Peticion,
-  type ServidorDeLaAdministracion,
-} from "../administracion";
+import { copia, respuesta, type Peticion, type ServidorDeLaAdministracion } from '../administracion';
 
 /** Un reembolso como lo da la API. */
 export interface ReembolsoComoSale {
   id_publico: string;
-  estado: "pendiente" | "reembolsado" | "fallido";
-  razon: "efectivo" | "sin_respuesta" | "fallido" | null;
+  estado: 'pendiente' | 'reembolsado' | 'fallido';
+  razon: 'efectivo' | 'sin_respuesta' | 'fallido' | null;
   monto: string;
-  metodo: "tarjeta" | "efectivo";
+  metodo: 'tarjeta' | 'efectivo';
   motivo: string | null;
   creado_en: string;
   resuelto_en: string | null;
@@ -36,19 +31,19 @@ export interface ReembolsoComoSale {
 
 /** Un reembolso de prueba que espera, con lo que se le ponga encima. */
 export function reembolsoComoSale(
-  datos: Partial<ReembolsoComoSale> & Pick<ReembolsoComoSale, "id_publico">,
+  datos: Partial<ReembolsoComoSale> & Pick<ReembolsoComoSale, 'id_publico'>,
 ): ReembolsoComoSale {
   return {
-    estado: "pendiente",
-    razon: "efectivo",
-    monto: "180.00",
-    metodo: "efectivo",
-    motivo: "La lavandería rechazó el pedido.",
-    creado_en: "2026-12-03T15:30:00Z",
+    estado: 'pendiente',
+    razon: 'efectivo',
+    monto: '180.00',
+    metodo: 'efectivo',
+    motivo: 'La lavandería rechazó el pedido.',
+    creado_en: '2026-12-03T15:30:00Z',
     resuelto_en: null,
     nota: null,
-    pedido: { id_publico: `pedido-de-${datos.id_publico}`, folio: "FOLIO001" },
-    plaza: { nombre: "Plaza de prueba Durango" },
+    pedido: { id_publico: `pedido-de-${datos.id_publico}`, folio: 'FOLIO001' },
+    plaza: { nombre: 'Plaza de prueba Durango' },
     ...datos,
   };
 }
@@ -56,28 +51,28 @@ export function reembolsoComoSale(
 /** Los tres de prueba: uno del efectivo de OXXO, uno que se quedó sin respuesta y uno que la pasarela rechazó. */
 export const TRES_REEMBOLSOS: readonly ReembolsoComoSale[] = [
   reembolsoComoSale({
-    id_publico: "reembolso-efectivo",
-    pedido: { id_publico: "pedido-1", folio: "B3V7N1QS" },
+    id_publico: 'reembolso-efectivo',
+    pedido: { id_publico: 'pedido-1', folio: 'B3V7N1QS' },
   }),
   reembolsoComoSale({
-    id_publico: "reembolso-sin-respuesta",
-    razon: "sin_respuesta",
-    metodo: "tarjeta",
-    pedido: { id_publico: "pedido-2", folio: "K8M2Q4ZT" },
-    plaza: { nombre: "Plaza de prueba Torreón" },
+    id_publico: 'reembolso-sin-respuesta',
+    razon: 'sin_respuesta',
+    metodo: 'tarjeta',
+    pedido: { id_publico: 'pedido-2', folio: 'K8M2Q4ZT' },
+    plaza: { nombre: 'Plaza de prueba Torreón' },
   }),
   reembolsoComoSale({
-    id_publico: "reembolso-fallido",
-    estado: "fallido",
-    razon: "fallido",
-    metodo: "tarjeta",
-    motivo: "Su dueño canceló el pedido antes del límite.",
-    pedido: { id_publico: "pedido-3", folio: "P5R7T9WX" },
+    id_publico: 'reembolso-fallido',
+    estado: 'fallido',
+    razon: 'fallido',
+    metodo: 'tarjeta',
+    motivo: 'Su dueño canceló el pedido antes del límite.',
+    pedido: { id_publico: 'pedido-3', folio: 'P5R7T9WX' },
   }),
 ];
 
-const RUTA = "/administracion/reembolsos";
-const HORA_DE_LA_RESOLUCION = "2026-12-03T16:00:00Z";
+const RUTA = '/administracion/reembolsos';
+const HORA_DE_LA_RESOLUCION = '2026-12-03T16:00:00Z';
 
 /** Las rutas de los reembolsos en el servidor simulado. */
 export class ReembolsosDelServidor {
@@ -101,46 +96,36 @@ export class ReembolsosDelServidor {
   }
 
   readonly manejador = ({ metodo, ruta, cuerpo }: Peticion): unknown => {
-    if (metodo === "GET" && ruta === RUTA) {
+    if (metodo === 'GET' && ruta === RUTA) {
       return respuesta(200, {
         reembolsos: this.reembolsos.filter(({ razon }) => razon !== null),
       });
     }
-    const partes =
-      /^\/administracion\/reembolsos\/([^/]+)\/(resolucion|reintento)$/.exec(
-        ruta,
-      );
-    if (metodo !== "POST" || !partes) {
+    const partes = /^\/administracion\/reembolsos\/([^/]+)\/(resolucion|reintento)$/.exec(ruta);
+    if (metodo !== 'POST' || !partes) {
       return undefined;
     }
     const [, id, accion] = partes;
-    const reembolso = this.reembolsos.find(
-      (fila) => fila.id_publico === decodeURIComponent(id),
-    );
+    const reembolso = this.reembolsos.find((fila) => fila.id_publico === decodeURIComponent(id));
     if (!reembolso) {
-      return respuesta(404, { message: "No existe el reembolso." });
+      return respuesta(404, { message: 'No existe el reembolso.' });
     }
-    return accion === "resolucion"
-      ? this.resolver(reembolso, cuerpo)
-      : this.reintentar(reembolso);
+    return accion === 'resolucion' ? this.resolver(reembolso, cuerpo) : this.reintentar(reembolso);
   };
 
   private resolver(reembolso: ReembolsoComoSale, cuerpo: unknown) {
-    const nota =
-      typeof cuerpo === "object" && cuerpo !== null
-        ? (cuerpo as { nota?: unknown }).nota
-        : undefined;
-    if (typeof nota !== "string" || nota.trim() === "") {
-      const mensaje = "Escribe cómo se devolvió el dinero.";
+    const nota = typeof cuerpo === 'object' && cuerpo !== null ? (cuerpo as { nota?: unknown }).nota : undefined;
+    if (typeof nota !== 'string' || nota.trim() === '') {
+      const mensaje = 'Escribe cómo se devolvió el dinero.';
       return respuesta(422, { message: mensaje, errors: { nota: [mensaje] } });
     }
     if (reembolso.razon === null) {
       return respuesta(409, {
-        message: "Este reembolso ya no está por atender.",
+        message: 'Este reembolso ya no está por atender.',
       });
     }
     Object.assign(reembolso, {
-      estado: "reembolsado",
+      estado: 'reembolsado',
       razon: null,
       resuelto_en: HORA_DE_LA_RESOLUCION,
       nota: nota.trim(),
@@ -149,13 +134,13 @@ export class ReembolsosDelServidor {
   }
 
   private reintentar(reembolso: ReembolsoComoSale) {
-    if (reembolso.razon !== "sin_respuesta") {
+    if (reembolso.razon !== 'sin_respuesta') {
       return respuesta(409, {
-        message: "Este reembolso no se puede reintentar en la pasarela.",
+        message: 'Este reembolso no se puede reintentar en la pasarela.',
       });
     }
     if (!this.pasarelaSinResponder) {
-      Object.assign(reembolso, { estado: "reembolsado", razon: null });
+      Object.assign(reembolso, { estado: 'reembolsado', razon: null });
     }
     return respuesta(200, { reembolso: copia(reembolso) });
   }
