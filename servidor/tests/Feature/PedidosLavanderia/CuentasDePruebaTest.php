@@ -12,8 +12,8 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 
 /**
- * Los datos de prueba del Módulo B: cada lavandería de prueba de Durango con una cuenta de socio lavandería que entra a
- * la app con correo y contraseña, para probar en un teléfono su lista de pedidos, aceptar, rechazar y sus botones
+ * Los datos de prueba del Módulo B: cada lavandería de prueba de Durango y de La Laguna (C-293) con una cuenta de socio
+ * lavandería que entra a la app con correo y contraseña, para probar en un teléfono su lista de pedidos, aceptar, rechazar y sus botones
  * (pedidos-de-la-lavanderia y estados-del-pedido). Son tan ficticias como sus lavanderías, y solo se siembran en local:
  * fuera de él, la lavandería queda con su cuenta sin contraseña del dominio reservado para pruebas (cercanas-E22).
  *
@@ -24,14 +24,18 @@ class CuentasDePruebaTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** El correo de la cuenta de cada lavandería de prueba de Durango. */
+    /** El correo de la cuenta de cada lavandería de prueba de Durango y de La Laguna. */
     private const CUENTAS = [
         'Lavandería de prueba Durango Centro' => 'lavanderia.centro@ejemplo.com',
         'Lavandería de prueba Durango Norte' => 'lavanderia.norte@ejemplo.com',
         'Lavandería de prueba Durango Sur' => 'lavanderia.sur@ejemplo.com',
+        'Lavandería de prueba Torreón Centro' => 'lavanderia.torreon.centro@ejemplo.com',
+        'Lavandería de prueba Torreón Oriente' => 'lavanderia.torreon.oriente@ejemplo.com',
+        'Lavandería de prueba Gómez Palacio' => 'lavanderia.gomez.palacio@ejemplo.com',
+        'Lavandería de prueba Matamoros' => 'lavanderia.matamoros@ejemplo.com',
     ];
 
-    #[TestDox('pedidos-lavanderia-E01, datos de prueba: en local, cada lavandería de prueba de Durango la administra su cuenta de socio lavandería, que inicia sesión en la app con su correo y la contraseña de prueba')]
+    #[TestDox('pedidos-lavanderia-E01, datos de prueba: en local, cada lavandería de prueba de Durango y de La Laguna la administra su cuenta de socio lavandería, que inicia sesión en la app con su correo y la contraseña de prueba')]
     public function test_en_local_cada_lavanderia_de_durango_tiene_su_cuenta_que_entra_a_la_app(): void
     {
         $this->enLocal();

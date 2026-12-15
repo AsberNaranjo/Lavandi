@@ -166,8 +166,8 @@ class FiltrosTest extends TestCase
 
         $this->assertEqualsCanonicalizing(
             [
-                // Solo las de la plaza de prueba 1: la 3, con 3.5, no pasa; las de Durango son de otra plaza y no
-                // llegan, aunque alguna pase el filtro (cercanas-E08, C-293).
+                // Solo las de la plaza de prueba 1: la 3, con 3.5, no pasa; las de Durango y La Laguna son de otra
+                // plaza y no llegan, aunque alguna pase el filtro (cercanas-E08, C-293).
                 ['Lavandería de prueba 1', 4.8], ['Lavandería de prueba 2', 4.2],
             ],
             array_map(

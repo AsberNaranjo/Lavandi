@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "plaza": {
+    "nombre": "Plaza de prueba La Laguna",
+    "zona_horaria": "America/Monterrey",
+    "activa": true
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Zona de prueba La Laguna",
+        "activa": true
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-103.6000, 25.4500],
+            [-103.1700, 25.4500],
+            [-103.1700, 25.6600],
+            [-103.6000, 25.6600],
+            [-103.6000, 25.4500]
+          ]
+        ]
+      }
+    }
+  ]
+}

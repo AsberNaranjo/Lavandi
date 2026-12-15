@@ -192,13 +192,17 @@ class ConsultaDeCercanasTest extends TestCase
             ['nombre' => 'Lavandería de prueba Durango Centro', 'plaza' => 'Plaza de prueba Durango'],
             ['nombre' => 'Lavandería de prueba Durango Norte', 'plaza' => 'Plaza de prueba Durango'],
             ['nombre' => 'Lavandería de prueba Durango Sur', 'plaza' => 'Plaza de prueba Durango'],
+            ['nombre' => 'Lavandería de prueba Gómez Palacio', 'plaza' => 'Plaza de prueba La Laguna'],
+            ['nombre' => 'Lavandería de prueba Matamoros', 'plaza' => 'Plaza de prueba La Laguna'],
             ['nombre' => 'Lavandería de prueba suspendida', 'plaza' => 'Plaza de prueba 1'],
+            ['nombre' => 'Lavandería de prueba Torreón Centro', 'plaza' => 'Plaza de prueba La Laguna'],
+            ['nombre' => 'Lavandería de prueba Torreón Oriente', 'plaza' => 'Plaza de prueba La Laguna'],
         ], array_map(fn (object $fila): array => (array) $fila, $plazas));
 
         $respuesta = $this->pedirComoUsuario(self::DIRECCION, self::PUNTO)->assertOk();
 
         // Las activas de la plaza de prueba 1, la que da servicio en el punto, sin la suspendida. Ni la de la plaza de
-        // prueba 2 ni las de Durango: son de otra plaza (cercanas-E08, C-293).
+        // prueba 2 ni las de Durango o La Laguna: son de otra plaza (cercanas-E08, C-293).
         $this->assertEqualsCanonicalizing(
             ['Lavandería de prueba 1', 'Lavandería de prueba 2', 'Lavandería de prueba 3'],
             array_column($respuesta->json('lavanderias'), 'nombre'),
