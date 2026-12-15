@@ -4,10 +4,15 @@ namespace Tests\Integracion\Pago;
 
 use App\Cobro\Pasarelas;
 use App\Cobro\PasarelaStripe;
+use App\Cobro\ReembolsoDelCobro;
+use App\Models\Pago;
+use App\Models\Reembolso;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Feature\Agenda\Soporte\AgendaDePrueba;
 use Tests\Feature\Confirmacion\Soporte\PedidosDePrueba;
@@ -25,8 +30,10 @@ use Tests\TestCase;
  * - No corre en la integración continua: tests/Integracion no está en ninguna testsuite de phpunit.xml y el CI no tiene la
  *   llave. Se corre a mano: php artisan test tests/Integracion/Pago/SandboxPasarelaTest.php
  * - Cada sesión que crea la vence al terminar, para no dejar sesiones abiertas en el sandbox.
+ * - El reembolso (pago-E16) reembolsa un pago de prueba que crea y confirma por la API con la tarjeta de prueba
+ *   pm_card_visa: una sesión de Checkout solo se paga en su página, no por la API.
  *
- * Escenario: pago-E01 · Spec: openspec/changes/pago/specs/pago/spec.md · Tarea 3.3
+ * Escenarios: pago-E01 y pago-E16 · Spec: openspec/changes/pago/specs/pago/spec.md · Tareas 3.3 y 6.3
  */
 class SandboxPasarelaTest extends TestCase
 {
@@ -126,6 +133,65 @@ class SandboxPasarelaTest extends TestCase
         if ($movimientos === []) {
             $this->markTestIncomplete('El sandbox no tiene pagos en los últimos 30 días: paga uno de prueba y vuelve a correrla.');
         }
+    }
+
+    #[TestDox('pago-E16 en el sandbox: el reembolso del cobro pagado con tarjeta lo hace Stripe al mismo medio, por el monto del reembolso en centavos, con su motivo y su metadata; queda reembolsado con la referencia de Stripe, y pedirlo otra vez con la misma llave de idempotencia devuelve el mismo reembolso')]
+    public function test_pago_e16_el_reembolso_contra_el_sandbox_de_stripe(): void
+    {
+        // El reloj se queda en el jueves de prueba de prepararPedido(): el pedido nace con su ventana, y el reembolso no
+        // depende de la hora.
+        // Un pago de prueba confirmado por la API con la tarjeta de prueba de Stripe, en pesos. Con la versión de la API
+        // de la pasarela, payment_method_types ya no se admite ("Payment methods are now managed from your Dashboard
+        // settings", respuesta del sandbox del 2026-12-14): los métodos salen del Dashboard, sin redirecciones.
+        $intento = $this->sandbox()->post('/v1/payment_intents', [
+            'amount' => 18000,
+            'currency' => 'mxn',
+            'payment_method' => 'pm_card_visa',
+            'automatic_payment_methods' => ['enabled' => 'true', 'allow_redirects' => 'never'],
+            'confirm' => 'true',
+            'metadata' => ['prueba' => 'pago-E16'],
+        ])->throw()->json();
+        $this->assertSame('succeeded', $intento['status']);
+
+        // El cobro pagado de ese intento, con una sesión que solo existe aquí: el servidor lee el intento de la sesión del
+        // cobro, y la sesión completa lo trae como su id (captura tests/Feature/Pago/Soporte/CapturasDeStripe/
+        // sesion-pagada-con-tarjeta.json). Solo esa consulta se simula; el reembolso va a Stripe de verdad.
+        $sesion = 'cs_test_sandbox_reembolso_'.Str::lower((string) Str::ulid());
+        Http::fake(fn (Request $peticion) => str_ends_with($peticion->url(), '/v1/checkout/sessions/'.$sesion)
+            ? Http::response(['id' => $sesion, 'object' => 'checkout.session', 'status' => 'complete', 'payment_status' => 'paid', 'payment_intent' => $intento['id']])
+            : null);
+        $cobro = $this->cobroPendiente($this->pedidoPorPagar(), datos: [
+            'pasarela' => Pago::PASARELA_STRIPE,
+            'id_pasarela_orden' => $sesion,
+            'estado' => Pago::PAGADO,
+            'pagado_en' => now(),
+        ]);
+        $reembolso = Reembolso::create([
+            'id_pagos' => $cobro->getKey(),
+            'monto' => self::MONTO_DE_PRUEBA,
+            'motivo' => 'Prueba contra el sandbox.',
+            'estado' => Reembolso::PENDIENTE,
+        ])->fresh();
+
+        app(ReembolsoDelCobro::class)->enviar($reembolso);
+
+        $hecho = $reembolso->fresh();
+        $this->assertSame(Reembolso::REEMBOLSADO, $hecho->estado);
+        $this->assertStringStartsWith('re_', (string) $hecho->id_pasarela_reembolso);
+        $this->assertNotNull($hecho->reembolsado_en);
+
+        $enStripe = $this->sandbox()->get('/v1/refunds/'.rawurlencode($hecho->id_pasarela_reembolso))->throw()->json();
+        $this->assertSame('succeeded', $enStripe['status']);
+        $this->assertSame(18000, $enStripe['amount']);
+        $this->assertSame('mxn', $enStripe['currency']);
+        $this->assertSame($intento['id'], $enStripe['payment_intent']);
+        $this->assertSame('requested_by_customer', $enStripe['reason']);
+        $this->assertSame(['pago' => $cobro->id_publico, 'reembolso' => (string) $reembolso->getKey()], $enStripe['metadata']);
+
+        // Pedirlo otra vez, con la misma llave de idempotencia, no reembolsa dos veces: Stripe devuelve el mismo.
+        $this->assertSame($hecho->id_pasarela_reembolso, $this->stripe()->reembolsar($reembolso->fresh())->id);
+        $this->assertSame(18000, $this->sandbox()->get('/v1/payment_intents/'.rawurlencode($intento['id']), ['expand' => ['latest_charge']])
+            ->throw()->json('latest_charge.amount_refunded'));
     }
 
     private function stripe(): PasarelaStripe
