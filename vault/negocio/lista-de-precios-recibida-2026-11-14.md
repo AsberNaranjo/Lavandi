@@ -1,7 +1,7 @@
 ---
-estado: borrador
-grado: B
-fuente: libreta de precios de EL CLIENTE, seis fotos entregadas por WhatsApp el 2026-11-14 y transmitidas por Arthur Naranjo (cliente/recibido/2026-11-14/; acta-2026-11-18-entorno-y-mocks, C-172 y C-173); lectura de Claude, por confirmar. Grado B porque las fotos están en el repo; la lectura de la libreta manuscrita no es una declaración, y no sube a C hasta que Nadir o Arthur la confirmen en un acta (revisión de Nadir del PR #2)
+estado: vigente
+grado: mixto
+fuente: libreta de precios de EL CLIENTE, seis fotos entregadas por WhatsApp el 2026-11-14 y transmitidas por Arthur Naranjo (cliente/recibido/2026-11-14/; acta-2026-11-18-entorno-y-mocks, C-172 y C-173); lectura de Claude, por confirmar. Grado B porque las fotos están en el repo; la lectura de la libreta manuscrita no es una declaración, y no sube a C hasta que Nadir o Arthur la confirmen en un acta (revisión de Nadir del PR #2). El 2026-12-14 Arthur confirmó que las cifras dudosas sí se leen (C-285, acta-2026-12-13-cuentas-de-google-y-stripe): se releyeron ampliadas y suben a C, salvo la bata de trabajo
 fecha: 2026-11-18
 dueño: Arthur Naranjo
 ---
@@ -64,7 +64,7 @@ la CD, de Traje de caballero a Abrigos; la EF, de Gabardinas a Almohada.
 | Suéteres | Angora largo | — | $192 | |
 | Faldas | Normal | — | $117 | |
 | Faldas | Gamuza | — | $246 | |
-| Faldas | Seda o lino | — | $295 (dudoso) | El dígito de en medio se parece al 4 de "246": podría ser 245 |
+| Faldas | Seda o lino | — | $295 | Confirmado (C-285): ampliado, el dígito de en medio es 9, no el 4 de "246" |
 | Faldas | Tableada | — | $155 | |
 | Faldas | Tableada larga | — | $165 | |
 | Faldas | Normal larga | — | $155 | |
@@ -128,7 +128,7 @@ la CD, de Traje de caballero a Abrigos; la EF, de Gabardinas a Almohada.
 | Cobertores | Individual | — | $196 | |
 | Cobertores | Matrimonial | — | $223 | |
 | Cobertores | K.S. | — | $255 | |
-| Cobertores | Queen size | — | $246 (dudoso) | El primer dígito es pequeño, va subrayado y también parece 9 |
+| Cobertores | Queen size | — | $246 | Confirmado (C-285): el mismo precio que la colcha queen size |
 | Cobertores | Cubrecolchón | — | $289 | |
 | Cortinas | Gruesa | — | $107 por m² | La libreta escribe "m2": precio por metro cuadrado |
 | Cortinas | Ahulada | — | $87 por m² | |
@@ -157,12 +157,12 @@ una regla que el cliente haya dicho (acta del 2026-11-18, "Datos de la sesión")
 | Suéteres | Normal largo | 0.800 kg | $32.00 | Sí | |
 | Faldas | Normal | 0.350 kg | $14.00 | Sí | El 1 se ve como 7; la cuenta da 14 |
 | Faldas | Seda o lino | 0.250 kg | $10.00 | Sí | |
-| Faldas | Normal larga | 0.350 kg (dudoso) | $14.00 | Sí | El último dígito del peso está enmendado. El precio se ve "74.00"; la cuenta da 14 |
+| Faldas | Normal larga | 0.350 kg | $14.00 | Sí | Confirmado (C-285). El 1 de esta letra lleva gancho y parece 7 |
 | Vestidos | Normal | 0.500 kg | $20.00 | Sí | |
 | Vestidos | Seda o lino | 0.400 kg | $16.00 | Sí | |
 | Traje de dama | Normal | 0.500 kg | $20.00 | Sí | |
 | Traje de dama | 3 piezas | 0.520 kg | $21.00 | **No** (40.38) | A 40 el kilo serían 20.80. La libreta dice "piesas" |
-| Traje de dama | Bordado | 0.480 kg | $19.00 (dudoso) | **No** (39.58) | Se ve "79.00". A 40 el kilo serían 19.20 |
+| Traje de dama | Bordado | 0.480 kg | $19.00 | **No** (39.58) | Confirmado (C-285). El 1 lleva gancho. A 40 el kilo serían 19.20 |
 | Traje de dama | Seda o lino | 0.300 kg | $12.00 | Sí | Se ve "72.00"; la cuenta da 12 |
 | Camisas | Normal | 0.325 kg | $13.00 | Sí | |
 | Camisas | Vestir | 0.325 kg | $13.00 | Sí | |
@@ -174,9 +174,9 @@ una regla que el cliente haya dicho (acta del 2026-11-18, "Datos de la sesión")
 | Chalecos | Normal (delgado) | 0.100 kg | $4.00 | Sí | |
 | Chalecos | Mezclilla | 0.250 kg | $10.00 | Sí | |
 | Chalecos | Pluma/grueso | 0.150 kg | $6.00 | Sí | Pesa menos que el de mezclilla; así está escrito |
-| Sudadera | Normal | 0.800 kg (dudoso) | $32.00 | Sí | Los dos últimos dígitos del peso están remarcados. La libreta dice "Sodadera" |
-| Batas | Trabajo | 0.100 kg (dudoso) | $4.00 (dudoso) | Sí, solo con esta lectura | Peso y precio enmendados. El peso también se lee 0.200 kg, y con él la cuenta da 20 |
-| Batas | Casa/baño | 1.300 kg (dudoso) | $48.00 (dudoso) | **No** (36.92) | El 3 del peso y el 8 del precio están remarcados. Con 1.200 kg daría 40; a 40 el kilo, 1.300 kg serían 52.00 |
+| Sudadera | Normal | 0.800 kg | $32.00 | Sí | Confirmado (C-285). La libreta dice "Sodadera" |
+| Batas | Trabajo | 0.100 kg (dudoso) | $4.00 (dudoso) | Sí, solo con esta lectura | Peso y precio escritos uno encima de otro: ampliado, el peso se lee también 0.200 kg y el precio sigue pareciendo $4.00. Es la única que C-285 no resolvió |
+| Batas | Casa/baño | 1.300 kg | $48.00 | **No** (36.92) | Confirmado (C-285). Es de las que no van a $40 el kilo (C-271: "casi todos, pero no todos") |
 | Batas | Seda | 0.800 kg | $32.00 | Sí | |
 | Varios | Overol | 1.00 kg | $40.00 | Sí | El 4 se ve como 7; la cuenta da 40 |
 | Varios | Palazzo | 0.350 kg | $14.00 | Sí | Se ve "74.00"; la cuenta da 14 |
@@ -188,10 +188,10 @@ una regla que el cliente haya dicho (acta del 2026-11-18, "Datos de la sesión")
 | Varios | Capa, gabán o chal | 1.00 kg | $40.00 | Sí | |
 | Varios | Mayón | 0.250 kg | $10.00 | Sí | "Mayón", así en la libreta |
 | Ropa de bebé | Mameluco | 0.250 kg | $10.00 | Sí | Se ve "70.00"; la cuenta da 10 |
-| Ropa de bebé | Pantalón | 0.660 kg (dudoso) | $26.60 (dudoso) | **No** (40.30) | El primer decimal del precio está remarcado; con 26.40 daría 40. El último dígito del peso se junta con "kg" |
-| Ropa de bebé | Pañalero | 0.660 kg (dudoso) | $26.50 | **No** (40.15) | A 40 el kilo serían 26.40. El último dígito del peso se junta con "kg" |
+| Ropa de bebé | Pantalón | 0.660 kg | $26.60 | **No** (40.30) | Confirmado (C-285). Pañalero y playerita, del mismo peso, dicen $26.50 |
+| Ropa de bebé | Pañalero | 0.660 kg | $26.50 | **No** (40.15) | A 40 el kilo serían 26.40. El último dígito del peso se junta con "kg" |
 | Ropa de bebé | Conjunto borrega | 0.250 kg | $10.00 | Sí | Se ve "70.00"; la cuenta da 10 |
-| Ropa de bebé | Playerita | 0.660 kg (dudoso) | $26.50 | **No** (40.15) | A 40 el kilo serían 26.40. El último dígito del peso se junta con "kg" |
+| Ropa de bebé | Playerita | 0.660 kg | $26.50 | **No** (40.15) | A 40 el kilo serían 26.40. El último dígito del peso se junta con "kg" |
 | Del hogar | Toallas | 0.700 kg | $28.00 | Sí | La libreta dice "Tuallas" |
 | Del hogar | Manteles | 0.500 kg | $20.00 | Sí | |
 | Del hogar | Sábanas (conjunto) | 1.00 kg | $40.00 | Sí | |
@@ -214,7 +214,7 @@ tiene su precio en el mismo renglón. No hay cuenta que compruebe estas cifras.
 | Categoría | Variante | Peso | Precio | Nota |
 |---|---|---|---|---|
 | Chamarras | — | — | $172.00 | |
-| Tenis | — | — | $100.00 (dudoso) | El primer dígito se ve como un 7 sin travesaño, que en esta letra es como se escribe el 1 (igual que el "$10.00" del mameluco, que la cuenta confirma). Calzado: DD-046 |
+| Tenis | — | — | $100.00 | Confirmado (C-285). Calzado: DD-046 |
 | Cobertor | Individual | — | $202.00 | |
 | Cobertor | Matrimonial | — | $172.00 | Así está escrito: cuesta menos que el individual |
 | Cobertor | Queen size | — | $192.00 | |
@@ -225,7 +225,7 @@ tiene su precio en el mismo renglón. No hay cuenta que compruebe estas cifras.
 | Frazadas | — | — | $80.00 | |
 | Frazada | Para bebé | — | $40.00 | |
 | Colchas | — | — | $80.00 | |
-| Carga | Media docena | — | $78.00 (dudoso) | El primer dígito lleva travesaño y se lee 7. Nada lo comprueba |
+| Carga | Media docena | — | $78.00 | Confirmado (C-285): el 7 lleva travesaño |
 | Cachucas | — | — | $40.00 | Así en la libreta; en Tintorería, "Cachucha" |
 | Ropa interior, calcetines | Por par | — | $5.00 | La libreta dice "calsetines" |
 
@@ -233,7 +233,7 @@ tiene su precio en el mismo renglón. No hay cuenta que compruebe estas cifras.
 
 ## Lo que conviene confirmar con quien escribió la libreta
 
-1. Las cifras marcadas `(dudoso)` y los dos renglones `[ilegible]` de Varios.
+1. La bata de trabajo, la única cifra que sigue `(dudoso)` después de C-285, y los dos renglones `[ilegible]` de Varios, que están tachados.
 2. Las 8 filas de Lavandería que no dan $40 por kilo: si son así o si hay un error de copia.
 3. El precio de Pants conjunto en Lavandería y el de Almohada en Tintorería, que están en blanco.
 4. **Si falta una hoja.** Por las letras de la agenda (AB, CD, EF, MN, OP), entre la página de enfrente de EF y la MN

@@ -33,6 +33,10 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   Google Cloud para el backend (DD-070, abierta). La fecha se respondió con
   [[calendario-contractual]]: envío a tiendas en la semana 14 (7 al 13 de diciembre), revisión y publicación en las
   semanas 15 y 16 (14 al 27 de diciembre).
+- C-285 (Arthur Naranjo, 2026-12-14). Con las seis fotos de la libreta otra vez: "Los precios que dijiste que no se
+  veían bien sí se ven bien, así que debiera haber quedado ya bien actualizado este tema también". Las cifras dudosas
+  de [[lista-de-precios-recibida-2026-11-14]] se releyeron ampliadas y quedan confirmadas, salvo la bata de trabajo,
+  cuyo peso y precio están escritos uno encima de otro (0.100 o 0.200 kg; $4.00).
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
