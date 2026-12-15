@@ -9,8 +9,9 @@
 //
 // La geocodificación vive en el servidor (ADR-0009, decisión 4): la app manda la dirección escrita sin punto, y el
 // servidor la convierte una sola vez, al guardarla. La del mapa viaja con el punto del pin y no se geocodifica al
-// guardarla. Las señas que sugiere el pin (C-291; direcciones-E25) también las pide la app al servidor, que es quien
-// consulta el servicio de mapas: la app nunca habla con Google ni con OpenStreetMap para buscar una dirección.
+// guardarla. Las señas que sugiere el pin (C-291; direcciones-E25) y las sugerencias mientras se escribe la calle
+// (C-292; direcciones-E21 y E22) también las pide la app al servidor, que es quien consulta el servicio de mapas: la app
+// nunca habla con Google ni con OpenStreetMap para buscar una dirección.
 import type { Punto } from '../cercanas/api';
 import { pedir, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto, numero, numeroOVacio } from '../configuracion/lectura';
@@ -28,6 +29,10 @@ export const CONTRATO_DE_DIRECCIONES = {
   colonias: (codigoPostal: string) => `codigos-postales/${encodeURIComponent(codigoPostal)}/colonias`,
   /** GET direcciones/sugerencia-del-punto?latitud=..&longitud=.. (direcciones-E25). */
   sugerenciaDelPunto: 'direcciones/sugerencia-del-punto',
+  /** GET direcciones/sugerencias?texto=..&sesion=..&lavanderia=.. (direcciones-E21). */
+  sugerencias: 'direcciones/sugerencias',
+  /** GET direcciones/sugerencias/elegida?id_lugar=..&sesion=.. (direcciones-E22). */
+  sugerenciaElegida: 'direcciones/sugerencias/elegida',
 } as const;
 
 /** Los motivos con los que el servidor rechaza guardar una dirección escrita (direcciones-E03). */
@@ -74,9 +79,19 @@ export interface Favorita {
   alias: string;
 }
 
-/** Una dirección nueva: escrita, que el servidor geocodifica (direcciones-E01). */
+/** La sugerencia que eligió la persona al escribir la calle, con la sesión de esas sugerencias (direcciones-E22). */
+export interface LugarElegido {
+  id_lugar: string;
+  sesion: string;
+}
+
+/**
+ * Una dirección nueva: escrita, que el servidor geocodifica (direcciones-E01). Con el lugar elegido de las
+ * sugerencias, el servidor usa su punto y no geocodifica (direcciones-E22).
+ */
 export interface DireccionEscrita extends SenasDeLaDireccion, Favorita {
   origen: 'escrita';
+  lugar?: LugarElegido;
 }
 
 /** Una dirección nueva marcada en el mapa: el punto del pin, que se guarda tal cual (direcciones-E04). */
@@ -110,10 +125,18 @@ export async function guardarDireccion(
 }
 
 // El cuerpo del alta: el texto de cada seña sin espacios de sobra; las vacías no viajan, y el servidor dice cuál
-// falta (direcciones-E02). El punto solo viaja con la del mapa, y el nombre solo con la favorita.
-function cuerpoDelAlta({ es_favorita, alias, ...resto }: DireccionNueva): Record<string, unknown> {
+// falta (direcciones-E02). El punto solo viaja con la del mapa, el nombre solo con la favorita y el lugar elegido solo
+// con la escrita que lo trae.
+function cuerpoDelAlta(nueva: DireccionNueva): Record<string, unknown> {
+  const { es_favorita, alias, ...resto } = nueva;
   const cuerpo: Record<string, unknown> = {};
+  if (nueva.origen === 'escrita' && nueva.lugar) {
+    cuerpo.lugar = { id_lugar: nueva.lugar.id_lugar, sesion: nueva.lugar.sesion };
+  }
   for (const [campo, valor] of Object.entries(resto)) {
+    if (campo === 'lugar') {
+      continue;
+    }
     const limpio = typeof valor === 'string' ? valor.trim() : valor;
     if (limpio !== '') {
       cuerpo[campo] = limpio;
@@ -405,4 +428,79 @@ export function leerSugerencia(fila: unknown): SugerenciaDeDireccion | null {
   }
   const [calle, numero_exterior, colonia, codigo_postal, fuente] = textos as (string | null)[];
   return { calle, numero_exterior, colonia, codigo_postal, municipio, latitud, longitud, fuente };
+}
+
+/** Una sugerencia de la lista bajo la calle (direcciones-E21). */
+export interface LugarSugerido {
+  id_lugar: string;
+  principal: string;
+  secundario: string | null;
+}
+
+/**
+ * La lista de sugerencias mientras se escribe la calle. Con activo en false no hay servicio en el entorno, y la app
+ * deja de pedir para esa dirección (direcciones-E23).
+ */
+export interface ListaDeSugerencias {
+  activo: boolean;
+  fuente: FuenteDeLaSugerencia | null;
+  sugerencias: LugarSugerido[];
+}
+
+/**
+ * GET de las sugerencias para lo que lleva escrito la calle, con la sesión de esa dirección y, si se sabe, la
+ * lavandería del pedido, para ordenar primero lo cercano (direcciones-E21).
+ */
+export async function consultarSugerencias(
+  token: string,
+  { texto, sesion, lavanderia }: { texto: string; sesion: string; lavanderia?: string },
+): Promise<Resultado<ListaDeSugerencias>> {
+  const parametros: [string, string | undefined][] = [
+    ['texto', texto],
+    ['sesion', sesion],
+    ['lavanderia', lavanderia],
+  ];
+  const consulta = parametros
+    .filter((parametro): parametro is [string, string] => parametro[1] !== undefined)
+    .map(([nombre, valor]) => `${nombre}=${encodeURIComponent(valor)}`)
+    .join('&');
+  const resultado = await pedir<unknown>(`${CONTRATO_DE_DIRECCIONES.sugerencias}?${consulta}`, { metodo: 'GET', token });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const datos = resultado.datos;
+  const fuente = esObjeto(datos) ? textoOVacio(datos.fuente) : undefined;
+  if (!esObjeto(datos) || typeof datos.activo !== 'boolean' || fuente === undefined) {
+    return { ok: false, motivo: 'servidor' };
+  }
+  const lista = listaDelContrato(datos, 'sugerencias', leerLugarSugerido);
+  return lista.ok ? { ok: true, datos: { activo: datos.activo, fuente, sugerencias: lista.datos } } : lista;
+}
+
+/**
+ * GET de la sugerencia que eligió la persona, con todas sus señas y su punto (direcciones-E22). Con Google, cierra la
+ * sesión: lo que siga usa otra.
+ */
+export async function consultarSugerenciaElegida(
+  token: string,
+  { id_lugar, sesion }: LugarElegido,
+): Promise<Resultado<SugerenciaDeDireccion>> {
+  const consulta = `id_lugar=${encodeURIComponent(id_lugar)}&sesion=${encodeURIComponent(sesion)}`;
+  const resultado = await pedir<unknown>(`${CONTRATO_DE_DIRECCIONES.sugerenciaElegida}?${consulta}`, {
+    metodo: 'GET',
+    token,
+  });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const sugerencia = esObjeto(resultado.datos) ? leerSugerencia(resultado.datos.sugerencia) : null;
+  return sugerencia ? { ok: true, datos: sugerencia } : { ok: false, motivo: 'servidor' };
+}
+
+function leerLugarSugerido(fila: unknown): LugarSugerido | null {
+  if (!esObjeto(fila) || typeof fila.id_lugar !== 'string' || typeof fila.principal !== 'string') {
+    return null;
+  }
+  const secundario = textoOVacio(fila.secundario);
+  return secundario === undefined ? null : { id_lugar: fila.id_lugar, principal: fila.principal, secundario };
 }

@@ -1,9 +1,12 @@
-// Spec: openspec/changes/direcciones/specs/direcciones/spec.md, direcciones-E25, E27 y E28 (tarea 6.2). La regla con la
-// que la sugerencia llena la dirección nueva, en src/direcciones/captura.ts: el pin manda, y lo que la persona corrige
-// después de moverlo se respeta hasta que lo vuelva a mover (C-291).
+// Spec: openspec/changes/direcciones/specs/direcciones/spec.md, direcciones-E22, E25, E27 y E28 (tareas 3.4 y 6.2). La
+// regla con la que la sugerencia llena la dirección nueva, en src/direcciones/captura.ts: el pin manda, y lo que la
+// persona corrige después de moverlo se respeta hasta que lo vuelva a mover (C-291); elegir una sugerencia de la calle
+// hace lo mismo (C-292).
 import type { SugerenciaDeDireccion } from '../../src/direcciones/api';
 import {
   CAPTURA_INICIAL,
+  elegirElLugar,
+  empezarAElegir,
   escribir,
   llenarConLaSugerencia,
   marcarEscrito,
@@ -23,6 +26,8 @@ const SUGERENCIA: SugerenciaDeDireccion = {
   longitud: null,
   fuente: 'openstreetmap',
 };
+
+const LUGAR = { id_lugar: 'W1', sesion: '6f1c2a9e-3b7d-4c5e-9a1f-2d8b7e4c6a10' };
 
 const VACIA: SugerenciaDeDireccion = {
   calle: null,
@@ -101,6 +106,29 @@ describe('direcciones-E28: el pin manda, y lo corregido después se respeta hast
     expect(otra.senas.calle).toBe('Otra calle');
     expect(otra.senas.numero_exterior).toBe('');
     expect(otra.municipio).toBeNull();
+  });
+
+  test('direcciones-E22 — elegir una sugerencia de la calle olvida lo escrito y llena todo, menos lo que la persona corrigió desde que la tocó; con su punto, queda el lugar', () => {
+    const escrita = escribir(escribir(CAPTURA_INICIAL, 'numero_exterior', '99'), 'colonia', 'Colonia escrita');
+    const tocada = escribir(empezarAElegir(escrita, 'Avenida de prueba'), 'colonia', 'Mi colonia');
+    expect(tocada.senas.calle).toBe('Avenida de prueba');
+
+    const elegida = elegirElLugar(tocada, { ...SUGERENCIA, latitud: 25.5, longitud: -103.4 }, LUGAR);
+
+    expect(elegida.senas.numero_exterior).toBe('123');
+    expect(elegida.senas.colonia).toBe('Mi colonia');
+    expect(elegida.lugar).toEqual({ ...LUGAR, calle: 'Avenida de prueba' });
+  });
+
+  test('direcciones-E22 — sin punto, o si la persona cambió la calle mientras llegaban sus señas, no queda el lugar; y cambiar la calle después lo quita', () => {
+    const tocada = empezarAElegir(CAPTURA_INICIAL, 'Avenida de prueba');
+
+    expect(elegirElLugar(tocada, SUGERENCIA, LUGAR).lugar).toBeNull();
+    expect(elegirElLugar(escribir(tocada, 'calle', 'Otra'), { ...SUGERENCIA, latitud: 25.5, longitud: -103.4 }, LUGAR).lugar).toBeNull();
+
+    const conLugar = elegirElLugar(tocada, { ...SUGERENCIA, latitud: 25.5, longitud: -103.4 }, LUGAR);
+    expect(escribir(conLugar, 'numero_exterior', '125').lugar).not.toBeNull();
+    expect(escribir(conLugar, 'calle', 'Avenida de prueba Norte').lugar).toBeNull();
   });
 
   test('direcciones-E28 — el número interior y las referencias nunca se sugieren', () => {

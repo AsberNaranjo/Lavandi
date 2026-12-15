@@ -3,7 +3,10 @@
 //
 // - Escrita (direcciones-E01 a E03): calle, número, número interior opcional, colonia, municipio y referencias
 //   opcionales (DD-135, punto 6). El servidor la convierte en un punto una sola vez, al guardarla (ADR-0009, decisión
-//   4); la app no manda punto. Si falta la colonia, el servidor lo dice y la app lo señala junto al campo. Si el
+//   4); la app no manda punto. Mientras la persona escribe la calle, la app ofrece sugerencias del territorio en una
+//   lista bajo ella, como las apps de viajes y de mapas; elegir una llena todos los campos, y al guardar viaja el lugar
+//   elegido para que el servidor use su punto sin geocodificar, si la calle no cambió (C-292; direcciones-E21 a E23,
+//   src/direcciones/useSugerenciasDeCalle.ts). Si falta la colonia, el servidor lo dice y la app lo señala junto al campo. Si el
 //   servidor no la encuentra, o el servicio que la busca no responde, la app lo dice y ofrece marcarla en el mapa, sin
 //   perder lo escrito.
 // - El municipio, en las dos formas, se elige de la lista del territorio (direcciones-E17; C-238), que la app pide una
@@ -32,8 +35,7 @@
 //
 // La composición es la del tablero "Dirección nueva" de la Propuesta 5 corregida (C-233) y las imágenes
 // a08-direccion-nueva y a08-direccion-mapa de la Propuesta 04, con el código postal que agregó C-238 y las señas
-// sugeridas desde el pin que pidió C-291. Del mock todavía no entra el autocompletado de la calle (direcciones-E21 a
-// E23).
+// sugeridas desde el pin que pidió C-291, y las sugerencias de la calle que pidió C-292.
 //
 // Sin conexión o con el servidor caído, sin escenario propio: los mensajes generales de la app.
 import { Redirect, useLocalSearchParams } from 'expo-router';
@@ -46,12 +48,15 @@ import {
   type ColoniaDelCatalogo,
   type DireccionNueva,
   type FallaDelAlta,
+  type LugarSugerido,
   type SenasDeLaDireccion,
   type SugerenciaDeDireccion,
 } from '../../src/direcciones/api';
 import { AvisoDeLaSugerencia } from '../../src/direcciones/AvisoDeLaSugerencia';
 import {
   CAPTURA_INICIAL,
+  elegirElLugar,
+  empezarAElegir,
   escribir,
   llenarConLaSugerencia,
   marcarEscrito,
@@ -60,6 +65,7 @@ import {
   type Captura,
   type SenasEscritas,
 } from '../../src/direcciones/captura';
+import { ListaDeSugerencias } from '../../src/direcciones/ListaDeSugerencias';
 import { MapaParaMarcar } from '../../src/direcciones/MapaParaMarcar';
 import {
   mensajeDelAlta,
@@ -71,6 +77,7 @@ import { LARGO_DEL_CODIGO_POSTAL, useColonias } from '../../src/direcciones/useC
 import { useMunicipios } from '../../src/direcciones/useMunicipios';
 import { usePuntoDeInicio } from '../../src/direcciones/usePuntoDeInicio';
 import { useSugerenciaDelPin } from '../../src/direcciones/useSugerenciaDelPin';
+import { useSugerenciasDeCalle } from '../../src/direcciones/useSugerenciasDeCalle';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { agregarDireccion, usePedidoEnCurso, type ParaQueEsLaDireccion } from '../../src/pedido/pedidoEnCurso';
 import { RUTA_DE_LA_DIRECCION } from '../../src/pedido/rutas';
@@ -148,6 +155,15 @@ export default function PantallaDeDireccionNueva() {
     [],
   );
   const sugerenciaDelPin = useSugerenciaDelPin(forma === 'mapa' ? pin : null, aplicarLaSugerencia);
+  // Las sugerencias bajo la calle, mientras la persona la escribe en "Escribirla" (direcciones-E21): se ven al escribir
+  // la calle y se esconden al elegir una o al pasar a otro campo.
+  const [conSugerencias, setConSugerencias] = useState(false);
+  const [eligiendo, setEligiendo] = useState(false);
+  const sugerenciasDeCalle = useSugerenciasDeCalle(
+    senas.calle,
+    forma === 'escrita' && conSugerencias,
+    pedido?.lavanderia.id_publico,
+  );
 
   if (!pedido) {
     return <Redirect href="/inicio" />;
@@ -179,16 +195,33 @@ export default function PantallaDeDireccionNueva() {
         nombre={nombre}
         etiqueta={ETIQUETAS[forma][nombre]}
         valor={senas[nombre]}
-        alCambiar={(texto) => setCaptura((anterior) => escribir(anterior, nombre, texto))}
+        alCambiar={(texto) => {
+          setCaptura((anterior) => escribir(anterior, nombre, texto));
+          setConSugerencias(nombre === 'calle');
+        }}
         error={errores[nombre]?.[0]}
         multilinea={multilinea}
       />
     );
   }
 
+  // Elegir una sugerencia de la calle llena todos los campos, como mover el pin, y lo que la persona corrija después se
+  // respeta (direcciones-E22). Si sus señas no llegan, la calle queda con el texto de la sugerencia.
+  async function elegirSugerencia(lugar: LugarSugerido) {
+    setConSugerencias(false);
+    setCaptura((anterior) => empezarAElegir(anterior, lugar.principal));
+    setEligiendo(true);
+    const elegida = await sugerenciasDeCalle.elegir(lugar);
+    setEligiendo(false);
+    if (elegida) {
+      setCaptura((anterior) => elegirElLugar(anterior, elegida.sugerencia, elegida.lugar));
+    }
+  }
+
   // Solo números, hasta cinco. Si cambia, la colonia elegida de la lista del código postal anterior se quita.
   function cambiarElCodigoPostal(texto: string) {
     const codigo = texto.replace(/\D/g, '').slice(0, LARGO_DEL_CODIGO_POSTAL);
+    setConSugerencias(false);
     // Aunque no cambie, se vuelve a dibujar: así el campo borra lo que no era número.
     setCaptura((anterior) => {
       const cambio = codigo !== anterior.senas.codigo_postal;
@@ -204,12 +237,14 @@ export default function PantallaDeDireccionNueva() {
   }
 
   function escribirLaColonia(texto: string) {
+    setConSugerencias(false);
     setCaptura((anterior) => ({ ...escribir(anterior, 'colonia', texto), coloniaDeLaLista: null }));
   }
 
   // La colonia elegida de la lista: su nombre del catálogo y, si la persona no eligió municipio, el suyo
   // (direcciones-E19).
   function elegirLaColonia(clave: string, colonia: ColoniaDelCatalogo) {
+    setConSugerencias(false);
     const conLaColonia: Captura = {
       ...escribir(captura, 'colonia', colonia.nombre),
       coloniaDeLaLista: clave,
@@ -232,6 +267,7 @@ export default function PantallaDeDireccionNueva() {
 
   // "No aparece mi colonia": se escribe a mano, empezando con lo que buscó (direcciones-E20).
   function escribirlaAMano(busqueda: string) {
+    setConSugerencias(false);
     setCaptura((anterior) => ({
       ...(busqueda ? escribir(anterior, 'colonia', busqueda) : anterior),
       formaDeLaColonia: 'a-mano',
@@ -313,11 +349,12 @@ export default function PantallaDeDireccionNueva() {
           etiquetaDeLaBusqueda={TEXTOS_DE_DIRECCIONES.buscarMunicipio}
           opciones={opciones}
           elegida={municipio?.codigo ?? null}
-          alElegir={({ clave, texto }) =>
+          alElegir={({ clave, texto }) => {
+            setConSugerencias(false);
             setCaptura((anterior) =>
               marcarEscrito({ ...anterior, municipio: { codigo: clave, texto, porLaApp: false } }, 'municipio'),
-            )
-          }
+            );
+          }}
           // El error del servidor manda; sin él, el aviso de la lista que no llegó.
           error={errores.municipio?.[0] ?? (sinLista ? aviso : undefined)}
           deshabilitado={estado.fase !== 'listos'}
@@ -335,7 +372,9 @@ export default function PantallaDeDireccionNueva() {
     const favorita = { es_favorita: esFavorita, alias };
     const todas = { ...senas, municipio: municipio?.codigo ?? '' };
     if (forma === 'escrita') {
-      return { origen: 'escrita', ...todas, ...favorita };
+      // El lugar elegido de las sugerencias, si la calle sigue como quedó (direcciones-E22).
+      const lugar = captura.lugar ? { id_lugar: captura.lugar.id_lugar, sesion: captura.lugar.sesion } : undefined;
+      return { origen: 'escrita', ...todas, ...favorita, ...(lugar ? { lugar } : {}) };
     }
     return pin ? { origen: 'mapa', latitud: pin.latitud, longitud: pin.longitud, ...todas, ...favorita } : null;
   }
@@ -380,6 +419,20 @@ export default function PantallaDeDireccionNueva() {
       ) : null}
       <View style={estilos.campos}>
         {campo('calle')}
+        {forma === 'escrita' ? (
+          <>
+            <ListaDeSugerencias
+              lugares={sugerenciasDeCalle.lugares}
+              fuente={sugerenciasDeCalle.fuente}
+              alElegir={elegirSugerencia}
+            />
+            <AvisoDeLaSugerencia
+              buscando={eligiendo}
+              sugerida={captura.sugerida}
+              textoAlBuscar={TEXTOS_DE_DIRECCIONES.buscandoLaDireccionElegida}
+            />
+          </>
+        ) : null}
         {campo('numero_exterior')}
         {campo('numero_interior')}
         <CampoDeTexto

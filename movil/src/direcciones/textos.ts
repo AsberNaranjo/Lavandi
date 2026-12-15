@@ -59,6 +59,10 @@ export const TEXTOS_DE_DIRECCIONES = {
   // persona la revisa y la corrige. Si no llegan, no se dice nada: la persona escribe (direcciones-E27).
   buscandoLaDireccionDelPin: 'Buscando la dirección del pin…',
   llenamosLoQueEncontramos: 'Llenamos lo que encontramos; revísalo.',
+  // Las sugerencias mientras se escribe la calle (C-292; direcciones-E21 y E22): la lista bajo la calle, y lo que se
+  // dice mientras llegan las señas de la elegida. Si no hay, no se dice nada: la persona escribe (direcciones-E23).
+  sugerencias: 'Sugerencias de dirección',
+  buscandoLaDireccionElegida: 'Buscando la dirección elegida…',
   // Sin escenario propio: sin permiso de ubicación, o sin ubicación, el mapa no tiene dónde abrirse.
   sinUbicacionParaElMapa: 'Sin tu ubicación no podemos abrir el mapa. Puedes escribir la dirección.',
   buscandoTuUbicacion: 'Buscando tu ubicación…',
@@ -84,6 +88,15 @@ export const ATRIBUCION_DE_LA_SUGERENCIA: Record<string, { texto: string; enlace
     enlace: 'https://www.openstreetmap.org/copyright',
   },
   google: { texto: 'Datos de la dirección: Google Maps' },
+};
+
+/**
+ * La atribución bajo la lista de sugerencias, por su fuente (direcciones-E21): OpenStreetMap por su licencia, y Google
+ * porque sus condiciones la piden al mostrar sus sugerencias sin su mapa (grado E, SIN VERIFICAR; DD-072).
+ */
+export const ATRIBUCION_DE_LAS_SUGERENCIAS: Record<string, string> = {
+  openstreetmap: '© colaboradores de OpenStreetMap',
+  google: 'Con la tecnología de Google',
 };
 
 /** Un municipio de la lista con su estado, que distingue a Matamoros, Coahuila: "Torreón, Coahuila de Zaragoza". */

@@ -7,8 +7,9 @@
 // pin, o pasa de "Escribirla" a "En el mapa", lo escrito se olvida (olvidarLoEscrito) y la sugerencia de ese punto llena
 // todos los campos de la dirección: la calle, el número, la colonia, el código postal y el municipio. Lo que la
 // sugerencia trae vacío queda vacío, para no quedarse con lo de otro punto. Un campo que la persona escribe, borra o
-// elige después de mover el pin se respeta, hasta que lo vuelva a mover.
-import type { FuenteDeLaSugerencia, SenasDeLaDireccion, SugerenciaDeDireccion } from './api';
+// elige después de mover el pin se respeta, hasta que lo vuelva a mover. Elegir una sugerencia de la calle en
+// "Escribirla" hace lo mismo que mover el pin (C-292; direcciones-E22).
+import type { FuenteDeLaSugerencia, LugarElegido, SenasDeLaDireccion, SugerenciaDeDireccion } from './api';
 import { municipioEnTexto } from './textos';
 
 /** Las señas que se escriben. El municipio se elige de la lista: se guarda aparte, con el texto que muestra el campo. */
@@ -55,6 +56,11 @@ export interface Captura {
   escritos: CampoSugerible[];
   /** Lo que llenó la última sugerencia, para avisarlo y dar su atribución; null si no llenó nada. */
   sugerida: { fuente: FuenteDeLaSugerencia; campos: CampoSugerible[] } | null;
+  /**
+   * La sugerencia que eligió la persona al escribir la calle, con la calle que dejó (C-292; direcciones-E22): viaja al
+   * guardar, para que el servidor use su punto. Si la persona cambia la calle, se quita.
+   */
+  lugar: (LugarElegido & { calle: string }) | null;
 }
 
 export const CAPTURA_INICIAL: Captura = {
@@ -64,6 +70,7 @@ export const CAPTURA_INICIAL: Captura = {
   formaDeLaColonia: 'segun-lo-escrito',
   escritos: [],
   sugerida: null,
+  lugar: null,
 };
 
 function esSugerible(campo: string): campo is CampoSugerible {
@@ -88,9 +95,31 @@ export function marcarEscrito(captura: Captura, campo: keyof SenasDeLaDireccion)
   return { ...captura, escritos: [...captura.escritos, campo] };
 }
 
-/** La persona escribe en un campo de texto. */
+/** La persona escribe en un campo de texto. Si cambia la calle del lugar que eligió, el lugar se quita (direcciones-E22). */
 export function escribir(captura: Captura, campo: keyof SenasEscritas, texto: string): Captura {
-  return marcarEscrito({ ...captura, senas: { ...captura.senas, [campo]: texto } }, campo);
+  const lugar = campo === 'calle' && captura.lugar && captura.lugar.calle !== texto ? null : captura.lugar;
+  return marcarEscrito({ ...captura, senas: { ...captura.senas, [campo]: texto }, lugar }, campo);
+}
+
+/**
+ * La persona toca una sugerencia de la calle (direcciones-E22): como mover el pin, lo escrito se olvida y la calle
+ * queda con el texto de la sugerencia mientras llegan sus señas. El lugar anterior se quita.
+ */
+export function empezarAElegir(captura: Captura, principal: string): Captura {
+  return { ...olvidarLoEscrito(captura), senas: { ...captura.senas, calle: principal }, lugar: null };
+}
+
+/**
+ * Llegaron las señas de la sugerencia elegida (direcciones-E22): llenan todos los campos, menos lo que la persona
+ * corrigió desde que la tocó. Si trae su punto y la calle no cambió, el lugar queda para guardarla sin geocodificar.
+ */
+export function elegirElLugar(captura: Captura, sugerencia: SugerenciaDeDireccion, lugar: LugarElegido): Captura {
+  const llena = llenarConLaSugerencia(captura, { ...sugerencia, calle: sugerencia.calle ?? captura.senas.calle });
+  const conPunto = sugerencia.fuente !== null && sugerencia.latitud !== null && sugerencia.longitud !== null;
+  return {
+    ...llena,
+    lugar: conPunto && !esDeLaPersona(captura, 'calle') ? { ...lugar, calle: llena.senas.calle } : null,
+  };
 }
 
 /**
