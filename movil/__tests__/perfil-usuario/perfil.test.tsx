@@ -1,8 +1,8 @@
 // Spec: openspec/changes/perfil-y-soporte/specs/perfil-usuario/spec.md, perfil-usuario-E01, E02 y E05 (tarea 2.1). La
 // pantalla "Mi perfil" del Módulo A (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #15): el nombre, que se
 // cambia y se guarda con PATCH /api/perfil; el correo, solo para verlo; y las direcciones guardadas, que son las
-// favoritas de la cuenta (GET /api/direcciones/favoritas, del cambio direcciones). La entrada es "Mi perfil" en la
-// pantalla principal.
+// favoritas de la cuenta y, debajo, las usadas antes (GET /api/direcciones/favoritas y GET /api/direcciones/usadas-antes,
+// del cambio direcciones; C-297, direcciones-E30). La entrada es "Mi perfil" en la pantalla principal.
 //
 // Que la API rechace el nombre vacío y conserve el anterior, y que cada cuenta vea solo sus direcciones, se prueba en el
 // servidor (tareas 1.1 y direcciones). Aquí el servidor va simulado y guarda el nombre como el real: la prueba
@@ -71,6 +71,19 @@ const FAVORITAS_POR_TOKEN: Record<string, unknown[]> = {
   [TOKEN]: [CASA, OFICINA],
   [OTRO_TOKEN]: [AJENA],
 };
+// Una usada antes de la cuenta: la guardó sin marcarla como favorita (direcciones-E30).
+const USADA = {
+  ...CASA,
+  id_publico: '01jd00000000000000000000u1',
+  alias: null,
+  es_favorita: false,
+  calle: 'Calle usada antes',
+  numero_exterior: '789',
+  referencias: null,
+};
+const USADAS_POR_TOKEN: Record<string, unknown[]> = {
+  [TOKEN]: [USADA],
+};
 
 // La simulación de __mocks__/, la misma instancia que importa la app.
 const almacen = SecureStore as unknown as { __vaciar(): void };
@@ -97,7 +110,10 @@ function tokenDe(opciones: RequestInit): string {
 
 // El servidor falso: reconoce los dos tokens, da el perfil, cambia el nombre como la API (sin los espacios de los
 // lados; vacío, lo rechaza y conserva el anterior) y da las favoritas de cada cuenta.
-function servidor({ favoritas }: { favoritas?: () => ReturnType<typeof respuesta> } = {}) {
+function servidor({
+  favoritas,
+  usadasAntes,
+}: { favoritas?: () => ReturnType<typeof respuesta>; usadasAntes?: () => ReturnType<typeof respuesta> } = {}) {
   fetchFalso.mockImplementation(async (url: string, opciones: RequestInit = {}) => {
     const ruta = url.slice(BASE.length);
     const metodo = opciones.method ?? 'GET';
@@ -118,6 +134,9 @@ function servidor({ favoritas }: { favoritas?: () => ReturnType<typeof respuesta
     }
     if (ruta === '/direcciones/favoritas' && metodo === 'GET') {
       return favoritas ? favoritas() : respuesta(200, { direcciones: FAVORITAS_POR_TOKEN[tokenDe(opciones)] ?? [] });
+    }
+    if (ruta === '/direcciones/usadas-antes' && metodo === 'GET') {
+      return usadasAntes ? usadasAntes() : respuesta(200, { direcciones: USADAS_POR_TOKEN[tokenDe(opciones)] ?? [] });
     }
     if (ruta.startsWith('/lavanderias/cercanas')) {
       return respuesta(200, { lavanderias: [] });
@@ -247,7 +266,7 @@ describe('perfil-usuario-E01: el usuario cambia su nombre', () => {
       if (ruta === '/cuenta') {
         return respuesta(200, { usuario: USUARIO });
       }
-      if (ruta === '/direcciones/favoritas') {
+      if (ruta === '/direcciones/favoritas' || ruta === '/direcciones/usadas-antes') {
         return respuesta(200, { direcciones: [] });
       }
       throw new TypeError('Network request failed');
@@ -325,8 +344,50 @@ describe('perfil-usuario-E05: el perfil muestra sus direcciones guardadas', () =
     expect(guardadas.queryByText(/^Casa$/)).not.toBeOnTheScreen();
   });
 
-  test('perfil-usuario-E05 — sin direcciones guardadas, lo dice', async () => {
+  test.each(PLATAFORMAS)(
+    'perfil-usuario-E05 y direcciones-E30 — (%s) debajo de las favoritas, las usadas antes de la cuenta, que salen del servidor',
+    async (plataforma) => {
+      await abrirElPerfil(plataforma);
+
+      const usadas = within(screen.getByTestId('usadas-antes-del-perfil'));
+      expect(usadas.getByText('Usadas antes')).toBeOnTheScreen();
+      expect(usadas.getByText('Calle usada antes 789, Colonia de prueba')).toBeOnTheScreen();
+      expect(usadas.queryByText('Casa')).not.toBeOnTheScreen();
+      // Sin la lavandería: el perfil no pregunta si sirven para un pedido.
+      expect(peticiones('/direcciones/usadas-antes', 'GET')).toEqual([{ token: TOKEN, cuerpo: undefined }]);
+    },
+  );
+
+  test('perfil-usuario-E05 y direcciones-E30 — la otra cuenta no ve las usadas antes de la primera', async () => {
+    await abrirElPerfil('ios', OTRO_TOKEN);
+
+    expect(screen.queryByTestId('usadas-antes-del-perfil')).not.toBeOnTheScreen();
+    expect(within(screen.getByTestId('direcciones-guardadas')).queryByText(/Calle usada antes/)).not.toBeOnTheScreen();
+  });
+
+  test('perfil-usuario-E05 y direcciones-E30 — con solo usadas antes, no dice que no tiene direcciones', async () => {
     servidor({ favoritas: () => respuesta(200, { direcciones: [] }) });
+    await abrirElPerfil('android');
+
+    const guardadas = within(screen.getByTestId('direcciones-guardadas'));
+    expect(guardadas.getByText('Calle usada antes 789, Colonia de prueba')).toBeOnTheScreen();
+    expect(guardadas.queryByText('Todavía no tienes direcciones guardadas.')).not.toBeOnTheScreen();
+  });
+
+  test('perfil-usuario-E05 y direcciones-E30 — si las usadas antes no llegan, lo dice una vez y las favoritas se siguen viendo', async () => {
+    servidor({ usadasAntes: () => respuesta(500, { message: 'Server Error' }) });
+    await abrirElPerfil('ios');
+
+    const guardadas = within(screen.getByTestId('direcciones-guardadas'));
+    expect(guardadas.getAllByText('Algo salió mal. Intenta de nuevo.')).toHaveLength(1);
+    expect(guardadas.getByText('Casa')).toBeOnTheScreen();
+  });
+
+  test('perfil-usuario-E05 — sin direcciones guardadas, lo dice', async () => {
+    servidor({
+      favoritas: () => respuesta(200, { direcciones: [] }),
+      usadasAntes: () => respuesta(200, { direcciones: [] }),
+    });
     await abrirElPerfil('ios');
 
     expect(

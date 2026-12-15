@@ -5,6 +5,9 @@
 // el color no es la única señal (design system, reglas transversales). No es uno de los seis componentes del design
 // system: se arma con los tokens (ADR-0013), como la opción de servicio. Área táctil mínima de 48. Del mock no entra la
 // estrella: las favoritas van bajo su propio título.
+//
+// Una "Usada antes" que no sirve para la lavandería del pedido (C-297; direcciones-E31) lleva el motivo debajo, en el
+// color de error, y no se puede elegir: se anuncia deshabilitada y el motivo va en su etiqueta.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { letra } from '../tema/letra';
@@ -16,19 +19,28 @@ interface Propiedades {
   direccion: Direccion;
   elegida: boolean;
   alElegir: () => void;
+  /** Por qué no sirve para la lavandería del pedido (direcciones-E31); sin él, se puede elegir. */
+  noSirve?: string;
 }
 
-export function OpcionDeDireccion({ direccion, elegida, alElegir }: Propiedades) {
+export function OpcionDeDireccion({ direccion, elegida, alElegir, noSirve }: Propiedades) {
   const senas = senasEnTexto(direccion);
   const titulo = direccion.alias ?? senas;
   const lineas = [direccion.alias ? senas : '', complementoEnTexto(direccion)].filter(Boolean);
+  const apagada = noSirve !== undefined;
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: elegida }}
-      accessibilityLabel={[titulo, ...lineas].join(', ')}
+      accessibilityState={{ checked: elegida, disabled: apagada }}
+      accessibilityLabel={[titulo, ...lineas, ...(apagada ? [noSirve] : [])].join(', ')}
       onPress={alElegir}
-      style={({ pressed }) => [estilos.opcion, elegida && estilos.elegida, pressed && estilos.presionada]}
+      disabled={apagada}
+      style={({ pressed }) => [
+        estilos.opcion,
+        elegida && estilos.elegida,
+        pressed && estilos.presionada,
+        apagada && estilos.apagada,
+      ]}
     >
       <View style={[estilos.circulo, elegida && estilos.circuloElegido]}>
         {elegida ? <View style={estilos.punto} /> : null}
@@ -40,6 +52,7 @@ export function OpcionDeDireccion({ direccion, elegida, alElegir }: Propiedades)
             {linea}
           </Text>
         ))}
+        {apagada ? <Text style={[estilos.noSirve, letra('cuerpo', 'semifuerte')]}>{noSirve}</Text> : null}
       </View>
     </Pressable>
   );
@@ -63,6 +76,11 @@ const estilos = StyleSheet.create({
   },
   presionada: {
     backgroundColor: color.semantico.fondo,
+  },
+  // La que no sirve para la lavandería: el fondo hundido y el borde suave, además del motivo escrito.
+  apagada: {
+    borderColor: color.semantico.borde,
+    backgroundColor: color.semantico.superficie_hundida,
   },
   circulo: {
     width: espaciado[5],
@@ -94,6 +112,10 @@ const estilos = StyleSheet.create({
   // Las líneas de la dirección, al tamaño del cuerpo (M18 de la auditoría del 2026-12-07).
   linea: {
     color: color.semantico.texto_suave,
+    fontSize: tipografia.escala.cuerpo,
+  },
+  noSirve: {
+    color: color.estado.error,
     fontSize: tipografia.escala.cuerpo,
   },
 });

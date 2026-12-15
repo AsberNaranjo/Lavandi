@@ -126,7 +126,7 @@ function servidor() {
       };
       return respuesta(200, { perfil: perfil() });
     }
-    if (ruta === '/direcciones/favoritas' && metodo === 'GET') {
+    if ((ruta === '/direcciones/favoritas' || ruta === '/direcciones/usadas-antes') && metodo === 'GET') {
       return respuesta(200, { direcciones: [] });
     }
     throw new Error(`El servidor falso no esperaba ${metodo} ${ruta}`);

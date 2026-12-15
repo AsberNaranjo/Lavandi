@@ -68,7 +68,7 @@ function servidor() {
         perfil: { id_publico: USUARIO.id_publico.toLowerCase(), nombre: 'Nombre de prueba', correo: USUARIO.correo, foto: null },
       });
     }
-    if (ruta === '/direcciones/favoritas') {
+    if (ruta === '/direcciones/favoritas' || ruta === '/direcciones/usadas-antes') {
       return respuesta(200, { direcciones: [] });
     }
     if (ruta === '/dispositivos' && metodo === 'POST') {

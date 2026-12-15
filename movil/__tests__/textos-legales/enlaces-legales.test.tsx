@@ -67,7 +67,7 @@ function servidor() {
         perfil: { id_publico: USUARIO.id_publico.toLowerCase(), nombre: 'Nombre de prueba', correo: USUARIO.correo, foto: null },
       });
     }
-    if (ruta === '/direcciones/favoritas' && metodo === 'GET') {
+    if ((ruta === '/direcciones/favoritas' || ruta === '/direcciones/usadas-antes') && metodo === 'GET') {
       return respuesta(200, { direcciones: [] });
     }
     if (ruta.startsWith('/lavanderias/cercanas')) {

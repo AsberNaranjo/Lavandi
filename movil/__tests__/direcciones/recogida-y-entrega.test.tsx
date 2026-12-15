@@ -1,7 +1,9 @@
-// Spec: openspec/changes/direcciones/specs/direcciones/spec.md, direcciones-E06, E08, E09, E10 y E11 (tarea 2.3). El
-// paso de la dirección del pedido ("Pedido nuevo · 3 de 4"): las favoritas de la cuenta como opciones, "Agregar otra
-// dirección" con su opción de guardarla como favorita con un nombre, la recogida y la entrega, que puede ser la misma o
-// otra, y el aviso cuando el servidor rechaza una por estar fuera de la zona de servicio. La recogida y la entrega que
+// Spec: openspec/changes/direcciones/specs/direcciones/spec.md, direcciones-E06, E08, E09, E10 y E11 (tarea 2.3), y
+// direcciones-E30 y E31 (tarea 8.2; C-297). El paso de la dirección del pedido ("Pedido nuevo · 3 de 4"): las favoritas
+// de la cuenta y las "Usadas antes", que salen del servidor y siguen ahí después de cerrar y abrir la app, como
+// opciones, "Agregar otra dirección" con su opción de guardarla como favorita con un nombre, la recogida y la entrega,
+// que puede ser la misma o otra, y el aviso cuando el servidor rechaza una por estar fuera de la zona de servicio, o
+// antes, en la usada antes que no sirve para la lavandería. La recogida y la entrega que
 // acepta el servidor quedan en el pedido en curso y la app pasa al resumen (resumen-y-confirmacion): la prueba comprueba
 // que llega a él con las dos direcciones. El resumen pide el pedido completo, así que el de la prueba lleva la ventana
 // que deja el paso de fecha y hora.
@@ -85,7 +87,8 @@ const OFICINA = {
   latitud: 24.0311,
   longitud: -104.6612,
 };
-// Una que se agrega en el pedido: la favorita "Casa nueva" y otra que no es favorita.
+// Una que se agrega en el pedido: la favorita "Casa nueva" y otra que no es favorita, que después sale entre las usadas
+// antes.
 const NUEVA_FAVORITA = {
   ...CASA,
   id_publico: '01jd00000000000000000000n1',
@@ -102,6 +105,17 @@ const SIN_FAVORITA = {
   referencias: null,
 };
 
+// Otra usada antes, más vieja, como la da el servidor (direcciones-E30).
+const OTRA_USADA = {
+  ...SIN_FAVORITA,
+  id_publico: '01jd00000000000000000000u1',
+  calle: 'Calle usada antes',
+  numero_exterior: '321',
+};
+// Una usada antes de otra plaza (direcciones-E12) y otra fuera de toda zona (direcciones-E11).
+const DE_OTRA_PLAZA = { ...SIN_FAVORITA, id_publico: '01jd00000000000000000000u2', calle: 'Calle de otra plaza' };
+const FUERA_DE_TODA_ZONA = { ...SIN_FAVORITA, id_publico: '01jd00000000000000000000u3', calle: 'Calle sin zona' };
+
 // La simulación de __mocks__/, la misma instancia que importa la app.
 const almacen = SecureStore as unknown as { __vaciar(): void };
 
@@ -117,12 +131,14 @@ function respuesta(status: number, cuerpo: unknown) {
 type Respuesta = ReturnType<typeof respuesta>;
 interface Servidor {
   favoritas?: () => Respuesta;
+  /** Las usadas antes; por omisión, ninguna. */
+  usadasAntes?: () => Respuesta;
   alta?: () => Respuesta;
   /** Con el cuerpo de la petición: la recogida y la entrega elegidas. */
   validar?: (cuerpo: { lavanderia: string; recogida: string; entrega: string | null }) => Respuesta;
 }
 
-const TODAS = [CASA, OFICINA, NUEVA_FAVORITA, SIN_FAVORITA];
+const TODAS = [CASA, OFICINA, NUEVA_FAVORITA, SIN_FAVORITA, OTRA_USADA];
 
 // Por omisión, el servidor acepta la recogida y la entrega y las devuelve, la misma si no hay entrega.
 function aceptarLasDos({ recogida, entrega }: { recogida: string; entrega: string | null }): Respuesta {
@@ -133,6 +149,7 @@ function aceptarLasDos({ recogida, entrega }: { recogida: string; entrega: strin
 // El servidor falso: reconoce el token, da las favoritas, guarda la dirección nueva y valida la recogida y la entrega.
 function servidor({
   favoritas = () => respuesta(200, { direcciones: [CASA, OFICINA] }),
+  usadasAntes = () => respuesta(200, { direcciones: [] }),
   alta = () => respuesta(201, { direccion: NUEVA_FAVORITA }),
   validar = aceptarLasDos,
 }: Servidor = {}) {
@@ -151,6 +168,9 @@ function servidor({
     if (ruta === '/direcciones/favoritas' && metodo === 'GET') {
       return favoritas();
     }
+    if (ruta === `/direcciones/usadas-antes?lavanderia=${LAVANDERIA.id_publico}` && metodo === 'GET') {
+      return usadasAntes();
+    }
     if (ruta === '/direcciones' && metodo === 'POST') {
       return alta();
     }
@@ -159,6 +179,18 @@ function servidor({
     }
     throw new Error(`El servidor falso no esperaba ${metodo} ${ruta}`);
   });
+}
+
+// Cuántas veces se pidió una ruta con GET.
+function consultasA(ruta: string): number {
+  return fetchFalso.mock.calls.filter(
+    ([url, opciones]: [string, RequestInit | undefined]) => url === `${BASE}${ruta}` && (opciones?.method ?? 'GET') === 'GET',
+  ).length;
+}
+
+// Los nombres de las opciones de una lista, en su orden.
+function opcionesDe(lista: ReturnType<typeof within>): string[] {
+  return lista.getAllByRole('radio').map((opcion) => String(opcion.props.accessibilityLabel));
 }
 
 // Las peticiones a una ruta, con su cuerpo leído.
@@ -178,6 +210,11 @@ async function conSesion(plataforma: Plataforma) {
 // La persona con sesión y un pedido en curso, con lavandería, servicio y ventana, llega al paso de la dirección.
 async function abrirLaDireccion(plataforma: Plataforma) {
   await conSesion(plataforma);
+  return abrirOtroPedido();
+}
+
+// Un pedido nuevo que llega al paso de la dirección, con la pantalla montada de cero.
+async function abrirOtroPedido() {
   empezarPedido(LAVANDERIA);
   elegirServicio('estandar');
   elegirVentana(VENTANA);
@@ -337,7 +374,7 @@ describe('direcciones-E06: guardar una dirección como favorita', () => {
 
 describe('direcciones-E08: una dirección que no es favorita no entra a la lista', () => {
   test.each(PLATAFORMAS)(
-    'direcciones-E08 — (%s) la dirección agregada sin marcarla como favorita queda elegida para este pedido, fuera de las favoritas',
+    'direcciones-E08 — (%s) la dirección agregada sin marcarla como favorita queda elegida, con las usadas antes y fuera de las favoritas',
     async (plataforma) => {
       servidor({ alta: () => respuesta(201, { direccion: SIN_FAVORITA }) });
       await abrirLaDireccion(plataforma);
@@ -346,18 +383,25 @@ describe('direcciones-E08: una dirección que no es favorita no entra a la lista
 
       expect(peticionesA('/direcciones')[0]).toMatchObject({ es_favorita: false });
       expect(peticionesA('/direcciones')[0]).not.toHaveProperty('alias');
-      const soloEste = within(recogida().getByTestId('solo-este-pedido-de-recogida'));
-      expect(soloEste.getByText('Solo para este pedido')).toBeOnTheScreen();
-      expect(await soloEste.findByRole('radio', { name: /^Calle de una vez 789/ })).toBeChecked();
+      const usadas = within(recogida().getByTestId('usadas-antes-de-recogida'));
+      expect(usadas.getByText('Usadas antes')).toBeOnTheScreen();
+      expect(await usadas.findByRole('radio', { name: /^Calle de una vez 789/ })).toBeChecked();
       const favoritas = within(recogida().getByTestId('favoritas-de-recogida'));
       expect(favoritas.queryByText(/Calle de una vez/)).not.toBeOnTheScreen();
     },
   );
 
   test.each(PLATAFORMAS)(
-    'direcciones-E08 — (%s) al usarla en el pedido, la recogida es esa dirección; en un pedido nuevo ya no aparece',
+    'direcciones-E08 y direcciones-E30 — (%s) al usarla en el pedido, la recogida es esa dirección; después de cerrar y abrir la app sigue, con las usadas antes y no con las favoritas',
     async (plataforma) => {
-      servidor({ alta: () => respuesta(201, { direccion: SIN_FAVORITA }) });
+      let usadas: (typeof SIN_FAVORITA)[] = [];
+      servidor({
+        alta: () => {
+          usadas = [SIN_FAVORITA];
+          return respuesta(201, { direccion: SIN_FAVORITA });
+        },
+        usadasAntes: () => respuesta(200, { direcciones: usadas.map((usada) => ({ ...usada, motivo_de_rechazo: null })) }),
+      });
       const pantalla = await abrirLaDireccion(plataforma);
       await agregarDireccion(recogida);
 
@@ -369,13 +413,139 @@ describe('direcciones-E08: una dirección que no es favorita no entra a la lista
       ]);
       expect(leerPedidoEnCurso()?.recogida).toEqual(SIN_FAVORITA);
 
-      // Un pedido nuevo: el servidor da solo las favoritas, y la app no guarda la otra.
+      // Se cierra la app: la pantalla se desmonta y la memoria se pierde. Al abrirla, otro pedido.
       await pantalla.unmount();
-      empezarPedido(LAVANDERIA);
-      await renderRouter(APP, { initialUrl: '/pedido/direccion' });
-      await screen.findByTestId('favoritas-de-recogida');
-      expect(screen.queryByText(/Calle de una vez/)).not.toBeOnTheScreen();
-      expect(screen.queryByTestId('solo-este-pedido-de-recogida')).not.toBeOnTheScreen();
+      vaciarPedidoEnCurso();
+      await abrirOtroPedido();
+
+      // Sale del servidor, con las usadas antes; las favoritas siguen sin ella (direcciones-E08).
+      const usadasAntes = within(recogida().getByTestId('usadas-antes-de-recogida'));
+      expect(usadasAntes.getByRole('radio', { name: /^Calle de una vez 789/ })).not.toBeChecked();
+      expect(within(recogida().getByTestId('favoritas-de-recogida')).queryByText(/Calle de una vez/)).not.toBeOnTheScreen();
+    },
+  );
+});
+
+describe('direcciones-E30: las direcciones usadas antes salen del servidor', () => {
+  const usadasDelServidor = (...direcciones: (typeof SIN_FAVORITA)[]) =>
+    respuesta(200, { direcciones: direcciones.map((direccion) => ({ ...direccion, motivo_de_rechazo: null })) });
+
+  test.each(PLATAFORMAS)(
+    'direcciones-E30 — (%s) al montar la pantalla de cero, pide las usadas antes con la lavandería y las muestra bajo "Usadas antes", en el orden del servidor, debajo de las favoritas',
+    async (plataforma) => {
+      servidor({ usadasAntes: () => usadasDelServidor(SIN_FAVORITA, OTRA_USADA) });
+
+      await abrirLaDireccion(plataforma);
+
+      expect(consultasA(`/direcciones/usadas-antes?lavanderia=${LAVANDERIA.id_publico}`)).toBe(1);
+      const usadas = within(recogida().getByTestId('usadas-antes-de-recogida'));
+      expect(usadas.getByText('Usadas antes')).toBeOnTheScreen();
+      expect(opcionesDe(usadas)).toEqual([
+        expect.stringMatching(/^Calle de una vez 789, Colonia de prueba/),
+        expect.stringMatching(/^Calle usada antes 321, Colonia de prueba/),
+      ]);
+      for (const opcion of usadas.getAllByRole('radio')) {
+        expect(opcion).not.toBeChecked();
+        expect(opcion).toBeEnabled();
+      }
+      expect(opcionesDe(within(recogida().getByTestId('favoritas-de-recogida')))).toEqual([
+        expect.stringMatching(/^Casa,/),
+        expect.stringMatching(/^Oficina,/),
+      ]);
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'direcciones-E30 — (%s) una usada antes se elige para la recogida y otra para la entrega, como una favorita',
+    async (plataforma) => {
+      servidor({ usadasAntes: () => usadasDelServidor(SIN_FAVORITA, OTRA_USADA) });
+      await abrirLaDireccion(plataforma);
+
+      await fireEvent.press(recogida().getByRole('radio', { name: /^Calle usada antes 321/ }));
+      await fireEvent(screen.getByRole('switch', { name: 'Entregar en la misma dirección' }), 'valueChange', false);
+      await fireEvent.press(
+        within(entrega().getByTestId('usadas-antes-de-entrega')).getByRole('radio', { name: /^Calle de una vez 789/ }),
+      );
+      await continuar();
+
+      await waitFor(() => expect(screen).toHavePathname('/pedido/resumen'));
+      expect(peticionesA('/direcciones/recogida-y-entrega')).toEqual([
+        { lavanderia: LAVANDERIA.id_publico, recogida: OTRA_USADA.id_publico, entrega: SIN_FAVORITA.id_publico },
+      ]);
+      expect(leerPedidoEnCurso()?.recogida).toEqual(OTRA_USADA);
+      expect(leerPedidoEnCurso()?.entrega).toEqual(SIN_FAVORITA);
+    },
+  );
+
+  test('direcciones-E30 — una dirección agregada sin favorita en este pedido va arriba de las usadas antes', async () => {
+    servidor({
+      usadasAntes: () => usadasDelServidor(OTRA_USADA),
+      alta: () => respuesta(201, { direccion: SIN_FAVORITA }),
+    });
+    await abrirLaDireccion('android');
+
+    await agregarDireccion(recogida);
+
+    const usadas = within(recogida().getByTestId('usadas-antes-de-recogida'));
+    await waitFor(() =>
+      expect(opcionesDe(usadas)).toEqual([
+        expect.stringMatching(/^Calle de una vez 789/),
+        expect.stringMatching(/^Calle usada antes 321/),
+      ]),
+    );
+    expect(usadas.getByRole('radio', { name: /^Calle de una vez 789/ })).toBeChecked();
+  });
+
+  test('direcciones-E30 — sin usadas antes no aparece la sección, y si no llegan lo dice una vez y las favoritas se siguen eligiendo', async () => {
+    const pantalla = await abrirLaDireccion('ios');
+    expect(screen.queryByTestId('usadas-antes-de-recogida')).not.toBeOnTheScreen();
+
+    await pantalla.unmount();
+    servidor({ usadasAntes: () => respuesta(500, { message: 'Server Error' }) });
+    await abrirOtroPedido();
+
+    expect(recogida().getAllByText('Algo salió mal. Intenta de nuevo.')).toHaveLength(1);
+    await fireEvent.press(recogida().getByRole('radio', { name: /^Casa,/ }));
+    expect(recogida().getByRole('radio', { name: /^Casa,/ })).toBeChecked();
+  });
+});
+
+describe('direcciones-E31: una usada antes que no sirve para la lavandería elegida se marca', () => {
+  test.each(PLATAFORMAS)(
+    'direcciones-E31 — (%s) la de otra plaza y la de fuera de toda zona llevan su motivo y no se pueden elegir; la que sirve, sí',
+    async (plataforma) => {
+      servidor({
+        usadasAntes: () =>
+          respuesta(200, {
+            direcciones: [
+              { ...DE_OTRA_PLAZA, motivo_de_rechazo: 'fuera_de_la_plaza_de_la_lavanderia' },
+              { ...FUERA_DE_TODA_ZONA, motivo_de_rechazo: 'fuera_de_la_zona_de_servicio' },
+              { ...OTRA_USADA, motivo_de_rechazo: null },
+            ],
+          }),
+      });
+      await abrirLaDireccion(plataforma);
+      const usadas = within(recogida().getByTestId('usadas-antes-de-recogida'));
+
+      const deOtraPlaza = usadas.getByRole('radio', { name: /^Calle de otra plaza 789.*Esta lavandería no da servicio aquí\.$/ });
+      const sinZona = usadas.getByRole('radio', { name: /^Calle sin zona 789.*Está fuera de la zona de servicio\.$/ });
+      expect(deOtraPlaza).toBeDisabled();
+      expect(sinZona).toBeDisabled();
+      expect(usadas.getByText('Esta lavandería no da servicio aquí.')).toBeOnTheScreen();
+      expect(usadas.getByText('Está fuera de la zona de servicio.')).toBeOnTheScreen();
+
+      await fireEvent.press(deOtraPlaza);
+      expect(deOtraPlaza).not.toBeChecked();
+      await continuar();
+      expect(await screen.findByText('Elige la dirección de recogida para continuar.')).toBeOnTheScreen();
+      expect(peticionesA('/direcciones/recogida-y-entrega')).toHaveLength(0);
+
+      const sirve = usadas.getByRole('radio', { name: /^Calle usada antes 321/ });
+      expect(sirve).toBeEnabled();
+      await fireEvent.press(sirve);
+      await continuar();
+      await waitFor(() => expect(screen).toHavePathname('/pedido/resumen'));
+      expect(leerPedidoEnCurso()?.recogida).toEqual(OTRA_USADA);
     },
   );
 });
