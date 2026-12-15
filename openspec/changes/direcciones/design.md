@@ -123,6 +123,31 @@ Arthur la asiente, las tareas 4.1 a 5.2 no empiezan (`openspec/config.yaml`, reg
     - **Lo que cambia de la decisión 12:** el detalle del lugar se pide al elegir, no al guardar, porque C-292 pide
       llenar los campos al elegir; la ruta no pide el municipio; una falla responde la lista vacía, no 503.
 
+15. **Las direcciones "Usadas antes" (C-297; direcciones-E30 y E31).** Grado D, de Claude, con la lectura de C-297 que
+    Arthur confirmará. Las direcciones ya se guardaban en la base; la que no es favorita solo se veía en el pedido en
+    curso, que vive en la memoria de la app, y al cerrarla parecía perdida.
+    - **El servidor**, `GET /api/direcciones/usadas-antes` (`App\Direcciones\UsadasAntes`): las de la cuenta que no son
+      favoritas, desde el componente de autorización, así que sin las borradas ni las de otra cuenta. Sin columna nueva:
+      la fecha de uso es la del último `pedido_direcciones` que la copió o, si ninguno, `created_at`.
+    - **Una sola vez la misma dirección:** mismas señas (calle, números, colonia, código postal, municipio y
+      referencias) y el punto redondeado a cuatro decimales (unos 11 m), con `DISTINCT ON`. Antes de C-297 la persona
+      volvía a escribir la que creía perdida, y la lista no debe repetirla. Dos pines distintos con solo la colonia
+      siguen siendo dos.
+    - **El límite**, `DIRECCIONES_USADAS_ANTES_LIMITE` en `config/direcciones.php`, 10 por omisión: un número de la
+      pantalla, no del negocio, para que la lista quepa en el paso sin volverse un historial. Un valor que no sea un
+      entero de 1 en adelante usa el de omisión y se anota en el registro.
+    - **Si sirve para la lavandería:** con `?lavanderia=`, cada una trae `motivo_de_rechazo` de `ZonaDeServicio`, la
+      regla de `POST /api/direcciones/recogida-y-entrega` (decisión 5). Es una consulta por dirección, acotada por el
+      límite. La app la muestra apagada, con su motivo, y no deja elegirla; "Continuar" y el resumen siguen validando.
+    - **En el paso de la dirección**, la sección "Usadas antes" va debajo de las favoritas, en la recogida y en la
+      entrega. La que se agrega en el pedido sin marcarla como favorita va arriba de ellas: deja de existir "Solo para
+      este pedido", que ya no era cierto.
+    - **En el perfil (Módulo A #15, "direcciones guardadas"):** también se muestran, debajo de las favoritas y bajo su
+      título. Están guardadas en la cuenta; si el perfil solo mostrara las favoritas, la persona seguiría creyendo que
+      las otras se perdieron, que es lo que reportó C-297. Sin la lavandería: el perfil no pregunta si sirven.
+    - **No cambia** la lista de favoritas ni direcciones-E08. Convertir una usada antes en favorita, con su nombre, no
+      entra: no hay todavía edición de una dirección guardada en el servidor ni en la app (el "Y" de perfil-usuario-E05).
+
 ## Tablas y migración
 
 **Crea** `direcciones`, con una migración que pasa la prueba de esquema de `modelo-de-datos` (modelo-E01 a modelo-E17).
@@ -320,6 +345,7 @@ error, está en el comentario de `servidor/app/Http/Controllers/Api/DireccionesC
 | `GET /api/direcciones/sugerencias` | **Nueva (C-292).** Las sugerencias mientras se escribe la calle, de Google Places encendido o de Photon; sin servicio, `"activo": false` | E21, E23 |
 | `GET /api/direcciones/sugerencias/elegida` | **Nueva (C-292).** La sugerencia elegida, con todas sus señas y su punto | E22, E23 |
 | `POST /api/direcciones` (cambio) | Acepta `lugar`, la sugerencia elegida con su token de sesión: guarda con su punto sin geocodificar | E22, E23 |
+| `GET /api/direcciones/usadas-antes` | **Nueva (C-297).** Las que la cuenta guardó o usó y no son favoritas, las más recientes primero, hasta el límite; con `?lavanderia=`, cada una con `motivo_de_rechazo`. Contrato en `DireccionesController` | E30, E31 |
 
 Lo que sigue es el contrato exacto de lo nuevo. El implementador lo copia al comentario del controlador, como el de las
 rutas de arriba. Las rutas nuevas van dentro del grupo `auth:sanctum` y `autorizar:usuario` de `servidor/routes/api.php`:

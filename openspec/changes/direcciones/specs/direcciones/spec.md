@@ -177,6 +177,44 @@ SIN RESPUESTA — bloquea: direcciones-E24 (DD-139: los términos firmados de Go
 - **CUANDO** la usa en su pedido
 - **ENTONCES** la dirección queda en ese pedido
 - **Y** no aparece en su lista de favoritas
+- **Y** desde C-297 aparece con las "Usadas antes" (direcciones-E30), en ese pedido y en los siguientes
+
+### Requirement: Las direcciones usadas antes
+
+Además de las favoritas, la app DEBE (MUST) ofrecer para la recogida y para la entrega las direcciones que la persona ya
+guardó o usó y no son favoritas, bajo "Usadas antes", y DEBE (MUST) pedirlas al servidor, para que sigan ahí después de
+cerrar y abrir la app. El servidor DEBE (MUST) darlas solo de la cuenta, sin las borradas, de la más reciente a la más
+vieja y hasta un límite configurable. Con la lavandería del pedido, DEBE (MUST) decir de cada una si sirve para ella,
+con la misma regla que la recogida y la entrega, y la app NO DEBE (MUST NOT) dejar elegir la que no sirve. No cambia la
+lista de favoritas (direcciones-E08).
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #15, "direcciones guardadas"); C → C-297 (`acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama `reporte-cliente/lavandi`); D → decisión 15 de `design.md`
+
+#### Scenario: direcciones-E30 — Las usadas antes siguen ahí después de cerrar y abrir la app
+
+- **DADO** un usuario que guardó direcciones sin marcarlas como favoritas, y usó una en un pedido
+- **CUANDO** cierra la app, la vuelve a abrir y llega al paso de la dirección de un pedido nuevo
+- **ENTONCES** la app pide al servidor sus usadas antes y las muestra bajo "Usadas antes", debajo de las favoritas
+- **Y** puede elegir una para la recogida o para la entrega, como una favorita, sin consultar la geocodificación
+- **Y** salen de la más reciente a la más vieja: por el último pedido que la usó o, si ninguno, por cuándo se guardó
+- **Y** salen hasta el límite configurado, sin las borradas ni las de otra cuenta, y la misma dirección guardada varias
+  veces sale una vez
+- **Y** una que agrega en este pedido sin marcarla como favorita va arriba de las usadas antes
+- **Y** el perfil las muestra en sus direcciones guardadas, debajo de las favoritas
+
+Decisión: lo pidió Arthur Naranjo: "Asegúrate de guardar en la BD los datos de los usuarios de prueba, y así como
+direcciones, porque veo que cada que reinicias la app se pierden, y eso no se debería de perder" (C-297). Las direcciones
+ya se guardaban; la que no es favorita solo se veía en el pedido en curso, que vive en la memoria de la app. La lista
+"Usadas antes" es la lectura de Claude que Arthur confirmará en el acta.
+
+#### Scenario: direcciones-E31 — Una usada antes que no sirve para la lavandería elegida se marca
+
+- **DADO** un usuario con una usada antes en la zona de otra plaza, y otra fuera de toda zona de servicio
+- **CUANDO** llega al paso de la dirección de un pedido con una lavandería
+- **ENTONCES** el servidor da cada usada antes con su motivo, el mismo con que rechazaría esa recogida o esa entrega
+  (direcciones-E11 y E12), o sin motivo si sirve
+- **Y** la app muestra el motivo bajo la dirección y no deja elegirla
+- **Y** una lavandería que el usuario no ve responde como si no existiera
 
 ### Requirement: Dirección de recogida y dirección de entrega
 
