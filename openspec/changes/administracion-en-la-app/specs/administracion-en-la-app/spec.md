@@ -472,13 +472,17 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #3, "bloqu
 #### Scenario: administracion-app-E26 — Filtrar los usuarios activos de un periodo
 
 - **DADO** un usuario que usó la aplicación ayer y otro que no la usa desde hace dos meses
-- **CUANDO** la administración filtra en la app los usuarios activos del último mes
+- **CUANDO** la administración filtra en la app los usuarios activos del último mes ("30 días"), con
+  `GET /api/administracion/usuarios?activos_desde=…&activos_hasta=…`
 - **ENTONCES** la lista trae al primero y no al segundo, con la regla de administracion-E02
+- **Y** la respuesta dice el periodo que aplicó (`activos`), y la pantalla lo muestra
+- **Y** la pantalla ofrece "Todos", "Hoy", "7 días" y "30 días", que terminan hoy, y marca por confirmar qué cuenta como
+  usar la app
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #3, "Consulta de usuarios activos"); A →
 `NSV-2026-001-v8.pdf:46:ANEXO D, Sección D.5`
 
-SIN RESPUESTA — bloquea: administracion-app-E26 (BR-33; DD-111; administracion-E02)
+Implementación provisional, recomendación de Claude: la regla de indicadores-E07. DD-111 sigue abierta.
 
 #### Scenario: administracion-app-E27 — Bloquear a un usuario con un pedido activo
 
@@ -894,12 +898,16 @@ respuesta, sin cifra inventada")
 - **DADO** lavanderías registradas y activas, y pedidos con pago confirmado de dos lavanderías
 - **CUANDO** la administración abre las pestañas Socios y Financiero
 - **ENTONCES** ve las lavanderías activas frente a registradas con la regla de indicadores-E11, como indicador destacado
+  ("3 de 5"), con las que no operan, su regla por confirmar y su descarga
 - **Y** las comisiones por socio y en total con la regla de indicadores-E18, en una tabla detallada con su total
 
 Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (Socios: "Indicador destacado"; Financiero: "Tabla detallada
 con total")
 
-SIN RESPUESTA — bloquea: administracion-app-E54 (DD-083; DD-020; DD-013; indicadores-E11 y E18)
+Las lavanderías activas frente a registradas ya tienen cifra, con la implementación provisional de DD-083 (la DD sigue
+abierta). Las comisiones siguen bloqueadas.
+
+SIN RESPUESTA — bloquea: administracion-app-E54 en su parte de comisiones (DD-020; DD-013; indicadores-E18)
 
 #### Scenario: administracion-app-E55 — Lo que espera respuesta en los indicadores que ya tienen cifra
 
@@ -911,7 +919,11 @@ SIN RESPUESTA — bloquea: administracion-app-E54 (DD-083; DD-020; DD-013; indic
 
 Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`
 
-SIN RESPUESTA — bloquea: administracion-app-E55 (DD-016 y BR-22; DD-111; DD-012; DD-114; DD-115; indicadores-E05, E07, E10, E14 y E17)
+Implementación provisional del 2026-12-15, recomendación de Claude: la dona cuenta los cancelados con los rechazados
+(DD-103), los usuarios activos siguen la regla de E07 (DD-111) y el semáforo usa cortes provisionales que la pantalla
+escribe y marca por confirmar (DD-114). Las tres DD siguen abiertas.
+
+SIN RESPUESTA — bloquea: administracion-app-E55 en el monto (DD-012; indicadores-E10) y las barras (DD-115; indicadores-E17)
 
 ### Requirement: Descarga de los reportes en CSV y en Excel desde la app
 
@@ -1038,10 +1050,12 @@ ADR-0016, regla 5; D → ADR-0022, decisión 15
 - **ENTONCES** cada archivo sale con las cifras de su regla, como los demás reportes
 - **Y** mientras su regla no exista, la app no ofrece "Descargar" en ellos, como el panel
 
+F-I06 ya se descarga (`lavanderias-activas-frente-a-registradas`, implementación provisional de DD-083).
+
 Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`; A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D
 #6)
 
-SIN RESPUESTA — bloquea: administracion-app-E63 (DD-083; DD-020; DD-013; indicadores-E11 y E18; administracion-E19)
+SIN RESPUESTA — bloquea: administracion-app-E63 en las comisiones (DD-020; DD-013; indicadores-E18; administracion-E19)
 
 ### Requirement: El tablero del inicio
 
@@ -1473,3 +1487,51 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #5, "Porce
 → `servidor/app/Http/Controllers/Api/Administracion/ComisionesController.php:42` y `:51`; C → C-249 (la Propuesta 7,
 «Las pantallas de la Propuesta 6 que siguen igual», Comisiones: toma piezas nuevas sin dibujarse otra vez); D →
 ADR-0022, adenda del 2026-11-26
+
+### Requirement: Los reportes de soporte en la app
+
+La app DEBE (MUST) mostrar a la administración los reportes del formulario de Soporte, en una lista del más reciente al
+más antiguo con un filtro por estado, con la ficha de cada uno, y DEBE (MUST) dejarla marcarlos atendidos con su
+confirmación. Cada dato DEBE (MUST) salir de la misma clase que usa el panel (administracion-E40 y E41). La API NO DEBE
+(MUST NOT) nombrar el reporte por su llave interna.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #16, "formulario de reporte"); A →
+`NSV-2026-001-v8.pdf:3:Cláusula I` (la administración dentro de la app); B → hallazgo M13 de la auditoría del
+2026-12-07; D → ADR-0022, decisión 9; D → ADR-0016, regla 5
+
+Implementación provisional, recomendación de Claude: el reporte le llega a la administración. Cómo se le responde a la
+persona sigue en DD-108, que sigue abierta; la ficha lo marca por confirmar.
+
+#### Scenario: administracion-app-E90 — La lista de reportes y su filtro
+
+- **DADO** dos reportes sin atender y uno atendido
+- **CUANDO** la administración toca "Reportes de soporte" en el inicio del módulo
+  (`GET /api/administracion/reportes-de-soporte?estado=recibido`)
+- **ENTONCES** la lista abre en "Sin atender", con los dos, del más reciente al más antiguo, cada uno con su estado,
+  quién lo mandó, cuándo llegó y lo que escribió
+- **Y** "Atendidos" trae el tercero y "Todos" los tres
+- **Y** sin reportes del filtro, lo dice
+
+Criterio: A43-6
+
+#### Scenario: administracion-app-E91 — La ficha del reporte
+
+- **DADO** un reporte con pedido y otro de una cuenta sin plaza
+- **CUANDO** la administración abre su ficha (`GET /api/administracion/reportes-de-soporte/{id_publico}`)
+- **ENTONCES** ve lo que escribió la persona, su nombre, su correo, su teléfono, el folio del pedido y la plaza, o que no
+  los tiene
+- **Y** cómo se le responde a la persona va por confirmar (DD-108)
+- **Y** uno que no existe, o un valor que no es ULID, responde 404 y la ficha lo dice sin ningún dato
+
+Criterio: A43-6
+
+#### Scenario: administracion-app-E92 — Marcar como atendido
+
+- **DADO** un reporte sin atender en su ficha
+- **CUANDO** la administración toca "Marcar como atendido" y lo confirma
+  (`POST /api/administracion/reportes-de-soporte/{id_publico}/atencion`)
+- **ENTONCES** el reporte queda atendido con la hora de ese momento, y la ficha ya no ofrece atenderlo
+- **Y** con "Cancelar" no pasa nada
+- **Y** uno ya atendido se queda con su hora
+
+Criterio: A43-6

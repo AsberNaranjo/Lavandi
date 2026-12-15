@@ -10,7 +10,7 @@ de S-006, banda media: S = 2 h, M = 5 h.
 ## 1. Gestión de usuarios (servidor/)
 
 - [x] 1.1 administracion-E01: ficha del usuario con su historial de pedidos, de solo lectura — test: `servidor/tests/Feature/Administracion/GestionDeUsuariosTest.php` — tamaño S
-- [ ] 1.2 administracion-E02: filtro de usuarios activos del periodo, sobre `actividad_usuarios` — test: `servidor/tests/Feature/Administracion/GestionDeUsuariosTest.php` — tamaño S — bloqueada: BR-33, DD-111
+- [x] 1.2 administracion-E02: filtro de usuarios activos del periodo, sobre `actividad_usuarios`, con la regla de indicadores-E07 (implementación provisional de DD-111; la DD sigue abierta) — test: `servidor/tests/Feature/Administracion/FiltroDeUsuariosActivosTest.php` — tamaño S
 - [x] 1.3 administracion-E03 y administracion-E04: bloquear y levantar el bloqueo en `usuarios.estado`; se revocan los tokens de Sanctum y se rechaza la entrada por correo, Google y Apple — test: `servidor/tests/Feature/Administracion/BloqueoDeUsuariosTest.php` — tamaño M
 - [ ] 1.4 administracion-E05: bloqueo con un pedido activo — test: `servidor/tests/Feature/Administracion/BloqueoDeUsuariosTest.php` — tamaño S — bloqueada: DD-016
 
@@ -70,6 +70,10 @@ todavía no la asienta como complemento de la 56.
 
 Correr el comando en el entorno de prueba y en producción no es tarea de código: espera el alojamiento (DD-070) y el
 correo que dé EL CLIENTE, por medio de Nadir.
+
+## 8. Reportes de soporte (servidor/)
+
+- [x] 8.1 administracion-E40 y administracion-E41: el recurso "Reportes de soporte" del panel, con la lista, el filtro por estado, la ficha y "Marcar como atendido"; la migración `2026_12_15_620000` (id_publico y el estado atendido) y `App\Soporte\AtencionDeReporte` (hallazgo M13; implementación provisional de DD-108, que sigue abierta) — test: `servidor/tests/Feature/Administracion/ReportesDeSoporteTest.php` y `servidor/tests/Feature/PerfilUsuario/MigracionTest.php` — tamaño M
 
 ## Horas
 

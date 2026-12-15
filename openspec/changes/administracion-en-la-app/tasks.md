@@ -163,28 +163,34 @@ es tarea de código: se hace en el Android de Arthur y en un iPhone cuando haya 
 
 - [x] 21.1 administracion-app-E17 (desbloqueada el 2026-12-07: C-256; A9 de la auditoría, C-263): la ruta del alta de una lavandería, con la regla de alta-lavanderias-E11 y E12 — test: `servidor/tests/Feature/AdministracionEnLaApp/LavanderiasTest.php` — tamaño S
 - [ ] 21.2 administracion-app-E18 (bloqueada: DD-104): los pedidos en curso al suspender o dar de baja una lavandería — test: `servidor/tests/Feature/AdministracionEnLaApp/LavanderiasTest.php` — tamaño S
-- [ ] 21.3 administracion-app-E26 (bloqueada: BR-33, DD-111): el filtro de usuarios activos en `GET /api/administracion/usuarios` — test: `servidor/tests/Feature/AdministracionEnLaApp/UsuariosTest.php` — tamaño S
+- [x] 21.3 administracion-app-E26: el filtro de usuarios activos en `GET /api/administracion/usuarios`, con `activos_desde` y `activos_hasta` (implementación provisional de DD-111; la DD sigue abierta) — test: `servidor/tests/Feature/Administracion/FiltroDeUsuariosActivosTest.php` — tamaño S
 - [ ] 21.4 administracion-app-E35 (bloqueada: DD-019): la comisión del repartidor — test: `servidor/tests/Feature/AdministracionEnLaApp/ComisionesTest.php` — tamaño S
 - [ ] 21.5 administracion-app-E40 (bloqueada: DD-020): las comisiones del periodo, por socio y en total — test: `servidor/tests/Feature/AdministracionEnLaApp/ReportesFinancierosTest.php` — tamaño S
 - [ ] 21.6 administracion-app-E41 (bloqueada: DD-013): la comisión de la pasarela en la conciliación — test: `servidor/tests/Feature/AdministracionEnLaApp/ReportesFinancierosTest.php` — tamaño S
 - [ ] 21.7 administracion-app-E44 (bloqueada: BR-32, DD-113): el segmento del aviso masivo — test: `servidor/tests/Feature/AdministracionEnLaApp/AvisosMasivosTest.php` — tamaño S
-- [ ] 21.8 administracion-app-E54 (bloqueada: DD-083, DD-020, DD-013): las cifras de F-I06 y F-I10 en la API — test: `servidor/tests/Feature/AdministracionEnLaApp/IndicadoresTest.php` — tamaño S
-- [ ] 21.9 administracion-app-E63 (bloqueada: DD-083, DD-020, DD-013): la descarga de F-I06, F-I10 y las comisiones del periodo — test: `servidor/tests/Feature/AdministracionEnLaApp/DescargasTest.php` — tamaño S
+- [ ] 21.8 administracion-app-E54 (bloqueada: DD-020, DD-013): las cifras de F-I10 en la API. Las de F-I06 ya van, con la implementación provisional de DD-083 (2026-12-15) — test: `servidor/tests/Feature/AdministracionEnLaApp/IndicadoresTest.php` — tamaño S
+- [ ] 21.9 administracion-app-E63 (bloqueada: DD-020, DD-013): la descarga de F-I10 y las comisiones del periodo. La de F-I06 ya está (2026-12-15) — test: `servidor/tests/Feature/AdministracionEnLaApp/DescargasTest.php` — tamaño S
 - [ ] 21.10 administracion-app-E27, administracion-app-E31, administracion-app-E36, administracion-app-E39 y administracion-app-E55 (bloqueadas: DD-016, BR-22, DD-020, DD-013, DD-012, DD-111, DD-114 y DD-115): las reglas que la API recibe de su clase de dominio sin ruta nueva, cuando las tareas de `administracion` e `indicadores` que las esperan se cierren; aquí solo se agrega su prueba a la ruta — test: `servidor/tests/Feature/AdministracionEnLaApp/UsuariosTest.php`, `MonitoreoTest.php`, `ComisionesTest.php`, `ReportesFinancierosTest.php` e `IndicadoresTest.php` — tamaño S
 
 ## 22. Bloqueadas (`movil/`): no entran a un lote hasta cerrar su DD
 
 - [x] 22.1 administracion-app-E17 (desbloqueada el 2026-12-07: C-256; A9 de la auditoría, C-263): el botón "Dar de alta" en la ficha de la lavandería — test: `movil/__tests__/administracion/lavanderias.test.tsx` — tamaño S
 - [ ] 22.2 administracion-app-E18 (bloqueada: DD-104): lo que dice la confirmación de suspender o dar de baja — test: `movil/__tests__/administracion/lavanderias.test.tsx` — tamaño S
-- [ ] 22.3 administracion-app-E26 (bloqueada: BR-33, DD-111): el filtro de usuarios activos — test: `movil/__tests__/administracion/usuarios.test.tsx` — tamaño S
+- [x] 22.3 administracion-app-E26: el filtro de usuarios activos, "Todos", "Hoy", "7 días" y "30 días", con el periodo que aplicó el servidor (implementación provisional de DD-111) — test: `movil/__tests__/administracion/usuarios.test.tsx` — tamaño S
 - [ ] 22.4 administracion-app-E27 (bloqueada: DD-016): lo que dice la confirmación de bloquear a un usuario con un pedido activo — test: `movil/__tests__/administracion/usuarios.test.tsx` — tamaño S
 - [ ] 22.5 administracion-app-E35 (bloqueada: DD-019): la comisión del repartidor — test: `movil/__tests__/administracion/comisiones.test.tsx` — tamaño S
 - [ ] 22.6 administracion-app-E40 (bloqueada: DD-020): las comisiones del periodo, en `ingresos.tsx`, debajo de los ingresos y con el mismo rango (`design.md`, F-D06) — test: `movil/__tests__/administracion/ingresos.test.tsx` — tamaño S
 - [ ] 22.7 administracion-app-E41 (bloqueada: DD-013): la comisión de la pasarela en la conciliación — test: `movil/__tests__/administracion/conciliacion.test.tsx` — tamaño S
 - [ ] 22.8 administracion-app-E44 (bloqueada: BR-32, DD-113): elegir el segmento del aviso — test: `movil/__tests__/administracion/avisos.test.tsx` — tamaño S
-- [ ] 22.9 administracion-app-E54 (bloqueada: DD-083, DD-020, DD-013): F-I06 como destacado y F-I10 como tabla con total, en lugar de su espera — test: `movil/__tests__/administracion/indicadores-por-categoria.test.tsx` — tamaño S
+- [ ] 22.9 administracion-app-E54 (bloqueada: DD-020, DD-013): F-I10 como tabla con total, en lugar de su espera. F-I06 ya va como destacado (2026-12-15) — test: `movil/__tests__/administracion/indicadores-por-categoria.test.tsx` — tamaño S
 - [ ] 22.10 administracion-app-E55 (bloqueada: DD-016 y BR-22, DD-111, DD-012, DD-114, DD-115): la porción de cancelados de la dona y los grupos de las barras de ingresos, si la regla los cambia — test: `movil/__tests__/administracion/indicadores-por-categoria.test.tsx` — tamaño S
-- [ ] 22.11 administracion-app-E63 (bloqueada: DD-083, DD-020, DD-013): "Descargar" en F-I06, F-I10 y las comisiones del periodo — test: `movil/__tests__/administracion/descargas.test.tsx` — tamaño S
+- [ ] 22.11 administracion-app-E63 (bloqueada: DD-020, DD-013): "Descargar" en F-I10 y las comisiones del periodo. F-I06 ya lo lleva (2026-12-15) — test: `movil/__tests__/administracion/descargas.test.tsx` — tamaño S
+
+## 22-bis. Reportes de soporte y lo provisional del A.5 (2026-12-15)
+
+- [x] 22b.1 administracion-app-E90 a E92 (servidor): `GET /api/administracion/reportes-de-soporte`, la ficha y `POST …/atencion`, sobre `reportesDeSoporteDelPanel()`, `puedeAtenderElReporte()` y `AtencionDeReporte`; el parámetro `{reporte}` en los barridos (hallazgo M13; implementación provisional de DD-108) — test: `servidor/tests/Feature/AdministracionEnLaApp/ReportesDeSoporteTest.php` y `servidor/tests/Feature/Autorizacion/` — tamaño M
+- [x] 22b.2 administracion-app-E90 a E92 (app): `app/administracion/reportes-de-soporte/index.tsx` y `[id].tsx`, la sección en el inicio del módulo, el servidor simulado y sus contratos — test: `movil/__tests__/administracion/reportes-de-soporte.test.tsx` y `movil/__tests__/administracion/contratos.test.ts` — tamaño M
+- [x] 22b.3 administracion-app-E55 (en parte): la porción de cancelados de la dona, con los rechazados por confirmar (DD-103), y los cortes del semáforo, provisionales por confirmar (DD-114) — test: `movil/__tests__/administracion/indicadores-por-categoria.test.tsx` — tamaño S
 
 ## 23. Lote 10, el tablero (`servidor/`)
 

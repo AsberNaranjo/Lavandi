@@ -20,10 +20,12 @@ Criterio: A43-6
 - **DADO** un usuario que usó la aplicación ayer y otro que no la usa desde hace dos meses
 - **CUANDO** la administración filtra los usuarios activos del último mes
 - **ENTONCES** la lista trae al primero y no al segundo
+- **Y** la actividad de otro papel no hace activa a una cuenta de usuario
 
 Criterio: A43-7
 
-SIN RESPUESTA — bloquea: administracion-E02 (BR-33; DD-111)
+Implementación provisional, recomendación de Claude: la regla es la de indicadores-E07 (una petición con la sesión de
+usuario; `App\Indicadores\UsuariosActivos`). DD-111 sigue abierta.
 
 ### Requirement: Bloqueo de usuarios
 
@@ -300,3 +302,38 @@ CLIENTE. No manda correo, invitación ni enlace.
 - **Y** con un correo no válido, o una contraseña corta o que no coincide al repetirla, el comando falla sin crear ninguna cuenta
 
 Criterio: A43-6, A43-7
+
+### Requirement: Reportes de soporte en el panel
+
+El panel DEBE (MUST) mostrar a la administración los reportes del formulario de Soporte de la app, en una lista del más
+reciente al más antiguo que se filtra por estado, con la ficha de cada uno, y DEBE (MUST) dejarla marcarlos atendidos.
+No DEBE (MUST NOT) dar de alta, editar ni borrar reportes, ni mostrarlos a otra cuenta.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #16, "formulario de reporte"); A →
+`NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Separación por tipo de usuario); B → hallazgo M13 de la auditoría del
+2026-12-07 (nadie veía los reportes guardados)
+
+Implementación provisional, recomendación de Claude: el reporte le llega a la administración (perfil-usuario-E14). Cómo
+se le responde a la persona y si además llega a un correo de EL CLIENTE sigue en DD-108, que sigue abierta.
+
+#### Scenario: administracion-E40 — La lista de reportes y su filtro por estado
+
+- **DADO** dos reportes sin atender, uno con pedido y otro de una cuenta sin plaza, y uno atendido
+- **CUANDO** la administración abre "Reportes de soporte" en el panel
+- **ENTONCES** ve los tres del más reciente al más antiguo, cada uno con cuándo llegó, la cuenta, el pedido, la plaza
+  ("Sin plaza" si no tiene) y su estado
+- **Y** el filtro "Sin atender" deja los dos primeros y "Atendido", el tercero
+- **Y** el panel no ofrece dar de alta, editar ni borrar reportes, y ninguna cuenta que no es de administración los ve
+
+Criterio: A43-6
+
+#### Scenario: administracion-E41 — La ficha y "Marcar como atendido"
+
+- **DADO** un reporte sin atender
+- **CUANDO** la administración abre su ficha y lo marca como atendido, con su confirmación
+- **ENTONCES** la ficha trae lo que escribió la persona completo, escapado, con sus renglones, y su correo y su teléfono
+- **Y** el reporte queda atendido con la hora de ese momento, sin cambiar lo que escribió la persona
+- **Y** "Marcar como atendido" ya no se ofrece en él, ni en la ficha ni en la lista
+- **Y** a la persona no le llega ningún aviso
+
+Criterio: A43-6
