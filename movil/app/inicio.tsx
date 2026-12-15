@@ -69,7 +69,7 @@ export default function Inicio() {
       </View>
       <View style={estilos.tarjetaDelMapa}>
         {punto ? (
-          <MapaDeLavanderias centro={punto} lavanderias={lavanderias} alElegir={setElegida} />
+          <MapaDeLavanderias centro={punto} lavanderias={lavanderias} alElegir={setElegida} elegida={elegida} />
         ) : (
           <AvisoDeLaBusqueda estado={estado} permitir={permitir} />
         )}

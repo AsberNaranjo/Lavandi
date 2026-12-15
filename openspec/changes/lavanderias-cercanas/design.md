@@ -58,6 +58,18 @@ una sesión de mapa por búsqueda y distancia en línea recta. Lo que falta es d
     zona, la de la plaza de prueba de Durango, un cuadro de unos 6 por 6 km sobre el centro, dejaba fuera colonias de
     la ciudad como San José; ahora envuelve la ciudad, de la caja del límite de la localidad en OpenStreetMap.
 
+11. **El encuadre del mapa de inicio y el nombre en los pines** (cercanas-E27; 2026-12-15, grado D, por el paquete P11
+    de la auditoría de esa noche y el hallazgo E12 de la prueba como cliente nuevo: había que alejar el mapa tres veces
+    para ver las cuatro lavanderías de La Laguna, y los pines no decían de quién eran). El mapa abre como antes, unos
+    5 km alrededor de la persona, y en cuanto llegan las lavanderías encuadra a la persona y a sus N más cercanas por
+    `distancia_metros` (`movil/src/cercanas/encuadre.ts`). N es configuración de la app,
+    `EXPO_PUBLIC_MAPA_LAVANDERIAS_A_ENCUADRAR`, cinco si va vacía: es un valor técnico, de cuántos pines caben a la
+    vista, no un dato del negocio. Vuelve a encuadrar solo si cambian las que entran (su firma), para no mover lo que la
+    persona ya acomodó. El nativo usa `fitToCoordinates` después de `onMapReady`, como el monitoreo; el alterno, el
+    `encuadrar` de su página. El nombre: en el nativo, el `title` del `Marker`, que el mapa muestra al tocarlo; en el
+    alterno, un letrero fijo encima de cada marcador (el `titulo` de la figura, un tooltip permanente de Leaflet con el
+    texto puesto como texto), y el marcador de la lavandería elegida va hueco. No cambia la consulta.
+
 ## Tablas y migración
 
 Este cambio no crea tablas ni tiene migración: la prueba de esquema de `modelo-de-datos` no tiene nada nuevo que

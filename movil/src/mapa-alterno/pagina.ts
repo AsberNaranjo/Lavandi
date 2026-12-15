@@ -56,7 +56,8 @@ export interface Vista {
 
 /**
  * Lo que dibuja el mapa:
- * - marcador: un círculo que se toca, lleno con el color de acción o hueco con su borde, con o sin letra;
+ * - marcador: un círculo que se toca, lleno con el color de acción o hueco con su borde, con o sin letra, y con o sin
+ *   título: un letrero fijo encima, como el nombre de cada lavandería del mapa de inicio (cercanas-E27);
  * - circulo: un círculo con su radio en metros, que no se toca;
  * - poligono: una figura con sus contornos, el primero por fuera y los demás sus huecos, que no se toca;
  * - letrero: unos renglones sobre la superficie, centrados en su punto, que no se tocan;
@@ -71,6 +72,8 @@ export type FiguraDelMapa =
       /** Lo que dice el lector de pantalla. */
       etiqueta: string;
       letra?: string;
+      /** El letrero que va fijo encima del marcador, a la vista. */
+      titulo?: string;
       relleno: 'lleno' | 'hueco';
     }
   | { tipo: 'circulo'; punto: Coordenada; radioEnMetros: number; color: string; opacidad: number }
@@ -170,6 +173,11 @@ body, #mapa { background: ${color.semantico.superficie_hundida}; font-family: sa
   border: ${grosor.control}px solid ${color.semantico.borde_fuerte}; background: ${color.semantico.superficie};
   color: ${color.semantico.texto}; font-size: ${tipografia.escala.menor}px; font-weight: ${tipografia.peso.semifuerte}; }
 .letrero .cifra { font-size: ${tipografia.escala.cuerpo}px; font-weight: ${tipografia.peso.fuerte}; }
+.leaflet-tooltip.titulo { padding: 0 ${espaciado[1]}px; border-radius: ${radio.medio}px;
+  border: ${grosor.control}px solid ${color.semantico.borde_fuerte}; background: ${color.semantico.superficie};
+  color: ${color.semantico.texto}; box-shadow: none; font-size: ${tipografia.escala.micro}px;
+  font-weight: ${tipografia.peso.semifuerte}; }
+.leaflet-tooltip-top.titulo:before { border-top-color: ${color.semantico.borde_fuerte}; }
 .ubicacion { box-sizing: border-box; width: ${MEDIDA_DE_LA_UBICACION}px; height: ${MEDIDA_DE_LA_UBICACION}px;
   border-radius: ${radio.pildora}px; border: ${ORILLA}px solid ${color.semantico.superficie};
   background: ${color.estado.informacion};
@@ -205,6 +213,15 @@ const CODIGO = `
     if (figura.letra) { circulo.textContent = figura.letra; }
     var icono = L.divIcon({ html: circulo, className: 'icono', iconSize: [datos.area, datos.area] });
     var punto = L.marker(figura.punto, { icon: icono, keyboard: true });
+    // El título va fijo encima, como texto: textContent y nunca HTML.
+    if (figura.titulo) {
+      var titulo = document.createElement('span');
+      titulo.textContent = figura.titulo;
+      // El lector de pantalla ya lo lee en la etiqueta del marcador.
+      titulo.setAttribute('aria-hidden', 'true');
+      punto.bindTooltip(titulo, { permanent: true, direction: 'top', offset: [0, -datos.medida / 2],
+        className: 'titulo', interactive: false });
+    }
     punto.on('add', function () { punto.getElement().setAttribute('aria-label', figura.etiqueta); });
     punto.on('click', function () { avisar({ tipo: 'tocado', id: figura.id }); });
     return punto;
@@ -312,6 +329,7 @@ export function paginaDelMapaAlterno({ etiqueta, vista }: AperturaDelMapa): stri
     vista: vista ?? null,
     teselas: { url: TESELAS.url, maximo: TESELAS.acercamientoMaximo, atribucion: TESELAS.atribucion },
     area: AREA_DEL_MARCADOR,
+    medida: MEDIDA_DEL_MARCADOR,
     orilla: { color: color.semantico.superficie, grosor: ORILLA },
   };
   return `<!doctype html>

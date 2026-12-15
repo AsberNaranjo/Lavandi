@@ -57,6 +57,12 @@ después (ver `design.md`, Open Questions). Este cambio no crea tablas.
   Los filtros viven en la lista "Elige tu lavandería"; los cortes, en `movil/src/configuracion/filtros.ts`, son los de
   ejemplo del mock A04 hasta que DD-083 fije los valores
 
+## 5. Pulido del 2026-12-15
+
+- [x] 5.1 cercanas-E27 (`movil/`): el mapa de inicio encuadra a la persona y a sus N lavanderías más cercanas, N en la
+  configuración, y cada pin dice el nombre de su lavandería (decisión 11) — test:
+  `movil/__tests__/cercanas/encuadre-del-mapa.test.tsx` y `mapa-alterno.test.tsx` — tamaño S
+
 ## Horas
 
 - Listas: 23 h (1.1, 1.2, 1.3, 2.1, 2.2, 3.1 y 4.1). Bloqueadas: 6 h (1.4, 2.3 y 3.2). Total: 29 h.

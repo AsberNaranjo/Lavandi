@@ -144,6 +144,18 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3 y #5` y 
 
 Criterio: A43-2 (tramo "elegir lavandería"), A43-6 (F-A03)
 
+#### Scenario: cercanas-E27 — El mapa encuadra a la persona y sus lavanderías más cercanas, con su nombre
+
+- **DADO** que la consulta devuelve lavanderías para el punto de la persona
+- **CUANDO** se pinta el mapa de la pantalla principal, el nativo o el alterno
+- **ENTONCES** el mapa encuadra el punto de la persona y sus lavanderías más cercanas, por su distancia, tantas como diga
+  la configuración de la app (`EXPO_PUBLIC_MAPA_LAVANDERIAS_A_ENCUADRAR`; vacía, cinco), sin que haya que alejarlo
+- **Y** vuelve a encuadrar solo si cambian las lavanderías que entran; sin lavanderías, se queda alrededor de la persona
+- **Y** cada pin dice el nombre de su lavandería: el nativo al tocarlo, el alterno en un letrero fijo encima, y la
+  lavandería elegida se distingue
+
+D → `design.md`, decisión 11 (P11 de la auditoría del 2026-12-15; E12 de la prueba como cliente nuevo)
+
 #### Scenario: cercanas-E13 — El estado de disponibilidad en la tarjeta
 
 - **DADO** una lavandería de la consulta
