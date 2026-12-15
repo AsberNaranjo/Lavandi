@@ -22,7 +22,7 @@ import { detalleDeLavanderia, mensajeDeLaFalla, TEXTOS, textoSinLavanderias } fr
 import { useLavanderiasCercanas } from '../../src/cercanas/useLavanderiasCercanas';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { Boton } from '../../src/piezas/Boton';
-import { MensajeDeError } from '../../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { TarjetaDeLavanderia } from '../../src/piezas/TarjetaDeLavanderia';
@@ -33,7 +33,7 @@ export default function ElegirLavanderia() {
   const parametros = useLocalSearchParams<Record<keyof ParametrosDeLaLista, string>>();
   const [distanciaMaximaMetros, setDistanciaMaximaMetros] = useState<number | null>(null);
   const [calificacionMinima, setCalificacionMinima] = useState<number | null>(null);
-  const { estado, permitir } = useLavanderiasCercanas(puntoDeLosParametros(parametros), {
+  const { estado, permitir, reintentar } = useLavanderiasCercanas(puntoDeLosParametros(parametros), {
     distanciaMaximaMetros,
     calificacionMinima,
   });
@@ -83,8 +83,10 @@ export default function ElegirLavanderia() {
             />
           ))
         : null}
-      {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
-      <AvisoDeLaBusqueda estado={estado} permitir={permitir} />
+      {estado.fase === 'error' ? (
+        <FallaConReintento texto={mensajeDeLaFalla(estado.falla)} alReintentar={reintentar} />
+      ) : null}
+      <AvisoDeLaBusqueda estado={estado} permitir={permitir} reintentar={reintentar} />
     </Pantalla>
   );
 }

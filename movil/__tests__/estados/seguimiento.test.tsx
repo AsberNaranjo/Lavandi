@@ -394,6 +394,23 @@ describe('estados-E02: el encabezado y lo que no llega', () => {
     expect(screen.getByRole('header', { name: 'Tu pedido' })).toBeOnTheScreen();
   });
 
+  // UX-02 de la reauditoría del 2026-12-08: la falla tiene salida, sin esperar la consulta de los 30 segundos.
+  test('base-E13 — si el pedido no llega, "Intentar de nuevo" lo consulta en ese momento y pinta el seguimiento', async () => {
+    let falla = true;
+    servidor(async () => (falla ? Promise.reject(new TypeError('Network request failed')) : respuesta(200, { pedido: pedidoEn('confirmado') })));
+    await conSesion('android');
+    await renderRouter(APP, { initialUrl: `/pedido/seguimiento/${ID}` });
+    await screen.findByText(MENSAJES.sinConexion);
+    const antes = consultasDelPedido();
+
+    falla = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(await screen.findByTestId('seguimiento')).toBeOnTheScreen();
+    expect(consultasDelPedido()).toBe(antes + 1);
+    expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
+  });
+
   test('registro-E11 — sin sesión, abrir el seguimiento lleva al inicio de sesión sin consultar el pedido', async () => {
     await comprobarInstalacion();
     await marcarBienvenidaVista();

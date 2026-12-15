@@ -25,7 +25,7 @@ import { TarjetaDePedido } from '../../src/historial/TarjetaDePedido';
 import { TEXTOS_DEL_HISTORIAL } from '../../src/historial/textos';
 import { useHistorial } from '../../src/historial/useHistorial';
 import { useRegresar } from '../../src/navegacion/regresar';
-import { MensajeDeError } from '../../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { letra } from '../../src/tema/letra';
@@ -68,7 +68,9 @@ export default function MisPedidos() {
           ))
         : null}
       {/* Lo que rechazó el servidor del rango va junto a su campo, en el filtro. */}
-      <MensajeDeError texto={falla && !erroresDelRango ? mensajeDeLaFalla(falla) : undefined} />
+      {falla && !erroresDelRango ? (
+        <FallaConReintento texto={mensajeDeLaFalla(falla)} alReintentar={estado.reintentar} />
+      ) : null}
     </Pantalla>
   );
 }

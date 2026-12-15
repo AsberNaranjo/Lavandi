@@ -1,9 +1,10 @@
 // El perfil de una lavandería para su pantalla (perfil-lavanderia-E09): lo pide al servidor con la sesión al abrirse.
 // Cada vez que se abre la pantalla se pide de nuevo; así, las URLs firmadas de las fotos, que vencen, vienen nuevas
-// (perfil-lavanderia-E03 y E04; design.md, Risks).
-import { useEffect, useState } from 'react';
+// (perfil-lavanderia-E03 y E04; design.md, Risks). Si no llega, reintentar lo vuelve a pedir (UX-02).
+import { useCallback, useEffect, useState } from 'react';
 
 import type { Falla } from '../configuracion/api';
+import { useReintento, type ConReintento } from '../configuracion/reintento';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 import { consultarPerfil, type PerfilDeLavanderia } from './api';
 
@@ -13,9 +14,10 @@ export type EstadoDelPerfil =
   | { fase: 'listo'; perfil: PerfilDeLavanderia }
   | { fase: 'error'; falla: Falla };
 
-export function usePerfilDeLavanderia(idPublico: string | undefined): EstadoDelPerfil {
+export function usePerfilDeLavanderia(idPublico: string | undefined): ConReintento<EstadoDelPerfil> {
   const { token } = useSesion();
   const [estado, setEstado] = useState<EstadoDelPerfil>({ fase: 'cargando' });
+  const { intento, reintentar: otraVez } = useReintento();
 
   useEffect(() => {
     // La pantalla solo se ve con sesión (app/_layout.tsx); mientras se lee, se espera.
@@ -31,7 +33,12 @@ export function usePerfilDeLavanderia(idPublico: string | undefined): EstadoDelP
     return () => {
       vigente = false;
     };
-  }, [token, idPublico]);
+  }, [token, idPublico, intento]);
 
-  return estado;
+  const reintentar = useCallback(() => {
+    setEstado({ fase: 'cargando' });
+    otraVez();
+  }, [otraVez]);
+
+  return { ...estado, reintentar };
 }

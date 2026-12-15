@@ -1,8 +1,10 @@
 // El número de soporte para "Ayuda" (perfil-usuario-E09 y E10): lo pide al servidor con la sesión cada vez que se abre
-// la pantalla, así un número que llegue tarde a la configuración (DD-082) se ve sin publicar otra versión de la app.
-import { useEffect, useState } from 'react';
+// la pantalla, así un número que llegue tarde a la configuración (DD-082) se ve sin publicar otra versión de la app. Si
+// no llega, reintentar lo vuelve a pedir (UX-02).
+import { useCallback, useEffect, useState } from 'react';
 
 import type { Falla } from '../configuracion/api';
+import { useReintento, type ConReintento } from '../configuracion/reintento';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 import { consultarSoporte } from './api';
 import { enlaceDeWhatsApp } from './whatsapp';
@@ -13,9 +15,10 @@ export type EstadoDelSoporte =
   | { fase: 'listo'; enlace: string | null }
   | { fase: 'error'; falla: Falla };
 
-export function useSoporte(): EstadoDelSoporte {
+export function useSoporte(): ConReintento<EstadoDelSoporte> {
   const { token } = useSesion();
   const [estado, setEstado] = useState<EstadoDelSoporte>({ fase: 'cargando' });
+  const { intento, reintentar: otraVez } = useReintento();
 
   useEffect(() => {
     // La pantalla solo se ve con sesión (app/_layout.tsx); mientras se lee, se espera.
@@ -35,9 +38,14 @@ export function useSoporte(): EstadoDelSoporte {
     return () => {
       vigente = false;
     };
-  }, [token]);
+  }, [token, intento]);
 
-  return estado;
+  const reintentar = useCallback(() => {
+    setEstado({ fase: 'cargando' });
+    otraVez();
+  }, [otraVez]);
+
+  return { ...estado, reintentar };
 }
 
 /** El enlace del chat, si ya llegó y hay número. */

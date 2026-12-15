@@ -506,6 +506,26 @@ describe('agenda-E04 y E08: la pantalla sin lo que necesita', () => {
     expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
   });
 
+  // UX-02 de la reauditoría del 2026-12-08: además de volver a tocar el día, la falla ofrece "Intentar de nuevo".
+  test('base-E13 — si las horas del día no llegan, "Intentar de nuevo" las vuelve a pedir y las muestra', async () => {
+    let fallar = false;
+    servidor({
+      ventanas: async (fecha) =>
+        fallar ? Promise.reject(new TypeError('Network request failed')) : respuesta(200, diaDeLaAgenda(fecha)),
+    });
+    await abrirLaAgenda('android');
+    await ventanasALaVista();
+    fallar = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'viernes 4 de diciembre' }));
+    await screen.findByText(MENSAJES.sinConexion);
+
+    fallar = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(await ventanasALaVista()).toHaveLength(2);
+    expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
+  });
+
   test('sin pedido en curso, fecha y hora lleva a la pantalla principal, donde se elige la lavandería', async () => {
     await conSesion('ios');
 

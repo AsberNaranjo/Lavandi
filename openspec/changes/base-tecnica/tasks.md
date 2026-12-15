@@ -20,6 +20,15 @@ en su worktree, y terminan con su trabajo de la integración continua en verde.
 - [x] 2.2 base-E11: la app abre en Expo Go; el módulo de Google se carga solo fuera de Expo Go y su botón no aparece
   ahí (C-240) — test: `movil/__tests__/base/expo-go.test.tsx` — tamaño S
 
+## 3. Pulido del 2026-12-15
+
+- [x] 3.1 base-E12: el teclado no tapa el campo con el foco, en Android y en iPhone (decisión del 2026-12-15, punto 1) —
+  test: `movil/__tests__/piezas/teclado.test.tsx` — tamaño S
+- [x] 3.2 base-E13: "Intentar de nuevo" en las lecturas de las pantallas del usuario (decisión del 2026-12-15, punto 2) —
+  test: los casos base-E13 de `movil/__tests__/cercanas/pantalla-principal.test.tsx`,
+  `perfil-lavanderia/pantalla-de-perfil.test.tsx`, `historial/lista.test.tsx`, `estados/seguimiento.test.tsx`,
+  `perfil-usuario/perfil.test.tsx`, `perfil-usuario/whatsapp.test.tsx` y `agenda/selector.test.tsx` — tamaño S
+
 ## Horas
 
 - **Este archivo:** 2 tareas S = 4 h.

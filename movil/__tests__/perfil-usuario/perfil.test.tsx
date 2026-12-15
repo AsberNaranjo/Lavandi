@@ -260,6 +260,28 @@ describe('perfil-usuario-E01: el usuario cambia su nombre', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Guardar nombre' })).not.toBeOnTheScreen();
   });
+
+  // UX-02 de la reauditoría del 2026-12-08: la falla tiene salida.
+  test('base-E13 — si el perfil no llega, "Intentar de nuevo" lo vuelve a pedir y lo muestra', async () => {
+    let falla = true;
+    servidor();
+    const normal = fetchFalso.getMockImplementation()!;
+    fetchFalso.mockImplementation(async (url: string, opciones: RequestInit = {}) => {
+      if (falla && url === `${BASE}/perfil` && (opciones.method ?? 'GET') === 'GET') {
+        throw new TypeError('Network request failed');
+      }
+      return normal(url, opciones);
+    });
+    await conSesion('android');
+    await renderRouter(APP, { initialUrl: '/perfil' });
+    await screen.findByText('No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.');
+
+    falla = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(await screen.findByRole('button', { name: 'Guardar nombre' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).not.toBeOnTheScreen();
+  });
 });
 
 describe('perfil-usuario-E02: un nombre vacío se rechaza', () => {

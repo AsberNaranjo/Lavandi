@@ -39,6 +39,7 @@ import { mensajeDelNombre, TEXTOS_DEL_PERFIL_DE_USUARIO as TEXTOS } from '../../
 import { usePerfilDeUsuario } from '../../src/perfil-usuario/usePerfilDeUsuario';
 import { Boton } from '../../src/piezas/Boton';
 import { CampoDeTexto } from '../../src/piezas/CampoDeTexto';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { useSesion } from '../../src/sesion/ProveedorDeSesion';
@@ -49,7 +50,7 @@ import { color, espaciado, tipografia } from '../../src/tema/theme';
 
 export default function MiPerfil() {
   const regresar = useRegresar('/inicio');
-  const { estado, actualizar } = usePerfilDeUsuario();
+  const { estado, actualizar, reintentar } = usePerfilDeUsuario();
   const favoritas = useFavoritas();
 
   return (
@@ -60,7 +61,9 @@ export default function MiPerfil() {
           <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS.cargando}</Text>
         </View>
       ) : null}
-      {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
+      {estado.fase === 'error' ? (
+        <FallaConReintento texto={mensajeDeLaFalla(estado.falla)} alReintentar={reintentar} />
+      ) : null}
       {estado.fase === 'listo' ? (
         <>
           <FotoDePerfil foto={estado.perfil.foto} alGuardar={actualizar} />

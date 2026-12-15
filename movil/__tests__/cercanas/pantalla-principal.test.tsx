@@ -142,6 +142,57 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+// UX-02 de la reauditoría del 2026-12-08: la falla de la búsqueda tiene salida.
+describe('base-E13: "Intentar de nuevo" en la pantalla principal', () => {
+  test('base-E13 — si la consulta no llega, "Intentar de nuevo" la vuelve a pedir y pinta las lavanderías', async () => {
+    let falla = true;
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    gps.__permiso(gps.PermissionStatus.GRANTED);
+    gps.__ubicacion(UBICACION);
+    servidor(TRES_LAVANDERIAS);
+    const normal = fetchFalso.getMockImplementation()!;
+    fetchFalso.mockImplementation(async (url: string, opciones?: RequestInit) => {
+      if (falla && url.includes('/lavanderias/cercanas')) {
+        throw new TypeError('Network request failed');
+      }
+      return normal(url, opciones);
+    });
+    await comprobarInstalacion();
+    await marcarBienvenidaVista();
+    await guardarToken(TOKEN);
+    await renderRouter(APP, { initialUrl: '/inicio' });
+    await screen.findByText('No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.');
+
+    falla = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(await screen.findByTestId(`pin-${UNO.id_publico}`)).toBeOnTheScreen();
+    expect(consultasDeCercanas()).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).not.toBeOnTheScreen();
+  });
+
+  test('base-E13 — si el teléfono no da su ubicación, "Intentar de nuevo" la vuelve a pedir y busca con ella', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    configuracionDeLaApp.extra = { mapaDeGoogleEnAndroid: true };
+    gps.__permiso(gps.PermissionStatus.GRANTED);
+    gps.__ubicacion(new Error('Location services are disabled.'));
+    servidor(TRES_LAVANDERIAS);
+    await comprobarInstalacion();
+    await marcarBienvenidaVista();
+    await guardarToken(TOKEN);
+    await renderRouter(APP, { initialUrl: '/inicio' });
+    const aviso = await screen.findByTestId('aviso-de-la-busqueda');
+    expect(within(aviso).getByText('No pudimos obtener tu ubicación. Revisa que esté activada.')).toBeOnTheScreen();
+    expect(consultasDeCercanas()).toHaveLength(0);
+
+    gps.__ubicacion(UBICACION);
+    await fireEvent.press(within(aviso).getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(await screen.findByTestId(`pin-${UNO.id_publico}`)).toBeOnTheScreen();
+    expect(consultasDeCercanas()).toEqual([CONSULTA]);
+  });
+});
+
 describe('cercanas-E12: del pin al perfil', () => {
   test.each(PLATAFORMAS)('cercanas-E12 — (%s) hay un pin por lavandería, cada uno en su ubicación', async (plataforma) => {
     await abrirLaPantallaPrincipal(plataforma);

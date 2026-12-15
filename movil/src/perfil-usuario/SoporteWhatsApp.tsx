@@ -5,13 +5,16 @@
 //
 // Del mock no entran el ícono de WhatsApp, que es una marca de otro y la app no tiene librería de íconos, ni la etiqueta
 // "Número pendiente": sin número, la opción ya lo dice. No es uno de los seis componentes del design system: se arma
-// con las piezas y los tokens (ADR-0013). Si el número no llega, sin escenario propio: el mensaje general de la app y
-// la opción no disponible.
+// con las piezas y los tokens (ADR-0013). Si el número no llega: el mensaje general de la app, "Intentar de nuevo"
+// (base-E13) y la opción no disponible.
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import type { ConReintento } from '../configuracion/reintento';
+
 import { mensajeDeLaFalla } from '../cercanas/textos';
 import { Boton } from '../piezas/Boton';
+import { FallaConReintento } from '../piezas/FallaConReintento';
 import { MensajeDeError } from '../piezas/MensajeDeError';
 import { TituloDeSeccion } from '../piezas/TituloDeSeccion';
 import { letra } from '../tema/letra';
@@ -20,7 +23,7 @@ import { TEXTOS_DEL_PERFIL_DE_USUARIO as TEXTOS } from './textos';
 import { enlaceDelSoporte, type EstadoDelSoporte } from './useSoporte';
 import { abrirWhatsApp } from './whatsapp';
 
-export function SoporteWhatsApp({ soporte }: { soporte: EstadoDelSoporte }) {
+export function SoporteWhatsApp({ soporte }: { soporte: ConReintento<EstadoDelSoporte> }) {
   const [noSeAbrio, setNoSeAbrio] = useState(false);
   const enlace = enlaceDelSoporte(soporte);
 
@@ -48,7 +51,9 @@ export function SoporteWhatsApp({ soporte }: { soporte: EstadoDelSoporte }) {
       {soporte.fase === 'listo' && !enlace ? (
         <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{TEXTOS.sinNumero}</Text>
       ) : null}
-      {soporte.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(soporte.falla)} /> : null}
+      {soporte.fase === 'error' ? (
+        <FallaConReintento texto={mensajeDeLaFalla(soporte.falla)} alReintentar={soporte.reintentar} />
+      ) : null}
       {noSeAbrio ? <MensajeDeError texto={TEXTOS.noSeAbrioWhatsApp} /> : null}
     </View>
   );
