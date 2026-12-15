@@ -27,13 +27,14 @@ tener la llave (DD-072) y el costo. Son direcciones-E16 a E23.
 - Aislamiento por cuenta, con su prueba.
 - La dirección escrita, asistida: municipio de la lista del territorio y colonia por código postal, sin costo por
   consulta y sin bloquear a quien no encuentra la suya (C-238).
-- El autocompletado de la calle, especificado y listo para encenderse por configuración cuando se desbloquee.
+- Las sugerencias mientras se escribe la calle (C-292): con Google Places encendido y su llave, o con Photon sin ella.
 
 **Non-Goals:**
 
 - Mapa en el seguimiento. La geocodificación inversa entra solo para sugerir las señas del pin de una dirección nueva
   (decisión 13, C-291), nunca por pedido.
-- Encender el autocompletado de la calle: queda especificado y bloqueado (direcciones-E21 a E23).
+- Encender Google Places en producción: espera DD-137 (el gasto) y DD-072 (la llave). Mientras tanto, las sugerencias
+  salen de Photon (decisión 14).
 - Validar la colonia o el código postal contra el catálogo, o guardar en la dirección una llave a la colonia del
   catálogo: la colonia sigue siendo texto (direcciones-E20).
 - Límites geográficos de los municipios, o comparar el punto con el municipio elegido: la zona de servicio ya lo cubre
@@ -105,6 +106,22 @@ Arthur la asiente, las tareas 4.1 a 5.2 no empiezan (`openspec/config.yaml`, reg
       pin manda: reemplaza lo escrito antes de moverlo y respeta lo que la persona corrige después, hasta que lo vuelva
       a mover (direcciones-E28). Muestra la atribución de los datos según su fuente.
     - **El consumo:** una o pocas consultas por dirección nueva marcada en el mapa; ninguna por pedido ni por favorita.
+
+14. **Las sugerencias mientras se escribe la calle (C-292; adenda del 2026-12-14 de ADR-0009 sobre las sugerencias al
+    escribir; direcciones-E21 a E23).** Reemplaza la decisión 12 donde no coinciden.
+    - **El servicio**, detrás de la interfaz `Autocompletado`, que los tests simulan: con `GOOGLE_PLACES_ACTIVO` y
+      `GOOGLE_PLACES_LLAVE`, Google Places Autocomplete (New); si no, Photon, con los datos de OpenStreetMap, que se apaga
+      con `OPENSTREETMAP_ACTIVO`. Nominatim no: su política prohíbe el autocompletado. Sin ninguno, `"activo": false`.
+    - **Acotadas al territorio:** la caja de `config/territorio.php`, solo México, y fuera las que no empatan con un
+      municipio del catálogo. La lavandería del pedido ordena primero lo cercano (Photon).
+    - **El lugar elegido** se guarda en la caché una hora, por cuenta, sesión y lugar. Elegirlo no vuelve a consultar si
+      la lista lo trajo completo (Photon); con Google, el detalle se pide al elegirlo, para llenar los campos, y cierra la
+      sesión. Guardar con `lugar` usa ese punto sin geocodificar.
+    - **En la app** (`useSugerenciasDeCalle`, `ListaDeSugerencias`): tres letras, 450 ms sin escribir, un token UUID v4
+      por sesión y otro después de elegir; la lista bajo la calle, con su atribución; elegir llena todo con la misma regla
+      que el pin (decisión 13); sin servicio deja de pedir.
+    - **Lo que cambia de la decisión 12:** el detalle del lugar se pide al elegir, no al guardar, porque C-292 pide
+      llenar los campos al elegir; la ruta no pide el municipio; una falla responde la lista vacía, no 503.
 
 ## Tablas y migración
 
@@ -300,8 +317,9 @@ error, está en el comentario de `servidor/app/Http/Controllers/Api/DireccionesC
 | `GET /api/codigos-postales/{codigo_postal}/colonias` | **Nueva.** Las colonias de un código postal; vacía si no está en el catálogo | E19, E20 |
 | `POST /api/direcciones` (cambio) | `municipio` pasa a ser el código del catálogo y `codigo_postal`, cinco números; la dirección sale con `estado` | E01, E17, E18, E20 |
 | `GET /api/direcciones/sugerencia-del-punto` | **Nueva (C-291).** Las señas del punto del pin, empatadas con el catálogo; vacía si el servicio no respondió o no encontró nada. Contrato en `SugerenciasDeDireccionController` | E25 a E27, E29 |
-| `GET /api/direcciones/sugerencias` | **Nueva, bloqueada.** Las sugerencias de calle de Places; apagada, `"activo": false` | E21, E23 |
-| `POST /api/direcciones` (cambio bloqueado) | Acepta `lugar`, la sugerencia elegida con su token de sesión | E22, E23 |
+| `GET /api/direcciones/sugerencias` | **Nueva (C-292).** Las sugerencias mientras se escribe la calle, de Google Places encendido o de Photon; sin servicio, `"activo": false` | E21, E23 |
+| `GET /api/direcciones/sugerencias/elegida` | **Nueva (C-292).** La sugerencia elegida, con todas sus señas y su punto | E22, E23 |
+| `POST /api/direcciones` (cambio) | Acepta `lugar`, la sugerencia elegida con su token de sesión: guarda con su punto sin geocodificar | E22, E23 |
 
 Lo que sigue es el contrato exacto de lo nuevo. El implementador lo copia al comentario del controlador, como el de las
 rutas de arriba. Las rutas nuevas van dentro del grupo `auth:sanctum` y `autorizar:usuario` de `servidor/routes/api.php`:
@@ -409,49 +427,36 @@ cambia así:
 El campo `municipio` sigue siendo texto en la respuesta, así que la app y el perfil lo leen igual. El texto que se
 geocodifica es "Calle Ejemplo 123, Zona Centro, 34000 Durango, Durango" (decisión 10).
 
-### `GET /api/direcciones/sugerencias` (direcciones-E21 y E23; bloqueada)
+### Las sugerencias al escribir y el lugar elegido (direcciones-E21 a E23; C-292)
+
+Lo construyó la decisión 14, y cambia el contrato que esta sección proponía cuando estaba bloqueada: la ruta ya no pide
+el municipio, el servicio sin llave es Photon, una falla responde 200 con la lista vacía en lugar de 503, y el detalle
+del lugar se pide al elegirlo, no al guardar. El contrato exacto está en el comentario de
+`servidor/app/Http/Controllers/Api/SugerenciasDeDireccionController.php`; aquí, lo esencial:
 
 ```
-GET /api/direcciones/sugerencias?texto=Calle%20Eje&municipio=10005&sesion=6f1c2a9e-3b7d-4c5e-9a1f-2d8b7e4c6a10
+GET /api/direcciones/sugerencias?texto=Avenida%20All&sesion=<UUID>&lavanderia=<id_publico, opcional>
+200  { "activo": true, "fuente": "openstreetmap" | "google",
+       "sugerencias": [ { "id_lugar": "W1111811399", "principal": "Avenida Allende", "secundario": "Torreón, 27289" } ] }
+200  { "activo": false, "fuente": null, "sugerencias": [] }      sin servicio en el entorno; la app deja de pedir
+422  falta un campo o no es válido (texto de 3 a 255, sesión UUID)
+429  la cuenta pasó de 30 por minuto, con la elegida (throttle:sugerencias-de-direccion)
 
-     texto      obligatorio, de 3 a 255 caracteres
-     municipio  obligatorio, el código de un municipio del catálogo
-     sesion     obligatorio, un UUID v4: el token de la sesión de esa dirección
-
-200  { "activo": true,
-       "sugerencias": [
-         { "id_lugar": "ChIJ…", "principal": "Calle Ejemplo 123", "secundario": "Zona Centro, Durango, Dgo., México" }
-       ] }
-     Hasta cinco, en el orden de Places.
-
-200  { "activo": false, "sugerencias": [] }
-     Apagado por configuración, o encendido sin llave. No se consultó a Places. La app deja de pedir sugerencias para
-     esa dirección (direcciones-E23).
-
-422  { "message": "...", "errors": { "texto": ["..."] } }        falta un campo o no es válido; no se consultó a Places
-429  la cuenta pasó de 30 peticiones por minuto (throttle:sugerencias)
-503  { "message": "No pudimos sugerir la calle. Escríbela.", "motivo": "autocompletado_no_disponible" }
-     Places no respondió. La app sigue con la calle como texto libre.
+GET /api/direcciones/sugerencias/elegida?id_lugar=W1111811399&sesion=<UUID>
+200  { "sugerencia": { "calle", "numero_exterior", "colonia", "codigo_postal", "municipio", "latitud", "longitud",
+                       "fuente" } }                             vacía si el lugar ya no está o el servicio falló
 ```
 
-El servidor pide a Places las sugerencias solo en México, con el texto más el municipio y el estado elegidos. Los
-parámetros exactos de Places (`includedRegionCodes`, la máscara de campos) se verifican al desbloquear (grado E).
-
-### Qué agrega a `POST /api/direcciones` el autocompletado (direcciones-E22 y E23; bloqueado)
+Y en `POST /api/direcciones`, solo en la escrita:
 
 ```
-"lugar": {                              opcional, solo en la escrita
-  "id_lugar": "ChIJ…",                  el de la sugerencia elegida
-  "sesion": "6f1c2a9e-3b7d-4c5e-9a1f-2d8b7e4c6a10"   el mismo token de sus sugerencias
-}
+"lugar": { "id_lugar": "W1111811399", "sesion": "<UUID>" }      opcional
 ```
 
-- **Encendido:** el servidor pide a Places el detalle de ese lugar con el mismo token y la máscara de campos `location`,
-  y guarda la dirección con ese punto. No geocodifica. Si Places no da el punto, responde con los motivos de hoy, para
-  que la app no cambie: 422 `direccion_no_encontrada` si no lo encontró, o 503 `geocodificacion_no_disponible` si no
-  respondió. No hace una segunda consulta de pago.
-- **Apagado:** el servidor ignora `lugar` y geocodifica como en direcciones-E01.
-- La app no manda `lugar` si la persona cambió la calle después de elegir la sugerencia (direcciones-E22).
+- **Con el lugar** que esa cuenta eligió en esa sesión hace menos de una hora, con punto y del mismo municipio que se
+  guarda, el servidor guarda la dirección con ese punto y no geocodifica. Si no se cumple, geocodifica como en
+  direcciones-E01, sin error.
+- **La app no manda `lugar`** si la persona cambió la calle después de elegirlo (direcciones-E22).
 
 ## Qué cambia en el formulario de la app (tareas 5.1, 5.2 y 3.4)
 
@@ -466,8 +471,8 @@ parámetros exactos de Places (`includedRegionCodes`, la máscara de campos) se 
 - **Colonia (tarea 5.2):** sigue siendo campo de texto, obligatorio. Con colonias en la respuesta, la app las ofrece en
   una lista; elegir una escribe su nombre en el campo y, si no había municipio elegido, elige el suyo (direcciones-E19).
   Sin colonias, lo dice junto al campo y deja escribirla (direcciones-E20). La persona siempre puede escribirla a mano.
-- **Calle (tarea 3.4, bloqueada):** con el autocompletado encendido, muestra las sugerencias bajo el campo
-  (direcciones-E21 a E23). Mientras siga bloqueada, la calle es el campo de texto de hoy.
+- **Calle (tarea 3.4, C-292):** mientras se escribe, las sugerencias del servidor en una lista bajo el campo, con su
+  atribución; elegir una llena todos los campos, como el pin (decisión 14; direcciones-E21 a E23).
 - `movil/src/direcciones/api.ts`: `SenasDeLaDireccion` lleva `codigo_postal`, y `municipio` guarda el código elegido.
   `Direccion` agrega `estado`. Dos consultas nuevas, `consultarMunicipios` y `consultarColonias`, que nunca lanzan y
   devuelven un `Resultado`, como las demás.
@@ -509,6 +514,10 @@ parámetros exactos de Places (`includedRegionCodes`, la máscara de campos) se 
   caracteres antes de pedir, 300 ms de espera entre teclas, 30 peticiones por minuto por cuenta, y la app deja de pedir
   al recibir `"activo": false`. Si el primer mes pasa del nivel gratuito, se apaga por configuración (adenda, criterio
   de reversión).
+- [El servidor público de Photon es para "very occasional searches" y puede limitar el uso extenso] (grado E,
+  photon.komoot.io, consultada el 2026-12-14, `SIN VERIFICAR`) → Sirve para probar sin llave. En producción, Google
+  Places con la llave (DD-137, DD-072) o un servidor propio de Photon. Si falla, la lista viene vacía y la persona
+  escribe (direcciones-E23).
 - [Las sugerencias de Places mostradas sin un mapa de Google piden la atribución de Google] (grado E) → Va con las
   sugerencias (direcciones-E21); su forma exacta se verifica al desbloquear.
 
@@ -523,7 +532,8 @@ parámetros exactos de Places (`includedRegionCodes`, la máscara de campos) se 
   presupuesto ponía en cero. **Resuelta por C-291:** el pin llena las señas (decisión 13), con su adenda del
   2026-12-14 en el ADR-0009 y su costo.
 - **Autocompletado de direcciones** (pendiente de `presupuesto-de-mapas.md`; BR-12). Lo responde la adenda propuesta:
-  listas propias para el municipio y la colonia, y Places para la calle, apagado hasta desbloquearse.
+  listas propias para el municipio y la colonia, y Places para la calle, apagado hasta desbloquearse. **Resuelta por
+  C-292:** la calle usa el servicio, Google Places con la llave y Photon sin ella (decisión 14).
 - **Si `municipio` sale de `direcciones` o se queda.** Esta spec la quita (decisión 7) porque no hay datos reales. La
   otra opción es dejarla vacía en las filas nuevas y quitarla después, que deja una columna muerta. **Resuelta: sale** (decisión 29 del acta del 2026-11-20, por
   delegación C-236).
@@ -536,7 +546,8 @@ parámetros exactos de Places (`includedRegionCodes`, la máscara de campos) se 
   (`Modal`, `TextInput` y `FlatList` de React Native). La crea la tarea 5.1.
 - **Filas abiertas por este diseño:** DD-137, DD-138 y DD-139, en `vault/meta/deuda/`:
   - **El costo del autocompletado de la calle.** ¿Se acepta pagar Places por cada sesión de sugerencias, a nombre de EL
-    CLIENTE, que es quien contrata el servicio (RN-20)? La contesta Nadir con EL CLIENTE. Bloquea direcciones-E21 a E23.
+    CLIENTE, que es quien contrata el servicio (RN-20)? La contesta Nadir con EL CLIENTE. Desde C-292 ya no bloquea
+    direcciones-E21 a E23, que funcionan con Photon: bloquea encender Places en producción.
   - **La licencia del catálogo de SEPOMEX.** ¿Se puede usar en el producto? La verifica Nadir. Bloquea la carga en
     producción, no los escenarios.
   - **Cuánto tiempo se puede guardar el punto de Google.** La verifica Arthur contra los términos vigentes. Puede tocar

@@ -4,8 +4,9 @@
 
 La app DEBE (MUST) dejar escribir la dirección con calle y número, código postal, colonia, municipio y referencias, y la
 colonia DEBE (MUST) ser obligatoria. El municipio se elige de la lista del territorio (requisito "El municipio, de la
-lista del territorio"). El servidor DEBE (MUST) convertirla en un punto del mapa una sola vez al guardarla, y no volver
-a consultarla mientras su punto tenga 30 días o menos.
+lista del territorio"). El servidor DEBE (MUST) convertirla en un punto del mapa una sola vez al guardarla, salvo que
+traiga el punto de la sugerencia que eligió la persona (direcciones-E22), y no volver a consultarla mientras su punto
+tenga 30 días o menos.
 
 Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; C → C-238 (código postal y municipio de la lista); D → ADR-0009; D → adenda del 2026-11-24 de ADR-0009
 
@@ -313,48 +314,55 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; C → 
 - **Y** si el código postal no tenía colonias en el catálogo, la app lo dice junto al campo y deja escribir la colonia
 - **Y** un código postal que no son cinco números se rechaza con un error en su campo, sin consultar la geocodificación
 
-### Requirement: El autocompletado de la calle, apagado hasta tener la llave y el costo
+### Requirement: Las sugerencias mientras se escribe la calle
 
-Con el autocompletado encendido por configuración y con la llave del entorno, la app DEBE (MUST) sugerir la calle con
-Google Places, consultado desde el servidor, con una sesión por dirección que termina en una sola consulta de detalle al
-guardar, en lugar de la geocodificación. Apagado, o sin llave, la calle DEBE (MUST) ser texto libre y el servidor NO DEBE
-(MUST NOT) consultar Places. Encenderlo o apagarlo NO DEBE (MUST NOT) cambiar el resto del formulario ni de la API.
+Mientras la persona escribe la calle de una dirección nueva, la app DEBE (MUST) ofrecer sugerencias de dirección del
+territorio en una lista bajo el campo, como las apps de viajes y de mapas. El servidor DEBE (MUST) pedirlas a Google
+Places si está encendido y con su llave, y si no, a un servicio sin llave con los datos de OpenStreetMap que permita
+buscar mientras se escribe; nunca a Nominatim, cuya política lo prohíbe. Elegir una DEBE (MUST) llenar la calle, el
+número, la colonia, el código postal y el municipio, y la dirección DEBE (MUST) guardarse con su punto sin
+geocodificarla. Sin servicio o con una falla, la calle DEBE (MUST) seguir siendo texto libre y el resto del formulario
+NO DEBE (MUST NOT) cambiar.
 
-Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5` (Google retiró el crédito gratuito y cada función tiene su cuota; RN-23); C → C-238; D → ADR-0009, con la adenda propuesta en `design.md`, que falta asentar
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → `NSV-2026-001-v8.pdf:29:ANEXO B, Sección B.5` (Google retiró el crédito gratuito y cada función tiene su cuota; RN-23); C → C-238; C → C-292 (`acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama `reporte-cliente/lavandi`); D → ADR-0009, adenda del 2026-11-21 (decisión 7) y adenda del 2026-12-14 sobre las sugerencias al escribir
 
-#### Scenario: direcciones-E21 — Encendido, la calle se sugiere
+#### Scenario: direcciones-E21 — Mientras escribe, la lista de sugerencias del territorio
 
-- **DADO** el autocompletado encendido, con la llave del entorno, y un municipio elegido
-- **CUANDO** la persona escribe al menos tres caracteres de la calle
-- **ENTONCES** la app pide sugerencias al servidor con el token de sesión de esa dirección, y el servidor las pide a
-  Places, simulado en el test, solo en México
-- **Y** la app las muestra bajo la calle, con la atribución de Google que pidan sus condiciones
-- **Y** al elegir una, la calle queda llena con ella
+- **DADO** un usuario que escribe una dirección nueva en "Escribirla"
+- **CUANDO** escribe al menos tres letras de la calle y deja de escribir un momento
+- **ENTONCES** la app pide sugerencias al servidor con el token de sesión de esa dirección y, si la conoce, la
+  lavandería del pedido, para ordenar primero lo cercano
+- **Y** el servidor las pide al servicio, simulado en el test: Google Places encendido y con su llave, solo en México y
+  en la caja del territorio; si no, Photon, con solo calles y casas
+- **Y** responde hasta cinco, sin las que caen fuera del territorio (Matamoros, Tamaulipas, no), cada una con su
+  colonia, su municipio y su código postal del catálogo cuando se saben
+- **Y** la app las muestra en una lista bajo la calle, con la atribución de su fuente, y la esconde al pasar a otro campo
+- **Y** cada cuenta tiene un límite de consultas por minuto
 
-SIN RESPUESTA — bloquea: direcciones-E21 (DD-072, cerrada en quién abre las cuentas, C-170, pero la llave de Places de
-cada entorno todavía no existe; y el costo por búsqueda, que espera su fila en la deuda, propuesta en `design.md`).
+#### Scenario: direcciones-E22 — Elegir una sugerencia llena todo y se guarda con su punto
 
-#### Scenario: direcciones-E22 — Una sesión por dirección, que cierra al guardar
+- **DADO** un usuario que toca una sugerencia de la lista
+- **CUANDO** la app pide sus señas al servidor, con el mismo token de sesión
+- **ENTONCES** el servidor las da con su punto, empatadas con el catálogo: de lo que trajo la lista, sin otra consulta,
+  o del detalle del lugar de Google, una sola vez por lugar y sesión, que cierra la sesión
+- **Y** la app llena la calle, el número, la colonia, el código postal y el municipio, como al mover el pin: reemplaza lo
+  escrito y respeta lo que la persona corrija después
+- **Y** al guardar, la app manda el lugar elegido con su sesión, y el servidor guarda la dirección con ese punto, sin
+  geocodificar, si esa cuenta lo eligió en esa sesión y su municipio es el que se guarda; si no, geocodifica como en
+  direcciones-E01
+- **Y** si la persona cambió la calle después de elegirla, la app no manda el lugar
+- **Y** lo que busque después usa un token nuevo
 
-- **DADO** una dirección escrita con una sugerencia elegida y su token de sesión
-- **CUANDO** la persona la guarda
-- **ENTONCES** el servidor pide a Places, una sola vez y con el mismo token, solo el punto de esa sugerencia
-- **Y** no consulta la geocodificación
-- **Y** la siguiente dirección nueva usa un token nuevo
-- **Y** si la persona cambió la calle después de elegir la sugerencia, la app no manda la sugerencia y el servidor
-  geocodifica como en direcciones-E01
+#### Scenario: direcciones-E23 — Sin servicio o con una falla, la calle es texto libre
 
-SIN RESPUESTA — bloquea: direcciones-E22 (DD-072, la llave de Places del entorno; y el costo por búsqueda, fila
-propuesta en `design.md`).
-
-#### Scenario: direcciones-E23 — Apagado o sin llave, la calle es texto libre
-
-- **DADO** el autocompletado apagado por configuración, o encendido sin la llave del entorno
+- **DADO** un entorno sin Google Places encendido y con OpenStreetMap apagado, o un servicio que no responde
 - **CUANDO** la persona escribe la calle
-- **ENTONCES** el servidor responde que el autocompletado está apagado, sin consultar Places
-- **Y** la app deja de pedir sugerencias para esa dirección y deja la calle como texto libre
+- **ENTONCES** sin servicio, el servidor responde que está apagado, sin consultar nada, y la app deja de pedir
+  sugerencias para esa dirección
+- **Y** si el servicio falla, la lista viene vacía, sin error, y la persona sigue escribiendo
+- **Y** si las señas de la sugerencia elegida no llegan, la calle queda con su texto y la dirección se geocodifica al
+  guardarla
 - **Y** el resto del formulario no cambia
-- **Y** una dirección que llega con una sugerencia se guarda geocodificada, como en direcciones-E01
 
-SIN RESPUESTA — bloquea: direcciones-E23 (DD-072, la llave de Places del entorno; y el costo por búsqueda, fila
-propuesta en `design.md`). Mientras siga bloqueado, la calle ya es texto libre (direcciones-E01).
+SIN RESPUESTA — bloquea: encender Google Places en producción (DD-137, el gasto a nombre de EL CLIENTE; DD-072, la
+llave). Mientras tanto, las sugerencias salen de Photon, que sirve para probar y no para el volumen de producción.
