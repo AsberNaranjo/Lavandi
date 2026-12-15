@@ -127,6 +127,7 @@ class CrearPedidoTest extends TestCase
                 'hora_limite' => '10:30',
             ],
             'reembolso' => null,
+            'rechazo' => null,
         ]]);
     }
 
