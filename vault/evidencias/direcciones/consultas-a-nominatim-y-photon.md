@@ -95,6 +95,19 @@ Grado E: el catálogo de Correos de México con la actualización del 13 de dici
 - **Con el código postal, la app ofrece las colonias del catálogo:** 27289 en Torreón trae "Hogares Ferrocarrileros";
   27010, cuatro colonias; 34138 en Durango, tres. Cuando el servicio no da la colonia, la persona la elige de esa lista.
 
+## La prueba de humo del servidor, con el catálogo real
+
+El 2026-12-14, con el código de la rama `feat/direcciones-pin-llena-la-direccion`, contra los servicios reales y la base
+local `lavandi_stripe` (solo lectura; la caché en memoria, para no escribir en ella), una vez cada cosa (B):
+
+- **El pin en Torreón** (25.5428, -103.4068): calle "Calle Ocampo", código postal 27289 y el municipio 05035, Torreón,
+  Coahuila de Zaragoza, del catálogo; sin número ni colonia. Nominatim dio otra calle que en la consulta a mano del
+  mismo día ("Avenida Allende"): el lugar más cercano al punto cambia con el redondeo.
+- **"Avenida Allende" cerca de Torreón:** cinco sugerencias de Photon, todas de Torreón, con su código postal (27289,
+  27085, 27083, 27297 y 27086).
+- **La primera, elegida:** "Avenida Allende", 27289, Torreón, con su punto (25.5409487, -103.4053929), sin otra
+  consulta.
+
 ## Lo que falta
 
 - **Google** no se consultó: no hay llave (DD-072). Lo que se lee de sus respuestas es de su documentación, grado E.
