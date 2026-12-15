@@ -91,7 +91,9 @@ export async function consultarCercanas(
     : { ok: false, motivo: 'servidor' };
 }
 
-/** Si el punto está en la zona de servicio; null si el servidor no lo dice, undefined si dice algo fuera del contrato. */
+/**
+ * Si el punto está en la zona de servicio; null si el servidor no lo dice, undefined si dice algo fuera del contrato.
+ */
 function leerEnZona(datos: unknown): boolean | null | undefined {
   const valor = esObjeto(datos) ? datos[CONTRATO_DE_CERCANAS.enZona] : undefined;
   if (valor === undefined || valor === null) {

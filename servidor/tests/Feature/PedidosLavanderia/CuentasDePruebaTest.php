@@ -13,9 +13,10 @@ use Tests\TestCase;
 
 /**
  * Los datos de prueba del Módulo B: cada lavandería de prueba de Durango y de La Laguna (C-293) con una cuenta de socio
- * lavandería que entra a la app con correo y contraseña, para probar en un teléfono su lista de pedidos, aceptar, rechazar y sus botones
- * (pedidos-de-la-lavanderia y estados-del-pedido). Son tan ficticias como sus lavanderías, y solo se siembran en local:
- * fuera de él, la lavandería queda con su cuenta sin contraseña del dominio reservado para pruebas (cercanas-E22).
+ * lavandería que entra a la app con correo y contraseña, para probar en un teléfono su lista de pedidos, aceptar,
+ * rechazar y sus botones (pedidos-de-la-lavanderia y estados-del-pedido). Son tan ficticias como sus lavanderías, y
+ * solo se siembran en local: fuera de él, la lavandería queda con su cuenta sin contraseña del dominio reservado para
+ * pruebas (cercanas-E22).
  *
  * Escenarios a los que sirve: pedidos-lavanderia-E01 y estados-E03 · Spec:
  * openspec/changes/pedidos-de-la-lavanderia/specs/pedidos-lavanderia/spec.md

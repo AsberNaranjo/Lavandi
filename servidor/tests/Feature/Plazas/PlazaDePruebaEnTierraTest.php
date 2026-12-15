@@ -30,8 +30,8 @@ class PlazaDePruebaEnTierraTest extends TestCase
     private const CENTRO_DE_DURANGO = [24.0277, -104.6532];
 
     /**
-     * Puntos de la ciudad de Durango lejos del centro: la colonia San José, que el cuadro anterior dejaba fuera (C-293),
-     * y cerca de las orillas de la ciudad en OpenStreetMap, al norte, al sur, al poniente y al oriente.
+     * Puntos de la ciudad de Durango lejos del centro: la colonia San José, que el cuadro anterior dejaba fuera
+     * (C-293), y cerca de las orillas de la ciudad en OpenStreetMap, al norte, al sur, al poniente y al oriente.
      *
      * @var array<string, array{float, float}>
      */
@@ -72,8 +72,8 @@ class PlazaDePruebaEnTierraTest extends TestCase
             $this->assertTrue($plaza->is($this->plazaDelPunto($latitudDeLaCiudad, $longitudDeLaCiudad)), $donde);
         }
 
-        // No es el territorio inicial: a unos 20 km del centro ya no hay servicio, y la Comarca Lagunera es de otra plaza
-        // de prueba.
+        // No es el territorio inicial: a unos 20 km del centro ya no hay servicio, y la Comarca Lagunera es de otra
+        // plaza de prueba.
         $this->assertNull($this->plazaDelPunto($latitud + 0.2, $longitud));
         $this->assertNull($this->plazaDelPunto($latitud, $longitud - 0.2));
         $this->assertSame('Plaza de prueba La Laguna', $this->plazaDelPunto(25.54, -103.41)?->nombre);

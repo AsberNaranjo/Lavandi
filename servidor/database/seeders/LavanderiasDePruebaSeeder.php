@@ -39,8 +39,8 @@ use Illuminate\Support\Str;
  *
  * Las tres de Durango y las cuatro de La Laguna, en local, las administra una cuenta de socio lavandería que sí entra a
  * la app, con su correo de CUENTA y la contraseña CONTRASENA_DE_PRUEBA, para probar el Módulo B en un teléfono
- * (pedidos-de-la-lavanderia y estados-del-pedido). Fuera de local, como las demás, la administra una cuenta sin contraseña. No son secretos: son
- * cuentas ficticias que solo existen en la máquina de desarrollo.
+ * (pedidos-de-la-lavanderia y estados-del-pedido). Fuera de local, como las demás, la administra una cuenta sin
+ * contraseña. No son secretos: son cuentas ficticias que solo existen en la máquina de desarrollo.
  *
  * Solo se siembran en local y en prueba, nunca en producción (ADR-0012; cercanas-E22). Sembrar dos veces no las
  * duplica: la lavandería se reconoce por su plaza y su nombre, y la cuenta por su correo.
@@ -201,8 +201,8 @@ class LavanderiasDePruebaSeeder extends Seeder
     private const DOMINIO_DE_PRUEBA = 'prueba.test';
 
     /**
-     * La contraseña de prueba de las cuentas de las lavanderías de Durango y de La Laguna, solo en local. Cumple el mínimo de
-     * config/acceso.php.
+     * La contraseña de prueba de las cuentas de las lavanderías de Durango y de La Laguna, solo en local. Cumple el
+     * mínimo de config/acceso.php.
      */
     public const CONTRASENA_DE_PRUEBA = 'lavanderia-de-prueba';
 

@@ -10,8 +10,8 @@ export const TEXTOS = {
   // La lista que abre "Pedido nuevo" (cercanas-E15), con el título del tablero "Búsqueda" de la Propuesta 5 corregida.
   tituloDeLaLista: 'Elige tu lavandería',
   pedidoNuevo: 'Pedido nuevo',
-  // El estado vacío (cercanas-E14 y E26): el punto está fuera de la zona de servicio, o el servidor no lo dijo, y no hay
-  // servicio ahí; o el punto está en la zona, pero todavía no hay lavanderías activas en ella (C-293).
+  // El estado vacío (cercanas-E14 y E26): el punto está fuera de la zona de servicio, o el servidor no lo dijo, y no
+  // hay servicio ahí; o el punto está en la zona, pero todavía no hay lavanderías activas en ella (C-293).
   sinServicio: 'No hay servicio cerca de ti todavía.',
   sinLavanderiasEnLaZona: 'Aún no hay lavanderías en tu zona.',
   // Para qué se usa la ubicación, antes de pedirla (cercanas-E03).

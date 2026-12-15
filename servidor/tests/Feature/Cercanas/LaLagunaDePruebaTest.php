@@ -21,12 +21,12 @@ use Tests\Feature\PerfilLavanderia\Soporte\LavanderiasDePrueba;
 use Tests\TestCase;
 
 /**
- * La siembra de prueba de La Laguna (C-293): la plaza de prueba La Laguna, con una zona que envuelve las manchas urbanas
- * de Torreón y Matamoros, en Coahuila, y de Gómez Palacio y Lerdo, en Durango, y cuatro lavanderías de prueba activas,
- * dos en Torreón, una en Gómez Palacio y una en Matamoros. Desde La Laguna la consulta de cercanas ve solo esas cuatro,
- * y desde Durango solo las de Durango: cada punto ve las de la plaza de su zona (cercanas-E08). Las de La Laguna tienen
- * ventanas y aceptan un pedido, como las de Durango. En producción no se siembra nada de esto (cercanas-E22, en
- * DatosDePruebaTest).
+ * La siembra de prueba de La Laguna (C-293): la plaza de prueba La Laguna, con una zona que envuelve las manchas
+ * urbanas de Torreón y Matamoros, en Coahuila, y de Gómez Palacio y Lerdo, en Durango, y cuatro lavanderías de prueba
+ * activas, dos en Torreón, una en Gómez Palacio y una en Matamoros. Desde La Laguna la consulta de cercanas ve solo
+ * esas cuatro, y desde Durango solo las de Durango: cada punto ve las de la plaza de su zona (cercanas-E08). Las de La
+ * Laguna tienen ventanas y aceptan un pedido, como las de Durango. En producción no se siembra nada de esto
+ * (cercanas-E22, en DatosDePruebaTest).
  *
  * Los puntos de cada ciudad son los de su lugar en OpenStreetMap (consultado el 2026-12-14). Son puntos de prueba, no
  * domicilios.

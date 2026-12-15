@@ -1,13 +1,13 @@
 // "Elige tu lavandería": la lista de lavanderías cercanas que abre "Pedido nuevo" en la pantalla principal, primer paso
 // del pedido (cercanas-E15). Cada lavandería va en su tarjeta, que abre su perfil (cercanas-E12); sin ninguna, lo dice
 // igual que la pantalla principal (cercanas-E14 y E26). Consulta con el punto que le pasa la pantalla principal; si se
-// abre sin él, lo busca igual que ella (cercanas-E03 y E04). El servidor la limita igual: solo las de la plaza cuya zona
-// contiene el punto (cercanas-E08; C-293).
+// abre sin él, lo busca igual que ella (cercanas-E03 y E04). El servidor la limita igual: solo las de la plaza cuya
+// zona contiene el punto (cercanas-E08; C-293).
 //
-// Arriba, los filtros de distancia y calificación, con los cortes de la configuración (cercanas-E21): la lista muestra lo
-// que el servidor devuelve con ellos, y si no queda ninguna lo dice y ofrece "Quitar filtros". Los filtros se ven cuando
-// ya hay un punto con qué consultar, salvo si el punto está fuera de la zona de servicio: ahí no hay nada que filtrar, y
-// la lista dice que no hay servicio (cercanas-E23).
+// Arriba, los filtros de distancia y calificación, con los cortes de la configuración (cercanas-E21): la lista muestra
+// lo que el servidor devuelve con ellos, y si no queda ninguna lo dice y ofrece "Quitar filtros". Los filtros se ven
+// cuando ya hay un punto con qué consultar, salvo si el punto está fuera de la zona de servicio: ahí no hay nada que
+// filtrar, y la lista dice que no hay servicio (cercanas-E23).
 //
 // El título, el encabezado con "Regresar" y los filtros son los del tablero "Búsqueda" de la Propuesta 5 corregida
 // (C-233) y la imagen a04-busqueda de la Propuesta 04. De ese tablero no entran el filtro de disponibilidad
@@ -41,7 +41,8 @@ export default function ElegirLavanderia() {
   const conFiltros = distanciaMaximaMetros !== null || calificacionMinima !== null;
   const vacia = estado.fase === 'lista' && estado.lavanderias.length === 0;
   const fueraDeZona = estado.fase === 'lista' && estado.enZonaDeServicio === false;
-  // Sin filtros, o fuera de la zona, la lista vacía es el estado vacío; con filtros en la zona, es que ninguna coincide.
+  // Sin filtros, o fuera de la zona, la lista vacía es el estado vacío; con filtros en la zona, es que ninguna
+  // coincide.
   const sinLavanderias = vacia && (!conFiltros || fueraDeZona);
   const sinCoincidencias = vacia && conFiltros && !fueraDeZona;
 

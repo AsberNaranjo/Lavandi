@@ -73,8 +73,8 @@ function respuesta(status: number, cuerpo: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => cuerpo };
 }
 
-// El servidor falso: reconoce el token, revoca la sesión al cerrarla y contesta la consulta con la lista que se le dé y,
-// si se le da, con si el punto está en la zona de servicio (C-293).
+// El servidor falso: reconoce el token, revoca la sesión al cerrarla y contesta la consulta con la lista que se le dé
+// y, si se le da, con si el punto está en la zona de servicio (C-293).
 function servidor(lavanderias: unknown[], enZonaDeServicio?: boolean) {
   fetchFalso.mockImplementation(async (url: string, opciones: RequestInit = {}) => {
     const ruta = url.slice(BASE.length);
@@ -214,8 +214,8 @@ describe('cercanas-E12: del pin al perfil', () => {
   });
 });
 
-// C-293: en Torreón, sin lavanderías de su zona, la app decía "7 lavanderías cerca de ti" con una de Durango a 212.9 km.
-// Ahora el servidor solo da las de la plaza cuya zona contiene el punto, y dice si el punto está en zona.
+// C-293: en Torreón, sin lavanderías de su zona, la app decía "7 lavanderías cerca de ti" con una de Durango a 212.9
+// km. Ahora el servidor solo da las de la plaza cuya zona contiene el punto, y dice si el punto está en zona.
 describe('cercanas-E14, cercanas-E23 y cercanas-E26: no hay lavanderías cercanas', () => {
   test.each(PLATAFORMAS)(
     'cercanas-E14 y cercanas-E23 — (%s) fuera de la zona de servicio, la app dice que no hay servicio cerca, con el mapa a la vista',
