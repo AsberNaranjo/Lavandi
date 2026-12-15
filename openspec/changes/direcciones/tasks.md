@@ -51,6 +51,10 @@ Desde la adenda del 2026-12-14 de ADR-0009 sobre la dirección del pin (decisió
 - [x] 6.1 direcciones-E25, direcciones-E26, direcciones-E27, direcciones-E29: `GET /api/direcciones/sugerencia-del-punto` con `GeocodificadorInverso` (Google con la llave de Geocoding, Nominatim sin ella), el empate con el catálogo del territorio, la sugerencia vacía si el servicio falla, `throttle:sugerencia-del-punto` de 20 por minuto por cuenta, y la política de Nominatim: un turno por segundo, User-Agent de la configuración, caché por punto redondeado y `OPENSTREETMAP_ACTIVO` — test: `servidor/tests/Feature/Direcciones/SugerenciaDelPuntoTest.php` y `servidor/tests/Feature/Direcciones/GeocodificadorInversoTest.php` — tamaño M — vive en `servidor/`
 - [x] 6.2 direcciones-E04, direcciones-E25, direcciones-E27, direcciones-E28: la app pide las señas cuando el pin lleva un segundo quieto, no repite un punto, llena la dirección con la regla de que el pin manda y lo corregido después se respeta, lo dice con la atribución de su fuente, y sin sugerencia no dice nada — test: `movil/__tests__/direcciones/sugerencia-del-pin.test.tsx`, `movil/__tests__/direcciones/captura.test.ts` y `movil/__tests__/direcciones/mapa.test.tsx` — tamaño M — vive en `movil/`
 
+## 7. Los errores a la vista (C-295)
+
+- [x] 7.1 direcciones-E02, direcciones-E03: si el servidor rechaza campos, la pantalla de la dirección nueva lleva la vista al primero con error, en el orden del formulario, y lo enfoca si es de texto (el municipio, que es una lista, solo se trae a la vista); junto al botón fijo dice qué campos revisar, o el mensaje de la falla, con "Marcarla en el mapa" — test: `movil/__tests__/direcciones/formulario.test.tsx` — tamaño S — vive en `movil/`
+
 ## Horas
 
 - **Banda media de S-006:** S = 2 h, M = 5 h.

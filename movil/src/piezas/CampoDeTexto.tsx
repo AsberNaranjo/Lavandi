@@ -4,7 +4,7 @@
 // Colores y medidas de theme.ts (ADR-0013); el alto mínimo es el área táctil del design system y el borde, el grosor de
 // control. Con el foco, el borde pasa al grosor y al color de foco: "foco visible siempre", contorno de 3 px
 // (vault/design-system/componentes.md, reglas transversales; DD-133, punto 5).
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { letra } from '../tema/letra';
@@ -30,6 +30,8 @@ interface Propiedades {
   tipo?: TipoDeCampo;
   /** Varias líneas de texto, como las referencias de una dirección. */
   multilinea?: boolean;
+  /** El campo de texto, para enfocarlo, como el primero con error de la dirección nueva (C-295). */
+  referencia?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 // Lo que cada tipo le pide al teclado y al autocompletado del sistema.
@@ -95,6 +97,7 @@ export function CampoDeTexto({
   error,
   tipo = 'texto',
   multilinea = false,
+  referencia,
 }: Propiedades) {
   const [enfocado, setEnfocado] = useState(false);
 
@@ -103,6 +106,7 @@ export function CampoDeTexto({
       <Text style={[estilos.etiqueta, letra('cuerpo', 'semifuerte')]}>{etiqueta}</Text>
       <TextInput
         {...POR_TIPO[tipo]}
+        ref={referencia}
         accessibilityLabel={etiqueta}
         value={valor}
         onChangeText={alCambiar}

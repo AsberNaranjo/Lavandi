@@ -38,13 +38,14 @@
 // sugeridas desde el pin que pidió C-291, y las sugerencias de la calle que pidió C-292.
 //
 // Si no se guardó, lo dice junto al botón, que está fijo abajo: el mensaje de la falla o, si el servidor rechazó campos,
-// cuáles revisar, porque el error de cada campo puede quedar fuera de la vista (hallazgo de Arthur en su teléfono, el
-// 2026-12-14). El error de cada campo sigue junto a él.
+// cuáles revisar. Y como pidió Arthur (C-295), la pantalla se desplaza al primer campo con error, en el orden del
+// formulario, y lo enfoca si es de texto; si es una lista, como el municipio, solo lo trae a la vista. El error de cada
+// campo sigue junto a él.
 //
 // Sin conexión o con el servidor caído, sin escenario propio: los mensajes generales de la app.
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View, type ScrollView, type TextInput } from 'react-native';
 
 import type { Punto } from '../../src/cercanas/api';
 import {
@@ -108,6 +109,38 @@ const FORMAS = [
 // junto a él, no arriba del botón.
 const CAMPOS_VISIBLES = [...Object.keys(SIN_SENAS), 'municipio', 'alias'];
 
+// Los campos en el orden en que se ven, para llevar la vista al primero con error (C-295).
+const ORDEN_DE_LOS_CAMPOS = [
+  'calle',
+  'numero_exterior',
+  'numero_interior',
+  'codigo_postal',
+  'colonia',
+  'municipio',
+  'referencias',
+  'alias',
+] as const;
+type CampoDelFormulario = (typeof ORDEN_DE_LOS_CAMPOS)[number];
+
+// Lo que queda arriba del campo al llevarlo a la vista, para que se vea su etiqueta.
+const AIRE_ARRIBA_DEL_CAMPO = espaciado[4];
+
+type CampoDeTextoNativo = ComponentRef<typeof TextInput>;
+
+// Los campos de texto de la dirección nueva, para enfocar el primero con error (C-295). El municipio es una lista y no
+// se enfoca; la colonia, solo cuando se escribe.
+function useCamposDeTexto() {
+  return {
+    calle: useRef<CampoDeTextoNativo>(null),
+    numero_exterior: useRef<CampoDeTextoNativo>(null),
+    numero_interior: useRef<CampoDeTextoNativo>(null),
+    codigo_postal: useRef<CampoDeTextoNativo>(null),
+    colonia: useRef<CampoDeTextoNativo>(null),
+    referencias: useRef<CampoDeTextoNativo>(null),
+    alias: useRef<CampoDeTextoNativo>(null),
+  };
+}
+
 // La etiqueta de cada seña en cada forma: en el mapa, solo la colonia es obligatoria (direcciones-E04).
 const ETIQUETAS: Record<Forma, Record<keyof SenasDeLaDireccion, string>> = {
   escrita: {
@@ -153,6 +186,12 @@ export default function PantallaDeDireccionNueva() {
   const inicio = usePuntoDeInicio(mapaAbierto);
   // El punto bajo el pin, si la persona ya movió el mapa; si no, el de inicio.
   const [pinMovido, setPinMovido] = useState<Punto | null>(null);
+  // Para llevar la vista al primer campo con error (C-295): el desplazamiento de la pantalla, dónde empiezan los campos,
+  // dónde está cada uno dentro de ellos y sus campos de texto.
+  const desplazamiento = useRef<ComponentRef<typeof ScrollView>>(null);
+  const inicioDeLosCampos = useRef(0);
+  const posiciones = useRef<Partial<Record<CampoDelFormulario, number>>>({});
+  const camposDeTexto = useCamposDeTexto();
   const pin = pinMovido ?? (inicio.fase === 'listo' ? inicio.punto : null);
   // Las señas del pin llenan lo que la persona no escribió (direcciones-E25 y E28), solo en la forma del mapa.
   const aplicarLaSugerencia = useCallback(
@@ -194,9 +233,37 @@ export default function PantallaDeDireccionNueva() {
     setCaptura(olvidarLoEscrito);
   }
 
+  // Lleva la vista al primer campo con error, en el orden del formulario, y lo enfoca si es de texto (C-295).
+  function irAlPrimerError(errores: Record<string, string[]>) {
+    const primero = ORDEN_DE_LOS_CAMPOS.find((nombre) => (errores[nombre]?.length ?? 0) > 0);
+    if (!primero) {
+      return;
+    }
+    const y = inicioDeLosCampos.current + (posiciones.current[primero] ?? 0) - AIRE_ARRIBA_DEL_CAMPO;
+    desplazamiento.current?.scrollTo({ y: Math.max(0, y), animated: true });
+    if (primero !== 'municipio') {
+      camposDeTexto[primero].current?.focus();
+    }
+  }
+
+  // El campo dentro de los campos, con su lugar anotado para llevar la vista a él.
+  function conSuLugar(nombre: CampoDelFormulario, contenido: ReactNode) {
+    return (
+      <View
+        testID={`lugar-${nombre}`}
+        onLayout={({ nativeEvent }) => {
+          posiciones.current[nombre] = nativeEvent.layout.y;
+        }}
+      >
+        {contenido}
+      </View>
+    );
+  }
+
   function campo(nombre: keyof SenasEscritas, multilinea = false) {
     return (
       <CampoDeTexto
+        referencia={camposDeTexto[nombre]}
         nombre={nombre}
         etiqueta={ETIQUETAS[forma][nombre]}
         valor={senas[nombre]}
@@ -309,6 +376,7 @@ export default function PantallaDeDireccionNueva() {
     return (
       <View style={estilos.campoConNota}>
         <CampoDeTexto
+          referencia={camposDeTexto.colonia}
           nombre="colonia"
           etiqueta={etiqueta}
           valor={senas.colonia}
@@ -395,6 +463,9 @@ export default function PantallaDeDireccionNueva() {
     setGuardando(false);
     if (!resultado.ok) {
       setFalla(resultado);
+      if (resultado.motivo === 'invalido') {
+        irAlPrimerError(resultado.errores);
+      }
       return;
     }
     agregarDireccion(resultado.datos, para);
@@ -404,6 +475,7 @@ export default function PantallaDeDireccionNueva() {
   return (
     <Pantalla
       desplazable
+      desplazamiento={desplazamiento}
       encabezado={{ titulo: TEXTOS_DE_DIRECCIONES.tituloDeLaNueva, alRegresar: regresar }}
       acciones={
         sePuedeGuardar ? (
@@ -433,8 +505,14 @@ export default function PantallaDeDireccionNueva() {
           textoAlBuscar={TEXTOS_DE_DIRECCIONES.buscandoLaDireccionDelPin}
         />
       ) : null}
-      <View style={estilos.campos}>
-        {campo('calle')}
+      <View
+        style={estilos.campos}
+        testID="campos-de-la-direccion"
+        onLayout={({ nativeEvent }) => {
+          inicioDeLosCampos.current = nativeEvent.layout.y;
+        }}
+      >
+        {conSuLugar('calle', campo('calle'))}
         {forma === 'escrita' ? (
           <>
             <ListaDeSugerencias
@@ -449,33 +527,41 @@ export default function PantallaDeDireccionNueva() {
             />
           </>
         ) : null}
-        {campo('numero_exterior')}
-        {campo('numero_interior')}
-        <CampoDeTexto
-          nombre="codigo_postal"
-          tipo="codigo-postal"
-          etiqueta={ETIQUETAS[forma].codigo_postal}
-          valor={senas.codigo_postal}
-          alCambiar={cambiarElCodigoPostal}
-          error={errores.codigo_postal?.[0]}
-        />
-        {campoDeLaColonia()}
-        {campoDelMunicipio()}
-        {campo('referencias', true)}
+        {conSuLugar('numero_exterior', campo('numero_exterior'))}
+        {conSuLugar('numero_interior', campo('numero_interior'))}
+        {conSuLugar(
+          'codigo_postal',
+          <CampoDeTexto
+            referencia={camposDeTexto.codigo_postal}
+            nombre="codigo_postal"
+            tipo="codigo-postal"
+            etiqueta={ETIQUETAS[forma].codigo_postal}
+            valor={senas.codigo_postal}
+            alCambiar={cambiarElCodigoPostal}
+            error={errores.codigo_postal?.[0]}
+          />,
+        )}
+        {conSuLugar('colonia', campoDeLaColonia())}
+        {conSuLugar('municipio', campoDelMunicipio())}
+        {conSuLugar('referencias', campo('referencias', true))}
         <Interruptor
           etiqueta={TEXTOS_DE_DIRECCIONES.guardarComoFavorita}
           valor={esFavorita}
           alCambiar={setEsFavorita}
         />
-        {esFavorita ? (
-          <CampoDeTexto
-            nombre="alias"
-            etiqueta={TEXTOS_DE_DIRECCIONES.nombreDeLaFavorita}
-            valor={alias}
-            alCambiar={setAlias}
-            error={errores.alias?.[0]}
-          />
-        ) : null}
+        {esFavorita
+          ? conSuLugar(
+              'alias',
+              <CampoDeTexto
+                referencia={camposDeTexto.alias}
+                nombre="alias"
+                etiqueta={TEXTOS_DE_DIRECCIONES.nombreDeLaFavorita}
+                valor={alias}
+                alCambiar={setAlias}
+                error={errores.alias?.[0]}
+              />,
+            )
+          : null}
       </View>
     </Pantalla>
   );

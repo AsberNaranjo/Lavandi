@@ -25,8 +25,15 @@ Criterio: A43-6
 - **CUANDO** intenta guardarla
 - **ENTONCES** el servidor la rechaza con un error que nombra el campo
 - **Y** la app señala el campo de la colonia y no consulta la geocodificación
+- **Y** la pantalla lleva la vista al primer campo con error, en el orden del formulario, y lo enfoca si es de texto;
+  si es una lista, como el municipio, solo lo trae a la vista
+- **Y** junto al botón de guardar dice qué campos revisar, porque el botón está fijo y los errores pueden quedar fuera de
+  la vista
 - **Y** pasa igual si escribió un código postal del catálogo y no eligió ni escribió la colonia: la lista ayuda, no la
   llena sola
+
+Decisión: llevar la vista al campo con error lo pidió Arthur Naranjo al probar en su teléfono: "cuando doy guardar se
+pone en rojo el input pero debería también redirigirme a ese input que falta o faltan" (C-295).
 
 #### Scenario: direcciones-E03 — La dirección escrita no se encuentra
 
