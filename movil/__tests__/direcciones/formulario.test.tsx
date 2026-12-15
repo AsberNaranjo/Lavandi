@@ -287,6 +287,46 @@ describe('direcciones-E02: la colonia es obligatoria', () => {
     await waitFor(() => expect(screen).toHavePathname('/pedido/servicio'));
     expect(altas()[1].cuerpo).toMatchObject({ colonia: GUARDADA.colonia });
   });
+
+  // Hallazgo de Arthur en su teléfono (2026-12-14): los errores de cada campo quedaban abajo, fuera de la vista, y el
+  // botón fijo no decía nada.
+  test('direcciones-E02 — si el servidor rechaza campos, junto al botón dice cuáles revisar, y cada error sigue junto a su campo', async () => {
+    servidor(() =>
+      respuesta(422, {
+        message: 'Falta la colonia.',
+        errors: { colonia: ['Falta la colonia.'], alias: ['Falta el nombre de la favorita.'] },
+      }),
+    );
+    await abrirElFormulario('android');
+    await escribirLaDireccion({ sinColonia: true });
+    await fireEvent(screen.getByRole('switch', { name: 'Guardar como favorita' }), 'valueChange', true);
+
+    await guardar();
+
+    expect(await within(screen.getByTestId('acciones')).findByRole('alert')).toHaveTextContent(
+      'No se guardó. Revisa: Colonia y Nombre de la favorita.',
+    );
+    expect(within(screen.getByTestId('campo-colonia')).getByRole('alert')).toHaveTextContent('Falta la colonia.');
+    expect(within(screen.getByTestId('campo-alias')).getByRole('alert')).toHaveTextContent(
+      'Falta el nombre de la favorita.',
+    );
+  });
+
+  test('direcciones-E03 — el aviso de que no se encontró la dirección, y "Marcarla en el mapa", van junto al botón', async () => {
+    servidor(() =>
+      respuesta(422, { message: 'No encontramos la dirección. Márcala en el mapa.', motivo: 'direccion_no_encontrada' }),
+    );
+    await abrirElFormulario('ios');
+    await escribirLaDireccion();
+
+    await guardar();
+
+    const acciones = screen.getByTestId('acciones');
+    expect(await within(acciones).findByRole('alert')).toHaveTextContent(
+      'No encontramos la dirección. Márcala en el mapa.',
+    );
+    expect(within(acciones).getByRole('button', { name: 'Marcarla en el mapa' })).toBeOnTheScreen();
+  });
 });
 
 describe('direcciones-E03: la dirección escrita no se encuentra', () => {

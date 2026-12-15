@@ -30,11 +30,17 @@ export const LEAFLET = {
   },
 } as const;
 
+/**
+ * La página de derechos de OpenStreetMap, a la que lleva su atribución: la de las teselas y la de las señas que sugiere
+ * el servidor con sus datos (src/direcciones/textos.ts; C-291).
+ */
+export const DERECHOS_DE_OPENSTREETMAP = 'https://www.openstreetmap.org/copyright';
+
 /** Las teselas de OpenStreetMap: la dirección que pide su política, su acercamiento máximo y su atribución. */
 export const TESELAS = {
   url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   acercamientoMaximo: 19,
-  atribucion: '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>',
+  atribucion: `&copy; <a href="${DERECHOS_DE_OPENSTREETMAP}">colaboradores de OpenStreetMap</a>`,
 } as const;
 
 /** Un punto como [latitud, longitud], el orden de Leaflet. */

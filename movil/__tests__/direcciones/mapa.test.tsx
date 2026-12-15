@@ -1,7 +1,8 @@
 // Spec: openspec/changes/direcciones/specs/direcciones/spec.md, direcciones-E04 y E05 (tarea 2.2). La dirección nueva
 // marcada en el mapa: la persona mueve el mapa bajo un pin fijo, escribe la colonia y las demás señas, y la dirección se
-// guarda con el punto del pin, sin geocodificar ni de ida ni de vuelta (ADR-0009; presupuesto-de-mapas.md, decisiones 3
-// y 4). El mapa es react-native-maps sin proveedor: el de Apple en iPhone y el de Google en Android (ADR-0009,
+// guarda con el punto del pin, sin geocodificarlo al guardar (ADR-0009). Las señas que sugiere el pin (C-291;
+// direcciones-E25 a E28) se prueban en sugerencia-del-pin.test.tsx; aquí el servidor no encuentra ninguna. El mapa es
+// react-native-maps sin proveedor: el de Apple en iPhone y el de Google en Android (ADR-0009,
 // decisión 1). Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android. El mapa, el permiso
 // y el GPS son las simulaciones de __mocks__/, y el servidor va simulado. Que en cada teléfono se vea el mapa de su
 // plataforma y que el pin quede sobre la puerta se prueba en un teléfono real.
@@ -58,6 +59,18 @@ const GUARDADA = {
   longitud: PUERTA.longitude,
 };
 
+// Las señas del pin cuando el servicio no encontró nada (direcciones-E27).
+const SUGERENCIA_VACIA = {
+  calle: null,
+  numero_exterior: null,
+  colonia: null,
+  codigo_postal: null,
+  municipio: null,
+  latitud: null,
+  longitud: null,
+  fuente: null,
+};
+
 // Las simulaciones de __mocks__/, la misma instancia que importa la app.
 const almacen = SecureStore as unknown as { __vaciar(): void };
 const gps = Location as unknown as typeof import('../../__mocks__/expo-location');
@@ -87,6 +100,10 @@ function servidor(alGuardar: () => ReturnType<typeof respuesta>) {
     }
     if (ruta === '/direcciones' && opciones.method === 'POST') {
       return alGuardar();
+    }
+    // Las señas del pin (direcciones-E25), que aquí no traen nada: se prueban en sugerencia-del-pin.test.tsx.
+    if (ruta.startsWith('/direcciones/sugerencia-del-punto?')) {
+      return respuesta(200, { sugerencia: SUGERENCIA_VACIA });
     }
     throw new Error(`El servidor falso no esperaba ${opciones.method ?? 'GET'} ${ruta}`);
   });
@@ -174,7 +191,8 @@ describe('direcciones-E04: marcar la dirección en el mapa', () => {
       // El pin es adorno: el lector de pantalla anuncia el mapa, no el pin.
       expect(screen.getByTestId('pin-de-la-direccion', { includeHiddenElements: true })).toBeOnTheScreen();
       expect(screen.getByText('Mueve el mapa para dejar el pin sobre tu puerta.')).toBeOnTheScreen();
-      // Sin geocodificación inversa, nadie sugiere las señas: la colonia se escribe, y las demás son opcionales.
+      // Al abrir, las señas están vacías: el pin las sugiere cuando se asienta (direcciones-E25). La colonia es la
+      // única obligatoria.
       for (const etiqueta of [
         'Calle (opcional)',
         'Número (opcional)',
@@ -240,7 +258,7 @@ describe('direcciones-E04: marcar la dirección en el mapa', () => {
     expect(altas()[0]).toMatchObject({ latitud: UBICACION.latitude, longitud: UBICACION.longitude });
   });
 
-  test('direcciones-E04 — mover el mapa no consulta nada: la calle no se sugiere desde el pin', async () => {
+  test('direcciones-E04 — soltar el mapa no consulta nada al instante: el pin pide sus señas cuando se asienta (direcciones-E25), y guardar no las vuelve a pedir', async () => {
     await abrirElMapa('android');
     await screen.findByTestId('mapa-para-marcar');
     // Ya llegó la lista de municipios, que se pide al abrir la dirección nueva (direcciones-E17).
@@ -339,7 +357,7 @@ describe('direcciones-E05: el mapa es el de cada plataforma', () => {
   // Sin la llave en el manifiesto, el SDK de Google Maps cierra la app al crear el mapa (src/cercanas/mapa.ts): mientras
   // la llave no exista (C-290), el mapa es el alterno, con el mismo pin (ADR-0009, adenda del 2026-12-14). La compilación
   // para la aceptación lleva la llave (RN-29).
-  test('direcciones-E05 — en un Android sin la llave de Google Maps, el mapa es el alterno: al soltarlo bajo el pin, la dirección se guarda con su punto, sin consultar nada', async () => {
+  test('direcciones-E05 — en un Android sin la llave de Google Maps, el mapa es el alterno: al soltarlo bajo el pin, la dirección se guarda con su punto, sin geocodificar', async () => {
     await abrirElMapa('android', { conLlaveDeMapas: false });
 
     const mapa = await screen.findByTestId('mapa-para-marcar');

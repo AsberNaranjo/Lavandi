@@ -12,7 +12,8 @@ use App\Plazas\ResolucionDePunto;
  * (openspec/changes/direcciones/design.md, decisiones 1 a 3, 7 y 10; vault/arquitectura/modelo-de-datos.md).
  *
  * - Una dirección escrita se geocodifica una sola vez, aquí, al guardarla (direcciones-E01). Si el servicio no la
- *   encuentra, no se guarda ni se le inventa un punto (direcciones-E03).
+ *   encuentra, no se guarda ni se le inventa un punto (direcciones-E03). Si la persona eligió una de las sugerencias al
+ *   escribir la calle, se guarda con el punto de esa sugerencia y no se geocodifica (C-292; direcciones-E22).
  * - Una dirección marcada en el mapa se guarda con el punto del pin, sin consultar el servicio (direcciones-E04).
  * - El municipio es el del catálogo que eligió la persona y se guarda como llave; su estado sale de él
  *   (direcciones-E17). En la del mapa es opcional.
@@ -42,13 +43,16 @@ final class AltaDeDireccion
     /**
      * @param  array<string, mixed>  $datos  Las señas validadas.
      * @param  Municipio  $municipio  El municipio del catálogo, con su estado.
+     * @param  Punto|null  $delLugarElegido  El punto de la sugerencia que eligió la persona al escribir la calle
+     *                                       (direcciones-E22): con él no se geocodifica.
      *
      * @throws DireccionNoEncontrada
      * @throws GeocodificacionNoDisponible
      */
-    public function guardarEscrita(Usuario $usuario, array $datos, Municipio $municipio): Direccion
+    public function guardarEscrita(Usuario $usuario, array $datos, Municipio $municipio, ?Punto $delLugarElegido = null): Direccion
     {
-        $punto = $this->geocodificador->geocodificar(self::textoParaGeocodificar($datos, $municipio), $municipio);
+        $punto = $delLugarElegido
+            ?? $this->geocodificador->geocodificar(self::textoParaGeocodificar($datos, $municipio), $municipio);
 
         if ($punto === null) {
             throw new DireccionNoEncontrada;

@@ -22,6 +22,8 @@ use Illuminate\Validation\Rule;
  * - El código postal se pide y no se exige; si viene, son cinco números. Ni él ni la colonia se comparan con el
  *   catálogo, que solo sugiere (direcciones-E20; design.md, decisiones 8 y 9).
  * - Una favorita lleva su nombre (direcciones-E06).
+ * - La escrita puede llevar el lugar que la persona eligió de las sugerencias al escribir la calle, con la sesión de
+ *   esas sugerencias (C-292; direcciones-E22). La del mapa no.
  *
  * Esta validación corre antes de consultar el servicio, así que una dirección incompleta no gasta ninguna consulta.
  */
@@ -67,7 +69,25 @@ class GuardarDireccionRequest extends FormRequest
             'longitud' => ['required_if:origen,'.self::MAPA, 'prohibited_unless:origen,'.self::MAPA, 'numeric', 'between:-180,180'],
             'es_favorita' => ['sometimes', 'boolean'],
             'alias' => ['required_if_accepted:es_favorita', 'nullable', 'string', 'max:255'],
+            // La sugerencia elegida al escribir la calle, con su sesión: su punto evita geocodificar (direcciones-E22).
+            'lugar' => ['nullable', 'array:id_lugar,sesion', 'prohibited_unless:origen,'.self::ESCRITA],
+            'lugar.id_lugar' => ['required_with:lugar', 'string', 'regex:'.LugarElegidoRequest::ID_LUGAR],
+            'lugar.sesion' => ['required_with:lugar', 'string', 'uuid'],
         ];
+    }
+
+    /**
+     * La sugerencia elegida de una dirección escrita, si vino (direcciones-E22).
+     *
+     * @return array{id_lugar: string, sesion: string}|null
+     */
+    public function lugar(): ?array
+    {
+        $lugar = $this->validated('lugar');
+
+        return is_array($lugar)
+            ? ['id_lugar' => (string) $lugar['id_lugar'], 'sesion' => (string) $lugar['sesion']]
+            : null;
     }
 
     public function esDelMapa(): bool
@@ -122,6 +142,12 @@ class GuardarDireccionRequest extends FormRequest
             'longitud.between' => 'La longitud va de -180 a 180.',
             'es_favorita.boolean' => 'Favorita es sí o no.',
             'alias.required_if_accepted' => 'Falta el nombre de la favorita.',
+            'lugar.array' => 'La sugerencia elegida no es válida.',
+            'lugar.prohibited_unless' => 'Una dirección del mapa no lleva sugerencia elegida.',
+            'lugar.id_lugar.required_with' => 'Falta la sugerencia elegida.',
+            'lugar.id_lugar.regex' => 'La sugerencia elegida no es válida.',
+            'lugar.sesion.required_with' => 'Falta la sesión de la dirección.',
+            'lugar.sesion.uuid' => 'La sesión de la dirección no es válida.',
             '*.string' => 'Este campo debe ser texto.',
             '*.max' => 'Este campo es demasiado largo.',
         ];

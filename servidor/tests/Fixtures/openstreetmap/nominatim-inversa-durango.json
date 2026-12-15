@@ -1,0 +1,33 @@
+{
+  "place_id": 312244107,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 944445860,
+  "lat": "24.0245121",
+  "lon": "-104.6705027",
+  "category": "highway",
+  "type": "secondary",
+  "place_rank": 26,
+  "importance": 0.05339098268101011,
+  "addresstype": "secondary",
+  "name": "Avenida 20 de Noviembre",
+  "display_name": "Avenida 20 de Noviembre, Zona Centro, Victoria de Durango, Municipio de Durango, Durango, 34138, México",
+  "address": {
+    "road": "Avenida 20 de Noviembre",
+    "neighbourhood": "Zona Centro",
+    "suburb": "Zona Centro",
+    "city": "Victoria de Durango",
+    "county": "Municipio de Durango",
+    "state": "Durango",
+    "ISO3166-2-lvl4": "MX-DUR",
+    "postcode": "34138",
+    "country": "México",
+    "country_code": "mx"
+  },
+  "boundingbox": [
+    "24.0244844",
+    "24.0247916",
+    "-104.6706266",
+    "-104.6692247"
+  ]
+}

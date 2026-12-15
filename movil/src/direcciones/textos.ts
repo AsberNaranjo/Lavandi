@@ -4,6 +4,7 @@
 // lista del territorio y la colonia se sugiere por el código postal, que se pide y no se exige (C-238,
 // direcciones-E17, E19 y E20; decisión 29 del acta del 2026-11-20).
 import { MENSAJES, mensajeGeneral } from '../acceso/mensajes';
+import { DERECHOS_DE_OPENSTREETMAP } from '../mapa-alterno/pagina';
 import type { Direccion, FallaDelAlta, Municipio, Rechazo } from './api';
 
 export const TEXTOS_DE_DIRECCIONES = {
@@ -32,7 +33,7 @@ export const TEXTOS_DE_DIRECCIONES = {
   colonia: 'Colonia',
   municipio: 'Municipio',
   referencias: 'Referencias (opcional)',
-  // En el mapa, sin geocodificación inversa, solo la colonia es obligatoria (direcciones-E04).
+  // En el mapa solo la colonia es obligatoria (direcciones-E04): las demás pueden venir llenas por el pin, o no.
   calleEnElMapa: 'Calle (opcional)',
   numeroEnElMapa: 'Número (opcional)',
   municipioEnElMapa: 'Municipio (opcional)',
@@ -55,6 +56,14 @@ export const TEXTOS_DE_DIRECCIONES = {
   // Sin escenario propio: el catálogo ayuda y no bloquea.
   coloniasNoDisponibles: 'No pudimos buscar las colonias de ese código postal. Escríbela.',
   instruccionDelMapa: 'Mueve el mapa para dejar el pin sobre tu puerta.',
+  // Las señas del pin (C-291; direcciones-E25): la app las pide cuando el pin se asienta y llena la dirección; la
+  // persona la revisa y la corrige. Si no llegan, no se dice nada: la persona escribe (direcciones-E27).
+  buscandoLaDireccionDelPin: 'Buscando la dirección del pin…',
+  llenamosLoQueEncontramos: 'Llenamos lo que encontramos; revísalo.',
+  // Las sugerencias mientras se escribe la calle (C-292; direcciones-E21 y E22): la lista bajo la calle, y lo que se
+  // dice mientras llegan las señas de la elegida. Si no hay, no se dice nada: la persona escribe (direcciones-E23).
+  sugerencias: 'Sugerencias de dirección',
+  buscandoLaDireccionElegida: 'Buscando la dirección elegida…',
   // Sin escenario propio: sin permiso de ubicación, o sin ubicación, el mapa no tiene dónde abrirse.
   sinUbicacionParaElMapa: 'Sin tu ubicación no podemos abrir el mapa. Puedes escribir la dirección.',
   buscandoTuUbicacion: 'Buscando tu ubicación…',
@@ -67,6 +76,54 @@ export const TEXTOS_DE_DIRECCIONES = {
   sinGeocodificacion: 'No pudimos buscar la dirección. Márcala en el mapa o inténtalo más tarde.',
   marcarlaEnElMapa: 'Marcarla en el mapa',
 } as const;
+
+/**
+ * La atribución de los datos de la sugerencia, por su fuente (direcciones-E25). La de OpenStreetMap la pide su política
+ * de uso: los datos son suyos, con licencia ODbL (grado E, operations.osmfoundation.org/policies/nominatim/, consultada
+ * el 2026-12-14, SIN VERIFICAR). La de Google, sus condiciones al mostrar sus datos sin su mapa (grado E, SIN VERIFICAR:
+ * se revisa con la llave, DD-072). Con otra fuente, ninguna.
+ */
+export const ATRIBUCION_DE_LA_SUGERENCIA: Record<string, { texto: string; enlace?: string }> = {
+  openstreetmap: {
+    texto: 'Datos de la dirección: © colaboradores de OpenStreetMap',
+    enlace: DERECHOS_DE_OPENSTREETMAP,
+  },
+  google: { texto: 'Datos de la dirección: Google Maps' },
+};
+
+/**
+ * La atribución bajo la lista de sugerencias, por su fuente (direcciones-E21): OpenStreetMap por su licencia, y Google
+ * porque sus condiciones la piden al mostrar sus sugerencias sin su mapa (grado E, SIN VERIFICAR; DD-072).
+ */
+export const ATRIBUCION_DE_LAS_SUGERENCIAS: Record<string, string> = {
+  openstreetmap: '© colaboradores de OpenStreetMap',
+  google: 'Con la tecnología de Google',
+};
+
+/** Los campos de la dirección nueva, en el orden del formulario, como se nombran en el resumen de lo que hay que revisar. */
+const CAMPOS_DEL_RESUMEN: [campo: string, nombre: string][] = [
+  ['calle', 'Calle'],
+  ['numero_exterior', 'Número'],
+  ['numero_interior', 'Número interior'],
+  ['codigo_postal', 'Código postal'],
+  ['colonia', 'Colonia'],
+  ['municipio', 'Municipio'],
+  ['referencias', 'Referencias'],
+  ['alias', 'Nombre de la favorita'],
+];
+
+/**
+ * Lo que se dice junto al botón cuando el servidor rechazó campos de la dirección: "No se guardó. Revisa: Colonia y
+ * Nombre de la favorita." Sin campos rechazados, nada. El error de cada campo sigue junto a él (direcciones-E02).
+ */
+export function resumenDeLosErrores(errores: Record<string, string[]>): string | undefined {
+  const nombres = CAMPOS_DEL_RESUMEN.filter(([campo]) => (errores[campo]?.length ?? 0) > 0).map(([, nombre]) => nombre);
+  if (nombres.length === 0) {
+    return undefined;
+  }
+  const enLista = nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+  return `No se guardó. Revisa: ${enLista}.`;
+}
 
 /** Un municipio de la lista con su estado, que distingue a Matamoros, Coahuila: "Torreón, Coahuila de Zaragoza". */
 export function municipioEnTexto({ nombre, estado }: Municipio): string {

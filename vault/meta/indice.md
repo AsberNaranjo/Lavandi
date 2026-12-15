@@ -35,6 +35,7 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 - [[auditoria-pr-3-contra-el-contrato-2026-11-22]] — **si el código se sale del contrato**: lo que estira su cita, lo que se corrigió, lo que espera una decisión y lo que todavía falta (C-242)
 - [[concilio-2026-11-24]] — **qué falta del contrato y quién lo bloquea**: el inventario de las 27 specs, los votos del concilio de agentes, las decisiones 40 a 68 y los paquetes de trabajo (C-244, C-245)
 - [[pago-stripe-sandbox-2026-12-14]] — **el pago con Stripe probado en su sandbox**: tarjeta aprobada, OXXO pagado y tarjeta rechazada, con sus avisos; lo que falta de la tarea 3.3 (C-281)
+- [[consultas-a-nominatim-y-photon]] — **lo que devuelve OpenStreetMap en el territorio**, para que el pin llene la dirección (C-291): las consultas reales en Torreón, Durango y Matamoros, su política de uso y el empate con el catálogo
 
 ## Negocio (Fase 2)
 

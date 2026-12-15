@@ -26,4 +26,13 @@ return [
         '05' => ['nombre' => 'Coahuila de Zaragoza', 'municipios' => ['035' => 'Torreón', '017' => 'Matamoros']],
     ],
 
+    /*
+    | La caja que contiene el territorio, en grados, para acotar las sugerencias mientras se escribe la dirección (C-292):
+    | la del Estado de Durango que dio Nominatim el 2026-12-14 (de 22.345 a 26.845 de latitud y de -107.210 a -102.473
+    | de longitud), redondeada hacia fuera. Matamoros, Coahuila, cae dentro, y Torreón está entre los dos
+    | (vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md). La caja incluye pedazos de otros estados: las
+    | sugerencias que caen fuera del catálogo se quitan después.
+    */
+    'caja' => ['sur' => 22.3, 'oeste' => -107.3, 'norte' => 26.9, 'este' => -102.4],
+
 ];
