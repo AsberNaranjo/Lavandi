@@ -70,6 +70,12 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   dirección; al elegir una se llenan los demás datos. Funciona con Google cuando haya llave y sin ella con la
   alternativa de OpenStreetMap. Responde el pendiente "si el autocompletado de direcciones usa un servicio de pago o
   una lista propia" de [[presupuesto-de-mapas]]: usa el servicio.
+- C-293 (Arthur Naranjo, 2026-12-14). Al ver en Torreón "7 lavanderías cerca de ti", con una de Durango a 212.9 km:
+  "Obviamente hay que limitar: ahorita de prueba tenemos las de Durango, y si en Torreón no hay debería ser algo como
+  'no hay servicios cerca de ti'; y después simulamos lavanderías ya en La Laguna, porque sí vendría a haber en Torreón,
+  Matamoros y también en Gómez Palacio." Pide limitar la consulta de cercanas y sembrar lavanderías de prueba en La
+  Laguna. La forma provisional del límite es la zona de servicio de la plaza, recomendación de Claude que no pone un
+  radio en kilómetros: ese valor sigue abierto en DD-083, que responde EL CLIENTE vía Nadir.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
