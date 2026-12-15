@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TieneIdPublico;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -10,15 +11,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * La descripción se guarda en mensaje y la fecha es created_at (perfil-usuario-E11). La plaza la resuelve
  * App\Soporte\RecepcionDeReporte (decisión 27 de acta-2026-11-20-modelo-y-pasarela); queda vacía si la cuenta no tiene
- * de dónde tomarla, y el reporte se guarda igual (perfil-usuario-E17). No tiene identificador público: la API no lo
- * expone.
+ * de dónde tomarla, y el reporte se guarda igual (perfil-usuario-E17). Su identificador público es el que usa la API de
+ * la administración; la de quien lo manda no lo expone.
  *
- * A quién le llega y cómo se le responde a la persona es DD-108 (perfil-usuario-E14): mientras tanto, solo se guarda.
+ * A quién le llega y cómo se le responde a la persona es DD-108 (perfil-usuario-E14). Mientras, en la lectura
+ * provisional de la DD, le llega a la administración, que lo ve en el panel y en la app y lo marca atendido
+ * (App\Soporte\AtencionDeReporte; hallazgo M13). Atenderlo no le responde nada a la persona.
  */
 class ReporteSoporte extends Modelo
 {
-    /** El único estado mientras no se responda DD-108: el reporte llegó y nadie lo ha atendido. */
+    use TieneIdPublico;
+
+    /** El reporte llegó y nadie lo ha atendido. */
     public const RECIBIDO = 'recibido';
+
+    /** La administración lo atendió, con la hora en atendido_en. */
+    public const ATENDIDO = 'atendido';
 
     protected $table = 'reportes_soporte';
 

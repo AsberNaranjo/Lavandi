@@ -7,6 +7,7 @@ use App\Filament\Auth\IniciarSesion;
 use App\Models\EnvioFormulario;
 use App\Models\Lavanderia;
 use App\Models\LogoPrensa;
+use App\Models\ReporteSoporte;
 use App\Models\Repartidor;
 use App\Models\Rol;
 use App\Models\Testimonio;
@@ -93,7 +94,9 @@ class PanelSoloAdministracionTest extends TestCase
         Testimonio::factory()->create();
         LogoPrensa::factory()->create();
         EnvioFormulario::factory()->create();
-        Usuario::factory()->conRol(Rol::USUARIO)->create();
+        $usuario = Usuario::factory()->conRol(Rol::USUARIO)->create();
+        // Un reporte de Soporte sin plaza, como el de una cuenta sin pedidos ni direcciones (perfil-usuario-E17).
+        ReporteSoporte::create(['id_usuarios' => $usuario->getKey(), 'mensaje' => 'Reporte de prueba del panel.']);
 
         $rutas = $this->rutasDelPanel();
         // Las páginas, las listas y las fichas de los cuatro recursos, por lo menos: la prueba no pasa en vacío.

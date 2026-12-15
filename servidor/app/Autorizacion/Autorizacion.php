@@ -612,9 +612,9 @@ final class Autorizacion
     /**
      * Los reportes de Soporte que la cuenta ve: todos, de todas las plazas y también los que no tienen plaza, si es de
      * administración, que es una para todas las plazas; ninguno si no lo es, tampoco a un socio de una plaza
-     * (perfil-usuario-E17; NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3, Separación por tipo de usuario). A quién le llega
-     * cada reporte y cómo se atiende es DD-108 (perfil-usuario-E14): ninguna pantalla los lista todavía, y la que llegue
-     * con esa respuesta parte de aquí.
+     * (perfil-usuario-E17; NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3, Separación por tipo de usuario). Los listan el
+     * recurso de reportes del panel y la API de la administración (lectura provisional de DD-108, perfil-usuario-E14;
+     * hallazgo M13).
      *
      * @return Builder<ReporteSoporte>
      */
@@ -623,6 +623,15 @@ final class Autorizacion
         $consulta = ReporteSoporte::query();
 
         return $this->puedeEntrarAlPanel($usuario) ? $consulta : $consulta->whereRaw('false');
+    }
+
+    /**
+     * Si la cuenta marca atendido ese reporte de Soporte: la administración, y solo uno de los que ve
+     * (reportesDeSoporteDelPanel()). Lectura provisional de DD-108: el reporte le llega a la administración.
+     */
+    public function puedeAtenderElReporte(Usuario $usuario, ReporteSoporte $reporte): bool
+    {
+        return $this->reportesDeSoporteDelPanel($usuario)->whereKey($reporte->getKey())->exists();
     }
 
     /**

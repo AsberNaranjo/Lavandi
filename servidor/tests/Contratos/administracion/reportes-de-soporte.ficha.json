@@ -1,0 +1,24 @@
+{
+    "peticion": "GET /api/administracion/reportes-de-soporte/{reporte}",
+    "estado": 200,
+    "cuerpo": {
+        "reporte": {
+            "id_publico": "01m9wpmmkyf5n4gfm30t9gy94v",
+            "descripcion": "La camisa azul llegó con una mancha.",
+            "estado": "recibido",
+            "recibido_en": "2026-12-01T16:00:00Z",
+            "atendido_en": null,
+            "usuario": {
+                "id_publico": "01m9wpmmgnjs8rsmv2dfwfxhk5",
+                "correo": "ana@ejemplo.com",
+                "nombre": "Ana Pruebas",
+                "telefono": "6181234567"
+            },
+            "pedido": {
+                "id_publico": "01m9wpmmjsd68payzggkyyhdvf",
+                "folio": null
+            },
+            "plaza": "Plaza de prueba Durango"
+        }
+    }
+}

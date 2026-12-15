@@ -45,6 +45,9 @@ class MigracionTest extends TestCase
     /** SQLSTATE de PostgreSQL cuando una llave foránea no encuentra su fila padre, o su padre tiene hijas. */
     private const LLAVE_FORANEA_ROTA = '23503';
 
+    /** SQLSTATE de PostgreSQL cuando un valor repite un único. */
+    private const VALOR_REPETIDO = '23505';
+
     /** SQLSTATE de PostgreSQL cuando una fila no cumple un CHECK. */
     private const CHECK_INCUMPLIDO = '23514';
 
@@ -68,6 +71,8 @@ class MigracionTest extends TestCase
             [
                 'id_reportes_soporte', 'id_usuarios', 'id_pedidos', 'id_plazas', 'mensaje', 'estado', 'atendido_en',
                 'created_at', 'updated_at',
+                // El identificador público, de la migración 2026_12_15_620000_atender_reportes_soporte (hallazgo M13).
+                'id_publico',
             ],
             Schema::getColumnListing('reportes_soporte'),
         );
@@ -124,8 +129,8 @@ class MigracionTest extends TestCase
             [['id_plazas'], 'plazas', ['id_plazas'], 'restrict'],
         ], $this->llaves());
 
-        // Una persona puede mandar varios reportes, también del mismo pedido.
-        $this->assertSame([], $this->unicos());
+        // Una persona puede mandar varios reportes, también del mismo pedido. El único es el identificador público.
+        $this->assertSame([['id_publico']], $this->unicos());
     }
 
     #[TestDox('modelo-E06: la base rechaza un reporte con otra plaza que la de su pedido, y lo acepta con la suya o sin pedido')]
@@ -156,16 +161,32 @@ class MigracionTest extends TestCase
         $this->assertSame(2, DB::table('reportes_soporte')->count());
     }
 
-    #[TestDox('modelo-E07: el estado nace recibido y la base rechaza cualquier otro mientras no se responda DD-108')]
-    public function test_modelo_e07_el_estado_nace_recibido_y_la_base_rechaza_otro(): void
+    #[TestDox('modelo-E07: el estado nace recibido; la base admite atendido solo con su hora, y rechaza cualquier otro estado')]
+    public function test_modelo_e07_el_estado_nace_recibido_y_atendido_lleva_su_hora(): void
     {
         $reporte = $this->insertarReporte();
 
         $this->assertSame('recibido', DB::table('reportes_soporte')->where('id_reportes_soporte', $reporte)->value('estado'));
+        // Atendido es la lectura provisional de DD-108 (hallazgo M13): va con su hora, y recibido sin ella.
+        $this->insertarReporte(['estado' => 'atendido', 'atendido_en' => now()]);
         $this->assertRechazada(fn () => $this->insertarReporte(['estado' => 'atendido']), self::CHECK_INCUMPLIDO);
+        $this->assertRechazada(fn () => $this->insertarReporte(['atendido_en' => now()]), self::CHECK_INCUMPLIDO);
+        $this->assertRechazada(fn () => $this->insertarReporte(['estado' => 'cerrado', 'atendido_en' => now()]), self::CHECK_INCUMPLIDO);
         $this->assertRechazada(fn () => $this->insertarReporte(['estado' => '']), self::CHECK_INCUMPLIDO);
 
-        $this->assertSame(1, DB::table('reportes_soporte')->count());
+        $this->assertSame(2, DB::table('reportes_soporte')->count());
+    }
+
+    #[TestDox('modelo-E15: el identificador público es un ULID no nulo y único, que Eloquent asigna al crear el reporte')]
+    public function test_modelo_e15_el_identificador_publico_es_unico_y_no_nulo(): void
+    {
+        $this->assertSame('character(26)', $this->tipo('id_publico'));
+        $this->assertFalse($this->admiteVacio('id_publico'));
+
+        $uno = $this->insertarReporte();
+        $repetido = DB::table('reportes_soporte')->where('id_reportes_soporte', $uno)->value('id_publico');
+        $this->assertRechazada(fn () => $this->insertarReporte(['id_publico' => $repetido]), self::VALOR_REPETIDO);
+        $this->assertRechazada(fn () => $this->insertarReporte(['id_publico' => null]), self::VALOR_VACIO);
     }
 
     #[TestDox('modelo-E09: la base no borra la cuenta ni la plaza de un reporte; la tabla no lleva el trigger del historial')]
@@ -211,6 +232,7 @@ class MigracionTest extends TestCase
 
         $this->assertSame(ReporteSoporte::RECIBIDO, $reporte->estado);
         $this->assertNull($reporte->atendido_en);
+        $this->assertTrue(Str::isUlid($reporte->id_publico));
         $this->assertNotNull($reporte->created_at);
         $this->assertTrue($cuenta->is($reporte->usuario));
         $this->assertTrue($pedido->is($reporte->pedido));
@@ -230,6 +252,7 @@ class MigracionTest extends TestCase
                 ? $datos['id_plazas']
                 : $this->plazaDePrueba('Plaza de prueba '.Str::ulid())->getKey(),
             'mensaje' => 'Descripción de prueba.',
+            'id_publico' => Str::lower((string) Str::ulid()),
             'created_at' => now(),
             'updated_at' => now(),
             ...$datos,

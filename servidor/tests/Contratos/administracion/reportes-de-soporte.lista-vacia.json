@@ -1,0 +1,14 @@
+{
+    "peticion": "GET /api/administracion/reportes-de-soporte",
+    "estado": 200,
+    "cuerpo": {
+        "reportes": [],
+        "pagina": {
+            "actual": 1,
+            "ultima": 1,
+            "por_pagina": 25,
+            "total": 0
+        },
+        "estado": "atendido"
+    }
+}
