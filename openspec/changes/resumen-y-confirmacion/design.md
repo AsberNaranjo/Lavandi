@@ -200,7 +200,10 @@ pago, con la operación de confirmar (`App\Pedidos\ConfirmacionDePedido`), que n
 | `recogida`, `entrega` | La copia que guardó el pedido, no la dirección guardada (confirmacion-E14). Con la entrega en la recogida, las dos son la misma copia. Las señas que no son la colonia pueden ser `null` |
 | `monto_estimado`, `envio` | `null` hasta DD-012 y DD-010, y DD-019 y DD-025 (confirmacion-E02 y E03) |
 
-La política de cancelación no viaja todavía: espera DD-016 (confirmacion-E04).
+Desde el 2026-12-14 el pedido lleva también `cancelado_en`, `cancelacion` (si su dueño lo puede cancelar y hasta qué
+hora) y `reembolso` (la devolución de su pago, si se canceló), con la regla de C-259 y C-289 (estados-E20, E28 y E29;
+pago-E16). Su contrato está en `servidor/app/Http/Controllers/Api/CancelacionesController.php`. La política del resumen,
+antes de que exista el pedido, la arma la app con la ventana elegida (confirmacion-E04).
 
 ### `POST /api/pedidos` — acepta el resumen y crea el pedido antes del pago (confirmacion-E05, E07, E08 y E14)
 
@@ -324,6 +327,7 @@ app(\App\Pedidos\ConfirmacionDePedido::class)->confirmar($pedido); // devuelve e
   usuario confirma sigue siendo el `ocurrido_en` del primer evento.
 - **DD-012 y DD-010:** cómo se estima el precio (confirmacion-E02) y que EL CLIENTE acepte C-188.
 - **DD-019 y DD-025:** el envío (confirmacion-E03).
-- **DD-016:** la política de cancelación (confirmacion-E04).
+- **DD-016:** la política de cancelación (confirmacion-E04). Cerrada por C-259 y C-289 (2026-12-14): se puede cancelar
+  hasta 30 minutos antes del inicio de la ventana elegida, con el reembolso por la pasarela al mismo medio.
 - **DD-098:** uno o varios servicios por pedido.
 - **DD-071:** el proveedor de correo fuera de local.

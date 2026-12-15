@@ -242,12 +242,72 @@ SIN RESPUESTA — bloquea: estados-E19 (BR-22 y BR-26; DD-103)
 
 #### Scenario: estados-E20 — Lo que ve el usuario si su pedido se cancela
 
-- **DADO** un pedido dentro del flujo
-- **CUANDO** se cancela conforme a la política de cancelación
-- **ENTONCES** el usuario ve lo que se decida para un pedido cancelado
-- **Y** el pedido cuenta como cancelado
+- **DADO** un pedido que su dueño canceló a tiempo (estados-E28)
+- **CUANDO** el usuario lo consulta o abre su detalle
+- **ENTONCES** la api lo entrega fuera de los cinco: `estado.codigo` `cancelado`, `estado.nombre` "Cancelado" y
+  `estado.visible_usuario` falso, con `cancelado_en` y la devolución de su pago (`reembolso`)
+- **Y** la app dice que el pedido está cancelado y cómo va la devolución, sin estado actual en el seguimiento
+- **Y** el pedido cuenta como cancelado: sale de los pedidos activos de la lavandería, del repartidor y del monitoreo
 
-SIN RESPUESTA — bloquea: estados-E20 (DD-016)
+Cita: C → C-259 y C-289 (DD-016 cerrada) · D → ADR-0021, adenda del 2026-12-14 (el estado `cancelado`, fuera de los
+cinco, en la banda de excepción de C-201)
+
+### Requirement: Cancelar el pedido antes de la recolección
+
+El usuario DEBE (MUST) poder cancelar su pedido pagado hasta 30 minutos antes del inicio de la ventana de recolección
+que eligió, con el reembolso de lo que pagó (pago-E16). Pasado ese límite, la app NO DEBE (MUST NOT) ofrecer la
+cancelación. El servidor DEBE (MUST) revisar el estado y el límite con su propia hora, sin fiarse de la app, y la hora
+límite que muestra va en la hora de la plaza. Solo el dueño del pedido lo cancela.
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9: el resumen muestra la "política de
+cancelación") y `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (los indicadores cuentan los pedidos cancelados) · C →
+C-259 (hasta 30 minutos antes de la recolección, con reembolso; pasados, "ya no se recupera el dinero y se pierde ese
+servicio") y C-289 (los 30 minutos cuentan antes del inicio de la ventana elegida; el reembolso, por Stripe al mismo
+medio), en `vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md` y
+`vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md` (rama `reporte-cliente/lavandi`) · D → ADR-0021,
+adenda del 2026-12-14
+
+#### Scenario: estados-E28 — Cancelar antes del límite
+
+- **DADO** un pedido pagado del usuario en Confirmado, lo haya aceptado la lavandería o no, con su ventana de recolección
+- **CUANDO** el usuario lo cancela a más tardar 30 minutos antes del inicio de esa ventana
+- **ENTONCES** el pedido queda `cancelado`, con `cancelado_en` y su evento en el historial con la cuenta del usuario, en
+  una sola transacción
+- **Y** su cobro se reembolsa completo (pago-E16)
+
+#### Scenario: estados-E29 — Después del límite ya no se cancela
+
+- **DADO** un pedido pagado del usuario en Confirmado
+- **CUANDO** pide cancelarlo cuando faltan menos de 30 minutos para el inicio de su ventana, o la ventana ya empezó
+- **ENTONCES** el servidor responde que ya pasó la hora para cancelarlo, y el pedido, su cobro y su historial no cambian
+- **Y** la consulta del pedido dice que ya no se puede cancelar, con la hora límite en la hora de la plaza
+
+#### Scenario: estados-E30 — Ni en otro estado ni de otra cuenta
+
+- **DADO** un pedido recolectado o más adelante, rechazado, ya cancelado o que espera su pago; o un pedido de otra cuenta
+- **CUANDO** se pide cancelarlo
+- **ENTONCES** el servidor no lo cancela ni reembolsa nada: a su dueño le dice que el pedido ya no se puede cancelar, y a
+  otra cuenta le responde que no existe, sin ningún dato
+
+#### Scenario: estados-E31 — "Cancelar pedido" en el detalle, con la regla
+
+- **DADO** el detalle de un pedido que el servidor dice que se puede cancelar
+- **CUANDO** el usuario toca "Cancelar pedido"
+- **ENTONCES** la app le pide confirmarlo con la regla en palabras llanas: hasta qué hora puede cancelar y que se le
+  devuelve su pago al mismo medio con que pagó
+- **Y** al confirmar, manda la cancelación y muestra el pedido cancelado; si el servidor ya no la acepta, dice por qué
+
+#### Scenario: estados-E32 — Pasado el límite, la app no ofrece cancelar
+
+- **DADO** el detalle de un pedido en Confirmado que el servidor dice que ya no se puede cancelar porque pasó el límite
+- **CUANDO** el usuario lo abre
+- **ENTONCES** no ve "Cancelar pedido": ve que ya pasó la hora para cancelarlo y el camino a Ayuda para hablar con
+  soporte
+
+Lectura de Claude, por confirmar con Arthur: C-259 dice que, pasados los 30 minutos, "ya no se recupera el dinero y se
+pierde ese servicio". Se lee de la forma más prudente: la app ya no ofrece cancelar y el pedido sigue su curso; lo que
+quiera hacer la persona lo atiende soporte. No se construye una cancelación tardía sin reembolso. Si Arthur la quiere,
+es otro escenario.
 
 ### Requirement: Recorrido completo del pedido
 

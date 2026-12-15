@@ -20,8 +20,8 @@ luego el código mínimo; luego la limpieza.
 
 - [ ] 3.1 confirmacion-E02: precio estimado del lavado en el servidor, en `pedidos.monto_estimado` y `pedido_servicios.cantidad_estimada` (DD-012, DD-010) — test: `servidor/tests/Feature/Confirmacion/PrecioEstimadoTest.php` — tamaño M
 - [ ] 3.2 confirmacion-E03: envío en el resumen, en `pedidos.envio` (DD-019, DD-025) — test: `servidor/tests/Feature/Confirmacion/EnvioTest.php` — tamaño S
-- [ ] 3.3 confirmacion-E04: política de cancelación como texto de `parametros_plaza` (DD-016) — test: `servidor/tests/Feature/Confirmacion/PoliticaDeCancelacionTest.php` — tamaño S
-- [ ] 3.4 confirmacion-E02, confirmacion-E03, confirmacion-E04: la app llena los renglones reservados del resumen — test: `movil/__tests__/confirmacion/resumen-completo.test.tsx` — tamaño S
+- [x] 3.3 confirmacion-E04: la política de cancelación de C-259 y C-289 (DD-016 cerrada) en el resumen, con la hora límite de la ventana elegida, 30 minutos antes de que empiece, en palabras llanas (`movil/src/pedido/cancelacion.ts`). Una sola regla, no una por plaza: la revisa el servidor con `servidor/config/pedidos.php` (`minutos_para_cancelar`), no con `parametros_plaza` — test: `movil/__tests__/confirmacion/resumen.test.tsx` y `movil/__tests__/confirmacion/politica-de-cancelacion.test.ts` — tamaño S
+- [ ] 3.4 confirmacion-E02 y confirmacion-E03: la app llena los renglones reservados del resumen — test: `movil/__tests__/confirmacion/resumen-completo.test.tsx` — tamaño S
 
 ## Horas
 
@@ -29,6 +29,8 @@ luego el código mínimo; luego la limpieza.
 - **Listas:** 25 h (3 M y 5 S). Antes eran 18 h. Suman 5 h la migración (tarea 1.1, M) y 2 h la operación de confirmar
   (tarea 1.3, S), que se separa de la de crear y absorbe la antigua tarea bloqueada de confirmacion-E07, resuelta por
   C-188.
-- **Bloqueadas:** 11 h (1 M y 3 S). Antes eran 13 h; salen las 2 h de confirmacion-E07.
+- **Bloqueadas:** 9 h (1 M y 2 S). Antes eran 11 h: la 3.3 pasó a lista el 2026-12-14 con C-259 y C-289. Antes de eso
+  eran 13 h; salieron las 2 h de confirmacion-E07.
+- **Listas desde el 2026-12-14:** 27 h (3 M y 6 S), con la 3.3.
 - **Total:** 36 h, 5 h más que antes, todas por la migración.
 - **El plan:** le da 10 h a F-A09 y F-A11 juntas. Las listas quedan 15 h por encima (antes, 8).

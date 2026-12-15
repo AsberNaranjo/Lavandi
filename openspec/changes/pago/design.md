@@ -46,7 +46,8 @@
 
 - Integrar otra pasarela además de Stripe. Si cambiara otra vez, la elegida entra con su ADR detrás de la misma
   interfaz.
-- Cuánto se cobra, ajustes y reembolsos (DD-012, DD-013, DD-016).
+- Cuánto se cobra y los ajustes (DD-012, DD-013). El reembolso al cancelar a tiempo ya no es un non-goal desde el
+  2026-12-14 (C-259 y C-289; "El reembolso al cancelar", abajo); el del rechazo espera DD-103 (pago-E25).
 - Cuándo vence la ficha de OXXO y qué pasa con el pedido mientras espera (DD-056, DD-012) y la tarjeta guardada
   (DD-055).
 - La conciliación y los reportes financieros (`administracion`), la liquidación a socios (DD-013) y la factura (BR-31).
@@ -422,6 +423,38 @@ capturas). Lo que dice la documentación de Stripe, con sus fuentes, está en AD
 50. **Conekta se retiró** (ADR-0024, decisión 8): su clase, su configuración, sus pruebas y sus cargas. Lo de abajo queda
     como registro.
 
+### El reembolso al cancelar (tareas 6.1 a 6.3)
+
+Las tomó Claude el 2026-12-14, con la regla de C-259 y C-289 que cierra DD-016, dentro de ADR-0024 y del modelo de datos
+(`reembolsos`). Ninguna cambia un ADR.
+
+51. **Una sola operación escribe en `reembolsos`:** `App\Cobro\ReembolsoDelCobro`. No sabe por qué se reembolsa: hoy la
+    llama la cancelación (`App\Pedidos\CancelacionDelPedido`); el rechazo la llamará cuando DD-103 lo decida (pago-E25).
+52. **Dos pasos.** `registrarTodoLoPagado()` va dentro de la transacción de quien lo pide: con el cobro bloqueado, guarda
+    un reembolso `pendiente` por el monto del cobro menos lo pendiente y lo reembolsado (lo fallido no cuenta); la resta
+    la hace la base, con decimales. Así la suma nunca pasa de lo pagado, la regla que no cabía en un `CHECK`. `enviar()`
+    va ya confirmada la transacción: se lo pide a la pasarela del cobro (`Pasarelas::porCodigo($cobro->pasarela)`) y
+    guarda lo que respondió. La cancelación nunca depende de la pasarela.
+53. **`Pasarela::reembolsar(Reembolso): ReembolsoDePasarela`,** sin proveedor: la referencia del reembolso y su estado con
+    los valores de `reembolsos.estado`. `ReembolsoNoAdmitido` si la pasarela no reembolsa ese medio;
+    `PasarelaNoDisponible` si no responde o lo rechaza. En los dos casos el reembolso se queda `pendiente`, sin
+    referencia, y el motivo va al registro. Volver a enviarlo usa la misma llave de idempotencia.
+54. **Con Stripe:** `GET /v1/checkout/sessions/{id}` para el `payment_intent` de la sesión del cobro (la sesión completa
+    lo trae como su id: captura `tests/Feature/Pago/Soporte/CapturasDeStripe/sesion-pagada-con-tarjeta.json`), y
+    `POST /v1/refunds` con ese `payment_intent`, `amount` en centavos, `reason=requested_by_customer`, el cobro y el
+    reembolso en su `metadata` y la llave `reembolso:<id_publico del cobro>:<id del reembolso>`. `succeeded` es
+    reembolsado; `pending` y `requires_action`, pendiente con su referencia; `failed` y `canceled`, fallido (grado E,
+    docs.stripe.com/api/refunds/create y /object, consultadas el 2026-12-14; la tarea 6.3 lo vio en el sandbox).
+55. **OXXO no se reembolsa por la API:** "OXXO payments can't be refunded. If you want to allow refunds of OXXO payments,
+    create a separate process to credit your customers." (grado E, docs.stripe.com/payments/oxxo, "Reembolsos",
+    consultada el 2026-12-14, SIN VERIFICAR). Un cobro con `metodo = efectivo` no se le pide a Stripe: su reembolso queda
+    pendiente, la app le dice a la persona que lo hace soporte (estados-E20) y la administración lo tiene que ver
+    (pago-E24). Por qué medio se devuelve y quién lo hace espera su DD.
+56. **Lo que falta:** el aviso de Stripe de un reembolso que pasa de `pending` a `succeeded` o `failed`
+    (`refund.updated`) todavía no cambia la fila: se guarda como `otro`. Mientras tanto, un reembolso con tarjeta que
+    Stripe deja pendiente se queda así en la base. Tampoco hay un comando que vuelva a enviar los pendientes sin
+    referencia: `enviar()` ya lo permite.
+
 ### La pasarela de Conekta (retirada el 2026-12-12)
 
 Las tomó Claude por delegación de Arthur (C-236), el 2026-11-22, dentro de ADR-0010 y su segunda adenda. Ninguna
@@ -552,7 +585,8 @@ Como sale en las dos rutas:
     confirmación con `GET /api/pedidos/{pedido}` (Módulo A #11, `resumen-y-confirmacion`).
   - `fallido`: el último intento se rechazó (pago-E04). La app lo dice y ofrece volver a intentar con el mismo cobro:
     otra vez `POST /api/pagos/checkout`.
-  - `vencido` y `cancelado`: ya no se paga. Hoy no los pone nada: esperan DD-056, DD-012 y DD-016.
+  - `vencido` y `cancelado`: ya no se paga. Hoy no los pone nada: esperan DD-056 y DD-012. Cancelar un pedido pagado
+    (C-259 y C-289) no cambia su cobro: sigue `pagado`, y lo que se devuelve va en `reembolsos` (pago-E16).
 - `pagado_en`: la hora en que servidor/ recibió la confirmación; `null` mientras no está pagado.
 - No lleva la llave interna, la plaza, la pasarela, la referencia de la orden ni ningún dato de tarjeta.
 

@@ -55,7 +55,10 @@ Conekta (retirada)".
 - pago-E13, ficha vencida: DD-056 y DD-012.
 - pago-E14, monto del cobro: DD-012 y DD-013. El momento ya lo fijó C-188.
 - pago-E15, ajuste al conocer el monto final: DD-012.
-- pago-E16, reembolso al cancelar o al rechazar: DD-012, DD-016 y DD-103.
+- pago-E25, reembolso al rechazar: DD-103 y DD-012. El reembolso al cancelar, pago-E16, salió de esta lista el
+  2026-12-14 con C-259 y C-289 (sección 6). La operación del reembolso ya existe y no depende de quién lo pide.
+- pago-E24, la devolución del efectivo de OXXO, que Stripe no reembolsa: el servidor ya lo deja pendiente y la app lo
+  dice (sección 6); falta decidir, en su propia DD, por qué medio se devuelve y quién lo hace.
 - pago-E20, cuándo vence la referencia de efectivo: DD-012 y DD-056. Que venza antes de la ventana es pregunta, no
   regla.
 
@@ -65,12 +68,21 @@ E15, E16 y E20 la pasarela es Stripe (ADR-0024).
 La evidencia de A43-4 en sandbox (un pago de prueba en el checkout real, con su aviso por el túnel) se guarda en
 `vault/evidencias/pago/` al cerrar la tarea 3.3; no es una tarea de `servidor/` ni de `movil/`.
 
+## 6. Servidor: el reembolso al cancelar a tiempo (C-259 y C-289, que cierran DD-016)
+
+- [x] 6.1 pago-E16 y pago-E24: `App\Cobro\ReembolsoDelCobro`, la única operación que escribe en `reembolsos`: registra, en la transacción de la cancelación y con el cobro bloqueado, un reembolso pendiente por lo pagado que falta reembolsar, sin pasar nunca de lo pagado, y después se lo pide a la pasarela del cobro; si la pasarela no responde o no reembolsa ese medio, como el efectivo, se queda pendiente. `Pasarela::reembolsar()`, con su versión simulada — test: `servidor/tests/Feature/Pago/ReembolsoAlCancelarTest.php` — tamaño M
+- [x] 6.2 pago-E16, pago-E17 y pago-E24: `PasarelaStripe::reembolsar()`, el intento de pago de la sesión del cobro y `POST /v1/refunds` con su llave de idempotencia; succeeded es reembolsado, pending y requires_action pendiente, failed y canceled fallido; a un cobro en efectivo no se le pide nada (Stripe no reembolsa OXXO; grado E) — test: `servidor/tests/Feature/Pago/ReembolsoConStripeTest.php` — tamaño S
+- [x] 6.3 pago-E16: el reembolso contra el sandbox de Stripe, de un pago de prueba confirmado por la API con `pm_card_visa`; se salta sin llave de prueba y no corre en la integración continua — test: `servidor/tests/Integracion/Pago/SandboxPasarelaTest.php` — tamaño S
+- [ ] 6.4 pago-E24: la administración ve, entre lo que tiene que atender, los reembolsos pendientes sin referencia de la pasarela, como el del efectivo de OXXO, con su folio, su plaza y su monto: una ruta de la API de la administración y su renglón en "Para atender" del tablero de la app. Sin hacer: no está bloqueada, solo pendiente — test: `servidor/tests/Feature/AdministracionEnLaApp/ReembolsosPendientesTest.php` y `movil/__tests__/administracion/tablero.test.tsx` — tamaño M
+
 ## Horas
 
 - **Banda media de S-006:** S = 2 h, M = 5 h.
 - **Listas (las secciones 1 a 4):** 47 h (5 M y 11 S). Antes eran 46 h (6 M y 8 S): con Stripe, la 3.1 (la firma)
   pasa de M a S (−3 h) y entran la 3.4 y la 3.5 (2 S, +4 h). Diferencia: +1 h.
 - **Bloqueadas:** ninguna tarea.
+- **El reembolso al cancelar (sección 6, 2026-12-14):** 9 h listas (1 M y 2 S) y 5 h sin hacer (la 6.4, M), fuera de
+  las 47 h de arriba. Con ellas, 61 h.
 - **Total con tarea:** 47 h. Los escenarios de la sección 5 no tienen tarea ni horas.
 - **El plan:** le da a `pago` 12 h (F-A10, tamaño L, hito H4). Las listas y el total quedan 35 h por encima (antes,
   34 h).

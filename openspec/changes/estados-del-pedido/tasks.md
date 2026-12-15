@@ -36,14 +36,19 @@
 - [ ] 6.2 estados-E13: la lavandería marca Entregado, si DD-022 lo permite — test: `servidor/tests/Feature/Estados/BotonesDeLaLavanderiaTest.php` — tamaño S
 - [ ] 6.3 estados-E18: el mismo flujo de 60 segundos en iPhone (DD-069) — test: `movil/.maestro/estados/cambio-en-60-segundos.yaml` — tamaño S
 - [ ] 6.4 estados-E19: el pedido rechazado por la lavandería (BR-22, BR-26, DD-103) — test: `servidor/tests/Feature/Estados/RechazoYCancelacionTest.php` — tamaño S
-- [ ] 6.5 estados-E20: el pedido cancelado (DD-016) — test: `servidor/tests/Feature/Estados/RechazoYCancelacionTest.php` — tamaño S
+- [x] 6.5 estados-E20: el pedido cancelado, que ya no está bloqueado: C-259 y C-289 cierran DD-016. Va con la tarea 7.1 — test: `servidor/tests/Feature/Estados/CancelacionTest.php` — tamaño S
 - [ ] 6.6 estados-E21: el ciclo completo del pedido en el servidor, hasta Entregado (DD-012, DD-014, DD-022) — test: `servidor/tests/Feature/Estados/RecorridoCompletoTest.php` — tamaño M
 - [ ] 6.7 estados-E22: el recorrido completo en el teléfono, en Android y en iPhone (DD-012; DD-055 y DD-079, por pago-E02; DD-014, DD-022, DD-069) — test: `movil/.maestro/estados/recorrido-completo.yaml` — tamaño M
+
+## 7. La cancelación del pedido por su dueño (C-259 y C-289, que cierran DD-016)
+
+- [x] 7.1 estados-E28, estados-E29 y estados-E30: `POST /api/pedidos/{id_publico}/cancelar`, solo de su dueño, que revisa en el servidor, con el pedido bloqueado y su propia hora, el estado (`confirmado` o `aceptado`) y el límite (30 minutos antes de `ventana_inicio`, de `config/pedidos.php`); el estado `cancelado` sembrado, `cancelado_en` y su evento en una transacción, con el reembolso pendiente de pago-E16; la consulta del pedido dice si se puede cancelar y hasta qué hora de la plaza (`App\Pedidos\CancelacionDelPedido`; adenda del 2026-12-14 de ADR-0021) — test: `servidor/tests/Feature/Estados/CancelacionTest.php` — tamaño M
+- [x] 7.2 estados-E20, estados-E31 y estados-E32: en el detalle del pedido, "Cancelar pedido" con su confirmación y la regla en palabras llanas; pasada la hora, sin botón, por qué ya no y el camino a Ayuda (lectura de Claude de C-259, por confirmar con Arthur); el pedido cancelado con cómo va su devolución, también como "Cancelado" en "Mis pedidos" (`movil/src/estados/CancelacionDelPedido.tsx`) — test: `movil/__tests__/estados/cancelacion.test.tsx` — tamaño M
 
 Cada tarea va en rojo, verde y refactor: primero el test que falla, con el identificador del escenario en su nombre; luego el código mínimo; luego la limpieza. Tamaños de S-006: S = 2 h, M = 5 h, L = 12 h.
 
 ## Horas
 
-- **Listas** (grupos 0 a 5): 5 M y 6 S, **37 h**. Las tareas 2.2 y 5.2, de C-263 (fotos al recolectar y confirmación de los botones), suman 10 h a las 27 h de antes. Antes de alinear con el modelo eran 23 h: la migración de 0.1 suma 2 h y la tarea 3.2, de C-188, otras 2 h.
-- **Bloqueadas** (grupo 6): 2 M y 5 S, **20 h**, sin cambio.
+- **Listas** (grupos 0 a 5): 5 M y 6 S, **37 h**. Con la cancelación (grupo 7 y la 6.5, 2026-12-14): 7 M y 7 S, **49 h**. Las tareas 2.2 y 5.2, de C-263 (fotos al recolectar y confirmación de los botones), suman 10 h a las 27 h de antes. Antes de alinear con el modelo eran 23 h: la migración de 0.1 suma 2 h y la tarea 3.2, de C-188, otras 2 h.
+- **Bloqueadas** (grupo 6): 2 M y 4 S, **18 h**: la 6.5 salió con C-259 y C-289.
 - **Contra el plan:** el plan le da 17 h a este cambio (F-B03, M, y F-A12, L). Sin las bloqueadas, se pasa por 20 h (antes, por 10 h); con ellas, por 40 h (antes, por 30 h).

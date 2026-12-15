@@ -42,12 +42,18 @@ nombre (`movil/__tests__/confirmacion/resumen.test.tsx`).
 
 #### Scenario: confirmacion-E04 — La política de cancelación
 
-- **DADO** la política de cancelación de la plaza
+- **DADO** un resumen con su ventana de recolección
 - **CUANDO** se arma el resumen
-- **ENTONCES** el resumen muestra esa política antes del botón para aceptarlo
+- **ENTONCES** el resumen muestra la política de cancelación antes del botón para aceptarlo, en palabras llanas: se puede
+  cancelar con devolución del pago, al mismo medio, hasta 30 minutos antes de que empiece esa ventana, con la hora
+  límite en la hora de la plaza; después ya no se puede cancelar
 
-SIN RESPUESTA — bloquea: confirmacion-E04 (DD-016: la política la define EL CLIENTE). Se puede construir como texto de
-configuración por plaza; su contenido no se inventa.
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9) · C → C-259 y C-289 (DD-016 cerrada; actas del
+2026-12-07 y del 2026-12-13, rama `reporte-cliente/lavandi`)
+
+La regla es una sola, no una por plaza: C-259 no la distingue. El servidor la revisa con
+`servidor/config/pedidos.php` (`minutos_para_cancelar`) y la app la muestra con el mismo número
+(`movil/src/pedido/cancelacion.ts`); si EL CLIENTE la quiere por plaza, pasa a `parametros_plaza`.
 
 ### Requirement: El pedido nace al aceptar el resumen, antes del pago
 

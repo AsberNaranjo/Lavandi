@@ -268,15 +268,61 @@ pasarela o la absorbe alguien más.
 SIN RESPUESTA — bloquea: pago-E15 (DD-012). El cargo adicional o el reembolso parcial irían por las operaciones de
 Stripe (ADR-0024), solo si DD-012 lo confirma.
 
-#### Scenario: pago-E16 — Reembolso al cancelar o al rechazar el pedido
+El reembolso al cancelar a tiempo es su propio requisito, abajo ("El reembolso de un pedido cancelado a tiempo"); el
+reembolso al rechazar, pago-E25, sigue bloqueado.
+
+### Requirement: El reembolso de un pedido cancelado a tiempo
+
+Cuando su dueño cancela un pedido pagado antes del límite (estados-E28), `servidor/` DEBE (MUST) reembolsarle todo lo
+que pagó por la pasarela de su cobro, al mismo medio de pago, y registrarlo en `reembolsos` en la misma transacción que
+la cancelación, sin pasar nunca de lo pagado. Un pago que la pasarela no puede reembolsar NO DEBE (MUST NOT) darse por
+reembolsado: queda pendiente, y la administración lo ve para devolverlo por otro medio.
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9, la "política de cancelación" del resumen) · C →
+C-259 (se puede cancelar hasta 30 minutos antes de la recolección y "se reembolsa el dinero") y C-289 (el reembolso va
+"por la misma plataforma, Stripe", al mismo medio de pago; revoca la transferencia SPEI de C-259), las dos en
+`vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md` y `vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md`
+(rama `reporte-cliente/lavandi`) · D → ADR-0024 · E → `POST /v1/refunds` con el `payment_intent` y su llave de
+idempotencia, y los estados del reembolso de Stripe (docs.stripe.com/api/refunds/create y /api/refunds/object,
+consultadas el 2026-12-14, SIN VERIFICAR hasta la prueba contra su sandbox)
+
+#### Scenario: pago-E16 — Reembolso al cancelar el pedido a tiempo
+
+- **DADO** un pedido pagado con tarjeta que su dueño cancela antes del límite (estados-E28)
+- **CUANDO** el servidor registra la cancelación
+- **ENTONCES** `servidor/` registra en `reembolsos`, en la misma transacción que la cancelación, un reembolso
+  `pendiente` por todo lo pagado que todavía no se reembolsó, con su motivo, y nunca por más de lo pagado
+- **Y** se lo pide a la pasarela del cobro, al mismo medio de pago, con una llave de idempotencia del reembolso
+- **Y** el reembolso queda `reembolsado`, con `reembolsado_en` y la referencia de la pasarela; `pendiente`, si la
+  pasarela todavía lo procesa o no respondió; o `fallido`, si la pasarela lo rechazó
+- **Y** el cobro sigue `pagado`: se pagó, y lo que se devolvió está en `reembolsos`
+
+#### Scenario: pago-E24 — Un pago en efectivo no se reembolsa solo
+
+- **DADO** un pedido pagado en efectivo, con su vale de OXXO, que su dueño cancela antes del límite
+- **CUANDO** el servidor registra la cancelación
+- **ENTONCES** el reembolso queda en `reembolsos` como `pendiente`, sin referencia de la pasarela, y `servidor/` no se lo
+  pide a la pasarela
+- **Y** la administración lo ve entre lo que tiene que atender, para devolverlo por otro medio
+
+Cita: C → C-259 · E → "OXXO payments can't be refunded. If you want to allow refunds of OXXO payments, create a separate
+process to credit your customers." (docs.stripe.com/payments/oxxo, "Reembolsos", consultada el 2026-12-14, SIN
+VERIFICAR)
+
+SIN RESPUESTA — bloquea: la devolución del efectivo (pago-E24). C-289 pide el reembolso por Stripe al mismo medio, y
+Stripe no reembolsa un pago de OXXO: falta decidir por qué medio se devuelve y quién lo hace, en su propia DD. Mientras
+tanto, el reembolso queda pendiente y el servidor no lo da por hecho. Dónde lo ve la administración es la tarea 6.4 de
+`tasks.md`, que no depende de esa DD y está sin hacer.
+
+#### Scenario: pago-E25 — Reembolso cuando la lavandería rechaza el pedido
 
 - **DADO** un pedido pagado
-- **CUANDO** el pedido se cancela, o la lavandería lo rechaza
-- **ENTONCES** `servidor/` reembolsa por la pasarela lo que fijen la política de cancelación y el modelo de cobro, con
-  una fila de `reembolsos` que no pasa de lo pagado
+- **CUANDO** la lavandería lo rechaza con su motivo
+- **ENTONCES** `servidor/` reembolsa por la pasarela lo que fije la regla del rechazo, con la misma operación de
+  pago-E16 y una fila de `reembolsos` que no pasa de lo pagado
 
-SIN RESPUESTA — bloquea: pago-E16 (DD-012, DD-016). Qué pasa con el pago si la lavandería rechaza el pedido es DD-103.
-El reembolso va por Stripe (ADR-0024).
+SIN RESPUESTA — bloquea: pago-E25 (DD-103: qué pasa con el pedido y el pago tras el rechazo; DD-012, el modelo de
+cobro). La operación del reembolso ya existe (`App\Cobro\ReembolsoDelCobro`) y no depende de quién lo pide.
 
 ### Requirement: Llaves de la pasarela por entorno
 
