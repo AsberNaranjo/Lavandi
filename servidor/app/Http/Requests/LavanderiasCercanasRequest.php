@@ -27,6 +27,8 @@ class LavanderiasCercanasRequest extends FormRequest
             // app (design.md, decisión 5).
             'distancia_maxima_metros' => ['nullable', 'integer', 'min:1'],
             'calificacion_minima' => ['nullable', 'numeric', 'between:1,5'],
+            // Solo las disponibles (cercanas-E19): 1 o true lo enciende; 0, false o sin él, no hay filtro.
+            'disponible' => ['nullable', 'in:1,0,true,false'],
         ];
     }
 
@@ -46,6 +48,7 @@ class LavanderiasCercanasRequest extends FormRequest
             'distancia_maxima_metros.min' => 'La distancia máxima debe ser de al menos 1 metro.',
             'calificacion_minima.numeric' => 'La calificación mínima debe ser un número.',
             'calificacion_minima.between' => 'La calificación mínima va de 1 a 5.',
+            'disponible.in' => 'El filtro de disponibilidad va como 1 (sí) o 0 (no).',
         ];
     }
 }
