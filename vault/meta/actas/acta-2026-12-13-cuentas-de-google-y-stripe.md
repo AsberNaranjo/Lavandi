@@ -98,6 +98,13 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   - no hay lista de prendas; la tintorería por pieza de la libreta choca con "precios por kilo" y se le pregunta al
     cliente;
   - el envío no entra en el estimado ni en el cobro mientras DD-022 no tenga respuesta.
+- C-297 (Arthur Naranjo, 2026-12-15). Antes de dejar a Claude a cargo de terminar la app: "Asegúrate de guardar en la
+  BD los datos de los usuarios de prueba, y así como direcciones, porque veo que cada que reinicias la app se pierden, y
+  eso no se debería de perder. Por eso digo operativo y funcional." No se borraba nada: una dirección que no es favorita
+  solo aparece en el pedido en curso, y la sesión se cerraba cuando el servidor arrancaba contra otra base. Lectura de
+  Claude, para que Arthur la confirme: además de las favoritas, el paso de la dirección muestra las que la persona ya
+  usó, sin cambiar direcciones-E08 (no entran a la lista de favoritas); la cuenta de cliente de prueba y sus dos
+  favoritas quedan sembradas.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
