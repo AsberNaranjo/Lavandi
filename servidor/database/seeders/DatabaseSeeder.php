@@ -19,6 +19,9 @@ class DatabaseSeeder extends Seeder
         $this->call(LavanderiasDePruebaSeeder::class);
         // Las cuentas para entrar a mano al panel y a la app; solo en local.
         $this->call(CuentasDeDesarrolloSeeder::class);
+        // La cuenta de cliente con sus favoritas en Torreón y en Durango, que no se pierden al volver a sembrar; solo en
+        // local.
+        $this->call(ClienteDeDesarrolloSeeder::class);
         // El repartidor de prueba, con pedidos ofrecidos a él (repartidor); solo en local.
         $this->call(RepartidorDeDesarrolloSeeder::class);
     }
