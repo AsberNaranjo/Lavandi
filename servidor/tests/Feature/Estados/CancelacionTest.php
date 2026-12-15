@@ -26,7 +26,8 @@ use Tests\TestCase;
  *
  * El reloj está a las 09:30 del jueves de prueba, en la hora de la plaza (UTC-6), y la ventana del pedido es de 11:00 a
  * 12:00: el límite es a las 10:30 de la plaza, las 16:30 en UTC. El cobro lo paga la pasarela simulada, con tarjeta, por
- * CobroSimulado::MONTO_DE_PRUEBA. Lo del reembolso en sí está en tests/Feature/Pago/ReembolsoAlCancelarTest.php.
+ * el precio estimado del pedido (C-296; PRECIO_ESTIMADO_DE_PRUEBA). Lo del reembolso en sí está en
+ * tests/Feature/Pago/ReembolsoAlCancelarTest.php.
  *
  * La ruta es POST /api/pedidos/{id_publico}/cancelar; la consulta, GET /api/pedidos/{id_publico}.
  *
@@ -86,7 +87,7 @@ class CancelacionTest extends TestCase
             ->assertJsonPath('pedido.cancelacion.motivo', 'estado')
             ->assertJsonPath('pedido.reembolso', [
                 'estado' => Reembolso::REEMBOLSADO,
-                'monto' => '100.00',
+                'monto' => self::PRECIO_ESTIMADO_DE_PRUEBA,
                 'metodo' => Pago::TARJETA,
                 'reembolsado_en' => '2026-12-03T16:30:00Z',
             ]);
@@ -105,7 +106,7 @@ class CancelacionTest extends TestCase
 
         $reembolso = $cancelado->cobro->reembolsos()->sole();
         $this->assertSame(Reembolso::REEMBOLSADO, $reembolso->estado);
-        $this->assertSame('100.00', (string) $reembolso->monto);
+        $this->assertSame(self::PRECIO_ESTIMADO_DE_PRUEBA, (string) $reembolso->monto);
     }
 
     #[TestDox('estados-E28: también se cancela el pedido que la lavandería ya aceptó y que todavía no se recolecta, que el usuario ve como Confirmado')]
@@ -261,7 +262,7 @@ class CancelacionTest extends TestCase
             ->assertJsonPath('pedido.estado', ['codigo' => 'cancelado', 'nombre' => 'Cancelado', 'visible_usuario' => false])
             ->assertJsonPath('pedido.cancelado_en', '2026-12-03T15:30:00Z')
             ->assertJsonPath('pedido.reembolso.estado', Reembolso::REEMBOLSADO)
-            ->assertJsonPath('pedido.reembolso.monto', '100.00');
+            ->assertJsonPath('pedido.reembolso.monto', self::PRECIO_ESTIMADO_DE_PRUEBA);
 
         // Los cinco del seguimiento siguen, en su orden; ninguno es el cancelado.
         $this->assertSame(

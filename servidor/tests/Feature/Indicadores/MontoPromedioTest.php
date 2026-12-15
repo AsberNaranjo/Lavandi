@@ -134,8 +134,9 @@ class MontoPromedioTest extends TestCase
         $this->assertSame('Sin monto', (string) $stat->getValue());
         $this->assertSame('No hay pedidos con monto en el periodo.', (string) $stat->getDescription());
 
-        // Un pedido del periodo sin ningún monto (DD-012) no entra al promedio.
-        $this->pedidoConfirmadoEl('2026-12-08 10:00:00');
+        // Un pedido del periodo sin ningún monto, como uno creado antes de pedir los kilos (C-296), no entra al promedio.
+        $sinMonto = $this->pedidoConfirmadoEl('2026-12-08 10:00:00');
+        DB::table('pedidos')->where('id_pedidos', $sinMonto->getKey())->update(['monto_estimado' => null, 'monto_final' => null]);
         $this->assertSame('Sin monto', (string) $this->stat(self::PERIODO)->getValue());
 
         $this->pedidoConMonto('2026-12-09 10:00:00', '180.00');
@@ -185,8 +186,9 @@ class MontoPromedioTest extends TestCase
     }
 
     /**
-     * Un pedido confirmado a esa hora de la plaza, con ese monto. Nada calcula todavía el monto de un pedido (DD-012 y
-     * DD-010): la prueba lo escribe en la base, y en los dos campos, para no afirmar cuál cuenta (indicadores-E10).
+     * Un pedido confirmado a esa hora de la plaza, con ese monto. El pedido nace con su precio estimado por kilos
+     * (C-296); la prueba escribe el monto que quiere en la base, y en los dos campos, para no afirmar cuál cuenta
+     * (indicadores-E10).
      */
     private function pedidoConMonto(string $fechaYHora, string $monto): Pedido
     {

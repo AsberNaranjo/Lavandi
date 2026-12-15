@@ -232,15 +232,15 @@ class TodosLosReportesTest extends TestCase
         $exportacion = $this->descargar('descargarIngresosBrutos');
 
         $this->assertReporte($exportacion, ['Periodo', 'Ingresos brutos'], $panel);
-        // Los pagos del lunes 7 y del martes 8, de 100 cada uno.
-        $this->assertSame(['100.00', '200.00', '0.00', '0.00', '0.00', '0.00', '0.00'], array_column($panel, 1));
+        // Los pagos del lunes 7 y del martes 8, cada uno por el precio estimado de su pedido, 99.00 (C-296).
+        $this->assertSame(['99.00', '198.00', '0.00', '0.00', '0.00', '0.00', '0.00'], array_column($panel, 1));
     }
 
     #[TestDox('exportacion-E03: el reporte financiero de ingresos se descarga en CSV y en Excel desde su página, con las cifras de su tabla y el total del periodo')]
     public function test_exportacion_e03_ingresos_por_periodo_coinciden_con_el_reporte_financiero(): void
     {
         $registros = $this->comoElPanel(fn () => $this->widget(IngresosPorPeriodoTabla::class, self::SEMANA)->instance()->getTableRecords());
-        $this->comoElPanel(fn () => $this->widget(IngresosDelPeriodo::class, self::SEMANA)->assertSee(['$300.00', '3 pagos confirmados']));
+        $this->comoElPanel(fn () => $this->widget(IngresosDelPeriodo::class, self::SEMANA)->assertSee(['$297.00', '3 pagos confirmados']));
         $total = app(Ingresos::class)->delRango(Rango::deLosFiltros(self::SEMANA));
         $panel = [
             ...array_values($registros->map(fn (array $fila): array => [$fila['periodo'], $fila['pagos'], $fila['ingresos']])->all()),
@@ -250,7 +250,7 @@ class TodosLosReportesTest extends TestCase
         $exportacion = $this->descargar('descargarIngresosPorPeriodo', pagina: ReporteDeIngresos::class);
 
         $this->assertReporte($exportacion, ['Periodo', 'Pagos confirmados', 'Ingresos'], $panel);
-        $this->assertSame(['Total del periodo', 3, '300.00'], $panel[7]);
+        $this->assertSame(['Total del periodo', 3, '297.00'], $panel[7]);
     }
 
     #[TestDox('exportacion-E03: la conciliación con la pasarela se descarga en CSV y en Excel desde su página, después de conciliar, con el periodo conciliado y las filas de su tabla')]
