@@ -18,8 +18,8 @@ use Tests\TestCase;
 
 /**
  * Las direcciones que la persona ya usó o guardó y no son favoritas, "Usadas antes": salen del servidor, así que no se
- * pierden al cerrar y abrir la app (C-297, `acta-2026-12-13-cuentas-de-google-y-stripe.md`, en la rama
- * `reporte-cliente/lavandi`; NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8).
+ * pierden al cerrar y abrir la app (C-297, `acta-2026-12-13-cuentas-de-google-y-stripe.md`; NSV-2026-001-v8.pdf:16:ANEXO
+ * A, Sección A.3, Módulo A #8).
  *
  * GET /api/direcciones/usadas-antes, con sesión y por el componente de autorización. Con la lavandería del pedido, cada
  * una dice si sirve para ella con la regla de la recogida y la entrega (direcciones-E11 y E12).
