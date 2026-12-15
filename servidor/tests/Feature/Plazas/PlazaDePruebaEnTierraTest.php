@@ -12,7 +12,8 @@ use Tests\TestCase;
  * Una plaza de prueba en tierra, para probar desde el teléfono: además de las plazas de prueba en el océano, el
  * sembrado de prueba deja una plaza con una zona sobre el centro de la ciudad de Durango, con su nombre de prueba. Es
  * solo para probar; no es el territorio inicial, que espera DD-093 y DD-094, y no cuenta para plazas-E10 (DD-134,
- * punto 7; C-234). En producción, ese sembrado no corre (ADR-0012).
+ * punto 7; C-234). En producción, ese sembrado no corre (ADR-0012). Desde C-293 también hay una plaza de prueba en
+ * La Laguna (cercanas-E25, en LaLagunaDePruebaTest).
  *
  * Escenario: plazas-E16 · Spec: openspec/changes/plazas-y-zonas/specs/plazas/spec.md
  */
@@ -32,9 +33,9 @@ class PlazaDePruebaEnTierraTest extends TestCase
 
         $this->seed();
 
-        // Además de las del océano.
+        // Además de las del océano, y de la de La Laguna (C-293).
         $this->assertSame(
-            ['Plaza de prueba 1', 'Plaza de prueba 2', self::PLAZA],
+            ['Plaza de prueba 1', 'Plaza de prueba 2', self::PLAZA, 'Plaza de prueba La Laguna'],
             Plaza::orderBy('nombre')->pluck('nombre')->all(),
         );
 
@@ -49,10 +50,11 @@ class PlazaDePruebaEnTierraTest extends TestCase
         $this->assertTrue($plaza->is($this->plazaDelPunto($latitud - 0.01, $longitud - 0.01)));
         $this->assertTrue($plaza->is($this->plazaDelPunto($latitud + 0.01, $longitud + 0.01)));
 
-        // No es el territorio inicial: a unos 20 km del centro ya no hay servicio, ni en la Comarca Lagunera.
+        // No es el territorio inicial: a unos 20 km del centro ya no hay servicio, y la Comarca Lagunera es de otra plaza
+        // de prueba.
         $this->assertNull($this->plazaDelPunto($latitud + 0.2, $longitud));
         $this->assertNull($this->plazaDelPunto($latitud, $longitud - 0.2));
-        $this->assertNull($this->plazaDelPunto(25.54, -103.41));
+        $this->assertSame('Plaza de prueba La Laguna', $this->plazaDelPunto(25.54, -103.41)?->nombre);
     }
 
     #[TestDox('plazas-E16: en producción, el sembrado de prueba no deja la plaza de prueba de Durango')]
