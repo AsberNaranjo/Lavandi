@@ -6,9 +6,9 @@
 // (App\Avisos\CreacionDeAvisoMasivo::mensajes()); aquí viven los que pasan en el teléfono. Ninguno trae el nombre del
 // producto ni el dominio (CLAUDE.md §5; administracion-app-E03).
 import { errorDeCampo, mensajeGeneral } from '../../acceso/mensajes';
-import { TEXTOS_DEL_RESUMEN } from '../../pedido/textos';
 import type { FallaDeLaAdministracion } from '../api';
 import { TEXTOS_DE_LA_ADMINISTRACION } from '../textos';
+import type { Alcance, Papel, Segmento } from './api';
 
 export const TEXTOS_DE_LOS_AVISOS = {
   // La lista (imágenes 36 y 40).
@@ -28,13 +28,18 @@ export const TEXTOS_DE_LOS_AVISOS = {
   etiquetaDelTitulo: 'Título',
   etiquetaDelTexto: 'Texto',
   aQuienLeLlega: 'A quién le llega',
-  destinatarios: 'A todas las cuentas de la app con un teléfono registrado para avisos, salvo las bloqueadas.',
-  // El aviso a un segmento espera DD-113 (administracion-app-E44): en ámbar, sin ofrecerlo.
-  // "Grupo" y no "segmento", que es jerga (B11 de la auditoría del 2026-12-07; C-263).
-  avisoAUnSegmento: 'Aviso a un grupo',
-  // Sin el número de la decisión (M17 de la auditoría del 2026-12-07).
-  porConfirmarSegmento: TEXTOS_DEL_RESUMEN.todaviaNoEstaDefinido,
-  sinSegmentos: 'La app no ofrece grupos.',
+  // El grupo del aviso (administracion-app-E44, lectura provisional de DD-113): el papel y la plaza, con las mismas
+  // palabras que el panel (App\Avisos\SegmentoDelAviso::NOMBRES). "Grupo" y no "segmento", que es jerga (B11 de la
+  // auditoría del 2026-12-07; C-263).
+  paraQuien: 'Para quién',
+  eligeParaQuien: 'Todas las cuentas',
+  buscarPapel: 'Buscar',
+  plaza: 'Plaza',
+  todasLasPlazas: 'Todas las plazas',
+  buscarPlaza: 'Buscar plaza',
+  // Mientras llega a cuántos le llega, o si no llegó.
+  contando: 'Contando a cuántos le llega…',
+  sinAlcance: 'No pudimos contar a cuántos le llega. Puedes mandarlo igual.',
   mandarAviso: 'Mandar aviso',
   // La confirmación, con el diálogo del sistema (imagen 39).
   confirmarElAviso: '¿Mandar el aviso?',
@@ -42,14 +47,43 @@ export const TEXTOS_DE_LOS_AVISOS = {
   mandar: 'Mandar',
 } as const;
 
+/** Cómo se nombra cada papel, como en el panel (App\Avisos\SegmentoDelAviso::NOMBRES). */
+export const NOMBRES_DE_LOS_PAPELES: Record<Papel, string> = {
+  usuario: 'Usuarios',
+  lavanderia: 'Socios lavandería',
+  repartidor: 'Socios repartidores',
+};
+
+/** "Usuarios · Durango", "Todas las cuentas · Todas las plazas": a quién iba un aviso, como lo dice el panel. */
+export function paraQuienVa({ papel, plaza }: Segmento): string {
+  const quien = papel === null ? TEXTOS_DE_LOS_AVISOS.eligeParaQuien : NOMBRES_DE_LOS_PAPELES[papel];
+  return `${quien} · ${plaza ?? TEXTOS_DE_LOS_AVISOS.todasLasPlazas}`;
+}
+
+/**
+ * "Le llega a 2 cuentas. Sale a 3 teléfonos registrados.", con las palabras del panel
+ * (CreateAvisoMasivo::aCuantosSale(); administracion-E26).
+ */
+export function aCuantosSale({ cuentas, telefonos }: Alcance): string {
+  const aCuentas = cuentas === 1 ? 'Le llega a 1 cuenta.' : `Le llega a ${cuentas} cuentas.`;
+  const aTelefonos = telefonos === 1 ? 'Sale a 1 teléfono registrado.' : `Sale a ${telefonos} teléfonos registrados.`;
+  return `${aCuentas} ${aTelefonos}`;
+}
+
 /** "30 de 255 caracteres": cuántos caracteres lleva el campo de su tope (imágenes 37 y 38). */
 export function caracteresDe(cuantos: number, tope: number): string {
   return `${cuantos} de ${tope} caracteres`;
 }
 
-/** "Salió a 3 teléfonos", o "Salió a 1 teléfono" (imagen 36). */
-export function salioA(destinatarios: number): string {
-  return `Salió a ${destinatarios} ${destinatarios === 1 ? 'teléfono' : 'teléfonos'}`;
+/**
+ * "Salió a 3 teléfonos", o "Salió a 1 teléfono" (imagen 36); con las cuentas, si el servidor las contó: "Salió a 2
+ * cuentas, en 3 teléfonos".
+ */
+export function salioA(destinatarios: number, cuentas: number | null = null): string {
+  const telefonos = `${destinatarios} ${destinatarios === 1 ? 'teléfono' : 'teléfonos'}`;
+  return cuentas === null
+    ? `Salió a ${telefonos}`
+    : `Salió a ${cuentas} ${cuentas === 1 ? 'cuenta' : 'cuentas'}, en ${telefonos}`;
 }
 
 /**

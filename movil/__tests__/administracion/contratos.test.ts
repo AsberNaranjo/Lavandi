@@ -19,7 +19,7 @@
 // Si el servidor cambia una respuesta, su prueba falla (tests/Feature/AdministracionEnLaApp/, ContratosDeLaApp) hasta que
 // se reescribe el contrato con CONTRATOS_ESCRIBIR=1; entonces esta prueba dice si la app y su simulado lo siguen.
 import { pedirConElToken, type PedirALaAdministracion } from '../../src/administracion/api';
-import { consultarAvisos, mandarAviso } from '../../src/administracion/avisos/api';
+import { consultarAlcance, consultarAvisos, mandarAviso } from '../../src/administracion/avisos/api';
 import {
   consultarComisiones,
   fijarElGlobal,
@@ -59,7 +59,7 @@ import {
   TOKEN_DE_LA_ADMINISTRACION,
   usarElServidorDeLaAdministracion,
 } from '../apoyo/administracion';
-import { AVISOS, AvisosDelServidor } from '../apoyo/administracion/avisos';
+import { AVISOS, AvisosDelServidor, DURANGO } from '../apoyo/administracion/avisos';
 import {
   CON_GLOBAL,
   ComisionesDelServidor,
@@ -161,6 +161,28 @@ function reportes(pasarelaResponde = true) {
 
 function avisos(iniciales = AVISOS) {
   return (servidor: ServidorDeLaAdministracion) => servidor.agregar(new AvisosDelServidor(iniciales).manejador);
+}
+
+/** El aviso a un grupo de los contratos, con su clave de envío (administracion-app-E44 y E46). */
+const AVISO_A_UN_GRUPO = {
+  titulo: 'Aviso de prueba',
+  mensaje: 'Texto de prueba del aviso.',
+  papel: 'repartidor',
+  plaza: DURANGO,
+  claveDeEnvio: 'clave-del-contrato',
+} as const;
+
+/** Los avisos del simulado con el de AVISO_A_UN_GRUPO ya mandado con su clave: el segundo envío responde 200. */
+function avisosConElAvisoYaMandado(servidor: ServidorDeLaAdministracion) {
+  const delServidor = new AvisosDelServidor(AVISOS);
+  delServidor.yaMandado({
+    titulo: AVISO_A_UN_GRUPO.titulo,
+    mensaje: AVISO_A_UN_GRUPO.mensaje,
+    papel: AVISO_A_UN_GRUPO.papel,
+    plaza: AVISO_A_UN_GRUPO.plaza,
+    clave_de_envio: AVISO_A_UN_GRUPO.claveDeEnvio,
+  });
+  servidor.agregar(delServidor.manejador);
 }
 
 function indicadores(cambiar?: (delServidor: IndicadoresDelServidor) => void) {
@@ -473,6 +495,29 @@ const CASOS: Record<string, Caso> = {
     escenario: 'administracion-app-E42',
     leer: (pedir) => mandarAviso(pedir, { titulo: '', mensaje: 'a'.repeat(1001) }),
     campo: 'titulo',
+    simulado: avisos(),
+  },
+  'avisos-masivos.nuevo-a-un-grupo': {
+    escenario: 'administracion-app-E44',
+    leer: (pedir) => mandarAviso(pedir, AVISO_A_UN_GRUPO),
+    datos: (cuerpo) => ({ segmento: (cuerpo as { aviso: { segmento: unknown } }).aviso.segmento }),
+    simulado: avisos(),
+  },
+  'avisos-masivos.nuevo-repetido': {
+    escenario: 'administracion-app-E46',
+    leer: (pedir) => mandarAviso(pedir, AVISO_A_UN_GRUPO),
+    simulado: avisosConElAvisoYaMandado,
+  },
+  'avisos-masivos.alcance': {
+    escenario: 'administracion-app-E45',
+    leer: (pedir) => consultarAlcance(pedir, { papel: 'repartidor', plaza: DURANGO }),
+    datos: (cuerpo) => cuerpo,
+    simulado: avisos(),
+  },
+  'avisos-masivos.alcance-invalido': {
+    escenario: 'administracion-app-E45',
+    leer: (pedir) => consultarAlcance(pedir, { papel: null, plaza: 'Plaza que no existe' }),
+    campo: 'plaza',
     simulado: avisos(),
   },
 
