@@ -822,8 +822,11 @@ provisional de DD-104, recomendación de Claude; la DD sigue abierta**, y es la 
   dice por qué. Antes el suspendido seguía entrando y la app le mostraba su espera; ahora la pantalla de espera solo es
   del pendiente (E03).
 - Sus pedidos en curso se quedan con él, y sus ofertas abiertas también: el monitoreo de la administración los marca
-  "Para reasignar" (E44; `Pedido::paraReasignar()`). Quien asigne o reasigne (DD-014, M8) solo debe ofrecer pedidos a un
-  repartidor que opera (`Autorizacion::repartidorOpera()`).
+  "Para reasignar" (E44; `Pedido::paraReasignar()`). La asignación a mano (E38 a E41) solo ofrece y acepta repartidores
+  que operan: `Autorizacion::repartidoresQueAsigna()` da solo los activos de la plaza del pedido, sin los de baja, y
+  `AsignacionDeRepartidor` vuelve a revisar `Autorizacion::repartidorOpera()` al asignar. Reasignarlo a uno que opera
+  (E40) le quita la marca, y el pedido que devuelve la asignación la lleva con la misma regla de la lista
+  (`PedidoDelMonitoreoResource::delPedido()`; unión de P1 y P9 c del 2026-12-15).
 - Al quitarle la suspensión vuelve a entrar con su contraseña, y sus pedidos dejan de estar para reasignar.
 
 ## Risks / Trade-offs

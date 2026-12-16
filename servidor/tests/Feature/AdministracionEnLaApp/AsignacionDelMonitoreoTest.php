@@ -27,7 +27,7 @@ use Tests\TestCase;
  * AsignacionTest.php; aquí, que las dos rutas solo las abre la administración con su token (administracion-app-E06 y
  * E07) y sus contratos con la app (administracion-app-E11; movil/__tests__/administracion/contratos.test.ts).
  *
- * Escenarios: repartidor-E38 a E40, administracion-app-E06, E07 y E11 · Spec: openspec/changes/repartidor/specs/
+ * Escenarios: repartidor-E38 a E40 y E44, administracion-app-E06, E07 y E11 · Spec: openspec/changes/repartidor/specs/
  * repartidor/spec.md · Tarea 3.3
  */
 class AsignacionDelMonitoreoTest extends TestCase
@@ -113,6 +113,33 @@ class AsignacionDelMonitoreoTest extends TestCase
             [RepartidorElegido::NO_SE_PUEDE],
             $this->asignar($token, $pedido, 'no-es-ulid')->json('errors.repartidor'),
         );
+    }
+
+    #[TestDox('repartidor-E44 y repartidor-E40: el pedido de la asignación dice si está para reasignar, como la lista del monitoreo: el que se le ofreció a un repartidor que luego se suspendió sale marcado, y al reasignarlo a uno que opera deja de estarlo')]
+    public function test_repartidor_e44_la_asignacion_dice_si_el_pedido_esta_para_reasignar(): void
+    {
+        $administracion = $this->cuentaDeAdministracion();
+        $token = $this->tokenDeLaApp($administracion);
+        $pedido = $this->pedidoConfirmadoDe($this->cuentaDeUsuario());
+        $suspendido = Repartidor::factory()->en($this->plaza)->create();
+        $otro = Repartidor::factory()->en($this->plaza)->create();
+        app(AsignacionDeRepartidor::class)->asignar($pedido, $suspendido, $administracion);
+        $suspendido->forceFill(['estado' => Repartidor::SUSPENDIDO])->save();
+
+        $this->llamarConToken($token, 'GET', '/api/administracion/monitoreo')
+            ->assertOk()
+            ->assertJsonPath('pedidos.0.id_publico', $pedido->id_publico)
+            ->assertJsonPath('pedidos.0.para_reasignar', true);
+        $this->llamarConToken($token, 'GET', "/api/administracion/monitoreo/{$pedido->id_publico}/repartidores")
+            ->assertOk()
+            ->assertJsonPath('pedido.para_reasignar', true)
+            ->assertJsonPath('repartidores.0.id_publico', $otro->id_publico)
+            ->assertJsonCount(1, 'repartidores');
+
+        $this->asignar($token, $pedido, $otro->id_publico)
+            ->assertOk()
+            ->assertJsonPath('pedido.repartidor.id_publico', $otro->id_publico)
+            ->assertJsonPath('pedido.para_reasignar', false);
     }
 
     private function asignar(string $token, Pedido $pedido, string $repartidor): TestResponse

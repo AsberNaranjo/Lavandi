@@ -31,11 +31,22 @@ class PedidoDelMonitoreoResource extends JsonResource
     public const RELACIONES = ['estado', 'plaza', ...RepartidorDelPedido::RELACIONES];
 
     /**
-     * El pedido con lo que muestra la respuesta, ya cargado.
+     * El pedido con lo que muestra la respuesta, ya cargado: el de la asignación (AsignacionDelMonitoreoController), que
+     * no viene de la lista. Su marca para reasignar se lee con la misma regla de la lista,
+     * Pedido::conLaMarcaParaReasignar(), para que la asignación y el monitoreo no digan cosas distintas del mismo pedido.
      */
     public static function delPedido(Pedido $pedido): self
     {
-        return new self($pedido->loadMissing(self::RELACIONES));
+        $pedido->loadMissing(self::RELACIONES);
+
+        if (! array_key_exists('para_reasignar', $pedido->getAttributes())) {
+            $pedido->setAttribute('para_reasignar', Pedido::query()
+                ->whereKey($pedido->getKey())
+                ->conLaMarcaParaReasignar()
+                ->value('para_reasignar'));
+        }
+
+        return new self($pedido);
     }
 
     /**

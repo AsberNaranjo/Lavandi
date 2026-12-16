@@ -117,12 +117,13 @@ class AsignacionTest extends TestCase
             ]);
     }
 
-    #[TestDox('repartidor-E41: la lavandería asigna su pedido a uno de sus repartidores; su lista trae solo los suyos, activos en su plaza, y el pedido sale con quién lo reparte')]
+    #[TestDox('repartidor-E41 y E44: la lavandería asigna su pedido a uno de sus repartidores; su lista trae solo los suyos que operan, activos en su plaza (nunca uno suspendido o de baja), y el pedido sale con quién lo reparte')]
     public function test_repartidor_e41_la_lavanderia_asigna_a_uno_de_los_suyos(): void
     {
         $pedido = $this->pedidoAceptadoDe($this->cuentaDeUsuario());
         $suyo = $this->repartidorLlamado('Repartidor de la lavandería', Repartidor::factory()->deLaLavanderia($this->lavanderia));
         $this->repartidorLlamado('Suyo suspendido', Repartidor::factory()->deLaLavanderia($this->lavanderia)->suspendido());
+        $this->repartidorLlamado('Suyo de baja', Repartidor::factory()->deLaLavanderia($this->lavanderia)->deBaja());
         $this->repartidorActivo();
         Repartidor::factory()->deLaLavanderia($this->otraLavanderia())->create();
         $socio = $this->cuentaDeLaLavanderia($pedido);
@@ -149,7 +150,7 @@ class AsignacionTest extends TestCase
             ->assertJsonPath('pedidos.0.repartidor.nombre', 'Repartidor de la lavandería');
     }
 
-    #[TestDox('repartidor-E41: la lavandería no asigna a un repartidor ajeno (de otra lavandería, sin lavandería, suspendido o que no existe): 422 en "repartidor" y nada cambia; un pedido de otra lavandería responde 404, sin datos')]
+    #[TestDox('repartidor-E41 y E44: la lavandería no asigna a un repartidor ajeno (de otra lavandería, sin lavandería, suspendido, de baja o que no existe): 422 en "repartidor" y nada cambia; un pedido de otra lavandería responde 404, sin datos')]
     public function test_repartidor_e41_la_lavanderia_no_asigna_a_repartidores_ajenos(): void
     {
         $pedido = $this->pedidoAceptadoDe($this->cuentaDeUsuario());
@@ -158,6 +159,7 @@ class AsignacionTest extends TestCase
             'de otra lavandería' => Repartidor::factory()->deLaLavanderia($this->otraLavanderia())->create()->id_publico,
             'sin lavandería' => $this->repartidorActivo()->id_publico,
             'suyo, suspendido' => Repartidor::factory()->deLaLavanderia($this->lavanderia)->suspendido()->create()->id_publico,
+            'suyo, de baja' => Repartidor::factory()->deLaLavanderia($this->lavanderia)->deBaja()->create()->id_publico,
             'que no existe' => '01jd8x6m3v2c9q4w5e7r8t0zzz',
             'que no es ULID' => 'repartidor',
         ];

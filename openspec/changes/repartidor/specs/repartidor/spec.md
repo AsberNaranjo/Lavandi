@@ -72,7 +72,7 @@ Que el suspendido no entre es la implementación provisional de DD-104, recomend
 - **Y** al quitarle la suspensión dejan de estar para reasignar
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #2` y `#4`. Implementación provisional,
-recomendación de Claude; DD-104 sigue abierta. Reasignarlos es otra pieza (M8 de la auditoría del 2026-12-07).
+recomendación de Claude; DD-104 sigue abierta. Se reasignan con repartidor-E40, solo a un repartidor que opera.
 
 #### Scenario: repartidor-E08 — La administración edita a un repartidor
 - **DADO** un repartidor registrado
