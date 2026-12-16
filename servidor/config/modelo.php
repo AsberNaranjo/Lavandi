@@ -50,6 +50,8 @@ return [
         'roles',
         'tipos_servicio',
         'unidades_medida',
+        // El catálogo de prendas de la libreta de EL CLIENTE, el mismo para todas las plazas (C-298 y C-299).
+        'prendas',
         'estados_pedido',
         'entidades_federativas',
         'municipios',

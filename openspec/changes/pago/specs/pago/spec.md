@@ -45,6 +45,68 @@ como dice el criterio de reversión de la adenda. D → ADR-0024, decisiones 2 y
 persona lo elige en el checkout; Stripe regresa a `/pasarela/regreso`, una página del servidor que lleva al esquema de
 la app.
 
+#### Scenario: pago-E30 — Tocar "Pagar" siempre tiene una respuesta a la vista
+
+- **DADO** la pantalla de pago de un pedido
+- **CUANDO** el usuario toca pagar y `servidor/` no da el checkout (404, 409, 422, 429, un error del servidor o sin
+  respuesta), o algo falla sin esperarse en la app
+- **ENTONCES** la pantalla dice por qué, con el mensaje del servidor si lo da para la persona, o con el mensaje general
+  de la app
+- **Y** no abre ningún checkout, y el botón deja intentar otra vez
+
+Criterio: A43-2
+
+Cita: C → C-296 (Arthur, 2026-12-15: al tocar "Pagar" en su teléfono, el servidor respondió 409 y la app no mostró
+nada). Ninguna respuesta deja el botón ocupado ni la pantalla callada.
+
+#### Scenario: pago-E31 — Un pedido por pagar se paga después, desde "Mis pedidos" o su detalle
+
+- **DADO** un pedido que espera su pago, porque la persona cerró el checkout o la app sin pagar
+- **CUANDO** abre "Mis pedidos" o el detalle de ese pedido
+- **ENTONCES** lo ve sin folio, "Por pagar", con su precio estimado y "Pagar", que abre la misma pantalla de pago
+- **Y** si su ventana de recolección ya empezó, ya no se paga: la lista y el detalle lo dicen sin ofrecer "Pagar", y
+  `servidor/` no abre su checkout (409)
+- **Y** el pedido por pagar no se cancela, como ya lo dice estados-E30
+
+Criterio: A43-2
+
+Cita: C → C-296 (Arthur, 2026-12-15: en su teléfono, al cerrar el checkout, el pedido sin pagar desaparecía y no había
+cómo volver a pagar) · A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #13, el historial de pedidos) ·
+D → `design.md`, "Volver a pagar, el monto a la vista y la espera al volver". Que la ventana empezada ya no se pague es
+una decisión técnica, no del contrato ni de EL CLIENTE: qué más le pasa a un pedido que no se paga lo fijan DD-012 y
+DD-123.
+
+#### Scenario: pago-E32 — La pantalla de pago y la confirmación dicen cuánto se paga
+
+- **DADO** un pedido con su precio estimado, el monto de su cobro (pago-E14)
+- **CUANDO** la persona abre "Paga tu pedido", o la confirmación después de pagar
+- **ENTONCES** ve el monto, de dónde sale (los kilos y el servicio, o lo que lleva si agregó prendas), y que no
+  incluye el envío
+- **Y** en "Paga tu pedido", cuándo se paga: ahora, el precio estimado; después la lavandería acepta el pedido y pasan
+  por la ropa en el horario elegido (C-299)
+- **Y** si el pedido no llega, la pantalla de pago se puede usar igual: el monto lo pone `servidor/`, nunca la app
+
+Criterio: A43-2
+
+Cita: C → C-296 y C-299 · A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9, "precio estimado"; #10)
+
+#### Scenario: pago-E33 — Volver del checkout sin pagar no se confunde con una ficha de OXXO
+
+- **DADO** un cobro pendiente con su checkout creado
+- **CUANDO** la persona vuelve del checkout y la app consulta el cobro
+- **ENTONCES** `servidor/` dice, con lo que la pasarela sabe de esa orden, si el pago va en camino, si la persona eligió
+  efectivo y su ficha espera el pago en la tienda, o si no completó el pago
+- **Y** la app sigue esperando en el primer caso, dice que la ficha de OXXO está lista y la deja volver a ver en el
+  segundo, y dice que no se completó el pago, con "Intentar de nuevo", en el tercero
+- **Y** la consulta solo lee: no da nada por pagado (pago-E07)
+
+Criterio: A43-2
+
+Cita: C → C-296 (Arthur, 2026-12-15: al cerrar el checkout sin pagar, la app decía que el pago seguía en revisión y
+hablaba de OXXO) · D → ADR-0024 (el Checkout de Stripe y su vale de OXXO) · E → la sesión de Checkout y el intento de
+pago de Stripe, con `next_action.oxxo_display_details` (docs.stripe.com/api/checkout/sessions/object y
+/api/payment_intents/object, consultadas el 2026-12-12, SIN VERIFICAR hasta su sandbox)
+
 #### Scenario: pago-E03 — Pago con tarjeta aprobado
 
 - **DADO** un cobro pendiente con su checkout creado
@@ -237,26 +299,40 @@ DD-056.
 
 ### Requirement: Cuándo se cobra, por cuánto y cómo se ajusta
 
-El sistema DEBE (MUST) cobrar cada pedido antes de recolectarlo, después de que el usuario acepta el resumen, por el
-monto que fije el modelo de cobro de EL CLIENTE a partir del precio estimado, y aplicar por la pasarela los ajustes y
-reembolsos que ese modelo indique.
+El sistema DEBE (MUST) cobrar cada pedido antes de recolectarlo, después de que el usuario acepta el resumen, por su
+precio estimado (C-296, C-298 y C-299: los kilos por el precio por kilo más las prendas por pieza, sin el envío), y
+aplicar por la pasarela los ajustes y reembolsos que
+el modelo de cobro de EL CLIENTE indique.
 
 Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9: "precio estimado"; #10) y
 `NSV-2026-001-v8.pdf:16-17:ANEXO A, Sección A.3` (#9 a #11, en ese orden; el orden apoya la regla, no la dice) · C → C-188 (Arthur) y C-197 (Nadir), que son la
-regla · D → ADR-0010 (punto 3)
+regla, y C-296, C-298 y C-299 (Arthur), que fijan el monto: el precio estimado por kilos y por pieza · D → ADR-0010
+(punto 3)
 
 #### Scenario: pago-E14 — Momento y monto del cobro
 
-- **DADO** un pedido recién creado al aceptar el resumen, en el estado previo al pago, con su precio estimado
-- **CUANDO** el usuario elige cómo pagar
-- **ENTONCES** `servidor/` crea su cobro pendiente, de `tipo` `cobro`, por el monto que fije el modelo de cobro
+- **DADO** un pedido recién creado al aceptar el resumen, en el estado previo al pago, con su precio estimado: los kilos
+  de sus prendas por kilo y de otras prendas por el precio por kilo del servicio en la lavandería, más sus prendas por
+  pieza por su precio (confirmacion-E19)
+- **CUANDO** el usuario pide pagar
+- **ENTONCES** `servidor/` crea su cobro pendiente, de `tipo` `cobro`, por ese precio estimado, sin el envío, en la
+  pasarela que cobra en el entorno, y abre su checkout por ese monto
+- **Y** pedirlo otra vez no crea otro cobro
+- **Y** un pedido sin precio estimado, como uno creado antes de pedir los kilos, responde 409 y no crea cobro
 - **Y** el pedido no se recolecta mientras ese cobro no quede `pagado`
 
 Criterio: A43-2
 
-SIN RESPUESTA — bloquea: pago-E14 (DD-012, DD-013). El momento ya lo fijaron C-188 y C-197: antes de recolectar. Falta el monto:
-cómo se estima el peso antes de recolectar, si el envío va en el mismo cobro y si el monto incluye la comisión de la
-pasarela o la absorbe alguien más.
+Cita: C → C-296 (Arthur, 2026-12-15, acta del 2026-12-13 en la rama `reporte-cliente/lavandi`: "se cobra ese monto antes
+de recolectar"), sobre C-188 y C-197, que ya fijaban el momento · A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3`
+(Módulo A #5, "precios por kilo"; #9, "precio estimado"). C-296 deja de bloquear el monto: el precio estimado es kilos
+por precio por kilo (confirmacion-E16); C-298 y C-299 sacan los kilos de las prendas de la libreta y suman lo que va por
+pieza (confirmacion-E19), un hueco del contrato que resolvió Arthur y que la pregunta 6 al cliente confirma. Siguen
+abiertos, sin bloquear este escenario: si el envío entra en el mismo
+cobro cuando tenga precio (DD-019, DD-025); quién absorbe la comisión de la pasarela, que no se suma al cobro (DD-013); el
+ajuste al pesar (pago-E15, DD-012, DD-125) y que EL CLIENTE confirme por escrito cobrar antes de recolectar (DD-012).
+Si alguno cambia el monto, cambia este escenario. El método del cobro nace como tarjeta y lo corrige el aviso
+(pago-E11).
 
 #### Scenario: pago-E15 — Ajuste cuando el monto final es distinto del estimado
 

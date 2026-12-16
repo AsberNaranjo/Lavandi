@@ -47,7 +47,9 @@ class FilaDeOperacionConPlazaTest extends TestCase
     {
         // Las del escenario: los catálogos, plazas, las de cuentas y las de la pasarela. Los tres del territorio los
         // agregó la dirección asistida (openspec/changes/direcciones/design.md, tarea 4.1; C-238), y testimonios,
-        // logos_prensa y envios_formulario, la landing (openspec/changes/landing/design.md, tareas 4.0, 4.0b y 5.4).
+        // logos_prensa y envios_formulario, la landing (openspec/changes/landing/design.md, tareas 4.0, 4.0b y 5.4),
+        // y prendas, el catálogo de la libreta, uno para todas las plazas
+        // (openspec/changes/resumen-y-confirmacion/design.md, "Las prendas del pedido", decisión 1; C-298 y C-299).
         $this->assertEqualsCanonicalizing([
             'roles',
             'tipos_servicio',
@@ -68,6 +70,7 @@ class FilaDeOperacionConPlazaTest extends TestCase
             'testimonios',
             'logos_prensa',
             'envios_formulario',
+            'prendas',
         ], config('modelo.sin_plaza'));
 
         // comisiones entró con la comisión global, una para todas las plazas (administracion, Open Questions 4).

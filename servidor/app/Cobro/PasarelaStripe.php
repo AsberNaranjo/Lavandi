@@ -159,24 +159,62 @@ final class PasarelaStripe implements Pasarela
      */
     public function checkoutVigente(string $idOrden): ?string
     {
-        $respuesta = $this->enviar(
-            'consultar la sesión',
-            fn (PendingRequest $api): Response => $api->get('/v1/checkout/sessions/'.rawurlencode($idOrden), ['expand' => ['payment_intent']]),
-            seAceptaQueNoExista: true,
-        );
+        $respuesta = $this->sesionConSuIntento($idOrden);
 
         if ($respuesta->notFound()) {
             return null;
         }
 
-        if (in_array($respuesta->json('payment_status'), ['paid', 'no_payment_required'], true)
-            || in_array($respuesta->json('payment_intent.status'), self::PAGO_EN_CAMINO, true)) {
+        if (self::pagoEnCamino($respuesta)) {
             throw CobroQueNoSePaga::pagoPorConfirmar();
         }
 
         return $respuesta->json('status') === 'open'
             ? $this->siSigueVigente($respuesta->json('url'), $respuesta->json('expires_at'))
             : $this->valeQueEspera($respuesta->json('payment_intent'));
+    }
+
+    /**
+     * La misma sesión que checkoutVigente(), leída para la espera del pago (pago-E33): pagada o con su pago en camino; un
+     * vale de OXXO que espera el pago en una sesión completa; o, si no, sin completar: la sesión sigue abierta, venció o
+     * Stripe no la tiene (grado E, /api/checkout/sessions/object y /api/payment_intents/object).
+     */
+    public function estadoDeLaOrden(string $idOrden): string
+    {
+        $respuesta = $this->sesionConSuIntento($idOrden);
+
+        if ($respuesta->notFound()) {
+            return EstadoDeLaOrden::SIN_COMPLETAR;
+        }
+
+        if (self::pagoEnCamino($respuesta)) {
+            return EstadoDeLaOrden::PAGO_EN_CAMINO;
+        }
+
+        return $respuesta->json('status') === 'complete' && $this->valeQueEspera($respuesta->json('payment_intent')) !== null
+            ? EstadoDeLaOrden::PAGO_EN_TIENDA
+            : EstadoDeLaOrden::SIN_COMPLETAR;
+    }
+
+    /**
+     * GET /v1/checkout/sessions/{id} con su intento de pago expandido. Una sesión que Stripe no tiene responde 404.
+     */
+    private function sesionConSuIntento(string $idOrden): Response
+    {
+        return $this->enviar(
+            'consultar la sesión',
+            fn (PendingRequest $api): Response => $api->get('/v1/checkout/sessions/'.rawurlencode($idOrden), ['expand' => ['payment_intent']]),
+            seAceptaQueNoExista: true,
+        );
+    }
+
+    /**
+     * Si la sesión ya se pagó o su pago va en camino, aunque su aviso no haya llegado (hallazgo I1).
+     */
+    private static function pagoEnCamino(Response $sesion): bool
+    {
+        return in_array($sesion->json('payment_status'), ['paid', 'no_payment_required'], true)
+            || in_array($sesion->json('payment_intent.status'), self::PAGO_EN_CAMINO, true);
     }
 
     /**

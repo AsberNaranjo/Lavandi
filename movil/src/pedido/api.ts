@@ -20,12 +20,20 @@ export const CONTRATO_DEL_PEDIDO = {
   confirmado: 'confirmado',
 } as const;
 
-/** Lo que la app manda al aceptar el resumen: la lavandería, el servicio, la ventana y las direcciones. */
+/** Lo que la app manda al aceptar el resumen: la lavandería, el servicio con sus kilos, la ventana y las direcciones. */
 export interface SolicitudDePedido {
   /** El id_publico de la lavandería. */
   lavanderia: string;
   /** El código del servicio, de los que da su perfil. */
   servicio: string;
+  /** Sus prendas de la libreta, por su id_publico, y cuántas piezas de cada una (C-298 y C-299). */
+  prendas: { prenda: string; piezas: number }[];
+  /**
+   * Los kilos aproximados de otras prendas, en el paso y dentro de los límites del perfil, o null si no lleva otras
+   * (C-296 y C-298; confirmacion-E16). El servidor los valida otra vez y calcula el precio estimado: la app nunca manda
+   * un monto.
+   */
+  kilos: number | null;
   /** Tal como la dio la agenda, sin cambiarla. */
   ventana: Pick<Ventana, 'inicio' | 'fin'>;
   /** El id_publico de la dirección de recogida. */
@@ -47,8 +55,9 @@ export interface DireccionDelPedido {
 }
 
 /**
- * El pedido como lo devuelve el servidor, con lo que la app muestra. El precio, la cantidad, el envío y la zona horaria
- * no se leen: los montos esperan DD-012, DD-010, DD-019 y DD-025, y la ventana ya viene en la hora de la plaza.
+ * El pedido como lo devuelve el servidor, con lo que la app muestra: también sus kilos y su precio estimado, el monto de
+ * su cobro, que dicen la pantalla de pago y la confirmación (pago-E32; C-296). El envío y la zona horaria no se leen: el
+ * envío espera DD-019 y DD-025, y la ventana ya viene en la hora de la plaza.
  */
 export interface Pedido {
   id_publico: string;
@@ -59,11 +68,18 @@ export interface Pedido {
   /** En el estado previo al pago, visible_usuario es false y la app no lo nombra (DD-123, ADR-0021). */
   estado: { codigo: string; nombre: string; visible_usuario: boolean };
   lavanderia: { id_publico: string; nombre: string };
-  /** Uno por ahora (DD-098). */
-  servicios: { codigo: string; nombre: string }[];
+  /** Uno por ahora (DD-098), con los kilos que la persona calculó, en texto ("5.50"), o null si no los tiene. */
+  servicios: { codigo: string; nombre: string; cantidad_estimada: string | null }[];
   ventana: Ventana;
   recogida: DireccionDelPedido;
   entrega: DireccionDelPedido;
+  /**
+   * El precio estimado del pedido, en pesos con dos decimales ("99.00"), sin el envío: el monto de su cobro (pago-E14).
+   * null en un pedido creado antes de pedir los kilos, o si el servidor no lo manda.
+   */
+  monto_estimado: string | null;
+  /** Cuántas prendas distintas de la libreta lleva (C-298); 0 si no lleva o el servidor no las manda. */
+  prendas: number;
 }
 
 /**
@@ -178,7 +194,14 @@ function leerPedido(fila: unknown): Pedido | null {
     ventana,
     recogida,
     entrega,
+    monto_estimado: decimalOVacio(fila.monto_estimado),
+    prendas: Array.isArray(fila.prendas) ? fila.prendas.length : 0,
   };
+}
+
+// Un decimal del servidor en texto con dos decimales, "99.00"; cualquier otra cosa, o si no viene, null.
+function decimalOVacio(valor: unknown): string | null {
+  return typeof valor === 'string' && /^\d+\.\d{2}$/.test(valor) ? valor : null;
 }
 
 function leerEstado(fila: unknown): Pedido['estado'] | null {
@@ -197,7 +220,7 @@ function leerServicio(fila: unknown): Pedido['servicios'][number] | null {
   if (!esObjeto(fila) || typeof fila.codigo !== 'string' || typeof fila.nombre !== 'string') {
     return null;
   }
-  return { codigo: fila.codigo, nombre: fila.nombre };
+  return { codigo: fila.codigo, nombre: fila.nombre, cantidad_estimada: decimalOVacio(fila.cantidad_estimada) };
 }
 
 // Las señas de la copia que pueden venir vacías; la colonia siempre está (direcciones-E02).

@@ -44,4 +44,34 @@ return [
      */
     'minutos_para_cancelar' => 30,
 
+    /*
+     * Los kilos que la persona calcula que lleva, al elegir el servicio del pedido (C-296). El contrato cobra por kilo
+     * ("precios por kilo", NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5) y pide un "precio estimado" en el
+     * resumen (Módulo A #9): el precio estimado es esos kilos por el precio por kilo del servicio en la lavandería, y es
+     * el monto del cobro (pago-E14). No incluye el envío, que sigue sin precio (DD-019, DD-025).
+     *
+     * El mínimo, el máximo y el paso con que se eligen salen del entorno. El servidor rechaza otros kilos al crear el
+     * pedido, y le da los mismos a la app en el perfil de la lavandería para su selector (App\Pedidos\KilosEstimados).
+     *
+     * PROVISIONALES: los valores por omisión (1, 50 y 0.5 kilos) son límites técnicos para que el selector funcione
+     * (openspec/changes/resumen-y-confirmacion/design.md, "Los kilos estimados"). No son datos del negocio: el pedido
+     * mínimo, si lo hay, y lo que pasa al pesar los fija EL CLIENTE (DD-012, DD-025).
+     */
+    'kilos' => [
+        'minimo' => env('PEDIDOS_KILOS_MINIMO', '1'),
+        'maximo' => env('PEDIDOS_KILOS_MAXIMO', '50'),
+        'paso' => env('PEDIDOS_KILOS_PASO', '0.5'),
+    ],
+
+    /*
+     * Las prendas que la persona agrega de la libreta (C-298 y C-299; App\Pedidos\PrendasDelPedido): cuántas distintas en
+     * un pedido y cuántas piezas de cada una, a lo más. Son límites técnicos, PROVISIONALES, para proteger el pedido de un
+     * error de captura; no son datos del negocio. Desde C-298, "kilos" de arriba son los aproximados de otras prendas, las
+     * que no están en la libreta: con prendas, pueden faltar.
+     */
+    'prendas' => [
+        'lineas_maximas' => (int) env('PEDIDOS_PRENDAS_DISTINTAS_MAXIMAS', 100),
+        'piezas_maximas' => (int) env('PEDIDOS_PIEZAS_MAXIMAS', 99),
+    ],
+
 ];

@@ -83,6 +83,9 @@ class GestionDeUsuariosTest extends TestCase
         // El monto final llega al pesar (DD-012) y hoy ningún pedido lo trae: aquí se escribe a mano en uno, para ver
         // cómo sale en la ficha.
         $entregado->forceFill(['monto_final' => '1180.50'])->save();
+        // El confirmado lleva su precio estimado por kilos (C-296); el que está en proceso, ninguno, como uno creado
+        // antes de pedir los kilos.
+        $this->deAna[1]->forceFill(['monto_estimado' => null])->save();
     }
 
     #[TestDox('administracion-E01: la administración abre la ficha de un usuario con tres pedidos de fechas distintas y ve los tres, cada uno con su folio, su fecha, su lavandería, su estado y su monto, del más reciente al más antiguo; no ve el pedido del otro usuario')]
@@ -95,7 +98,7 @@ class GestionDeUsuariosTest extends TestCase
             ->assertOk()
             ->assertSee($this->ana->correo)
             ->assertSeeInOrder([
-                $confirmado->folio, '03/12/2026', $confirmado->lavanderia->nombre, 'Confirmado', 'Sin monto',
+                $confirmado->folio, '03/12/2026', $confirmado->lavanderia->nombre, 'Confirmado', '$99.00',
                 $enProceso->folio, '02/12/2026', $this->lavanderia->nombre, 'En proceso', 'Sin monto',
                 $entregado->folio, '01/12/2026', $this->lavanderia->nombre, 'Entregado', '$1,180.50',
             ])
@@ -112,7 +115,7 @@ class GestionDeUsuariosTest extends TestCase
         $filas = app(HistorialDelUsuario::class)->de($administracion, $this->ana);
 
         $this->assertSame([
-            ['folio' => $confirmado->folio, 'fecha' => '03/12/2026', 'lavanderia' => $confirmado->lavanderia->nombre, 'estado' => 'Confirmado', 'monto' => null],
+            ['folio' => $confirmado->folio, 'fecha' => '03/12/2026', 'lavanderia' => $confirmado->lavanderia->nombre, 'estado' => 'Confirmado', 'monto' => '$99.00'],
             ['folio' => $enProceso->folio, 'fecha' => '02/12/2026', 'lavanderia' => $this->lavanderia->nombre, 'estado' => 'En proceso', 'monto' => null],
             ['folio' => $entregado->folio, 'fecha' => '01/12/2026', 'lavanderia' => $this->lavanderia->nombre, 'estado' => 'Entregado', 'monto' => '$1,180.50'],
         ], $filas);

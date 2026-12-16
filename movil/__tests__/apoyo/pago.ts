@@ -26,7 +26,7 @@ export type Plataforma = (typeof PLATAFORMAS)[number];
 export const TOKEN = 'token-del-pago';
 const USUARIO = { id_publico: '01JD0000000000000000000000', correo: 'persona@ejemplo.com', rol: 'usuario' };
 
-/** El pedido que se paga, creado al aceptar el resumen, y su cobro (pago-E14 todavía no lo crea: lo pone la prueba). */
+/** El pedido que se paga, creado al aceptar el resumen, y su cobro (el servidor lo crea en el checkout; aquí lo pone la prueba). */
 export const PEDIDO = '01jd8x6m3v2c9q4w5e7r8t0yp1';
 export const COBRO = '01jd8x6m3v2c9q4w5e7r8t0yq1';
 // Ocho caracteres del alfabeto de Crockford, como los da ADR-0020. Es de prueba.
@@ -63,6 +63,9 @@ const COPIA_DE_CASA = {
 };
 
 /** El pedido como lo devuelve GET /api/pedidos/{id_publico}: Confirmado con su folio, o antes de su pago, sin él. */
+/** El precio estimado del pedido y el monto de su cobro, de prueba. */
+export const MONTO = '180.00';
+
 function pedidoDelServidor(confirmado: boolean) {
   return {
     id_publico: PEDIDO,
@@ -72,7 +75,19 @@ function pedidoDelServidor(confirmado: boolean) {
       ? { codigo: 'confirmado', nombre: 'Confirmado', visible_usuario: true }
       : { codigo: 'por_pagar', nombre: 'Por pagar', visible_usuario: false },
     lavanderia: { id_publico: '01jd8x6m3v2c9q4w5e7r8t0yl1', nombre: 'Lavandería de prueba del pago' },
-    servicios: [{ codigo: 'estandar', nombre: 'Lavado estándar', unidad: { codigo: 'kg', nombre: 'kilo' } }],
+    // 10 kilos a $18.00: el precio estimado, el monto del cobro (C-296).
+    servicios: [
+      {
+        codigo: 'estandar',
+        nombre: 'Lavado estándar',
+        unidad: { codigo: 'kg', nombre: 'kilo' },
+        precio_unitario: '18.00',
+        cantidad_estimada: '10.00',
+        monto_estimado: MONTO,
+      },
+    ],
+    monto_estimado: MONTO,
+    envio: null,
     zona_horaria: 'America/Mexico_City',
     ventana: {
       inicio: '2026-12-03T11:00:00-06:00',
@@ -103,6 +118,10 @@ export type Interceptor = (peticion: Peticion) => unknown;
 export class ServidorDelPago {
   /** El estado del cobro del pedido; null mientras no tiene cobro (pago-E14, bloqueado por DD-012). */
   cobro: EstadoDelCobro | null = 'pendiente';
+  /**
+   * Lo que dice la pasarela del cobro pendiente (pago-E33): null mientras no se sabe, y la espera sigue como antes.
+   */
+  espera: 'pago_en_camino' | 'pago_en_tienda' | 'sin_completar' | null = null;
   /** La dirección de regreso que da el servidor; null si su entorno no tiene PASARELA_REGRESO. */
   regreso: string | null = REGRESO;
   interceptar: Interceptor | null = null;
@@ -139,7 +158,7 @@ export class ServidorDelPago {
       tipo: 'cobro',
       metodo: 'tarjeta',
       estado,
-      monto: '180.00',
+      monto: MONTO,
       pagado_en: estado === 'pagado' ? '2026-12-02T15:30:00Z' : null,
     };
   }
@@ -168,7 +187,10 @@ export class ServidorDelPago {
       if (ruta !== `/pagos/${COBRO}` || this.cobro === null) {
         return respuesta(404, { message: 'No existe el pago.' });
       }
-      return respuesta(200, { pago: this.cobroComoSale(this.cobro) });
+      return respuesta(200, {
+        pago: this.cobroComoSale(this.cobro),
+        espera: this.cobro === 'pendiente' ? this.espera : null,
+      });
     }
     if (metodo === 'GET' && ruta === `/pedidos/${PEDIDO}`) {
       return respuesta(200, { pedido: pedidoDelServidor(this.cobro === 'pagado') });
@@ -182,8 +204,10 @@ export class ServidorDelPago {
     if (pedido !== PEDIDO) {
       return respuesta(404, { message: 'No existe el pedido.' });
     }
+    // Sin cobro, el servidor lo crea por el precio estimado (pago-E14); este servidor falso dice el 409 del pedido que
+    // no tiene precio estimado, como uno creado antes de pedir los kilos.
     if (this.cobro === null) {
-      return respuesta(409, { message: 'El cobro de este pedido todavía no está listo.' });
+      return respuesta(409, { message: 'Este pedido no tiene precio estimado. Hazlo de nuevo para pagarlo.' });
     }
     if (this.cobro === 'pagado') {
       return respuesta(409, { message: 'Este pedido ya está pagado.' });

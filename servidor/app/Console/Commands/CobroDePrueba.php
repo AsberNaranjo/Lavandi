@@ -10,8 +10,9 @@ use Illuminate\Support\Str;
 
 /**
  * Herramienta de desarrollo: le crea a un pedido el cobro pendiente con tarjeta, en la pasarela simulada, por un monto
- * ficticio (openspec/changes/pago/design.md, "Decisiones de la implementación"). En el flujo real ese cobro lo creará
- * pago-E14, cuando DD-012 fije el monto; mientras tanto, sin él la app no puede pedir el checkout.
+ * ficticio (openspec/changes/pago/design.md, "Decisiones de la implementación"). En el flujo real ese cobro lo crea el
+ * primer checkout por el precio estimado del pedido (pago-E14; C-296); el comando sirve para un pedido sin precio
+ * estimado, como uno creado antes de pedir los kilos, o para probar otro monto.
  *
  *     php artisan pago:cobro-de-prueba 01jd8x6m3v2c9q4w5e7r8t0y1z 150
  *

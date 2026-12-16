@@ -63,6 +63,32 @@ describe('pedidos-lavanderia-E03: cómo se ve cada pedido en la app', () => {
   );
 
   test.each(PLATAFORMAS)(
+    'confirmacion-E19 — (%s) la tarjeta dice lo que la persona dijo que lleva: sus prendas, cuántas, y los kilos que se esperan (C-298 y C-299)',
+    async (plataforma) => {
+      servidor().poner('confirmado', {
+        ...NUEVO,
+        lleva: {
+          prendas: [
+            { nombre: 'Prenda de prueba', variante: 'Mezclilla', piezas: 2 },
+            { nombre: 'Cobertor de prueba', variante: '', piezas: 1 },
+          ],
+          kilos: '3.50',
+        },
+      });
+      servidor().poner('aceptado', OTRO);
+
+      await abrirLosPedidos(plataforma);
+
+      const nuevo = within(await screen.findByTestId(`pedido-${NUEVO.id_publico}`));
+      expect(nuevo.getByTestId('lo-que-lleva')).toHaveTextContent(
+        'Lleva: 2 × Prenda de prueba · Mezclilla, 1 × Cobertor de prueba · 3.5 kg',
+      );
+      // Un pedido sin lo que lleva, como uno de antes de las prendas, no dice nada.
+      expect(within(tarjeta(OTRO)).queryByTestId('lo-que-lleva')).not.toBeOnTheScreen();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
     'pedidos-lavanderia-E03 — (%s) solo el pedido que espera respuesta ofrece Aceptar y Rechazar',
     async (plataforma) => {
       servidor().poner('confirmado', NUEVO);

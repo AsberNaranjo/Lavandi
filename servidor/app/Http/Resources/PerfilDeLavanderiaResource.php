@@ -7,6 +7,7 @@ use App\Models\Calificacion;
 use App\Models\Lavanderia;
 use App\Models\LavanderiaFoto;
 use App\Models\LavanderiaServicio;
+use App\Pedidos\KilosEstimados;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -45,6 +46,8 @@ class PerfilDeLavanderiaResource extends JsonResource
                     'nombre' => $servicio->unidad->nombre,
                 ],
             ])->values()->all(),
+            // Los límites del selector de kilos del pedido, los mismos que valida el servidor (C-296; confirmacion-E16).
+            'kilos' => KilosEstimados::configurados()?->paraLaApp(),
             // Vacío, no cero, si no tiene calificaciones (perfil-lavanderia-E07).
             'calificacion_promedio' => $promedio === null ? null : round((float) $promedio, 2),
             'numero_de_calificaciones' => $this->calificaciones->count(),

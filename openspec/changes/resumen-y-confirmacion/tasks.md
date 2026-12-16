@@ -18,10 +18,12 @@ luego el código mínimo; luego la limpieza.
 
 ## 3. Bloqueadas: no entran al sprint mientras su fila siga abierta
 
-- [ ] 3.1 confirmacion-E02: precio estimado del lavado en el servidor, en `pedidos.monto_estimado` y `pedido_servicios.cantidad_estimada` (DD-012, DD-010) — test: `servidor/tests/Feature/Confirmacion/PrecioEstimadoTest.php` — tamaño M
+- [x] 3.1 confirmacion-E02, E16 y E17: precio estimado del lavado en el servidor, kilos por precio por kilo (C-296, que contesta para el estimado lo que esperaba DD-012), en `pedidos.monto_estimado` y `pedido_servicios.cantidad_estimada`; los kilos se validan con el mínimo, el máximo y el paso de `servidor/config/pedidos.php`, provisionales, y el perfil de la lavandería se los da a la app — test: `servidor/tests/Feature/Confirmacion/KilosEstimadosTest.php` y `CrearPedidoTest.php` — tamaño M
 - [ ] 3.2 confirmacion-E03: envío en el resumen, en `pedidos.envio` (DD-019, DD-025) — test: `servidor/tests/Feature/Confirmacion/EnvioTest.php` — tamaño S
 - [x] 3.3 confirmacion-E04: la política de cancelación de C-259 y C-289 (DD-016 cerrada) en el resumen, con la hora límite de la ventana elegida, 30 minutos antes de que empiece, en palabras llanas (`movil/src/pedido/cancelacion.ts`). Una sola regla, no una por plaza: la revisa el servidor con `servidor/config/pedidos.php` (`minutos_para_cancelar`), no con `parametros_plaza` — test: `movil/__tests__/confirmacion/resumen.test.tsx` y `movil/__tests__/confirmacion/politica-de-cancelacion.test.ts` — tamaño S
-- [ ] 3.4 confirmacion-E02 y confirmacion-E03: la app llena los renglones reservados del resumen — test: `movil/__tests__/confirmacion/resumen-completo.test.tsx` — tamaño S
+- [x] 3.4 confirmacion-E02 y E16: en el paso del servicio, el selector de kilos con el precio estimado que cambia con el servicio y con los kilos; el resumen muestra los kilos, el precio estimado con su cifra y "No incluye el envío." (C-296). El renglón de envío de confirmacion-E03 sigue en la 3.2. Desde C-298 el selector de kilos queda para otras prendas (3.6), y sus pruebas pasaron a `prendas-del-pedido.test.tsx` — test: `movil/__tests__/confirmacion/kilos.test.ts` y `resumen.test.tsx` — tamaño S
+- [x] 3.5 confirmacion-E16 a E19 en el servidor (C-298 y C-299, que revisan C-296): el catálogo `prendas`, sin plaza, que carga `pedidos:cargar-prendas` desde la libreta, sin versionarla (por kilo con su peso, por pieza con su precio; sin los renglones sin precio, DD-147); `GET /api/catalogos/prendas`; `POST /api/pedidos` con `prendas` y los kilos de otras prendas; `pedido_prendas` con su copia, los kilos del servicio y el precio estimado por kilo más por pieza; la lavandería ve las prendas — test: `servidor/tests/Feature/Confirmacion/CargaDeLasPrendasTest.php`, `PrendasDelPedidoTest.php`, `KilosEstimadosTest.php`, `CrearPedidoTest.php` y `MigracionTest.php` — tamaño M
+- [x] 3.6 confirmacion-E02, E16 y E19 en la app: en el paso del servicio, las prendas del grupo del servicio con sus piezas y los kilos de otras prendas, al menos uno; el desglose del precio estimado y cuándo se paga, en ese paso, en el resumen y en la pantalla de pago; la tarjeta de la lavandería dice lo que lleva — test: `movil/__tests__/confirmacion/prendas.test.ts`, `prendas-del-pedido.test.tsx`, `resumen.test.tsx`, `movil/__tests__/perfil-lavanderia/seleccion-de-servicio.test.tsx`, `movil/__tests__/pedidos-lavanderia/lista.test.tsx` y `movil/__tests__/pago/volver-del-checkout.test.tsx` — tamaño M
 
 ## Horas
 
@@ -32,5 +34,8 @@ luego el código mínimo; luego la limpieza.
 - **Bloqueadas:** 9 h (1 M y 2 S). Antes eran 11 h: la 3.3 pasó a lista el 2026-12-14 con C-259 y C-289. Antes de eso
   eran 13 h; salieron las 2 h de confirmacion-E07.
 - **Listas desde el 2026-12-14:** 27 h (3 M y 6 S), con la 3.3.
-- **Total:** 36 h, 5 h más que antes, todas por la migración.
+- **Listas desde el 2026-12-15:** 34 h (4 M y 7 S), con la 3.1 y la 3.4 (C-296). Bloqueada solo la 3.2, 2 h (DD-019,
+  DD-025).
+- **Listas desde el 2026-12-15, con C-298 y C-299:** 44 h (6 M y 7 S), con la 3.5 y la 3.6.
+- **Total:** 46 h: 36 h antes de las prendas, 5 h más que antes por la migración, y 10 h por las prendas.
 - **El plan:** le da 10 h a F-A09 y F-A11 juntas. Las listas quedan 15 h por encima (antes, 8).

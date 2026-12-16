@@ -132,6 +132,9 @@ class UsuariosTest extends TestCase
         // El monto final llega al pesar (DD-012) y hoy ningún pedido lo trae: aquí se escribe a mano en uno, para ver
         // cómo sale en la ficha.
         $entregado->forceFill(['monto_final' => '1180.50'])->save();
+        // El confirmado lleva su precio estimado por kilos (C-296); el que está en proceso, ninguno, como uno creado
+        // antes de pedir los kilos.
+        $enProceso->fresh()->forceFill(['monto_estimado' => null])->save();
 
         $this->deAna = [$confirmado, $enProceso->fresh(), $entregado->fresh()];
         $this->deBeto = $this->pedidoConfirmadoEl(
@@ -245,7 +248,7 @@ class UsuariosTest extends TestCase
                 'telefono' => '6181234567',
                 'estado' => 'activo',
                 'historial' => [
-                    ['folio' => $confirmado->folio, 'fecha' => '2026-12-03', 'lavanderia' => $this->lavanderiaDeLaPlazaDos->nombre, 'estado' => 'Confirmado', 'monto' => null],
+                    ['folio' => $confirmado->folio, 'fecha' => '2026-12-03', 'lavanderia' => $this->lavanderiaDeLaPlazaDos->nombre, 'estado' => 'Confirmado', 'monto' => '99.00'],
                     ['folio' => $enProceso->folio, 'fecha' => '2026-12-02', 'lavanderia' => $this->lavanderia->nombre, 'estado' => 'En proceso', 'monto' => null],
                     ['folio' => $entregado->folio, 'fecha' => '2026-12-01', 'lavanderia' => $this->lavanderia->nombre, 'estado' => 'Entregado', 'monto' => '1180.50'],
                 ],
@@ -293,8 +296,8 @@ class UsuariosTest extends TestCase
             array_column($delPanel, 'fecha'),
             array_map(fn (string $fecha): string => CarbonImmutable::createFromFormat('!Y-m-d', $fecha)->format('d/m/Y'), array_column($historial, 'fecha')),
         );
-        $this->assertSame([null, null, '$1,180.50'], array_column($delPanel, 'monto'));
-        $this->assertSame([null, null, '1180.50'], array_column($historial, 'monto'));
+        $this->assertSame(['$99.00', null, '$1,180.50'], array_column($delPanel, 'monto'));
+        $this->assertSame(['99.00', null, '1180.50'], array_column($historial, 'monto'));
     }
 
     #[TestDox('administracion-app-E11: la fecha del historial de la ficha es la de la recolección en la hora de la plaza, aunque en UTC ya sea el día siguiente, como en el panel')]
@@ -325,7 +328,7 @@ class UsuariosTest extends TestCase
         $this->assertNull($porPagar->folio);
         $this->assertSame([$confirmado->folio, $enProceso->folio, $entregado->folio], array_column($filas, 'folio'));
         $this->assertSame(['Confirmado', 'En proceso', 'Entregado'], array_column($filas, 'estado'));
-        $this->assertSame([null, null, '1180.50'], array_column($filas, 'monto'));
+        $this->assertSame(['99.00', null, '1180.50'], array_column($filas, 'monto'));
 
         foreach ($filas as $fila) {
             $this->assertInstanceOf(CarbonImmutable::class, $fila['fecha']);

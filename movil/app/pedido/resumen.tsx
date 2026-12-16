@@ -2,12 +2,14 @@
 // E07; NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #9). Llega desde el paso de la dirección con el pedido en
 // curso completo: lavandería, servicio, ventana, recogida y entrega (direcciones-E09 y E10).
 //
-// - Muestra el componente 6 del design system con la lavandería, el servicio, la fecha con su ventana en la hora de la
-//   plaza, la recogida y la entrega (confirmacion-E01). El precio estimado va reservado, sin cifra inventada
-//   (confirmacion-E02: DD-012 y DD-010). La política de cancelación va con su texto y la hora límite de la ventana
-//   elegida, 30 minutos antes de que empiece (confirmacion-E04: C-259 y C-289, que cierran DD-016). El envío no lleva renglón: el
-//   contrato enumera servicio, fecha, dirección, precio estimado y política de cancelación (NSV-2026-001-v8.pdf:16:ANEXO
-//   A, Sección A.3, Módulo A #9), y si el envío es un cargo aparte lo dicen DD-019 y DD-025 (confirmacion-E03).
+// - Muestra el componente 6 del design system con la lavandería, el servicio con los kilos que la persona calculó, la
+//   fecha con su ventana en la hora de la plaza, la recogida y la entrega (confirmacion-E01). El precio estimado va con
+//   su cifra, kilos por el precio por kilo del servicio en la lavandería, y la línea "No incluye el envío."
+//   (confirmacion-E02 y E16; C-296): es lo que se cobra al pagar (pago-E14). La política de cancelación va con su texto
+//   y la hora límite de la ventana elegida, 30 minutos antes de que empiece (confirmacion-E04: C-259 y C-289, que
+//   cierran DD-016). El envío no lleva renglón: el contrato enumera servicio, fecha, dirección, precio estimado y
+//   política de cancelación (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #9), y si el envío es un cargo
+//   aparte, y cuánto, lo dicen DD-019 y DD-025 (confirmacion-E03).
 // - "Confirmar y pagar" manda POST /api/pedidos solo con lo que pide CrearPedidoRequest. Con 201, el pedido nació en el
 //   estado previo al pago (C-188, ADR-0021): la app guarda su id_publico y abre el pago. El botón no confirma nada: lo
 //   confirma el cobro (confirmacion-E07). Mientras el servidor contesta, el botón no se puede volver a tocar, y si la
@@ -17,11 +19,11 @@
 //   entrega, al paso de la dirección, con el aviso bajo la que rechazó. Lo demás del pedido queda como estaba
 //   (confirmacion-E08). Si la dirección quedó con la plaza de antes de un cambio de zonas, el aviso pide guardarla de
 //   nuevo, y "Agregar otra dirección" lo hace (confirmacion-E15).
-// - Si el servidor no puede crearlo y lo dice (404, 503), su mensaje; sin conexión o con el servidor caído, sin
-//   escenario propio, los mensajes generales de la app.
+// - Si el servidor no puede crearlo y lo dice (404, 503), su mensaje; si rechaza los kilos (422), el suyo; sin conexión
+//   o con el servidor caído, sin escenario propio, los mensajes generales de la app.
 //
-// La composición es la de la imagen a09-resumen de la Propuesta 04. Del mock no entran el total, el envío de $35, la
-// nota del precio final al pesar (DD-012 y DD-125), los íconos ni los enlaces para cambiar cada dato.
+// La composición es la de la imagen a09-resumen de la Propuesta 04. Del mock no entran el envío de $35, el total con
+// envío, la nota del precio final al pesar (DD-012 y DD-125), los íconos ni los enlaces para cambiar cada dato.
 //
 // Sin pedido en curso, por ejemplo con un enlace directo, lleva a la pantalla principal; si le falta algo, al paso que
 // lo pide.
@@ -37,9 +39,12 @@ import {
   usePedidoEnCurso,
 } from '../../src/pedido/pedidoEnCurso';
 import { horaLimiteDeCancelacion, politicaDeCancelacion } from '../../src/pedido/cancelacion';
-import { RenglonDeTexto, ResumenDelPedido, RenglonReservado } from '../../src/pedido/ResumenDelPedido';
+import { DesgloseDelPrecio } from '../../src/pedido/DesgloseDelPrecio';
+import { kilosEnTexto } from '../../src/pedido/kilos';
+import { estimar, nombreDeLaPrenda, type PrendaElegida } from '../../src/pedido/prendas';
+import { RenglonDeTexto, ResumenDelPedido } from '../../src/pedido/ResumenDelPedido';
 import { RUTA_DE_FECHA_Y_HORA, RUTA_DE_LA_DIRECCION, RUTA_DEL_SERVICIO, rutaDelPago } from '../../src/pedido/rutas';
-import { mensajeAlCrear, pasoDelPedido, TEXTOS_DEL_RESUMEN } from '../../src/pedido/textos';
+import { mensajeAlCrear, pasoDelPedido, TEXTOS_DE_LAS_PRENDAS, TEXTOS_DEL_RESUMEN } from '../../src/pedido/textos';
 import { Boton } from '../../src/piezas/Boton';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
@@ -60,7 +65,11 @@ export default function Resumen() {
     return <Redirect href="/inicio" />;
   }
   const servicio = pedido.lavanderia.servicios.find(({ codigo }) => codigo === pedido.servicio);
-  if (!servicio) {
+  // Los kilos de otras prendas solo cuentan en un servicio que se cobra por kilo (C-298).
+  const kilos = servicio?.unidad.codigo === 'kg' ? (pedido.kilos ?? 0) : 0;
+  const { prendas } = pedido;
+  const estimado = servicio ? estimar(prendas, kilos, servicio.precio) : null;
+  if (!servicio || !estimado || estimado.total === null || (prendas.length === 0 && kilos <= 0)) {
     return <Redirect href={RUTA_DEL_SERVICIO} />;
   }
   const { ventana, recogida, entrega } = pedido;
@@ -109,6 +118,8 @@ export default function Resumen() {
   const solicitud: SolicitudDePedido = {
     lavanderia: pedido.lavanderia.id_publico,
     servicio: servicio.codigo,
+    prendas: prendas.map(({ prenda, piezas }) => ({ prenda: prenda.id_publico, piezas })),
+    kilos: kilos > 0 ? kilos : null,
     ventana: { inicio: ventana.inicio, fin: ventana.fin },
     recogida: recogida.id_publico,
     entrega: mismaDireccion ? null : entrega.id_publico,
@@ -137,11 +148,12 @@ export default function Resumen() {
       <ResumenDelPedido
         lavanderia={pedido.lavanderia.nombre}
         servicio={servicio.nombre}
+        loQueLleva={loQueLleva(prendas, kilos)}
         ventana={ventana}
         recogida={recogida}
         entrega={mismaDireccion ? 'misma' : entrega}
       >
-        <RenglonReservado testID="renglon-precio-estimado" etiqueta={TEXTOS_DEL_RESUMEN.precioEstimado} />
+        <DesgloseDelPrecio estimado={estimado} precioPorKilo={servicio.precio} />
         <RenglonDeTexto
           testID="renglon-politica-de-cancelacion"
           etiqueta={TEXTOS_DEL_RESUMEN.politicaDeCancelacion}
@@ -150,4 +162,10 @@ export default function Resumen() {
       </ResumenDelPedido>
     </Pantalla>
   );
+}
+
+// Lo que lleva, en renglones: "3 × Pantalones · Mezclilla", y "Otras prendas: 2 kg" si las hay (C-298).
+function loQueLleva(prendas: PrendaElegida[], kilos: number): string[] {
+  const lineas = prendas.map(({ prenda, piezas }) => TEXTOS_DE_LAS_PRENDAS.lineaDePrenda(piezas, nombreDeLaPrenda(prenda)));
+  return kilos > 0 ? [...lineas, TEXTOS_DE_LAS_PRENDAS.otrasPrendas(kilosEnTexto(kilos))] : lineas;
 }

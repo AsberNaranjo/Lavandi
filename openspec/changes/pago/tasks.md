@@ -53,8 +53,8 @@ Conekta (retirada)".
 - pago-E06, tarjeta guardada: DD-055. C-198 ya dijo que se guarda solo la referencia; falta cómo la reutiliza el
   Checkout de Stripe, en su sandbox.
 - pago-E13, ficha vencida: DD-056 y DD-012.
-- pago-E14, monto del cobro: DD-012 y DD-013. El momento ya lo fijó C-188.
-- pago-E15, ajuste al conocer el monto final: DD-012.
+- pago-E15, ajuste al conocer el monto final: DD-012. pago-E14, el monto del cobro, salió de esta lista el 2026-12-15
+  con C-296 (sección 7).
 - pago-E24, la devolución del efectivo de OXXO, que Stripe no reembolsa: el servidor ya lo deja pendiente, la app lo
   dice y la administración lo resuelve a mano con una nota (sección 6); falta decidir por qué medio se devuelve y quién
   lo hace (DD-148).
@@ -80,9 +80,18 @@ La evidencia de A43-4 en sandbox (un pago de prueba en el checkout real, con su 
 - [x] 6.6 pago-E28: los avisos `refund.created`, `refund.updated` y `refund.failed` de Stripe se traducen a `reembolso` y ponen al día el reembolso, solo hacia adelante; `PasarelaStripe::AVISOS_ESPERADOS` y `stripe listen --events` con los ocho (adenda del 2026-12-15 de ADR-0024; design.md, decisión 59) — test: `servidor/tests/Feature/Pago/AvisoDeReembolsoTest.php` y `servidor/tests/Feature/Pago/ReembolsoConStripeTest.php` — tamaño S
 - [x] 6.7 pago-E26: los reembolsos idempotentes (hallazgo I11): el único parcial en `id_pasarela_reembolso`, la respuesta que no pisa al aviso y el reintento con la misma llave, también en la pasarela simulada (design.md, decisión 58) — test: `servidor/tests/Feature/Pago/ReembolsoAlRechazarTest.php`, `servidor/tests/Feature/Pago/ReembolsoConStripeTest.php` y `servidor/tests/Feature/Pago/MigracionTest.php` — tamaño S
 
+## 7. El cobro por el precio estimado (C-296) y el error visible del pago
+
+- [x] 7.1 pago-E14: el primer checkout del pedido le crea su cobro pendiente por `pedidos.monto_estimado`, kilos por precio por kilo y sin el envío, en la pasarela que cobra en el entorno y con el pedido bloqueado; un pedido sin precio estimado responde 409 sin crear nada; `CobroSimulado` paga por el mismo camino — test: `servidor/tests/Feature/Pago/CobroDelPrecioEstimadoTest.php` y `CrearCheckoutTest.php` — tamaño S
+- [x] 7.2 pago-E30: tocar "Pagar" siempre deja una respuesta a la vista: cualquier error del checkout (404, 409, 422, 429, 5xx, sin conexión o una falla sin esperarse) muestra su mensaje y el botón vuelve a servir — test: `movil/__tests__/pago/abrir-checkout.test.tsx` — tamaño S
+- [x] 7.3 pago-E31 y pago-E33, en el servidor: "Mis pedidos" y el detalle traen el pago que espera un pedido por pagar (`App\Pedidos\PagoPendiente`); el checkout no cobra un pedido cuya ventana ya empezó; `GET /api/pagos/{id}` dice en `espera` lo que la pasarela sabe de la orden (`Pasarela::estadoDeLaOrden()`, con Stripe y con la simulada) — test: `servidor/tests/Feature/Pago/VolverAPagarTest.php` y `servidor/tests/Feature/Historial/ListaDePedidosTest.php` — tamaño M
+- [x] 7.4 pago-E31, pago-E32 y pago-E33, en la app: "Por pagar" con "Pagar" en "Mis pedidos" y en el detalle; el total en "Paga tu pedido" y lo pagado en la confirmación, sin el envío; la espera dice "No se completó el pago" con "Intentar de nuevo", o "Tu ficha de OXXO está lista" con "Ver mi ficha" — test: `movil/__tests__/historial/por-pagar.test.tsx` y `movil/__tests__/pago/volver-del-checkout.test.tsx` — tamaño M
+
 ## Horas
 
 - **Banda media de S-006:** S = 2 h, M = 5 h.
+- **El cobro por el precio estimado (sección 7, 2026-12-15):** 14 h listas (2 M y 2 S), fuera de las 47 h de las
+  secciones 1 a 4.
 - **Listas (las secciones 1 a 4):** 47 h (5 M y 11 S). Antes eran 46 h (6 M y 8 S): con Stripe, la 3.1 (la firma)
   pasa de M a S (−3 h) y entran la 3.4 y la 3.5 (2 S, +4 h). Diferencia: +1 h.
 - **Bloqueadas:** ninguna tarea.

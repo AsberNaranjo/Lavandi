@@ -26,6 +26,7 @@ class PedidoServicio extends Modelo
         'id_unidades_medida',
         'cantidad_estimada',
         'cantidad_real',
+        'cantidad_otras_prendas',
         'precio_unitario',
     ];
 
@@ -37,6 +38,7 @@ class PedidoServicio extends Modelo
         return [
             'cantidad_estimada' => 'decimal:2',
             'cantidad_real' => 'decimal:2',
+            'cantidad_otras_prendas' => 'decimal:2',
             'precio_unitario' => 'decimal:2',
             'monto_estimado' => 'decimal:2',
             'monto_real' => 'decimal:2',

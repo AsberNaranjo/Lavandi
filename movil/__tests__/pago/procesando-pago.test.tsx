@@ -180,10 +180,8 @@ describe('pago-E08: a los 3 minutos deja de esperar y ofrece volver a consultar'
       expect(
         screen.getByText('Todavía no recibimos la confirmación de tu pago. Puedes volver a consultar en un momento.'),
       ).toBeOnTheScreen();
-      // Con OXXO, el pago llega cuando la persona paga su ficha en la tienda (pago-E12).
-      expect(
-        screen.getByText('Si elegiste pagar en OXXO, tu pedido se confirma cuando pagues tu ficha en la tienda.'),
-      ).toBeOnTheScreen();
+      // La ficha de OXXO tiene su propio aviso (pago-E33): la revisión ya no habla de ella.
+      expect(screen.queryByText(/OXXO/)).not.toBeOnTheScreen();
       expect(tituloDelContenido('Procesando pago')).not.toBeOnTheScreen();
       const consultas = servidor.consultasDelCobro();
       // Cada 5 segundos durante 3 minutos: la primera al abrir y una más cada 5 segundos.

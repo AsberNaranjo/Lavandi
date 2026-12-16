@@ -111,7 +111,11 @@ class ListaTest extends TestCase
                 'codigo' => 'estandar',
                 'nombre' => 'Lavado estándar',
                 'unidad' => ['codigo' => 'kg', 'nombre' => 'kilo'],
+                // Los kilos de otras prendas del resumen de prueba (C-298).
+                'cantidad_estimada' => '5.50',
+                'cantidad_otras_prendas' => '5.50',
             ]],
+            'prendas' => [],
             'zona_horaria' => self::ZONA_HORARIA,
             'ventana' => [
                 'inicio' => self::JUEVES_DE_PRUEBA.'T11:00:00-06:00',

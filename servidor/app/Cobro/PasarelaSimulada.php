@@ -60,6 +60,9 @@ final class PasarelaSimulada implements Pasarela
     /** Los reembolsos que hizo, por su llave de idempotencia, en la caché. */
     private const REEMBOLSOS = 'pasarela-simulada:reembolsos';
 
+    /** Las órdenes cuya persona eligió pagar en efectivo y cuya ficha espera el pago, en la caché. */
+    private const FICHAS = 'pasarela-simulada:fichas';
+
     /**
      * Las peticiones que recibió, en orden.
      *
@@ -133,6 +136,34 @@ final class PasarelaSimulada implements Pasarela
         }
 
         return isset($this->vencidas[$idOrden]) ? null : $this->urlDelCheckout($idOrden);
+    }
+
+    /**
+     * Una orden con su pago en los libros va en camino; una con su ficha de efectivo, espera el pago en la tienda; las
+     * demás, sin completar (pago-E33).
+     */
+    public function estadoDeLaOrden(string $idOrden): string
+    {
+        $this->peticiones[] = [
+            'operacion' => 'consultar_estado',
+            'autorizacion' => $this->autorizacion(),
+            'orden' => $idOrden,
+        ];
+
+        return match (true) {
+            array_key_exists($idOrden, $this->pagos()) => EstadoDeLaOrden::PAGO_EN_CAMINO,
+            array_key_exists($idOrden, Cache::get(self::FICHAS, [])) => EstadoDeLaOrden::PAGO_EN_TIENDA,
+            default => EstadoDeLaOrden::SIN_COMPLETAR,
+        };
+    }
+
+    /**
+     * La persona eligió pagar en efectivo en el checkout de la orden y su ficha espera el pago en la tienda, como el vale
+     * de OXXO de Stripe (pago-E12 y pago-E33). Para las pruebas y la página de checkout de desarrollo.
+     */
+    public function generarFicha(string $idOrden): void
+    {
+        Cache::forever(self::FICHAS, [...Cache::get(self::FICHAS, []), $idOrden => true]);
     }
 
     /**

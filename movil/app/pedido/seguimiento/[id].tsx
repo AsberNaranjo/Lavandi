@@ -14,7 +14,10 @@
 // (src/estados/CancelacionDelPedido.tsx): el botón con su confirmación si el servidor dice que se puede, por qué ya no
 // si pasó la hora, o el pedido cancelado con su devolución (estados-E20, E31 y E32). Si la lavandería lo rechazó, su
 // motivo y su devolución (src/estados/PedidoRechazado.tsx; estados-E19, pago-E25).
-import { useLocalSearchParams } from 'expo-router';
+//
+// Un pedido que espera su pago lleva, debajo del seguimiento, su precio estimado y "Pagar", que abre la pantalla de pago
+// del pedido (pago-E31; src/pago/PorPagarDelPedido.tsx): así se vuelve a pagar después de cerrar el checkout o la app.
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { mensajeDeLaFalla } from '../../../src/cercanas/textos';
@@ -24,6 +27,8 @@ import { CancelacionDelPedido } from '../../../src/estados/CancelacionDelPedido'
 import { PedidoRechazado } from '../../../src/estados/PedidoRechazado';
 import { useSeguimiento } from '../../../src/estados/useSeguimiento';
 import { useRegresar } from '../../../src/navegacion/regresar';
+import { PorPagarDelPedido } from '../../../src/pago/PorPagarDelPedido';
+import { rutaDelPago } from '../../../src/pedido/rutas';
 import { FallaConReintento } from '../../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { SeguimientoDelPedido } from '../../../src/piezas/SeguimientoDelPedido';
@@ -31,6 +36,7 @@ import { letra } from '../../../src/tema/letra';
 import { color, espaciado, tipografia } from '../../../src/tema/theme';
 
 export default function Seguimiento() {
+  const router = useRouter();
   const regresar = useRegresar('/inicio');
   const { id } = useLocalSearchParams<{ id: string }>();
   const { pedido, falla, ponerAlDia, consultarDeNuevo } = useSeguimiento(id);
@@ -47,6 +53,9 @@ export default function Seguimiento() {
         <View style={estilos.detalle}>
           <SeguimientoDelPedido folio={pedido.folio} lavanderia={pedido.lavanderia.nombre} pasos={pasosALaVista(pedido)} />
           <PedidoRechazado pedido={pedido} />
+          {pedido.por_pagar ? (
+            <PorPagarDelPedido pago={pedido.por_pagar} alPagar={() => router.push(rutaDelPago(pedido.id_publico))} />
+          ) : null}
           <CancelacionDelPedido pedido={pedido} alCancelar={ponerAlDia} alNoPoder={consultarDeNuevo} />
         </View>
       ) : null}

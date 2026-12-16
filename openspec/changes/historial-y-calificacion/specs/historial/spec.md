@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Lista de pedidos del usuario
-La app DEBE (MUST) mostrar al usuario la lista de sus pedidos, cada uno con su folio, su fecha, su lavandería y su estado, y la API DEBE (MUST) entregarle solo los pedidos que él hizo.
+La app DEBE (MUST) mostrar al usuario la lista de sus pedidos, cada uno con su folio, su fecha, su lavandería y su estado, y la API DEBE (MUST) entregarle solo los pedidos que él hizo. Un pedido que espera su pago aparece sin folio, "Por pagar", para pagarlo desde la lista (pago-E31, C-296).
 
 Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #11, #12 y #13) y `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Separación por tipo de usuario)
 

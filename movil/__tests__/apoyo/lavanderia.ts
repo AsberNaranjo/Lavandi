@@ -115,6 +115,8 @@ export interface DatosDelPedido {
   hora_inicio: string;
   hora_fin: string;
   servicio: { codigo: string; nombre: string };
+  /** Lo que la persona dijo que lleva (C-298 y C-299): sus prendas y los kilos que se esperan. Sin ello, nada. */
+  lleva?: { prendas: { nombre: string; variante: string; piezas: number }[]; kilos: string | null };
 }
 
 /** Un pedido nuevo de la mañana del jueves 3 de diciembre. */
@@ -213,7 +215,15 @@ export function pedidoEn(
     estado: { codigo, nombre: NOMBRES[codigo] },
     por_responder: codigo === 'confirmado',
     siguiente: siguiente ? { estado: siguiente, boton: NOMBRES[siguiente], ...fotos } : null,
-    servicios: [{ ...datos.servicio, unidad: { codigo: 'kg', nombre: 'kilo' } }],
+    servicios: [
+      {
+        ...datos.servicio,
+        unidad: { codigo: 'kg', nombre: 'kilo' },
+        cantidad_estimada: datos.lleva?.kilos ?? null,
+        cantidad_otras_prendas: null,
+      },
+    ],
+    prendas: datos.lleva?.prendas ?? [],
     zona_horaria: 'America/Mexico_City',
     ventana: {
       inicio: `${datos.fecha}T${datos.hora_inicio}:00-06:00`,

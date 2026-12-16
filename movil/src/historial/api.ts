@@ -1,13 +1,14 @@
 // La consulta de "Mis pedidos" (openspec/changes/historial-y-calificacion, historial-E01, E03 y E04): la lista de los
 // pedidos del usuario, con el token de la sesión, y, si hay filtro, solo los de un rango de días. El servidor solo
-// entrega los del usuario (historial-E02) y solo los confirmados, así que el folio siempre viene. Cada pedido trae lo que
-// pinta la lista: el folio, la fecha, la lavandería, el estado y su calificación del servicio, si ya la tiene
-// (historial-E06). Y la calificación del servicio de un pedido, de 1 a 5 estrellas con un comentario opcional
+// entrega los del usuario (historial-E02): los confirmados, con su folio, y los que esperan su pago, sin folio y con el
+// pago que esperan, para pagarlos desde la lista (pago-E31). Cada pedido trae lo que pinta la lista: el folio, la fecha,
+// la lavandería, el estado y su calificación del servicio, si ya la tiene (historial-E06). Y la calificación del servicio de un pedido, de 1 a 5 estrellas con un comentario opcional
 // (historial-E06 a E08), con el "Contrato de la API: la calificación" de
 // openspec/changes/historial-y-calificacion/design.md. Como las demás consultas, nunca lanza: devuelve un Resultado.
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
 import { leerEstado, type EstadoDelPedido } from '../estados/api';
+import { leerPorPagar, type PagoPorHacer } from '../pago/porPagar';
 
 /**
  * El contrato de la consulta con el servidor, en un solo lugar para ajustarlo: GET <ruta>?<desde>=AAAA-MM-DD&<hasta>=
@@ -44,7 +45,8 @@ export interface RangoDeFechas {
 /** Un pedido de la lista, con los nombres de campo del servidor. */
 export interface PedidoDelHistorial {
   id_publico: string;
-  folio: string;
+  /** Vacío mientras espera su pago. */
+  folio: string | null;
   /** AAAA-MM-DD: la fecha de la recolección en la hora de la plaza, que se muestra tal cual, sin pasarla a otra zona. */
   fecha: string;
   lavanderia: { id_publico: string; nombre: string };
@@ -52,6 +54,8 @@ export interface PedidoDelHistorial {
   estado: EstadoDelPedido;
   /** null mientras no se califica (historial-E06). Un servidor que todavía no lo manda cuenta como sin calificar. */
   calificacion: CalificacionDelPedido | null;
+  /** El pago que espera, si espera uno (pago-E31); null si ya se pagó o el servidor no lo manda. */
+  por_pagar: PagoPorHacer | null;
 }
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -82,7 +86,7 @@ function leerPedido(datos: unknown): PedidoDelHistorial | null {
   if (
     !esObjeto(datos) ||
     typeof datos.id_publico !== 'string' ||
-    typeof datos.folio !== 'string' ||
+    !(datos.folio === null || typeof datos.folio === 'string') ||
     typeof datos.fecha !== 'string' ||
     !FECHA.test(datos.fecha) ||
     !esObjeto(datos.lavanderia) ||
@@ -103,6 +107,7 @@ function leerPedido(datos: unknown): PedidoDelHistorial | null {
     lavanderia: { id_publico: datos.lavanderia.id_publico, nombre: datos.lavanderia.nombre },
     estado,
     calificacion,
+    por_pagar: leerPorPagar(datos.por_pagar),
   };
 }
 

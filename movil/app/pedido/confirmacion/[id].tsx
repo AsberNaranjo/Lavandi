@@ -19,9 +19,10 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { MENSAJES } from '../../../src/acceso/mensajes';
 import { useAbrirComoPrimera } from '../../../src/navegacion/regresar';
 import { estaConfirmado, type FallaAlConsultar, type Pedido } from '../../../src/pedido/api';
+import { kilosDelServidorEnTexto, montoEnTexto } from '../../../src/pedido/kilos';
 import { vaciarPedidoEnCurso } from '../../../src/pedido/pedidoEnCurso';
-import { ResumenDelPedido } from '../../../src/pedido/ResumenDelPedido';
-import { TEXTOS_DE_LA_CONFIRMACION } from '../../../src/pedido/textos';
+import { RenglonDeMonto, ResumenDelPedido } from '../../../src/pedido/ResumenDelPedido';
+import { notaDelPrecioEstimado, TEXTOS_DE_LA_CONFIRMACION } from '../../../src/pedido/textos';
 import { usePedido } from '../../../src/pedido/usePedido';
 import { Boton } from '../../../src/piezas/Boton';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
@@ -65,8 +66,11 @@ export default function Confirmacion() {
   );
 }
 
-// El folio y el resumen del pedido Confirmado (confirmacion-E09).
+// El folio y el resumen del pedido Confirmado (confirmacion-E09), con sus kilos y lo que se pagó: el monto del cobro,
+// su precio estimado, sin el envío (pago-E32; C-296).
 function Confirmado({ pedido }: { pedido: Pedido }) {
+  const monto = montoEnTexto(pedido.monto_estimado);
+  const kilos = pedido.servicios.length === 1 ? kilosDelServidorEnTexto(pedido.servicios[0].cantidad_estimada) : null;
   return (
     <>
       <View style={estilos.encabezado}>
@@ -79,9 +83,19 @@ function Confirmado({ pedido }: { pedido: Pedido }) {
       <ResumenDelPedido
         lavanderia={pedido.lavanderia.nombre}
         servicio={pedido.servicios.map(({ nombre }) => nombre).join(', ')}
+        kilos={kilos ?? undefined}
         ventana={pedido.ventana}
         recogida={pedido.recogida}
-      />
+      >
+        {monto ? (
+          <RenglonDeMonto
+            testID="renglon-pagaste"
+            etiqueta={TEXTOS_DE_LA_CONFIRMACION.pagaste}
+            cifra={monto}
+            nota={notaDelPrecioEstimado(pedido)}
+          />
+        ) : null}
+      </ResumenDelPedido>
     </>
   );
 }

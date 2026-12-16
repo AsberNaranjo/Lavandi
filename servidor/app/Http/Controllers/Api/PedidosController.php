@@ -12,6 +12,7 @@ use App\Http\Resources\PedidoResource;
 use App\Models\Lavanderia;
 use App\Models\Usuario;
 use App\Pedidos\CreacionDePedido;
+use App\Pedidos\KilosEstimados;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -58,10 +59,24 @@ use Illuminate\Support\Str;
  *           "nombre": "Lavado estándar",
  *           "unidad": { "codigo": "kg", "nombre": "kilo" },
  *           "precio_unitario": "18.00",               texto en pesos, con dos decimales: el copiado al crear el pedido
- *           "cantidad_estimada": null,                vacía hasta DD-012
- *           "monto_estimado": null                    vacío hasta DD-012; la base lo calcula, cantidad por precio
+ *           "cantidad_estimada": "5.50" | null,       los kilos del servicio, en texto con dos decimales: los teóricos
+ *                                                     de las prendas por kilo más los de otras prendas (C-298); vacía
+ *                                                     sin kilos, como un pedido solo de prendas por pieza
+ *           "cantidad_otras_prendas": "2.00" | null,  los kilos aproximados de otras prendas, fuera del catálogo
+ *           "monto_estimado": "99.00" | null          kilos por precio por kilo: lo calcula la base
  *         }
  *       ],                                            uno por ahora; varios, si DD-098 lo pide
+ *       "prendas": [                                  las que agregó la persona y cuántas, copiadas al crear el pedido
+ *         {                                           (C-298 y C-299)
+ *           "nombre": "Pantalones",
+ *           "variante": "Mezclilla" | "",
+ *           "forma_cobro": "kilo" | "pieza",
+ *           "piezas": 2,
+ *           "peso_kg": "0.600" | null,                el teórico de una pieza, en las que se cobran por kilo
+ *           "precio_pieza": "120.00" | null,          en las que se cobran por pieza
+ *           "monto": "240.00" | null                  piezas por precio, en las que se cobran por pieza
+ *         }
+ *       ],
  *       "zona_horaria": "America/Mexico_City",        la de la plaza de la lavandería
  *       "ventana": {
  *         "inicio": "2026-12-03T11:00:00-06:00",      ISO 8601 con el desfase de la plaza, como lo da la agenda
@@ -83,7 +98,9 @@ use Illuminate\Support\Str;
  *         "longitud": -104.6532
  *       },
  *       "entrega": { ...igual que recogida... },      la misma copia si se entrega en la recogida
- *       "monto_estimado": null,                       vacío hasta DD-012 y DD-010 (confirmacion-E02)
+ *       "monto_estimado": "99.00" | null,             el precio estimado del pedido, la suma de sus servicios, sin el
+ *                                                     envío (confirmacion-E02; C-296): es el monto de su cobro
+ *                                                     (pago-E14). Vacío en un pedido creado antes de pedir los kilos
  *       "envio": null,                                vacío hasta DD-019 y DD-025 (confirmacion-E03)
  *       "cancelacion": {                              si su dueño lo puede cancelar ahora (C-259 y C-289; estados-E28
  *         "se_puede": true,                           y E29): el detalle está en CancelacionesController
@@ -98,6 +115,11 @@ use Illuminate\Support\Str;
  *       "rechazo": null | { "motivo": "Hoy no tenemos lugar.", "rechazado_en": "2026-12-03T15:30:00Z" }
  *                                                     si la lavandería lo rechazó: su motivo y la hora, en UTC
  *                                                     (estados-E19, lectura provisional de DD-103)
+ *       "por_pagar": null | {                         el pago que espera, mientras sigue en el estado previo al pago
+ *         "monto": "99.00" | null,                    (pago-E31; App\Pedidos\PagoPendiente): su precio estimado,
+ *         "se_puede": true,                           si todavía se paga y, si no, por qué: sin precio estimado o
+ *         "motivo": null | "sin_precio_estimado" | "hora_de_recoleccion_pasada"   con su ventana ya empezada.
+ *       }                                             null si ya se pagó, se canceló o está en otro estado
  *     }
  *
  * La cancelación es POST /api/pedidos/{id_publico}/cancelar, con su contrato en CancelacionesController.
@@ -109,6 +131,16 @@ use Illuminate\Support\Str;
  *     {
  *       "lavanderia": "01jd8x6m3v2c9q4w5e7r8t0y1u",    obligatorio: el id_publico de la lavandería elegida
  *       "servicio": "estandar",                         obligatorio: el código del servicio, de los que da su perfil
+ *       "prendas": [                                    opcional: sus prendas del catálogo y cuántas piezas de cada una
+ *         { "prenda": "01jd…", "piezas": 3 }             (GET /api/catalogos/prendas; C-298 y C-299), del grupo de su
+ *       ],                                              servicio, sin repetir, de 1 a 99 piezas (config/pedidos.php)
+ *       "kilos": 2.5,                                   los kilos aproximados de otras prendas que no están en el
+ *                                                       catálogo: número o texto, con hasta dos decimales, entre el
+ *                                                       mínimo y el máximo y en el paso que da el perfil de la
+ *                                                       lavandería en "kilos" (config/pedidos.php; C-296 y C-298;
+ *                                                       confirmacion-E17). Sin prendas, obligatorio
+ *     Los kilos del servicio son los teóricos de las prendas por kilo más estos; el precio estimado, esos kilos por el
+ *     precio por kilo más las prendas por pieza por su precio de la libreta (C-299).
  *       "ventana": {                                    obligatoria: tal como la dio
  *         "inicio": "2026-12-03T11:00:00-06:00",        GET /api/lavanderias/{id_publico}/ventanas
  *         "fin": "2026-12-03T12:00:00-06:00"
@@ -120,7 +152,8 @@ use Illuminate\Support\Str;
  *
  *     201  { "pedido": { ...el pedido... } }
  *          El pedido nace en el estado previo al pago: "folio" y "confirmado_en" vacíos y "estado.visible_usuario"
- *          false. Pasa a Confirmado solo cuando la pasarela confirma el pago (C-188); la app sigue al pago.
+ *          false, con sus kilos y su precio estimado. Pasa a Confirmado solo cuando la pasarela confirma el pago
+ *          (C-188); la app sigue al pago, que crea el cobro por ese precio estimado (pago-E14).
  *
  *     Antes de crear nada, el servidor vuelve a validar la ventana y las direcciones con las mismas reglas con que se
  *     ofrecieron (confirmacion-E08). Cada error va en su campo, para que la app lleve a elegir solo eso de nuevo, con
@@ -150,7 +183,20 @@ use Illuminate\Support\Str;
  *                                                  nuevo para usarla." La app ofrece guardarla otra vez
  *                                                  (POST /api/direcciones) y usa la nueva
  *     422  { "message": "...", "errors": { "servicio": ["La lavandería no ofrece ese servicio."] } }
- *          El servicio no lo ofrece la lavandería, o no está activo.
+ *          El servicio no lo ofrece la lavandería, o no está activo; o lleva kilos y no se cobra por kilo: "Ese
+ *          servicio no se cobra por kilo: agrega tus prendas por pieza." (el lavado en seco espera su unidad, DD-010).
+ *     422  { "message": "...", "errors": { "prendas.0.prenda": ["Esa prenda no es de este servicio."] } }
+ *          Una prenda no sirve (confirmacion-E17): no existe, está inactiva o es de otro grupo que su servicio; falta,
+ *          se repite ("Esa prenda ya está en el pedido."), o sus piezas no van de 1 al máximo ("Las piezas de cada
+ *          prenda van de 1 a 99."); o son demasiadas prendas distintas.
+ *     422  { "message": "Los kilos van de 1 a 50.", "errors": { "kilos": ["Los kilos van de 1 a 50."] } }
+ *          Los kilos de otras prendas faltan o no sirven, con los límites de la configuración (confirmacion-E17).
+ *          Los motivos:
+ *            "Agrega tus prendas o los kilos aproximados de otras prendas."   sin prendas ni kilos
+ *            "Los kilos van en número."
+ *            "Los kilos van con hasta dos decimales."
+ *            "Los kilos van de <mínimo> a <máximo>."
+ *            "Los kilos van de <paso> en <paso>."
  *     422  { "message": "...", "errors": { "recogida": ["Falta la dirección de recogida."] } }
  *          Falta un campo o no es válido.
  *     404  { "message": "No existe la lavandería." }
@@ -160,7 +206,8 @@ use Illuminate\Support\Str;
  *     503  { "message": "La agenda de la plaza no está configurada." }
  *          A la plaza le falta una de las dos claves de su agenda (App\Agenda\ParametrosDeAgenda).
  *     503  { "message": "Todavía no se pueden crear pedidos." }
- *          Falta el estado previo al pago (config/pedidos.php; DD-123).
+ *          Falta el estado previo al pago (config/pedidos.php; DD-123), o los kilos de config/pedidos.php no sirven
+ *          (App\Pedidos\KilosEstimados).
  *
  *     En ningún error se crea el pedido.
  *
@@ -197,17 +244,20 @@ use Illuminate\Support\Str;
  *            "pedidos": [
  *              {
  *                "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1z",   el de GET /api/pedidos/{id_publico}
- *                "folio": "X4TCWWR5",                          siempre lleno: solo vienen pedidos confirmados
+ *                "folio": "X4TCWWR5" | null,                   vacío en un pedido que espera su pago
  *                "fecha": "2026-12-03",                        la de la recolección, en la hora de la plaza
  *                "lavanderia": { "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1u", "nombre": "Lavandería de prueba 1" },
  *                "estado": { "codigo": "entregado", "nombre": "Entregado", "visible_usuario": true },
- *                "calificacion": null | { "estrellas": 4, "comentario": "La ropa llegó limpia." | null }
- *              }                                             la calificación del servicio, si ya la hizo
+ *                "calificacion": null | { "estrellas": 4, "comentario": "La ropa llegó limpia." | null },
+ *                                                            la calificación del servicio, si ya la hizo
  *                                                            (historial-E06; POST /api/pedidos/{id_publico}/calificacion)
+ *                "por_pagar": null | { "monto": "99.00" | null, "se_puede": true,
+ *                                      "motivo": null | "sin_precio_estimado" | "hora_de_recoleccion_pasada" }
+ *              }                                             el pago que espera, igual que en el pedido (pago-E31)
  *            ]
  *          }
- *          Solo los pedidos de la cuenta (historial-E02) y solo los confirmados, con "confirmado_en" lleno: uno que
- *          espera su pago no entró al flujo y no tiene folio ni estado que nombrar (C-188; ADR-0021). Del más reciente
+ *          Solo los pedidos de la cuenta (historial-E02): los confirmados, con "confirmado_en" lleno, y los que esperan
+ *          su pago, sin folio, para que su dueño los pague desde la lista (pago-E31; C-296). Del más reciente
  *          al más antiguo por la recolección, y con la misma recolección, del más nuevo al más viejo. Sin paginación:
  *          todos los del rango. Sin pedidos, o sin pedidos en el rango, "pedidos" llega vacía (historial-E04).
  *     422  { "message": "...", "errors": { "desde": ["La fecha desde va como AAAA-MM-DD."] } }
@@ -252,6 +302,8 @@ class PedidosController extends Controller
             $usuario,
             $lavanderia,
             $peticion->validated('servicio'),
+            array_values($peticion->validated('prendas') ?? []),
+            $peticion->validated('kilos') === null ? null : KilosEstimados::normalizar($peticion->validated('kilos')),
             $peticion->validated('ventana'),
             $direcciones,
         );
@@ -292,7 +344,7 @@ class PedidosController extends Controller
         $usuario = $peticion->user();
 
         $pedidos = $this->autorizacion->pedidosVisibles($usuario)
-            ->confirmados()
+            ->confirmadosOPorPagar()
             ->recolectadosEntre($peticion->validated('desde'), $peticion->validated('hasta'))
             ->delMasRecienteAlMasAntiguo()
             ->with(['plaza', 'lavanderia', 'estado.paso', 'calificacionDelServicio'])

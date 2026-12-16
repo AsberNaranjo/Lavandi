@@ -3,7 +3,8 @@
 // último, el resumen (resumen-y-confirmacion). Después vienen el pago (sus textos, en src/pago/textos.ts) y la
 // confirmación.
 import { MENSAJES, mensajeGeneral } from '../acceso/mensajes';
-import type { FallaAlCrear } from './api';
+import type { FallaAlCrear, Pedido } from './api';
+import { kilosDelServidorEnTexto } from './kilos';
 
 const PASOS_DEL_PEDIDO = 4;
 
@@ -20,6 +21,48 @@ export const TEXTOS_DEL_PEDIDO = {
   faltaElServicio: 'Elige un tipo de servicio para continuar.',
 } as const;
 
+// Los kilos aproximados de otras prendas, las que no están en la libreta, en el paso del servicio (C-296 y C-298;
+// confirmacion-E16). La ayuda dice cómo calcularlos con una báscula, sin suponer cuánto pesa cada prenda. Lo que pasa si
+// al pesar sale otra cantidad no se dice, porque no está decidido (DD-012).
+export const TEXTOS_DE_LOS_KILOS = {
+  pregunta: 'Otras prendas (kilos aproximados)',
+  kilosQueLlevas: 'Kilos de otras prendas',
+  quitar: (paso: string) => `Quitar ${paso}`,
+  agregar: (paso: string) => `Agregar ${paso}`,
+  limites: (minimo: string, maximo: string) => `Ninguno, o de ${minimo} a ${maximo}.`,
+  comoCalcular:
+    'Para lo que no está en la lista. Pésate en una báscula con esa ropa en la bolsa y después sin ella: la diferencia son los kilos.',
+} as const;
+
+// Las prendas de la libreta que la persona agrega, en el paso del servicio (C-298 y C-299; confirmacion-E16), y el
+// desglose del precio estimado, que se repite en el resumen. Cuándo se paga lo dice sin ambigüedad (C-299).
+export const TEXTOS_DE_LAS_PRENDAS = {
+  queLlevas: '¿Qué llevas?',
+  ayuda: 'Agrega tus prendas y cuántas de cada una. Las que tienen peso se cobran por kilo; las demás, por pieza.',
+  eligeUnServicio: 'Elige un servicio para ver sus prendas.',
+  cargando: 'Cargando las prendas…',
+  // El catálogo no llegó: se puede seguir con los kilos de otras prendas.
+  noLlegoLaLista: 'No pudimos cargar la lista de prendas. Puedes indicar los kilos aproximados.',
+  porKilo: (peso: string) => `${peso} kg cada una · por kilo`,
+  porPieza: (precio: string) => `${precio} por pieza`,
+  quitar: (prenda: string) => `Quitar una pieza de ${prenda}`,
+  agregar: (prenda: string) => `Agregar una pieza de ${prenda}`,
+  piezas: (prenda: string) => `Piezas de ${prenda}`,
+  // Sin prendas ni kilos de otras prendas no se continúa.
+  faltaQueLlevas: 'Agrega tus prendas o los kilos aproximados de otras prendas.',
+  // El desglose del precio estimado.
+  porLosKilos: (kilos: string, precio: string) => `${kilos} × ${precio} el kilo`,
+  porLasPiezas: 'Prendas por pieza',
+  precioEstimado: 'Precio estimado',
+  // Cuándo se paga (C-299), sin la marca.
+  cuandoPagas:
+    'Pagas ahora el precio estimado. Después, la lavandería acepta tu pedido y pasamos por tu ropa en el horario que elegiste. No incluye el envío.',
+  // Lo que lleva, en el resumen.
+  loQueLlevas: 'Lo que llevas',
+  otrasPrendas: (kilos: string) => `Otras prendas: ${kilos}`,
+  lineaDePrenda: (piezas: number, prenda: string) => `${piezas} × ${prenda}`,
+} as const;
+
 // El resumen, con el título del mock A09 y el componente 6 del design system (vault/design-system/componentes.md).
 export const TEXTOS_DEL_RESUMEN = {
   titulo: 'Revisa tu pedido',
@@ -29,11 +72,16 @@ export const TEXTOS_DEL_RESUMEN = {
   entrega: 'Entrega',
   // La entrega en la misma dirección de la recogida (direcciones-E09).
   mismaDeLaRecogida: 'La misma de la recogida',
-  // El renglón reservado: el precio se presenta como estimado (confirmacion-E02, DD-012 y DD-010), sin cifra inventada:
-  // solo el lugar, marcado. La política de cancelación lleva su texto (confirmacion-E04; src/pedido/cancelacion.ts). El
-  // envío no lleva renglón: el Módulo A #9 no lo enumera, y si es un cargo aparte lo dicen DD-019 y DD-025
-  // (confirmacion-E03).
+  // Los kilos que la persona calculó, en la confirmación (C-296; confirmacion-E16).
+  kilos: 'Kilos estimados',
+  // Cuándo se paga (C-299).
+  cuandoPagas: 'Cuándo pagas',
+  // El precio se presenta como estimado (confirmacion-E02): kilos por precio por kilo del servicio (C-296). La política
+  // de cancelación lleva su texto (confirmacion-E04; src/pedido/cancelacion.ts). El envío no lleva renglón: el Módulo A
+  // #9 no lo enumera, y si es un cargo aparte lo dicen DD-019 y DD-025 (confirmacion-E03); una línea bajo el precio dice
+  // que no lo incluye.
   precioEstimado: 'Precio estimado',
+  noIncluyeElEnvio: 'No incluye el envío.',
   politicaDeCancelacion: 'Política de cancelación',
   porConfirmar: 'Por confirmar',
   // Lo que espera una decisión, sin su número: las DD se quedan en el código (M17 de la auditoría del 2026-12-07).
@@ -51,10 +99,25 @@ export const TEXTOS_DE_LA_CONFIRMACION = {
   // Antes de su pago el pedido no tiene folio, y su estado no se nombra (DD-123, ADR-0021).
   tuPedido: 'Tu pedido',
   sinConfirmar: 'Todavía no está confirmado.',
+  // Lo que se pagó: el monto del cobro, el precio estimado del pedido (pago-E32; C-296).
+  pagaste: 'Pagaste',
   // No existe o es de otra cuenta: el servidor responde igual (confirmacion-E12).
   noEncontrado: 'No encontramos este pedido.',
   volverAlInicio: 'Volver al inicio',
 } as const;
+
+/**
+ * Debajo del monto del pedido, en la pantalla de pago y en la confirmación (pago-E32): de dónde sale, los kilos que
+ * calculó la persona y su servicio, y que no incluye el envío (C-296; DD-019, DD-025). "Precio estimado por 5.5 kg de
+ * Lavado estándar. No incluye el envío."
+ */
+export function notaDelPrecioEstimado({ servicios, prendas }: Pick<Pedido, 'servicios' | 'prendas'>): string {
+  const [servicio] = servicios;
+  const kilos = servicio ? kilosDelServidorEnTexto(servicio.cantidad_estimada) : null;
+  // Con prendas de la libreta, el precio sale de ellas y de sus kilos: se dice en general (C-298 y C-299).
+  const deQue = prendas > 0 ? ' de lo que llevas' : servicio && kilos ? ` por ${kilos} de ${servicio.nombre}` : ' de tu pedido';
+  return `Precio estimado${deQue}. ${TEXTOS_DEL_RESUMEN.noIncluyeElEnvio}`;
+}
 
 /**
  * El mensaje de un resumen que no se pudo aceptar y que no regresa a otro paso: el del servidor cuando dice por qué no

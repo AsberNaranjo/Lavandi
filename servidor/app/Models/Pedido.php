@@ -107,6 +107,19 @@ class Pedido extends Modelo
     }
 
     /**
+     * Los que ve su dueño en "Mis pedidos": los confirmados y los que esperan su pago, para que pueda pagarlos después
+     * (pago-E31; App\Pedidos\PagoPendiente). El estado previo al pago es el de config/pedidos.php.
+     *
+     * @param  Builder<Pedido>  $consulta
+     */
+    public function scopeConfirmadosOPorPagar(Builder $consulta): void
+    {
+        $consulta->where(fn (Builder $deLaCuenta) => $deLaCuenta
+            ->whereNotNull($consulta->qualifyColumn('confirmado_en'))
+            ->orWhereHas('estado', fn (Builder $estado) => $estado->where('codigo', config('pedidos.estado_previo_al_pago'))));
+    }
+
+    /**
      * Los pedidos activos de la lavandería: los confirmados que esperan su respuesta y los que aceptó y aún no llegan a
      * Entregado (pedidos-lavanderia-E01). Nunca uno entregado, rechazado o que espera su pago; tampoco uno de un estado
      * que se agregue después, como cancelado, mientras no se nombre aquí.
@@ -410,6 +423,16 @@ class Pedido extends Modelo
     public function servicios(): HasMany
     {
         return $this->hasMany(PedidoServicio::class, 'id_pedidos');
+    }
+
+    /**
+     * Las prendas que la persona agregó y cuántas, copiadas al crear el pedido (C-298 y C-299).
+     *
+     * @return HasMany<PedidoPrenda, $this>
+     */
+    public function prendas(): HasMany
+    {
+        return $this->hasMany(PedidoPrenda::class, 'id_pedidos');
     }
 
     /**

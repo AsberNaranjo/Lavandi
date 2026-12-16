@@ -17,8 +17,9 @@ use App\Models\Pedido;
  * implementación").
  *
  * Va por el camino real: el checkout lo abre App\Cobro\CheckoutDelCobro y el aviso lo recibe App\Cobro\RecepcionDeAvisos,
- * el mismo del webhook, firmado por la pasarela simulada. Solo prepara directo lo que todavía no tiene camino: el cobro
- * pendiente, que en el flujo real creará pago-E14 cuando DD-012 fije el monto.
+ * el mismo del webhook, firmado por la pasarela simulada. Un pedido con su precio estimado recibe su cobro de ese
+ * checkout, como cuando la persona pide pagar (pago-E14; C-296). Solo se prepara directo el cobro de una prueba que pide
+ * otro monto, o el de un pedido sin precio estimado, por el monto ficticio.
  *
  * Solo sirve con la pasarela simulada, que solo existe en local y en las pruebas (App\Cobro\Pasarelas): en cualquier
  * otro entorno, o con otra pasarela configurada, no hace nada y responde que el pago no está disponible.
@@ -26,8 +27,8 @@ use App\Models\Pedido;
 final class CobroSimulado
 {
     /**
-     * El monto ficticio del cobro de desarrollo, en pesos. El de la operación lo fija el modelo de cobro de EL CLIENTE
-     * (pago-E14, DD-012).
+     * El monto ficticio del cobro de desarrollo de un pedido sin precio estimado, en pesos. El de la operación es el
+     * precio estimado del pedido (pago-E14; C-296).
      */
     public const MONTO_DE_PRUEBA = '100.00';
 
@@ -41,15 +42,34 @@ final class CobroSimulado
      * El pedido, pagado por la pasarela simulada y por eso confirmado: con su cobro pendiente si no lo tenía, su checkout
      * y el aviso de aprobado.
      *
+     * @param  string|null  $monto  El del cobro, si la prueba pide uno; sin él, el precio estimado del pedido.
+     *
      * @throws PasarelaNoDisponible si la pasarela configurada no es la simulada
      */
-    public function pagar(Pedido $pedido, string $monto = self::MONTO_DE_PRUEBA): Pedido
+    public function pagar(Pedido $pedido, ?string $monto = null): Pedido
     {
-        $cobro = $pedido->cobro()->first() ?? $this->prepararCobro($pedido, $monto);
+        $cobro = $pedido->cobro()->first() ?? $this->cobroNuevo($pedido, $monto);
 
         $this->avisar($cobro, EventoPasarela::APROBADO);
 
         return $pedido->fresh();
+    }
+
+    /**
+     * El cobro de un pedido que no lo tenía. Sin monto dado, lo crea el checkout por el precio estimado del pedido, como
+     * cuando la persona pide pagar (pago-E14). Con un monto, o si el pedido no tiene precio estimado, se prepara aquí.
+     *
+     * @throws PasarelaNoDisponible si la pasarela configurada no es la simulada
+     */
+    private function cobroNuevo(Pedido $pedido, ?string $monto): Pago
+    {
+        if ($monto === null && $pedido->monto_estimado !== null) {
+            $this->simulada();
+
+            return $this->checkouts->abrir($pedido)->cobro;
+        }
+
+        return $this->prepararCobro($pedido, $monto ?? self::MONTO_DE_PRUEBA);
     }
 
     /**

@@ -88,7 +88,7 @@ class PagoRechazadoTest extends TestCase
                 'estado' => Pago::FALLIDO,
                 'monto' => self::MONTO_DE_PRUEBA,
                 'pagado_en' => null,
-            ]]);
+            ], 'espera' => null]);
     }
 
     #[TestDox('pago-E04: el usuario vuelve a intentar el pago del mismo cobro: pedir el checkout otra vez reabre el cobro, pendiente, con el mismo checkout vigente y sin abrir otro cobro')]

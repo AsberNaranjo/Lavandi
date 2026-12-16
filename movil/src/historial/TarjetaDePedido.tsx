@@ -9,11 +9,17 @@
 // 5" en uno ya calificado, una sola vez. Va fuera de la parte que abre el seguimiento, para que el lector de pantalla
 // llegue a ella por separado.
 //
-// Del mock no entran: el total, que espera los precios (DD-010); los servicios, que la lista no trae; ni "Repetir"
-// (historial-E05, bloqueado por BR-25).
+// Un pedido que espera su pago (pago-E31) no tiene folio: se titula "Pedido por pagar", lleva la insignia "Por pagar"
+// en el color de atención y, abajo, "Pagar $99.00", que abre la pantalla de pago del pedido; si ya no se puede pagar,
+// dice por qué en lugar del botón.
+//
+// Del mock no entran: el total de un pedido pagado; los servicios, que la lista no trae; ni "Repetir" (historial-E05,
+// bloqueado por BR-25).
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { pedidoConFolio } from '../estados/textos';
+import { pagarEnTexto, sinPagoEnTexto, TEXTOS_POR_PAGAR } from '../pago/porPagar';
+import { Boton } from '../piezas/Boton';
 import { Enlace } from '../piezas/Enlace';
 import { InsigniaDeEstado } from '../piezas/InsigniaDeEstado';
 import { letra } from '../tema/letra';
@@ -33,15 +39,27 @@ import {
 // El estado en que el pedido se puede calificar, en la lectura provisional de BR-25 (design.md, decisión 6).
 const SE_CALIFICA_EN = 'entregado';
 
+// El color de la insignia: el de error para el cancelado y el rechazado (estados-E19 y E20), el de atención para el que espera su pago
+// (pago-E31), y el de su estado para los demás.
+function tonoDelEstado({ estado, por_pagar: porPagar }: PedidoDelHistorial): string | undefined {
+  if (terminoSinServicio(estado)) {
+    return color.estado.error;
+  }
+  return porPagar ? color.estado.atencion : undefined;
+}
+
 interface Propiedades {
   pedido: PedidoDelHistorial;
   alTocar: () => void;
   alCalificar: () => void;
+  /** Abre la pantalla de pago de un pedido que espera su pago (pago-E31). */
+  alPagar: () => void;
 }
 
-export function TarjetaDePedido({ pedido, alTocar, alCalificar }: Propiedades) {
-  const { id_publico: idPublico, folio, fecha, lavanderia, estado, calificacion } = pedido;
-  const sePuedeCalificar = estado.codigo === SE_CALIFICA_EN && calificacion === null;
+export function TarjetaDePedido({ pedido, alTocar, alCalificar, alPagar }: Propiedades) {
+  const { id_publico: idPublico, folio, fecha, lavanderia, estado, calificacion, por_pagar: porPagar } = pedido;
+  const sePuedeCalificar = folio !== null && estado.codigo === SE_CALIFICA_EN && calificacion === null;
+  const sinPago = porPagar ? sinPagoEnTexto(porPagar) : null;
   return (
     <View style={estilos.tarjeta}>
       <Pressable
@@ -52,15 +70,17 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar }: Propiedades) {
         style={({ pressed }) => [estilos.contenido, pressed && estilos.presionada]}
       >
         <View style={estilos.cabecera}>
-          <Text style={[estilos.folio, letra('titulares', 'fuerte')]}>{pedidoConFolio(folio)}</Text>
+          <Text style={[estilos.folio, letra('titulares', 'fuerte')]}>
+            {folio === null ? TEXTOS_POR_PAGAR.pedidoPorPagar : pedidoConFolio(folio)}
+          </Text>
           {/* Con visible_usuario en false, la app no nombra el estado (estados-E02), salvo el cancelado, que su dueño
               canceló a tiempo, y el rechazado por la lavandería, que se dicen como tales, en el color de error
               (estados-E19 y E20). */}
-          {seNombra(estado) ? (
+          {seNombra(pedido) ? (
             <InsigniaDeEstado
               codigo={estado.codigo}
               nombre={estado.nombre}
-              tono={terminoSinServicio(estado) ? color.estado.error : undefined}
+              tono={tonoDelEstado(pedido)}
               testID="estado-del-pedido"
             />
           ) : null}
@@ -68,7 +88,20 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar }: Propiedades) {
         <Text style={[estilos.lavanderia, letra('cuerpo', 'semifuerte')]}>{lavanderia.nombre}</Text>
         <Text style={[estilos.fecha, letra('cuerpo', 'regular')]}>{fechaDelPedido(fecha)}</Text>
       </Pressable>
-      {calificacion || sePuedeCalificar ? (
+      {porPagar ? (
+        <View style={estilos.pie} testID={`por-pagar-${idPublico}`}>
+          {sinPago ? (
+            <Text style={[estilos.calificada, letra('cuerpo', 'regular')]}>{sinPago}</Text>
+          ) : (
+            <View style={estilos.pagar}>
+              <Boton variante="secundario" onPress={alPagar}>
+                {pagarEnTexto(porPagar)}
+              </Boton>
+            </View>
+          )}
+        </View>
+      ) : null}
+      {folio !== null && (calificacion || sePuedeCalificar) ? (
         <View style={estilos.pie} testID={`calificacion-${idPublico}`}>
           {calificacion ? (
             <Text
@@ -121,6 +154,9 @@ const estilos = StyleSheet.create({
   fecha: {
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
+  },
+  pagar: {
+    paddingVertical: espaciado[3],
   },
   pie: {
     minHeight: accesibilidad.area_tactil_minima_dp,

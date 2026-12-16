@@ -3,12 +3,13 @@
 // su ventana en la hora de la plaza, la recogida y la entrega. Lo usan el resumen antes del pago (confirmacion-E01) y la
 // confirmación con el folio (confirmacion-E09), que no lleva la entrega. Colores y medidas de theme.ts (ADR-0013).
 //
-// Abajo van los renglones que pase la pantalla: en el resumen, el precio estimado, reservado sin cifra con
-// RenglonReservado mientras esperan DD-012 y DD-010 (confirmacion-E02), y la política de cancelación de C-259 y C-289,
-// con su texto en RenglonDeTexto (confirmacion-E04). El envío
-// no lleva renglón mientras DD-019 y DD-025 no digan si es un cargo aparte (confirmacion-E03). Los íconos del mock no entran: la app no tiene una librería de íconos, y cada dato
-// lleva su etiqueta escrita. Tampoco entran "Cambiar servicio", "Cambiar ventana" ni "Cambiar dirección": los pasos
-// anteriores se alcanzan con "Regresar".
+// Debajo del servicio, si la pantalla los pasa, los kilos que la persona calculó (C-296; confirmacion-E16). Abajo van
+// los renglones que pase la pantalla: en el resumen, el precio estimado con su cifra, kilos por precio por kilo, en
+// RenglonDeMonto, con la nota de que no incluye el envío (confirmacion-E02 y E03), y la política de cancelación de
+// C-259 y C-289, con su texto en RenglonDeTexto (confirmacion-E04). El envío no lleva renglón mientras DD-019 y DD-025
+// no digan si es un cargo aparte (confirmacion-E03). Los íconos del mock no entran: la app no tiene una librería de
+// íconos, y cada dato lleva su etiqueta escrita. Tampoco entran "Cambiar servicio", "Cambiar ventana" ni "Cambiar
+// dirección": los pasos anteriores se alcanzan con "Regresar".
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -18,7 +19,7 @@ import type { Direccion } from '../direcciones/api';
 import { complementoEnTexto, senasEnTexto } from '../direcciones/textos';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
-import { TEXTOS_DEL_RESUMEN } from './textos';
+import { TEXTOS_DE_LAS_PRENDAS, TEXTOS_DEL_RESUMEN } from './textos';
 
 /** Lo que el resumen muestra de una dirección: una guardada o la copia que guardó el pedido. */
 export type DireccionALaVista = Pick<
@@ -30,6 +31,10 @@ interface Propiedades {
   lavanderia: string;
   /** El nombre del servicio elegido. */
   servicio: string;
+  /** Los kilos que la persona calculó, ya en texto ("5.5 kg"), en la confirmación. Sin ellos, no se muestran. */
+  kilos?: string;
+  /** Lo que lleva, en renglones ("3 × Pantalones · Mezclilla"), en el resumen (C-298). Sin ellos, no se muestra. */
+  loQueLleva?: string[];
   /** La ventana como la dio el servidor, con su fecha y sus horas en la hora de la plaza. */
   ventana: Ventana;
   recogida: DireccionALaVista;
@@ -39,11 +44,29 @@ interface Propiedades {
   children?: ReactNode;
 }
 
-export function ResumenDelPedido({ lavanderia, servicio, ventana, recogida, entrega, children }: Propiedades) {
+export function ResumenDelPedido({
+  lavanderia,
+  servicio,
+  kilos,
+  loQueLleva = [],
+  ventana,
+  recogida,
+  entrega,
+  children,
+}: Propiedades) {
   return (
     <View style={estilos.tarjeta} testID="resumen-del-pedido">
       <Text style={[estilos.lavanderia, letra('titulares', 'fuerte')]}>{lavanderia}</Text>
       <Dato testID="dato-servicio" etiqueta={TEXTOS_DEL_RESUMEN.servicio} valor={servicio} />
+      {kilos ? <Dato testID="dato-kilos" etiqueta={TEXTOS_DEL_RESUMEN.kilos} valor={kilos} /> : null}
+      {loQueLleva.length > 0 ? (
+        <Dato
+          testID="dato-lo-que-lleva"
+          etiqueta={TEXTOS_DE_LAS_PRENDAS.loQueLlevas}
+          valor={loQueLleva[0]}
+          lineas={loQueLleva.slice(1)}
+        />
+      ) : null}
       {/* "Jueves 3 de diciembre · 11:00 – 12:00": la fecha y las horas de la plaza, sin pasarlas a las del teléfono. */}
       <Dato testID="dato-recoleccion" etiqueta={TEXTOS_DEL_RESUMEN.recoleccion} valor={eleccionEnTexto(ventana, null)} />
       <DatoDeDireccion testID="dato-recogida" etiqueta={TEXTOS_DEL_RESUMEN.recogida} direccion={recogida} />
@@ -97,6 +120,32 @@ export function RenglonDeTexto({ etiqueta, texto, testID }: { etiqueta: string; 
     <View style={estilos.dato} testID={testID}>
       <Text style={[estilos.etiquetaDelRenglon, letra('cuerpo', 'regular')]}>{etiqueta}</Text>
       <Text style={[estilos.textoDelRenglon, letra('cuerpo', 'regular')]}>{texto}</Text>
+    </View>
+  );
+}
+
+/**
+ * Un renglón con su etiqueta y su cifra a la derecha, y debajo, si la lleva, una nota en el tono suave: el precio
+ * estimado del resumen, con "No incluye el envío." (confirmacion-E02 y E03). Se lee entero: "Precio estimado, $99.00".
+ */
+export function RenglonDeMonto({
+  etiqueta,
+  cifra,
+  nota,
+  testID,
+}: {
+  etiqueta: string;
+  cifra: string;
+  nota?: string;
+  testID: string;
+}) {
+  return (
+    <View style={estilos.dato} testID={testID}>
+      <View style={estilos.renglon} accessible accessibilityLabel={`${etiqueta}, ${cifra}`}>
+        <Text style={[estilos.etiquetaDelRenglon, letra('cuerpo', 'regular')]}>{etiqueta}</Text>
+        <Text style={[estilos.cifra, letra('cuerpo', 'fuerte')]}>{cifra}</Text>
+      </View>
+      {nota ? <Text style={[estilos.linea, letra('cuerpo', 'regular')]}>{nota}</Text> : null}
     </View>
   );
 }
@@ -169,6 +218,11 @@ const estilos = StyleSheet.create({
     flex: 1,
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.cuerpo,
+  },
+  cifra: {
+    color: color.semantico.texto,
+    fontSize: tipografia.escala.cuerpo_grande,
+    fontVariant: ['tabular-nums'],
   },
   textoDelRenglon: {
     color: color.semantico.texto,

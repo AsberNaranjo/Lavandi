@@ -42,6 +42,11 @@ use Illuminate\Support\Str;
  *             "unidad": { "codigo": "kg", "nombre": "kilo" }
  *           }
  *         ],                                             solo los que ofrece y están activos, en el orden del catálogo
+ *         "kilos": {                                     cómo elige la persona los kilos que calcula que lleva, para
+ *           "minimo": "1.00",                            el precio estimado del pedido (C-296; confirmacion-E16): los
+ *           "maximo": "50.00",                           mismos que valida POST /api/pedidos. Texto con dos decimales.
+ *           "paso": "0.50"                               Salen de config/pedidos.php, no de la lavandería; null si
+ *         } | null,                                      la configuración no sirve (App\Pedidos\KilosEstimados)
  *         "calificacion_promedio": 4.25 | null,          de 1 a 5, con dos decimales; null sin calificaciones, nunca 0
  *         "numero_de_calificaciones": 4,
  *         "resenas": [

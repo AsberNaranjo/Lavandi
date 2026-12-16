@@ -43,6 +43,8 @@ const PERFIL = {
   descripcion: null,
   fotos: [],
   servicios: [ESTANDAR, PLANCHADO],
+  // Los límites de los kilos del pedido, como los da el servidor (confirmacion-E16).
+  kilos: { minimo: '1.00', maximo: '50.00', paso: '0.50' },
   calificacion_promedio: null,
   numero_de_calificaciones: 0,
   resenas: [],
@@ -68,6 +70,10 @@ function servidor() {
     }
     if (ruta === `/lavanderias/${ID}`) {
       return respuesta(200, { lavanderia: PERFIL });
+    }
+    // El catálogo de prendas del paso del servicio (C-298), vacío: estas pruebas siguen con los kilos de otras prendas.
+    if (ruta === '/catalogos/prendas') {
+      return respuesta(200, { prendas: [] });
     }
     // Las ventanas que pide el paso de fecha y hora (agenda-de-recoleccion): el día pedido, sin ventanas.
     if (ruta.startsWith(`/lavanderias/${ID}/ventanas?fecha=`)) {
@@ -99,6 +105,11 @@ async function abrirLaSeleccion(plataforma: Plataforma) {
   await fireEvent.press(await screen.findByRole('button', { name: 'Pedir aquí' }));
   await waitFor(() => expect(screen).toHavePathname('/pedido/servicio'));
   await screen.findByRole('header', { name: '¿Qué servicio necesitas?' });
+}
+
+// Lo que lleva, para poder continuar (confirmacion-E16): el mínimo de kilos de otras prendas.
+async function agregarKilos() {
+  await fireEvent.press(within(screen.getByTestId('selector-de-kilos')).getByRole('button', { name: 'Agregar 0.5 kg' }));
 }
 
 beforeEach(() => {
@@ -165,12 +176,21 @@ describe('perfil-lavanderia-E12: la elección queda en el pedido en curso', () =
       await abrirLaSeleccion(plataforma);
 
       await fireEvent.press(screen.getByRole('radio', { name: /^Lavado estándar/ }));
+      await agregarKilos();
       await fireEvent.press(within(screen.getByTestId('acciones')).getByRole('button', { name: 'Continuar' }));
 
       await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
+      // Con lo que lleva: los kilos de otras prendas, que de ninguno suben al mínimo (confirmacion-E16).
       expect(leerPedidoEnCurso()).toEqual({
-        lavanderia: { id_publico: ID, nombre: PERFIL.nombre, servicios: PERFIL.servicios },
+        lavanderia: {
+          id_publico: ID,
+          nombre: PERFIL.nombre,
+          servicios: PERFIL.servicios,
+          kilos: { minimo: 1, maximo: 50, paso: 0.5 },
+        },
         servicio: 'estandar',
+        kilos: 1,
+        prendas: [],
         ventana: null,
       });
       expect(await screen.findByText('Pedido nuevo · 2 de 4')).toBeOnTheScreen();
@@ -182,6 +202,7 @@ describe('perfil-lavanderia-E12: la elección queda en el pedido en curso', () =
     const antes = fetchFalso.mock.calls.length;
 
     await fireEvent.press(screen.getByRole('radio', { name: /^Lavado con planchado/ }));
+    await agregarKilos();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
 
     await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
@@ -198,6 +219,7 @@ describe('perfil-lavanderia-E12: la elección queda en el pedido en curso', () =
   test('perfil-lavanderia-E12 — al regresar de fecha y hora, el tipo elegido sigue marcado', async () => {
     await abrirLaSeleccion('ios');
     await fireEvent.press(screen.getByRole('radio', { name: /^Lavado con planchado/ }));
+    await agregarKilos();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
 
@@ -231,6 +253,7 @@ describe('perfil-lavanderia-E13: sin tipo elegido no se continúa', () => {
     await fireEvent.press(screen.getByRole('radio', { name: /^Lavado estándar/ }));
 
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    await agregarKilos();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
   });
