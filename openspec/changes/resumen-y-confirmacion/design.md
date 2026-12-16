@@ -147,6 +147,14 @@ Cómo se construyó, decidido aquí (grado D, por la delegación de C-236; ningu
    provisionales** de `servidor/config/pedidos.php` (`prendas`), no datos del negocio.
 8. **La lavandería ve lo que lleva el pedido** en su tarjeta ("Lleva: 2 × <prenda> · <variante>, … · 3.5 kg"), para
    saber qué recoge (C-298), con las prendas y los kilos de `GET /api/lavanderia/pedidos`.
+9. **Lo que se vio en el teléfono de Arthur (tarea 3.7):** con 61 prendas, el desglose quedaba al final de la lista y
+   "Continuar" no decía nada. Junto a "Continuar", fuera de lo que se desplaza, va una línea con lo que lleva, sus kilos
+   y su precio estimado ("3 prendas · 1.55 kg · $17.05"), o lo que falta: "Elige un tipo de servicio para continuar."
+   o "Agrega lo que llevas"; mientras falta, "Continuar" no se activa, como el de la agenda sin ventana (agenda-E08), y
+   esa línea es el texto que pide perfil-lavanderia-E13. Las prendas van por su categoría de la libreta (su nombre), en
+   secciones que se abren y se cierran: al llegar, abiertas solo las que llevan piezas. Arriba, un buscador filtra por
+   nombre o variante, cada palabra, sin distinguir mayúsculas ni acentos (`src/piezas/sinAcentos.ts`, el mismo del
+   selector), y abre las categorías que encuentra. El desglose completo se queda debajo.
 
 Lo que sigue abierto: el peso real y el ajuste al pesar (DD-012, DD-125, pago-E15); que EL CLIENTE confirme cobrar por
 pieza lo que no trae peso (pregunta 6) y los renglones sin precio (DD-147); la unidad con que una lavandería registra el

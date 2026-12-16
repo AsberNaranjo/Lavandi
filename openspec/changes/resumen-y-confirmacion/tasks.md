@@ -24,6 +24,7 @@ luego el código mínimo; luego la limpieza.
 - [x] 3.4 confirmacion-E02 y E16: en el paso del servicio, el selector de kilos con el precio estimado que cambia con el servicio y con los kilos; el resumen muestra los kilos, el precio estimado con su cifra y "No incluye el envío." (C-296). El renglón de envío de confirmacion-E03 sigue en la 3.2. Desde C-298 el selector de kilos queda para otras prendas (3.6), y sus pruebas pasaron a `prendas-del-pedido.test.tsx` — test: `movil/__tests__/confirmacion/kilos.test.ts` y `resumen.test.tsx` — tamaño S
 - [x] 3.5 confirmacion-E16 a E19 en el servidor (C-298 y C-299, que revisan C-296): el catálogo `prendas`, sin plaza, que carga `pedidos:cargar-prendas` desde la libreta, sin versionarla (por kilo con su peso, por pieza con su precio; sin los renglones sin precio, DD-147); `GET /api/catalogos/prendas`; `POST /api/pedidos` con `prendas` y los kilos de otras prendas; `pedido_prendas` con su copia, los kilos del servicio y el precio estimado por kilo más por pieza; la lavandería ve las prendas — test: `servidor/tests/Feature/Confirmacion/CargaDeLasPrendasTest.php`, `PrendasDelPedidoTest.php`, `KilosEstimadosTest.php`, `CrearPedidoTest.php` y `MigracionTest.php` — tamaño M
 - [x] 3.6 confirmacion-E02, E16 y E19 en la app: en el paso del servicio, las prendas del grupo del servicio con sus piezas y los kilos de otras prendas, al menos uno; el desglose del precio estimado y cuándo se paga, en ese paso, en el resumen y en la pantalla de pago; la tarjeta de la lavandería dice lo que lleva — test: `movil/__tests__/confirmacion/prendas.test.ts`, `prendas-del-pedido.test.tsx`, `resumen.test.tsx`, `movil/__tests__/perfil-lavanderia/seleccion-de-servicio.test.tsx`, `movil/__tests__/pedidos-lavanderia/lista.test.tsx` y `movil/__tests__/pago/volver-del-checkout.test.tsx` — tamaño M
+- [x] 3.7 confirmacion-E16, lo que se vio en el teléfono de Arthur: la línea fija junto a "Continuar" con lo que lleva, sus kilos y su precio, o lo que falta, y "Continuar" sin activarse mientras falta (también perfil-lavanderia-E13); las prendas por categoría, en secciones que se abren y se cierran, con un buscador sin mayúsculas ni acentos — test: `movil/__tests__/confirmacion/prendas-del-pedido.test.tsx`, `prendas.test.ts` y `movil/__tests__/perfil-lavanderia/seleccion-de-servicio.test.tsx` — tamaño S
 
 ## Horas
 
@@ -36,6 +37,7 @@ luego el código mínimo; luego la limpieza.
 - **Listas desde el 2026-12-14:** 27 h (3 M y 6 S), con la 3.3.
 - **Listas desde el 2026-12-15:** 34 h (4 M y 7 S), con la 3.1 y la 3.4 (C-296). Bloqueada solo la 3.2, 2 h (DD-019,
   DD-025).
-- **Listas desde el 2026-12-15, con C-298 y C-299:** 44 h (6 M y 7 S), con la 3.5 y la 3.6.
-- **Total:** 46 h: 36 h antes de las prendas, 5 h más que antes por la migración, y 10 h por las prendas.
+- **Listas desde el 2026-12-15, con C-298 y C-299:** 44 h (6 M y 7 S), con la 3.5 y la 3.6; 46 h (6 M y 8 S) con la
+  3.7.
+- **Total:** 48 h: 36 h antes de las prendas, 5 h más que antes por la migración, y 12 h por las prendas.
 - **El plan:** le da 10 h a F-A09 y F-A11 juntas. Las listas quedan 15 h por encima (antes, 8).
