@@ -185,6 +185,9 @@ use Illuminate\Support\Str;
  *     422  { "message": "...", "errors": { "servicio": ["La lavandería no ofrece ese servicio."] } }
  *          El servicio no lo ofrece la lavandería, o no está activo; o lleva kilos y no se cobra por kilo: "Ese
  *          servicio no se cobra por kilo: agrega tus prendas por pieza." (los tres se cobran por kilo; DD-010).
+ *     422  { "message": "...", "errors": { "monto": ["El pedido mínimo es de $10.00; agrega más prendas."] } }
+ *          El precio estimado queda debajo del monto mínimo (config/pedidos.php, monto_minimo; confirmacion-E20): la
+ *          pasarela no daría el checkout. No se crea nada.
  *     422  { "message": "...", "errors": { "prendas.0.prenda": ["Esa prenda no es de este servicio."] } }
  *          Una prenda no sirve (confirmacion-E17): no existe, está inactiva o es de otro grupo que su servicio; falta,
  *          se repite ("Esa prenda ya está en el pedido."), o sus piezas no van de 1 al máximo ("Las piezas de cada

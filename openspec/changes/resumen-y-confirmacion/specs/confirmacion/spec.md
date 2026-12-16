@@ -146,6 +146,22 @@ P8 c la lavandería lo registra por kilo (lectura provisional; la pregunta 6 a E
 unidad), así que también lleva los kilos aproximados de otras prendas, por el precio por kilo del seco de la
 lavandería. Un servicio que no se cobra por kilo y llega con kilos se rechaza en `servicio`.
 
+#### Scenario: confirmacion-E20 — El pedido mínimo
+
+- **DADO** un monto mínimo del pedido en la configuración, por omisión $10.00
+- **CUANDO** la persona lleva prendas o kilos cuyo precio estimado queda debajo, y toca "Continuar" en el paso del
+  servicio
+- **ENTONCES** la app dice "El pedido mínimo es de $10.00; agrega más prendas." y no avanza; con más prendas, sí
+- **Y** si el resumen llega al servidor con un precio estimado debajo, responde 422 en `monto` con el mismo mensaje y no
+  crea nada; la app lo dice en el resumen
+- **Y** el perfil de la lavandería da el mínimo, en texto con dos decimales; sin mínimo configurado, `null`
+
+Debajo del cobro mínimo de la pasarela, el checkout no se da (pago-E30). El mínimo por omisión es el de Stripe en pesos
+mexicanos: "MXN 10" (docs.stripe.com/currencies, "Importe mínimo del cargo por moneda", consultada el 2026-12-15,
+grado E, SIN VERIFICAR). Es un límite técnico, provisional: el pedido mínimo del negocio, si lo hay, lo fija EL
+CLIENTE (DD-012, DD-025) y entra en la misma configuración. Decisión técnica de Claude, grado D (`design.md`, "El monto
+mínimo del pedido").
+
 ### Requirement: El catálogo de prendas sale de la libreta de EL CLIENTE
 
 El servidor DEBE (MUST) tener un catálogo de prendas, el mismo para todas las plazas, que se carga de la libreta de

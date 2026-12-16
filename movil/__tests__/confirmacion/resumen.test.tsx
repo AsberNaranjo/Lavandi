@@ -644,6 +644,18 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
     expect(leerPedidoEnCurso()?.creado).toBeUndefined();
   });
 
+  test('confirmacion-E20 — si el servidor rechaza el pedido por debajo del monto mínimo, dice el mínimo y no crea nada', async () => {
+    const minimo = 'El pedido mínimo es de $10.00; agrega más prendas.';
+    servidor({ crear: () => respuesta(422, { message: minimo, errors: { monto: [minimo] } }) });
+    await abrirElResumen('ios');
+
+    await aceptarElResumen();
+
+    expect(await within(screen.getByTestId('acciones')).findByRole('alert')).toHaveTextContent(minimo);
+    expect(screen).toHavePathname('/pedido/resumen');
+    expect(leerPedidoEnCurso()?.creado).toBeUndefined();
+  });
+
   test.each(PLATAFORMAS)(
     'confirmacion-E07 — (%s) sin conexión con el servidor, lo dice con el mensaje de la app y no avanza',
     async (plataforma) => {

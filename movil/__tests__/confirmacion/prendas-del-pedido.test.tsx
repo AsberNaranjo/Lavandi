@@ -63,7 +63,7 @@ const SACO = {
   precio_pieza: '117.00',
 };
 
-function perfil(servicios: unknown[]) {
+function perfil(servicios: unknown[], montoMinimo: string | null = null) {
   return {
     id_publico: ID,
     nombre: 'Lavandería de prueba prendas',
@@ -71,6 +71,7 @@ function perfil(servicios: unknown[]) {
     fotos: [],
     servicios,
     kilos: { minimo: '1.00', maximo: '2.00', paso: '0.50' },
+    monto_minimo: montoMinimo,
     calificacion_promedio: null,
     numero_de_calificaciones: 0,
     resenas: [],
@@ -89,14 +90,18 @@ function respuesta(status: number, cuerpo: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => cuerpo };
 }
 
-function servidor({ servicios = [ESTANDAR, PLANCHADO], catalogo = respuesta(200, { prendas: [CAMISA, COBERTOR, SACO] }) } = {}) {
+function servidor({
+  servicios = [ESTANDAR, PLANCHADO],
+  catalogo = respuesta(200, { prendas: [CAMISA, COBERTOR, SACO] }),
+  montoMinimo = null as string | null,
+} = {}) {
   fetchFalso.mockImplementation(async (url: string) => {
     const ruta = url.slice(BASE.length);
     if (ruta === '/cuenta') {
       return respuesta(200, { usuario: USUARIO });
     }
     if (ruta === `/lavanderias/${ID}`) {
-      return respuesta(200, { lavanderia: perfil(servicios) });
+      return respuesta(200, { lavanderia: perfil(servicios, montoMinimo) });
     }
     if (ruta === '/catalogos/prendas') {
       return catalogo;
@@ -332,4 +337,24 @@ describe('confirmacion-E16: la persona dice qué lleva', () => {
     expect(within(screen.getByTestId('renglon-precio-estimado')).getByText('$234.00')).toBeOnTheScreen();
     expect(screen.queryByTestId('desglose-por-kilo')).not.toBeOnTheScreen();
   });
+  test.each(PLATAFORMAS)(
+    'confirmacion-E20 — (%s) con un precio estimado debajo del monto mínimo, "Continuar" dice el mínimo y no avanza; con más prendas, sí',
+    async (plataforma) => {
+      servidor({ montoMinimo: '50.00' });
+      await abrirElServicio(plataforma);
+      await elegir(/^Lavado estándar/);
+      await screen.findByText('Camisa de prueba · Manga larga');
+
+      // 0.325 kg, al centésimo 0.33 kg × $45.00 = $14.85: debajo de $50.00.
+      await tocar('Agregar una pieza de Camisa de prueba · Manga larga');
+      await tocar('Continuar');
+      expect(await screen.findByRole('alert')).toHaveTextContent('El pedido mínimo es de $50.00; agrega más prendas.');
+      expect(screen).toHavePathname('/pedido/servicio');
+
+      // Más $95.00 del cobertor: $109.85.
+      await tocar('Agregar una pieza de Cobertor de prueba');
+      await tocar('Continuar');
+      await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
+    },
+  );
 });

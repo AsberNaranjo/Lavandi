@@ -27,7 +27,7 @@ import { GRUPO_POR_SERVICIO, type PrendaElegida } from './prendas';
  * dio, los límites de los kilos (confirmacion-E16).
  */
 export type LavanderiaDelPedido = Pick<PerfilDeLavanderia, 'id_publico' | 'nombre' | 'servicios'> &
-  Partial<Pick<PerfilDeLavanderia, 'kilos'>>;
+  Partial<Pick<PerfilDeLavanderia, 'kilos' | 'monto_minimo'>>;
 
 export interface PedidoEnCurso {
   lavanderia: LavanderiaDelPedido;
@@ -105,9 +105,9 @@ export function leerPedidoEnCurso(): PedidoEnCurso | null {
  * Empieza un pedido en esa lavandería, desde su perfil ("Pedir aquí"), sin tipo, kilos ni ventana elegidos. Si había
  * otro, lo reemplaza.
  */
-export function empezarPedido({ id_publico, nombre, servicios, kilos }: LavanderiaDelPedido): void {
+export function empezarPedido({ id_publico, nombre, servicios, kilos, monto_minimo }: LavanderiaDelPedido): void {
   poner({
-    lavanderia: { id_publico, nombre, servicios, kilos: kilos ?? null },
+    lavanderia: { id_publico, nombre, servicios, kilos: kilos ?? null, monto_minimo: monto_minimo ?? null },
     servicio: null,
     kilos: null,
     prendas: [],

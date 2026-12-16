@@ -47,6 +47,9 @@ use Illuminate\Support\Str;
  *           "maximo": "50.00",                           mismos que valida POST /api/pedidos. Texto con dos decimales.
  *           "paso": "0.50"                               Salen de config/pedidos.php, no de la lavandería; null si
  *         } | null,                                      la configuración no sirve (App\Pedidos\KilosEstimados)
+ *         "monto_minimo": "10.00" | null,                el monto mínimo del pedido, el mismo que valida POST
+ *                                                        /api/pedidos (confirmacion-E20); null sin mínimo
+ *                                                        (App\Pedidos\MontoMinimo)
  *         "calificacion_promedio": 4.25 | null,          de 1 a 5, con dos decimales; null sin calificaciones, nunca 0
  *         "numero_de_calificaciones": 4,
  *         "resenas": [

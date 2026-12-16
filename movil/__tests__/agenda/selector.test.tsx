@@ -316,7 +316,7 @@ describe('agenda-E08: el usuario elige una ventana', () => {
       expect(await screen.findByText('Pedido nuevo · 3 de 4')).toBeOnTheScreen();
       // Sin límites del servidor, los kilos de omisión: el mínimo (confirmacion-E16).
       expect(leerPedidoEnCurso()).toEqual({
-        lavanderia: { ...LAVANDERIA, kilos: null },
+        lavanderia: { ...LAVANDERIA, kilos: null, monto_minimo: null },
         servicio: 'estandar',
         kilos: 1,
         prendas: [],

@@ -3,7 +3,7 @@
 // consultas, nunca lanza: devuelve un Resultado.
 import { pedir, type Resultado } from '../configuracion/api';
 import { esObjeto, fotoFirmada, numero, numeroOVacio, type FotoFirmada } from '../configuracion/lectura';
-import { leerLimitesDeKilos, type LimitesDeKilos } from '../pedido/kilos';
+import { centavosDeTexto, leerLimitesDeKilos, type LimitesDeKilos } from '../pedido/kilos';
 
 /**
  * El contrato de la consulta con el servidor (tarea 1.2 de perfil-de-lavanderia), en un solo lugar para ajustarlo:
@@ -55,6 +55,11 @@ export interface PerfilDeLavanderia {
    * o no sirven: el selector usa entonces los de omisión (src/pedido/kilos.ts).
    */
   kilos: LimitesDeKilos | null;
+  /**
+   * El monto mínimo del pedido en pesos, en texto con dos decimales ("10.00"), el mismo que valida el servidor
+   * (confirmacion-E20). null si no llega o no es de esa forma: entonces lo dice el servidor al crear el pedido.
+   */
+  monto_minimo: string | null;
   /** El promedio de 1 a 5, o null si aún no tiene calificaciones (perfil-lavanderia-E07). */
   calificacion_promedio: number | null;
   numero_de_calificaciones: number;
@@ -102,6 +107,7 @@ function leerPerfil(datos: unknown): PerfilDeLavanderia | null {
     servicios,
     // Sin ellos el perfil se muestra igual: no son de la lavandería, sino del pedido.
     kilos: leerLimitesDeKilos(datos.kilos),
+    monto_minimo: typeof datos.monto_minimo === 'string' && centavosDeTexto(datos.monto_minimo) !== null ? datos.monto_minimo : null,
     calificacion_promedio: promedio,
     numero_de_calificaciones: calificaciones,
     resenas,

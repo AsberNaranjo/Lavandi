@@ -154,6 +154,23 @@ pieza lo que no trae peso (pregunta 6) y los renglones sin precio (DD-147); la u
 registra por kilo en lectura provisional (DD-010); y el envío (DD-019, DD-025). C-197 (Nadir) habló de un tabulador de
 pesos por prenda (DD-124); la libreta trae esos pesos, pero si son el tabulador lo confirma Nadir en DD-012.
 
+## El monto mínimo del pedido (2026-12-15)
+
+Decisión técnica de Claude, grado D (unión de los kilos estimados en la integración, a pedido del coordinador de esa
+noche). Con las prendas por pieza, un pedido de una sola prenda ligera puede quedar debajo del cobro mínimo de la
+pasarela, que entonces no da el checkout y la persona se queda sin poder pagar. Por eso:
+
+1. **Un monto mínimo en la configuración,** `config/pedidos.php`, `monto_minimo` (`PEDIDOS_MONTO_MINIMO`), en pesos con
+   hasta dos decimales. Por omisión, 10.00: el cobro mínimo de Stripe en pesos mexicanos, "MXN 10"
+   (docs.stripe.com/currencies, "Importe mínimo del cargo por moneda", consultada el 2026-12-15, grado E, SIN
+   VERIFICAR). Vacío, cero o no numérico: sin mínimo. No es un dato del negocio: el pedido mínimo de EL CLIENTE, si lo
+   hay (DD-012, DD-025), entra aquí sin tocar el código.
+2. **El servidor lo valida al crear el pedido** (`App\Pedidos\MontoMinimo`, desde `CreacionDePedido`): con el precio
+   estimado ya calculado por la base, si queda debajo responde 422 en `monto`, "El pedido mínimo es de $10.00; agrega
+   más prendas.", y la transacción no deja nada.
+3. **La app lo dice antes,** en el paso del servicio: el perfil de la lavandería trae `monto_minimo`, y "Continuar" no
+   avanza con un precio estimado debajo. En el resumen, el 422 del servidor se muestra con su mensaje.
+
 ## Tablas y migración
 
 **Crea** cinco tablas, en una migración que pasa la prueba de esquema de `modelo-de-datos` (modelo-E01 a modelo-E17).

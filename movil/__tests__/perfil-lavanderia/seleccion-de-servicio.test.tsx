@@ -187,6 +187,8 @@ describe('perfil-lavanderia-E12: la elección queda en el pedido en curso', () =
           nombre: PERFIL.nombre,
           servicios: PERFIL.servicios,
           kilos: { minimo: 1, maximo: 50, paso: 0.5 },
+          // El perfil de prueba no trae monto mínimo (confirmacion-E20).
+          monto_minimo: null,
         },
         servicio: 'estandar',
         kilos: 1,

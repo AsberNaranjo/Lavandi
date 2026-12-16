@@ -8,6 +8,7 @@ use App\Models\Lavanderia;
 use App\Models\LavanderiaFoto;
 use App\Models\LavanderiaServicio;
 use App\Pedidos\KilosEstimados;
+use App\Pedidos\MontoMinimo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -48,6 +49,8 @@ class PerfilDeLavanderiaResource extends JsonResource
             ])->values()->all(),
             // Los límites del selector de kilos del pedido, los mismos que valida el servidor (C-296; confirmacion-E16).
             'kilos' => KilosEstimados::configurados()?->paraLaApp(),
+            // El monto mínimo del pedido, el mismo que valida el servidor al crearlo (confirmacion-E20).
+            'monto_minimo' => MontoMinimo::configurado()?->paraLaApp(),
             // Vacío, no cero, si no tiene calificaciones (perfil-lavanderia-E07).
             'calificacion_promedio' => $promedio === null ? null : round((float) $promedio, 2),
             'numero_de_calificaciones' => $this->calificaciones->count(),

@@ -50,6 +50,8 @@ export const TEXTOS_DE_LAS_PRENDAS = {
   piezas: (prenda: string) => `Piezas de ${prenda}`,
   // Sin prendas ni kilos de otras prendas no se continúa.
   faltaQueLlevas: 'Agrega tus prendas o los kilos aproximados de otras prendas.',
+  // Debajo del monto mínimo, el mismo que valida el servidor (confirmacion-E20), no se continúa.
+  pedidoMinimo: (monto: string) => `El pedido mínimo es de ${monto}; agrega más prendas.`,
   // El desglose del precio estimado.
   porLosKilos: (kilos: string, precio: string) => `${kilos} × ${precio} el kilo`,
   porLasPiezas: 'Prendas por pieza',

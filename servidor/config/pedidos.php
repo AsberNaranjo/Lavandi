@@ -74,4 +74,17 @@ return [
         'piezas_maximas' => (int) env('PEDIDOS_PIEZAS_MAXIMAS', 99),
     ],
 
+    /*
+     * El monto mínimo de un pedido, en pesos con hasta dos decimales (App\Pedidos\MontoMinimo; confirmacion-E20): un
+     * pedido cuyo precio estimado queda debajo no se crea (422 en "monto"), y la app lo dice antes de llegar al resumen.
+     * Sin él, un pedido de una sola prenda ligera podía quedar debajo del cobro mínimo de la pasarela, que entonces no da
+     * el checkout.
+     *
+     * Por omisión, 10.00: el cobro mínimo de Stripe en pesos mexicanos, "MXN 10" en "Importe mínimo del cargo por
+     * moneda" (docs.stripe.com/currencies#minimum-and-maximum-charge-amounts, consultada el 2026-12-15; grado E,
+     * SIN VERIFICAR). Es un límite técnico, PROVISIONAL, no un dato del negocio: el pedido mínimo de EL CLIENTE, si lo
+     * hay, va aquí (DD-012, DD-025). Vacío, cero o no numérico: sin mínimo.
+     */
+    'monto_minimo' => env('PEDIDOS_MONTO_MINIMO', '10.00'),
+
 ];

@@ -133,6 +133,14 @@ final class CreacionDePedido
             $porPieza = BigDecimal::of((string) ($pedido->prendas()->sum('monto') ?: '0'));
             $pedido->forceFill(['monto_estimado' => (string) $porKilo->plus($porPieza)->toScale(2)])->save();
 
+            // Debajo del monto mínimo la pasarela no daría el checkout: no se crea nada (confirmacion-E20). La excepción
+            // deshace la transacción.
+            $minimo = MontoMinimo::configurado();
+
+            if ($minimo?->noAlcanza($pedido->monto_estimado) === true) {
+                throw ValidationException::withMessages(['monto' => $minimo->mensaje()]);
+            }
+
             $this->copiar($pedido, $direcciones->recogida, PedidoDireccion::RECOLECCION);
             $this->copiar($pedido, $direcciones->entrega, PedidoDireccion::ENTREGA);
 

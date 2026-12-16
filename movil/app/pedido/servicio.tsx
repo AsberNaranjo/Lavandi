@@ -25,7 +25,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { useRegresar } from '../../src/navegacion/regresar';
 import { DesgloseDelPrecio } from '../../src/pedido/DesgloseDelPrecio';
-import { ajustarKilos } from '../../src/pedido/kilos';
+import { ajustarKilos, centavosDeTexto, pesosEnTexto } from '../../src/pedido/kilos';
 import { ListaDePrendas } from '../../src/pedido/ListaDePrendas';
 import { OpcionDeServicio } from '../../src/pedido/OpcionDeServicio';
 import { elegirServicio, limitesDeKilos, usePedidoEnCurso } from '../../src/pedido/pedidoEnCurso';
@@ -71,6 +71,9 @@ export default function SeleccionDeServicio() {
   const kilosDeOtras = porKilo ? kilos : 0;
   const estimado = servicio ? estimar(lleva, kilosDeOtras, servicio.precio) : null;
   const llevaAlgo = lleva.length > 0 || kilosDeOtras > 0;
+  // El monto mínimo del pedido (confirmacion-E20): con un precio estimado debajo, no se continúa.
+  const minimo = pedido.lavanderia.monto_minimo ? centavosDeTexto(pedido.lavanderia.monto_minimo) : null;
+  const noAlcanza = minimo !== null && estimado?.total != null && llevaAlgo && estimado.total < minimo;
   const piezas = Object.fromEntries(lleva.map(({ prenda, piezas: cuantas }) => [prenda.id_publico, cuantas]));
 
   function cambiarPiezas(prenda: PrendaElegida['prenda'], cuantas: number) {
@@ -81,7 +84,7 @@ export default function SeleccionDeServicio() {
   }
 
   function continuar() {
-    if (elegido === null || !llevaAlgo) {
+    if (elegido === null || !llevaAlgo || noAlcanza) {
       setIntento(true);
       return;
     }
@@ -94,7 +97,9 @@ export default function SeleccionDeServicio() {
       ? TEXTOS_DEL_PEDIDO.faltaElServicio
       : intento && !llevaAlgo
         ? TEXTOS_DE_LAS_PRENDAS.faltaQueLlevas
-        : undefined;
+        : intento && noAlcanza && minimo !== null
+          ? TEXTOS_DE_LAS_PRENDAS.pedidoMinimo(pesosEnTexto(minimo))
+          : undefined;
 
   return (
     <Pantalla
