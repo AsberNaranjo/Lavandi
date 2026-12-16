@@ -197,9 +197,15 @@ use Illuminate\Support\Str;
  *                "fecha": "2026-12-03",                        la de la recolección, en la hora de la plaza
  *                "lavanderia": { "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1u", "nombre": "Lavandería de prueba 1" },
  *                "estado": { "codigo": "entregado", "nombre": "Entregado", "visible_usuario": true },
- *                "calificacion": null | { "estrellas": 4, "comentario": "La ropa llegó limpia." | null }
- *              }                                             la calificación del servicio, si ya la hizo
+ *                "calificacion": null | { "estrellas": 4, "comentario": "La ropa llegó limpia." | null },
+ *                                                            la calificación del servicio, si ya la hizo
  *                                                            (historial-E06; POST /api/pedidos/{id_publico}/calificacion)
+ *                "repartidor": null | { "calificacion": null | { "estrellas": 5, "comentario": "Puntual." | null } }
+ *              }                                             el repartidor que entregó el pedido, que se puede calificar,
+ *                                                            con su calificación si ya la hizo (historial-E11 y E14;
+ *                                                            C-200; POST …/calificacion-del-repartidor). null sin
+ *                                                            repartidor que calificar: el pedido no está Entregado, no
+ *                                                            tiene repartidor o no lo entregó él (historial-E16)
  *            ]
  *          }
  *          Solo los pedidos de la cuenta (historial-E02) y solo los confirmados, con "confirmado_en" lleno: uno que
@@ -287,11 +293,10 @@ class PedidosController extends Controller
         /** @var Usuario $usuario */
         $usuario = $peticion->user();
 
-        $pedidos = $this->autorizacion->pedidosVisibles($usuario)
+        $pedidos = PedidoDeLaListaResource::conLoQueMuestra($this->autorizacion->pedidosVisibles($usuario))
             ->confirmados()
             ->recolectadosEntre($peticion->validated('desde'), $peticion->validated('hasta'))
             ->delMasRecienteAlMasAntiguo()
-            ->with(['plaza', 'lavanderia', 'estado.paso', 'calificacionDelServicio'])
             ->get();
 
         return response()->json(['pedidos' => PedidoDeLaListaResource::collection($pedidos)]);

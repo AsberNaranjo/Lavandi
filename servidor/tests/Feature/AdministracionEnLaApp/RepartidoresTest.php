@@ -11,6 +11,7 @@ use App\Models\Plaza;
 use App\Models\Repartidor;
 use App\Models\Usuario;
 use App\Repartidores\EdicionDeRepartidor;
+use App\Repartidores\EstadisticasDelRepartidor;
 use App\Repartidores\EstadoDelRepartidor;
 use App\Repartidores\PlazasDelAlta;
 use App\Validacion\CorreoSinCuenta;
@@ -513,13 +514,21 @@ class RepartidoresTest extends TestCase
         app(FotoDePerfil::class)->poner($cuenta, $this->fotoDePrueba());
         $activo = Repartidor::factory()->en($this->plazaUno)->deLaCuenta($cuenta)->create(['tipo_vehiculo' => 'Motocicleta']);
         $pendiente = Repartidor::factory()->pendiente()->create();
+        // Una calificación que le dio un usuario (C-200), para que el contrato lleve su promedio como número; la del
+        // pendiente, sin ninguna, lo lleva vacío.
+        $activo->calificaciones()->create([
+            'id_plazas' => $activo->id_plazas,
+            'id_usuarios' => $this->cuentaDeUsuario()->getKey(),
+            'estrellas' => 4,
+        ]);
 
         $ficha = $this->comoLaAdministracion('GET', "/api/administracion/repartidores/{$activo->id_publico}");
         $this->assertCumpleSuContrato('repartidores.ficha', $peticion, $ficha);
         $ficha->assertJsonStructure(['repartidor' => [
             'id_publico', 'nombre', 'telefono', 'correo', 'foto' => ['url', 'vence_en'], 'tipo_vehiculo', 'estado',
-            'plaza' => ['nombre'], 'transiciones',
+            'plaza' => ['nombre'], 'calificacion_promedio', 'numero_de_calificaciones', 'transiciones',
         ]]);
+        $ficha->assertJsonPath('repartidor.calificacion_promedio', 4)->assertJsonPath('repartidor.numero_de_calificaciones', 1);
         $this->assertCumpleSuContrato(
             'repartidores.ficha-pendiente',
             $peticion,
@@ -674,6 +683,8 @@ class RepartidoresTest extends TestCase
             'tipo_vehiculo' => $leido->tipo_vehiculo,
             'estado' => $leido->estado,
             'plaza' => $leido->plaza === null ? null : ['nombre' => $leido->plaza->nombre],
+            // Su calificación promedio, la de sus estadísticas (C-200; repartidor-E27).
+            ...EstadisticasDelRepartidor::promedioDe($leido),
             'transiciones' => array_keys(array_filter([
                 'dar_de_alta' => $estado->puedeDarseDeAlta($leido),
                 'suspender' => $estado->puedeSuspenderse($leido),

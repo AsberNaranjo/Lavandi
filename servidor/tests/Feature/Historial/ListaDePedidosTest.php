@@ -187,6 +187,8 @@ class ListaDePedidosTest extends TestCase
             'estado' => $estado,
             // Sin calificar todavía (historial-E06).
             'calificacion' => null,
+            // Con repartidor que calificar solo el entregado por su repartidor, y sin calificar (historial-E11 y E16).
+            'repartidor' => $estado['codigo'] === EstadoPedido::ENTREGADO ? ['calificacion' => null] : null,
         ];
     }
 

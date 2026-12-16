@@ -8,10 +8,11 @@ use App\Models\Repartidor;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
- * La lista de repartidores del panel, con sus datos del registro, su estado y su plaza, de todas las plazas y en
- * cualquier estado (repartidor-E05 a E09). Sin acciones de borrado: la baja no borra (repartidor-E07).
+ * La lista de repartidores del panel, con sus datos del registro, su estado, su plaza y su calificación promedio, de
+ * todas las plazas y en cualquier estado (repartidor-E05 a E09; C-200). Sin acciones de borrado: la baja no borra (repartidor-E07).
  */
 class RepartidoresTable
 {
@@ -44,7 +45,14 @@ class RepartidoresTable
                 TextColumn::make('plaza.nombre')->label('Plaza')->placeholder('Sin plaza'),
                 // La lavandería que le asigna sus pedidos, si es uno de sus repartidores propios (C-260).
                 TextColumn::make('lavanderia.nombre')->label('Lavandería')->placeholder('Sin lavandería'),
+                // El promedio de las calificaciones que le dieron los usuarios (C-200), el mismo de su ficha en la app.
+                TextColumn::make('calificaciones_avg_estrellas')
+                    ->label('Calificación promedio')
+                    ->formatStateUsing(fn (mixed $state): ?string => $state === null ? null : number_format((float) $state, 1, '.', ''))
+                    ->placeholder('Sin calificaciones'),
             ])
+            // Filament pasa la consulta por su nombre, $query.
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withAvg('calificaciones', 'estrellas'))
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 EditAction::make()->label('Editar'),

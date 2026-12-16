@@ -37,8 +37,8 @@ use Illuminate\Http\Request;
  *          vacía si no hay.
  *
  *          Todavía no lleva el monto: espera DD-019 y DD-013 (repartidor-E26). La calificación recibida va desde que
- *          DD-052 se respondió (C-200; M12 de la auditoría del 2026-12-07, C-263); mientras la app del usuario no
- *          califique al repartidor (historial-E11 y E14), llega null.
+ *          DD-052 se respondió (C-200; M12 de la auditoría del 2026-12-07, C-263): la que le da el usuario con
+ *          POST /api/pedidos/{id_publico}/calificacion-del-repartidor (historial-E14); sin ella, null.
  *
  *     GET /api/repartidor/estadisticas               Sus entregas completadas del día y de la semana (repartidor-E28)
  *

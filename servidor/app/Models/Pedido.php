@@ -368,8 +368,7 @@ class Pedido extends Modelo
     }
 
     /**
-     * Las calificaciones del pedido, una por calificado: la de su lavandería y, si DD-052 lo pide, la de su repartidor
-     * (historial-E13).
+     * Las calificaciones del pedido, una por calificado: la de su lavandería y la de su repartidor (historial-E13; C-200).
      *
      * @return HasMany<Calificacion, $this>
      */
@@ -380,13 +379,41 @@ class Pedido extends Modelo
 
     /**
      * La calificación del servicio que hizo el usuario: la de la lavandería del pedido (historial-E12;
-     * App\Calificaciones\CalificacionDelServicio). Vacía mientras no lo califique. La del repartidor, si DD-052 la
-     * pide, no lleva lavandería y no entra.
+     * App\Calificaciones\CalificacionDelServicio). Vacía mientras no lo califique. La del repartidor no lleva lavandería
+     * y no entra.
      *
      * @return HasOne<Calificacion, $this>
      */
     public function calificacionDelServicio(): HasOne
     {
         return $this->hasOne(Calificacion::class, 'id_pedidos')->whereNotNull('id_lavanderias');
+    }
+
+    /**
+     * La calificación que el usuario le dio al repartidor que le entregó el pedido (historial-E14; C-200;
+     * App\Calificaciones\CalificacionDelRepartidor). Vacía mientras no lo califique.
+     *
+     * @return HasOne<Calificacion, $this>
+     */
+    public function calificacionDelRepartidor(): HasOne
+    {
+        return $this->hasOne(Calificacion::class, 'id_pedidos')->whereNotNull('id_repartidores');
+    }
+
+    /**
+     * Agrega entregado_por_su_repartidor: si el paso a Entregado lo marcó su repartidor, el de pedidos.id_repartidores,
+     * con su cuenta. Es la entrega completada de Autorizacion::entregasDelRepartidor(), la que cuenta su historial, y la
+     * única con repartidor que calificar (historial-E16). Un pedido sin entregar, sin repartidor o que entregó otra
+     * cuenta, no.
+     *
+     * @param  Builder<Pedido>  $consulta
+     */
+    public function scopeConLaEntregaDeSuRepartidor(Builder $consulta): void
+    {
+        $consulta->withExists(['eventos as entregado_por_su_repartidor' => fn (Builder $eventos) => $eventos
+            ->join('estados_pedido', 'estados_pedido.id_estados_pedido', '=', 'pedido_eventos.id_estados_pedido')
+            ->join('repartidores', 'repartidores.id_usuarios', '=', 'pedido_eventos.id_usuarios')
+            ->where('estados_pedido.codigo', EstadoPedido::ENTREGADO)
+            ->whereColumn('repartidores.id_repartidores', $consulta->qualifyColumn('id_repartidores'))]);
     }
 }
