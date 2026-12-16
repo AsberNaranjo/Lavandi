@@ -1,14 +1,14 @@
 // Escribir aviso, el aviso masivo nuevo (F-D07; NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #7, "Envío
-// segmentado o global para promociones o mantenimiento."; administracion-app-E42, E44 a E46): se abre con "Escribir
+// segmentado o global para promociones o mantenimiento."; administracion-app-E42, E44, E95 y E96): se abre con "Escribir
 // aviso" en la lista de los avisos. Lleva el título y el texto y, bajo cada uno, cuántos caracteres lleva de su tope
 // (255 y 1000, los de administracion-E23); el grupo, "Para quién" (todas las cuentas, usuarios, socios lavandería o
 // socios repartidores) y "Plaza" (todas o una de las activas), que es la lectura provisional de DD-113 (recomendación
 // de Claude; la DD sigue abierta); y "A quién le llega", con cuántas cuentas y teléfonos lo recibirían, que se vuelve
-// a contar al cambiar el grupo (administracion-app-E45).
+// a contar al cambiar el grupo (administracion-app-E95).
 //
 // "Mandar aviso" pide la confirmación con a cuántos sale; con "Cancelar" no sale nada. Al confirmarla, la app manda el
 // título y el texto como se escribieron, el grupo y la clave de envío de la pantalla (POST
-// /api/administracion/avisos-masivos): mandarlo otra vez tras un corte no lo manda dos veces (administracion-app-E46).
+// /api/administracion/avisos-masivos): mandarlo otra vez tras un corte no lo manda dos veces (administracion-app-E96).
 // La app no valida por su cuenta: sin título o sin texto, o pasado su tope, el servidor responde 422 y su error va junto
 // a su campo ("Escribe el título."), y no sale nada. Con el 201, el aviso va en la cola y la app vuelve a la lista,
 // donde sale arriba, "En cola". Con un 401, el cliente de la administración ya volvió al inicio de sesión

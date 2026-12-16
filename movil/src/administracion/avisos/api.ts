@@ -1,5 +1,5 @@
 // Los avisos masivos de la administración en la app (F-D07; NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #7,
-// "Envío segmentado o global para promociones o mantenimiento."; administracion-app-E42 a E46): los avisos enviados,
+// "Envío segmentado o global para promociones o mantenimiento."; administracion-app-E42 a E44, E95 y E96): los avisos enviados,
 // a cuántos le llegaría un aviso y mandar uno nuevo, con título y texto, a todos los teléfonos registrados o a un grupo:
 // un papel (usuarios, socios lavandería, socios repartidores), una plaza o los dos. Es la lectura provisional de DD-113
 // (recomendación de Claude; la DD sigue abierta).
@@ -82,7 +82,7 @@ export interface Alcance {
 export interface AvisoNuevo extends Partial<Segmento> {
   titulo: string;
   mensaje: string;
-  /** La que la pantalla genera para este aviso y repite si lo vuelve a mandar (administracion-app-E46). */
+  /** La que la pantalla genera para este aviso y repite si lo vuelve a mandar (administracion-app-E96). */
   claveDeEnvio?: string;
 }
 
@@ -101,7 +101,7 @@ export async function consultarAvisos(pedir: PedirALaAdministracion): Promise<Re
   return avisos && avisos.every(esAviso) ? { ok: true, datos: avisos } : FUERA_DEL_CONTRATO;
 }
 
-/** GET avisos-masivos/alcance con el papel y la plaza elegidos; sin ninguno, todos (administracion-app-E45). */
+/** GET avisos-masivos/alcance con el papel y la plaza elegidos; sin ninguno, todos (administracion-app-E95). */
 export async function consultarAlcance(
   pedir: PedirALaAdministracion,
   { papel, plaza }: Segmento,
@@ -127,7 +127,7 @@ export async function consultarAlcance(
 
 /**
  * POST avisos-masivos con el título y el texto como se escribieron (el servidor les quita los espacios de los
- * extremos), el papel y la plaza elegidos y la clave de envío (administracion-app-E42, E44 y E46). Solo se llama
+ * extremos), el papel y la plaza elegidos y la clave de envío (administracion-app-E42, E44 y E96). Solo se llama
  * después de que la persona confirma a cuántos sale. Con el 201 o, si la clave ya se usó para este aviso, con el 200,
  * el aviso salió una sola vez.
  */

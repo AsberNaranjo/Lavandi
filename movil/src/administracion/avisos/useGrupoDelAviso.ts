@@ -1,4 +1,4 @@
-// El grupo de "Escribir aviso" (administracion-app-E44 y E45; lectura provisional de DD-113): las plazas que se pueden
+// El grupo de "Escribir aviso" (administracion-app-E44 y E95; lectura provisional de DD-113): las plazas que se pueden
 // elegir, de GET /api/administracion/plazas (las activas, las mismas del alta del repartidor), y a cuántas cuentas y
 // teléfonos le llegaría el aviso con el papel y la plaza elegidos, de GET avisos-masivos/alcance. El alcance se vuelve a
 // pedir cada vez que cambia el grupo; cada respuesta se guarda con el grupo que contó, así la de un grupo que ya no es

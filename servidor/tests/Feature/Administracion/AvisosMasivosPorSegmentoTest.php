@@ -30,19 +30,19 @@ use Tests\TestCase;
 
 /**
  * El aviso masivo a un segmento, en el panel (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #7, "Envío
- * segmentado o global"; administracion-E24, E26 y E27).
+ * segmentado o global"; administracion-E24, E50 y E51).
  *
  * Lectura provisional de DD-113, recomendación de Claude; la DD sigue abierta: el segmento es papel × plaza
  * (App\Avisos\SegmentoDelAviso). La plaza del usuario es la de alguna de sus direcciones guardadas; la del socio
  * lavandería, la de su lavandería; la del repartidor, la de su alta.
  *
- * - Antes de mandarlo, el panel dice a cuántas cuentas y teléfonos le llega (E26).
+ * - Antes de mandarlo, el panel dice a cuántas cuentas y teléfonos le llega (E50).
  * - El mismo aviso no sale dos veces: ni por dos envíos con la misma clave, ni porque el trabajo de la cola corra dos
- *   veces (E27). Los envíos salen en tandas por minuto (avisos.masivo_por_minuto).
+ *   veces (E51). Los envíos salen en tandas por minuto (avisos.masivo_por_minuto).
  *
  * FCM está simulado (FcmSimulado): ninguna prueba sale a la red.
  *
- * Escenarios: administracion-E24, administracion-E26 y administracion-E27 · Spec:
+ * Escenarios: administracion-E24, administracion-E50 y administracion-E51 · Spec:
  * openspec/changes/administracion/specs/administracion/spec.md
  */
 class AvisosMasivosPorSegmentoTest extends TestCase
@@ -168,7 +168,7 @@ class AvisosMasivosPorSegmentoTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    #[TestDox('administracion-E26: "A quién le llega" y la confirmación dicen a cuántas cuentas y teléfonos sale con el papel y la plaza elegidos; una cuenta con dos teléfonos cuenta una vez')]
+    #[TestDox('administracion-E50: "A quién le llega" y la confirmación dicen a cuántas cuentas y teléfonos sale con el papel y la plaza elegidos; una cuenta con dos teléfonos cuenta una vez')]
     public function test_administracion_e26_la_vista_previa_cuenta_cuentas_y_telefonos_del_segmento(): void
     {
         Queue::fake();
@@ -206,7 +206,7 @@ class AvisosMasivosPorSegmentoTest extends TestCase
             ->assertTableColumnStateSet('destinatarios', 1, $aviso);
     }
 
-    #[TestDox('administracion-E27: mandar el mismo aviso dos veces con la misma clave guarda uno solo y lo pone en cola una vez; con otro aviso, la clave se rechaza')]
+    #[TestDox('administracion-E51: mandar el mismo aviso dos veces con la misma clave guarda uno solo y lo pone en cola una vez; con otro aviso, la clave se rechaza')]
     public function test_administracion_e27_la_misma_clave_no_manda_el_aviso_dos_veces(): void
     {
         Queue::fake();
@@ -234,7 +234,7 @@ class AvisosMasivosPorSegmentoTest extends TestCase
         $this->assertSame(2, AvisoMasivo::count());
     }
 
-    #[TestDox('administracion-E27: el panel manda su clave de envío: confirmar "Mandar" dos veces en la misma página guarda un solo aviso')]
+    #[TestDox('administracion-E51: el panel manda su clave de envío: confirmar "Mandar" dos veces en la misma página guarda un solo aviso')]
     public function test_administracion_e27_el_panel_no_manda_dos_veces_el_mismo_aviso(): void
     {
         Queue::fake();
@@ -255,7 +255,7 @@ class AvisosMasivosPorSegmentoTest extends TestCase
         Queue::assertPushed(MandarAvisoMasivo::class, 1);
     }
 
-    #[TestDox('administracion-E27: si el trabajo de la cola corre dos veces, los envíos se ponen en cola una sola vez')]
+    #[TestDox('administracion-E51: si el trabajo de la cola corre dos veces, los envíos se ponen en cola una sola vez')]
     public function test_administracion_e27_el_trabajo_repetido_no_vuelve_a_mandar(): void
     {
         Queue::fake();
@@ -269,7 +269,7 @@ class AvisosMasivosPorSegmentoTest extends TestCase
         $this->assertSame([2, 2], [$aviso->refresh()->destinatarios, $aviso->cuentas]);
     }
 
-    #[TestDox('administracion-E27: los envíos salen en tandas de avisos.masivo_por_minuto, cada tanda un minuto después de la anterior')]
+    #[TestDox('administracion-E51: los envíos salen en tandas de avisos.masivo_por_minuto, cada tanda un minuto después de la anterior')]
     public function test_administracion_e27_los_envios_salen_en_tandas_por_minuto(): void
     {
         Queue::fake();

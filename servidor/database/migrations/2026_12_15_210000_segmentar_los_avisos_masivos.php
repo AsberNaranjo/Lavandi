@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * columnas: id_plazas y segmento (App\Avisos\SegmentoDelAviso).
  *
  * - clave_de_envio: la que manda el panel o la app con cada aviso nuevo, para que mandarlo dos veces (un doble toque, un
- *   reintento tras perder la conexión) no lo mande dos veces (administracion-E27). Es única por la cuenta que lo manda;
+ *   reintento tras perder la conexión) no lo mande dos veces (administracion-E51). Es única por la cuenta que lo manda;
  *   vacía, el aviso no la trae, como los de antes.
  * - cuentas: a cuántas cuentas salió, junto a destinatarios, que son sus teléfonos. Vacía hasta que sale.
  */

@@ -1,10 +1,10 @@
-// Mandar un aviso masivo desde "Escribir aviso" (administracion-app-E42, E44 y E46): "Mandar aviso" pide antes la
+// Mandar un aviso masivo desde "Escribir aviso" (administracion-app-E42, E44 y E96): "Mandar aviso" pide antes la
 // confirmación con a cuántas cuentas y teléfonos sale (el texto lo da la pantalla, con el alcance del grupo), con el
 // diálogo del sistema (src/administracion/confirmar.ts); con "Cancelar" no sale nada. Al confirmarla, manda el título y
 // el texto como se escribieron, el grupo y la clave de envío de la pantalla (POST avisos-masivos).
 //
 // La clave de envío se genera una vez por pantalla y se repite en cada intento: si un envío se cortó sin respuesta y la
-// persona lo vuelve a mandar, el servidor reconoce el mismo aviso y no lo manda dos veces (administracion-app-E46).
+// persona lo vuelve a mandar, el servidor reconoce el mismo aviso y no lo manda dos veces (administracion-app-E96).
 //
 // La app no valida por su cuenta: el servidor aplica las reglas del panel (CreacionDeAvisoMasivo) y responde 422 con el
 // error de cada campo; la pantalla lo pone junto a su campo y no sale nada. Con el 201, el aviso ya va en la cola y la

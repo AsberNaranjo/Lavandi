@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Sin plaza, el aviso es para todas las plazas; sin segmento, para todas las cuentas. El segmento es papel × plaza, en
  * la lectura provisional de DD-113 (App\Avisos\SegmentoDelAviso; administracion-E24). El envío por FCM es la tarea 5.1
  * de administracion (administracion-E23). clave_de_envio evita que el mismo aviso se mande dos veces
- * (administracion-E27); cuentas y destinatarios dicen a cuántas cuentas y teléfonos salió.
+ * (administracion-E51); cuentas y destinatarios dicen a cuántas cuentas y teléfonos salió.
  */
 class AvisoMasivo extends Modelo
 {

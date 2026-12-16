@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 /**
  * Los avisos masivos de la administración en la app: saber a cuántos le llega un aviso, mandarlo a todos los teléfonos
  * registrados o a un segmento, y ver los enviados (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #7;
- * administracion-app-E42 a E45). La regla es la del panel (administracion-E23, E24 y E27): el aviso lo crea
+ * administracion-app-E42 a E44 y E95). La regla es la del panel (administracion-E23, E24 y E51): el aviso lo crea
  * App\Avisos\CreacionDeAvisoMasivo, la misma clase que usa el panel, y la lista sale de
  * Autorizacion::avisosMasivosDelPanel() (ADR-0022, decisiones 9 y 16). Este controlador no valida ni calcula.
  *
@@ -55,7 +55,7 @@ use Illuminate\Http\Request;
  *          otra": openspec/changes/administracion-en-la-app/design.md, F-D07 (delta de autorizacion-E14).
  *
  *     GET /api/administracion/avisos-masivos/alcance?papel=usuario&plaza=Durango
- *                                                          A cuántos le llegaría (administracion-app-E45)
+ *                                                          A cuántos le llegaría (administracion-app-E95)
  *
  *     papel   opcional: "usuario", "lavanderia" o "repartidor"; sin él o vacío, todas las cuentas
  *     plaza   opcional: el nombre de una plaza activa, de GET /api/administracion/plazas; sin él o vacío, todas
@@ -65,7 +65,7 @@ use Illuminate\Http\Request;
  *          número, si alguien registra o borra un teléfono entre tanto.
  *     422  { "message": "...", "errors": { "plaza": ["Esa plaza no está entre las activas."] } }
  *
- *     POST /api/administracion/avisos-masivos              Manda un aviso (administracion-app-E42, E44 y E46)
+ *     POST /api/administracion/avisos-masivos              Manda un aviso (administracion-app-E42, E44 y E96)
  *
  *     {
  *       "titulo": "Mantenimiento",                         obligatorio: texto de hasta 255 caracteres
@@ -85,7 +85,7 @@ use Illuminate\Http\Request;
  *          FCM. Confirmar a cuántos sale es de la app, antes de llamar aquí (con alcance).
  *     200  { "aviso": { ... } }
  *          Con una clave de envío que esta cuenta ya usó para el mismo aviso: el que ya se había guardado, sin guardar
- *          otro ni mandarlo otra vez (administracion-app-E46).
+ *          otro ni mandarlo otra vez (administracion-app-E96).
  *     422  { "message": "...", "errors": { "titulo": ["Escribe el título."] } }
  *          Un error por campo, con los mensajes de CreacionDeAvisoMasivo:
  *            titulo   "Escribe el título."                           falta, llega null, vacío o solo con espacios

@@ -163,7 +163,7 @@ function avisos(iniciales = AVISOS) {
   return (servidor: ServidorDeLaAdministracion) => servidor.agregar(new AvisosDelServidor(iniciales).manejador);
 }
 
-/** El aviso a un grupo de los contratos, con su clave de envío (administracion-app-E44 y E46). */
+/** El aviso a un grupo de los contratos, con su clave de envío (administracion-app-E44 y E96). */
 const AVISO_A_UN_GRUPO = {
   titulo: 'Aviso de prueba',
   mensaje: 'Texto de prueba del aviso.',
@@ -504,18 +504,18 @@ const CASOS: Record<string, Caso> = {
     simulado: avisos(),
   },
   'avisos-masivos.nuevo-repetido': {
-    escenario: 'administracion-app-E46',
+    escenario: 'administracion-app-E96',
     leer: (pedir) => mandarAviso(pedir, AVISO_A_UN_GRUPO),
     simulado: avisosConElAvisoYaMandado,
   },
   'avisos-masivos.alcance': {
-    escenario: 'administracion-app-E45',
+    escenario: 'administracion-app-E95',
     leer: (pedir) => consultarAlcance(pedir, { papel: 'repartidor', plaza: DURANGO }),
     datos: (cuerpo) => cuerpo,
     simulado: avisos(),
   },
   'avisos-masivos.alcance-invalido': {
-    escenario: 'administracion-app-E45',
+    escenario: 'administracion-app-E95',
     leer: (pedir) => consultarAlcance(pedir, { papel: null, plaza: 'Plaza que no existe' }),
     campo: 'plaza',
     simulado: avisos(),

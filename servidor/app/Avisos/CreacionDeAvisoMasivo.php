@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
  * - Antes de mandarlo se puede saber a cuántas cuentas y teléfonos le llegaría (alcance()), con la misma regla que el
  *   envío.
  * - Con clave de envío, mandarlo otra vez con la misma clave no crea otro aviso ni lo vuelve a mandar: devuelve el que
- *   ya se guardó (administracion-E27). La clave es única por cuenta; si llega con otro título, texto o segmento, se
+ *   ya se guardó (administracion-E51). La clave es única por cuenta; si llega con otro título, texto o segmento, se
  *   rechaza. Sin clave, cada llamada es un aviso nuevo, como antes.
  * - Su salida por FCM va en cola (App\Avisos\MandarAvisoMasivo), después de guardarlo: quien lo manda no espera a
  *   Google.

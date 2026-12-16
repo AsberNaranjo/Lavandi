@@ -1,11 +1,11 @@
 // Spec: openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md, requisito "Avisos masivos en
-// la app": administracion-app-E42 (mandar un aviso global), E43 (los avisos enviados), E44 (un aviso a un grupo), E45
-// (a cuántos le llega) y E46 (el mismo aviso no sale dos veces), con E03 (cada entrada abre su pantalla dentro de la
+// la app": administracion-app-E42 (mandar un aviso global), E43 (los avisos enviados), E44 (un aviso a un grupo), E95
+// (a cuántos le llega) y E96 (el mismo aviso no sale dos veces), con E03 (cada entrada abre su pantalla dentro de la
 // app) y E05 (el 401 en cada pantalla). Tareas 16.1 y 16.2 de openspec/changes/administracion-en-la-app/tasks.md.
 //
 // El Módulo D #7 pide "Envío segmentado o global para promociones o mantenimiento." (NSV-2026-001-v8.pdf:19:ANEXO A,
 // Sección A.3). Arthur decidió que la administración lo hace en la app (C-247); cómo, lo decide ADR-0022 (decisiones 9
-// y 16). La regla es la del panel (administracion-E23, E24, E26 y E27): la app manda el título, el texto, el grupo y su
+// y 16). La regla es la del panel (administracion-E23, E24, E50 y E51): la app manda el título, el texto, el grupo y su
 // clave de envío, y muestra los errores 422 que da el servidor, sin validar por su cuenta. El grupo es papel × plaza,
 // la lectura provisional de DD-113 (recomendación de Claude; la DD sigue abierta).
 //
@@ -281,7 +281,7 @@ describe('administracion-app-E43: los avisos enviados', () => {
 
 describe('administracion-app-E42: mandar un aviso global', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E42 y E45 — (%s) "Escribir aviso" lleva el título y el texto con cuántos caracteres lleva cada uno de su tope, el grupo en "Todas las cuentas" y "Todas las plazas", y a cuántas cuentas y teléfonos le llega',
+    'administracion-app-E42 y E95 — (%s) "Escribir aviso" lleva el título y el texto con cuántos caracteres lleva cada uno de su tope, el grupo en "Todas las cuentas" y "Todas las plazas", y a cuántas cuentas y teléfonos le llega',
     async (plataforma) => {
       await abrirElAvisoNuevo(plataforma);
 
@@ -516,7 +516,7 @@ describe('administracion-app-E42: mandar un aviso global', () => {
   );
 });
 
-describe('administracion-app-E44 y E45: un aviso a un grupo', () => {
+describe('administracion-app-E44 y E95: un aviso a un grupo', () => {
   test.each(PLATAFORMAS)(
     'administracion-app-E44 — (%s) con "Socios repartidores" y "La Laguna de prueba", "A quién le llega" y la confirmación dicen a cuántos sale, el aviso se manda con su grupo y la lista dice a quién iba',
     async (plataforma) => {
@@ -542,7 +542,7 @@ describe('administracion-app-E44 y E45: un aviso a un grupo', () => {
     },
   );
 
-  test('administracion-app-E45 — el alcance se vuelve a pedir con cada grupo; las plazas son las del servidor y "Todas" vuelve a contar a todos', async () => {
+  test('administracion-app-E95 — el alcance se vuelve a pedir con cada grupo; las plazas son las del servidor y "Todas" vuelve a contar a todos', async () => {
     await abrirElAvisoNuevo('android');
     await esperarAQuienLeLlega(A_TODOS);
 
@@ -563,7 +563,7 @@ describe('administracion-app-E44 y E45: un aviso a un grupo', () => {
     expect(consultasDelAlcance(servidor())).toEqual(['', `?plaza=${encodeURIComponent(DURANGO).replace(/%20/g, '+')}`, '', '?papel=usuario']);
   });
 
-  test('administracion-app-E45 — si no se puede contar a cuántos le llega, lo dice, y el aviso se puede mandar igual con la confirmación de siempre', async () => {
+  test('administracion-app-E95 — si no se puede contar a cuántos le llega, lo dice, y el aviso se puede mandar igual con la confirmación de siempre', async () => {
     servidor().interceptar = ({ metodo, ruta }) => {
       if (metodo === 'GET' && ruta.startsWith(RUTA_DEL_ALCANCE)) {
         throw new TypeError('Network request failed');
@@ -599,9 +599,9 @@ describe('administracion-app-E44 y E45: un aviso a un grupo', () => {
   });
 });
 
-describe('administracion-app-E46: el mismo aviso no sale dos veces', () => {
+describe('administracion-app-E96: el mismo aviso no sale dos veces', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E46 — (%s) si el servidor guardó el aviso pero la respuesta no llegó, mandarlo otra vez repite la clave de envío, el servidor responde 200 con el mismo aviso y solo hay uno',
+    'administracion-app-E96 — (%s) si el servidor guardó el aviso pero la respuesta no llegó, mandarlo otra vez repite la clave de envío, el servidor responde 200 con el mismo aviso y solo hay uno',
     async (plataforma) => {
       let cortar = true;
       servidor().interceptar = (peticion) => {
@@ -630,7 +630,7 @@ describe('administracion-app-E46: el mismo aviso no sale dos veces', () => {
     },
   );
 
-  test('administracion-app-E46 — cada vez que se abre "Escribir aviso" la clave de envío es otra', async () => {
+  test('administracion-app-E96 — cada vez que se abre "Escribir aviso" la clave de envío es otra', async () => {
     await abrirElAvisoNuevo('ios');
     await escribir(TITULO, TEXTO);
     await mandarY('Mandar');

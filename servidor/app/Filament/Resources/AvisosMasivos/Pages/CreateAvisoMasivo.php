@@ -20,10 +20,10 @@ use Illuminate\Validation\ValidationException;
  * Google.
  *
  * "Mandar aviso" pide confirmación con a cuántas cuentas y teléfonos sale, como la app (M3 de la auditoría del
- * 2026-12-07; C-263; administracion-E26): primero revisa el formulario, así el diálogo solo se abre con un aviso que se
+ * 2026-12-07; C-263; administracion-E50): primero revisa el formulario, así el diálogo solo se abre con un aviso que se
  * puede mandar.
  *
- * La página toma una clave de envío al abrirse y la manda con el aviso (administracion-E27): si "Mandar" se confirma dos
+ * La página toma una clave de envío al abrirse y la manda con el aviso (administracion-E51): si "Mandar" se confirma dos
  * veces, o Livewire repite la petición, el segundo intento devuelve el aviso que ya salió y no lo manda otra vez.
  */
 class CreateAvisoMasivo extends CreateRecord

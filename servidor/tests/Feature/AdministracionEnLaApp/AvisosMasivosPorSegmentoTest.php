@@ -22,7 +22,7 @@ use Tests\TestCase;
 
 /**
  * El aviso masivo a un segmento desde la app de la administración, con la regla del panel (NSV-2026-001-v8.pdf:19:
- * ANEXO A, Sección A.3, Módulo D #7; administracion-E24, E26 y E27; ADR-0022, decisión 9).
+ * ANEXO A, Sección A.3, Módulo D #7; administracion-E24, E50 y E51; ADR-0022, decisión 9).
  *
  * - POST /api/administracion/avisos-masivos acepta "papel" y "plaza" (por su nombre), y "clave_de_envio": con la misma
  *   clave, el segundo envío responde 200 con el aviso que ya salió y no lo manda otra vez.
@@ -31,7 +31,7 @@ use Tests\TestCase;
  * Lectura provisional de DD-113, recomendación de Claude; la DD sigue abierta: el segmento es papel × plaza. FCM está
  * simulado; las sesiones son reales (Soporte\SesionesDeLaApp).
  *
- * Escenarios: administracion-app-E44, administracion-app-E45 y administracion-app-E46 · Spec:
+ * Escenarios: administracion-app-E44, administracion-app-E95 y administracion-app-E96 · Spec:
  * openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md
  */
 class AvisosMasivosPorSegmentoTest extends TestCase
@@ -111,7 +111,7 @@ class AvisosMasivosPorSegmentoTest extends TestCase
             ->assertJsonPath('aviso.segmento', ['papel' => null, 'plaza' => null]);
     }
 
-    #[TestDox('administracion-app-E45: el alcance dice a cuántas cuentas y teléfonos le llegaría el aviso a cada segmento, con la regla del envío')]
+    #[TestDox('administracion-app-E95: el alcance dice a cuántas cuentas y teléfonos le llegaría el aviso a cada segmento, con la regla del envío')]
     public function test_administracion_app_e45_el_alcance_cuenta_cuentas_y_telefonos(): void
     {
         $repartidor = Repartidor::factory()->en($this->laguna)->create()->cuenta;
@@ -138,7 +138,7 @@ class AvisosMasivosPorSegmentoTest extends TestCase
         $this->assertSoloEntraLaAdministracion('GET', self::ALCANCE);
     }
 
-    #[TestDox('administracion-app-E46: mandar el mismo aviso otra vez con la misma clave de envío responde 200 con el aviso que ya salió y no lo manda otra vez; con otro aviso, 422')]
+    #[TestDox('administracion-app-E96: mandar el mismo aviso otra vez con la misma clave de envío responde 200 con el aviso que ya salió y no lo manda otra vez; con otro aviso, 422')]
     public function test_administracion_app_e46_la_misma_clave_de_envio_no_manda_dos_veces(): void
     {
         Queue::fake();
@@ -163,7 +163,7 @@ class AvisosMasivosPorSegmentoTest extends TestCase
         $this->assertSame(1, AvisoMasivo::count());
     }
 
-    #[TestDox('administracion-app-E44 a E46: los contratos con la app: el alcance, su 422, el aviso a un segmento y el que se repite con la misma clave')]
+    #[TestDox('administracion-app-E44, E95 y E96: los contratos con la app: el alcance, su 422, el aviso a un segmento y el que se repite con la misma clave')]
     public function test_administracion_app_e44_a_e46_los_contratos_con_la_app(): void
     {
         Queue::fake();

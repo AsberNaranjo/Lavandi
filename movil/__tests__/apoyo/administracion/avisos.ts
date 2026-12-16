@@ -1,4 +1,4 @@
-// Apoyo de las pruebas de los avisos masivos en la app (F-D07; administracion-app-E42 a E46). No es una prueba: Jest no
+// Apoyo de las pruebas de los avisos masivos en la app (F-D07; administracion-app-E42 a E44, E95 y E96). No es una prueba: Jest no
 // lo corre como tal (testPathIgnorePatterns en package.json). Es el manejador que la prueba registra en el servidor
 // simulado de la administración (__tests__/apoyo/administracion.ts), con el contrato del comentario de
 // servidor/app/Http/Controllers/Api/Administracion/AvisosMasivosController.php:

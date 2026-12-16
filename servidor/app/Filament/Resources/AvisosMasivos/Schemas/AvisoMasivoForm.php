@@ -22,7 +22,7 @@ use Filament\Schemas\Schema;
  * abierta (App\Avisos\SegmentoDelAviso). Las plazas son las activas (App\Repartidores\PlazasDelAlta).
  *
  * "A quién le llega" cuenta, al cambiar el papel o la plaza, a cuántas cuentas y teléfonos saldría
- * (CreateAvisoMasivo::aCuantosSale(); administracion-E26). Un papel o una plaza que no son de la lista los rechaza
+ * (CreateAvisoMasivo::aCuantosSale(); administracion-E50). Un papel o una plaza que no son de la lista los rechaza
  * CreacionDeAvisoMasivo::segmento() al mandarlo, con el error bajo su campo.
  *
  * Las reglas, los topes y los mensajes de los dos campos son los de App\Avisos\CreacionDeAvisoMasivo, que crea el aviso

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
  * (MandarAvisoMasivoAlTelefono), con sus propios reintentos. FCM HTTP v1 manda a un token por petición (adenda de
  * ADR-0008), así que un teléfono que falla no detiene a los demás.
  *
- * - Sale una sola vez (administracion-E27): guardar a cuántos sale es también apartar el aviso, en un solo update que
+ * - Sale una sola vez (administracion-E51): guardar a cuántos sale es también apartar el aviso, en un solo update que
  *   solo toma un aviso que sigue en cola. Si el trabajo corre dos veces, por ejemplo porque la cola lo entregó otra vez,
  *   la segunda no encuentra el aviso en cola y no pone nada.
  * - Con límite: los envíos salen en tandas de avisos.masivo_por_minuto, cada tanda un minuto después de la anterior,

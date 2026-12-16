@@ -62,7 +62,7 @@ export function paraQuienVa({ papel, plaza }: Segmento): string {
 
 /**
  * "Le llega a 2 cuentas. Sale a 3 teléfonos registrados.", con las palabras del panel
- * (CreateAvisoMasivo::aCuantosSale(); administracion-E26).
+ * (CreateAvisoMasivo::aCuantosSale(); administracion-E50).
  */
 export function aCuantosSale({ cuentas, telefonos }: Alcance): string {
   const aCuentas = cuentas === 1 ? 'Le llega a 1 cuenta.' : `Le llega a ${cuentas} cuentas.`;
