@@ -232,28 +232,29 @@ describe('perfil-lavanderia-E12: la elección queda en el pedido en curso', () =
 
 describe('perfil-lavanderia-E13: sin tipo elegido no se continúa', () => {
   test.each(PLATAFORMAS)(
-    'perfil-lavanderia-E13 — (%s) sin ningún tipo elegido, "Continuar" no avanza y dice que falta elegir un tipo de servicio',
+    'perfil-lavanderia-E13 — (%s) sin ningún tipo elegido, "Continuar" no se activa ni avanza, y junto a él dice que falta elegir un tipo de servicio',
     async (plataforma) => {
       await abrirLaSeleccion(plataforma);
-      expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+      const acciones = within(screen.getByTestId('acciones'));
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+      expect(acciones.getByTestId('linea-de-lo-que-llevas')).toHaveTextContent('Elige un tipo de servicio para continuar.');
+      expect(acciones.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+      await fireEvent.press(acciones.getByRole('button', { name: 'Continuar' }));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Elige un tipo de servicio para continuar.');
       expect(screen).toHavePathname('/pedido/servicio');
       expect(leerPedidoEnCurso()?.servicio).toBeNull();
     },
   );
 
-  test('perfil-lavanderia-E13 — al elegir un tipo, el aviso se va y ya se continúa', async () => {
+  test('perfil-lavanderia-E13 — al elegir un tipo, la línea pide lo que lleva; con ello, "Continuar" se activa y ya se continúa', async () => {
     await abrirLaSeleccion('ios');
-    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
-    await screen.findByRole('alert');
 
     await fireEvent.press(screen.getByRole('radio', { name: /^Lavado estándar/ }));
 
-    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('linea-de-lo-que-llevas')).toHaveTextContent('Agrega lo que llevas');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
     await agregarKilos();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
   });

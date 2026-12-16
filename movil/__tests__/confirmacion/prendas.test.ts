@@ -3,7 +3,15 @@
 // prendas por kilo más los de otras prendas, al centésimo como la base, por el precio por kilo, y las prendas por pieza
 // por su precio (C-298 y C-299). Las prendas y los precios son de prueba.
 import { moverKilosDesdeCero } from '../../src/pedido/kilos';
-import { estimar, prendasDelServicio, type PrendaDelCatalogo } from '../../src/pedido/prendas';
+import {
+  buscarPrendas,
+  estimar,
+  piezasQueLleva,
+  porCategoria,
+  prendasDelServicio,
+  type PrendaDelCatalogo,
+} from '../../src/pedido/prendas';
+import { lineaDeLoQueLlevas } from '../../src/pedido/textos';
 
 function prenda(datos: Partial<PrendaDelCatalogo>): PrendaDelCatalogo {
   return {
@@ -68,4 +76,59 @@ describe('confirmacion-E16 y E19: lo que suma lo que lleva', () => {
   ] as const)('confirmacion-E16 — los kilos de otras prendas: de %p, %p paso, quedan en %p', (kilos, direccion, quedan) => {
     expect(moverKilosDesdeCero(kilos, direccion, LIMITES)).toBe(quedan);
   });
+});
+
+// Lo que pidió Arthur al probarlo en su teléfono (tarea 3.7): la libreta por categoría, con un buscador, y una línea fija
+// junto a "Continuar" con lo que lleva.
+describe('confirmacion-E16: la libreta por categoría, el buscador y la línea de lo que lleva', () => {
+  const LIBRETA = [
+    prenda({ id_publico: 'p1', nombre: 'Pantalones de prueba', variante: 'Mezclilla' }),
+    prenda({ id_publico: 's1', nombre: 'Suéteres de prueba', variante: 'Delgado' }),
+    prenda({ id_publico: 'p2', nombre: 'Pantalones de prueba', variante: 'Vestir' }),
+    prenda({ id_publico: 'c1', nombre: 'Cobertor de prueba', forma_cobro: 'pieza', peso_kg: null, precio_pieza: '95.00' }),
+  ];
+  const ids = (prendas: PrendaDelCatalogo[]) => prendas.map(({ id_publico }) => id_publico);
+
+  test('confirmacion-E16 — una categoría por nombre, donde aparece primero, con sus prendas en el orden de la libreta', () => {
+    expect(porCategoria(LIBRETA).map(({ categoria, prendas }) => [categoria, ids(prendas)])).toEqual([
+      ['Pantalones de prueba', ['p1', 'p2']],
+      ['Suéteres de prueba', ['s1']],
+      ['Cobertor de prueba', ['c1']],
+    ]);
+    expect(porCategoria([])).toEqual([]);
+  });
+
+  test.each([
+    ['', ['p1', 's1', 'p2', 'c1']],
+    ['   ', ['p1', 's1', 'p2', 'c1']],
+    ['SUETER', ['s1']],
+    ['suéteres', ['s1']],
+    ['mezclilla', ['p1']],
+    ['pantalon vestir', ['p2']],
+    ['  Pantalones  ', ['p1', 'p2']],
+    ['chamarra', []],
+  ] as const)('confirmacion-E16 — buscar «%s» por nombre o variante, sin mayúsculas ni acentos, da %j', (busqueda, esperadas) => {
+    expect(ids(buscarPrendas(LIBRETA, busqueda))).toEqual(esperadas);
+  });
+
+  test('confirmacion-E16 — las piezas que lleva son las de todas sus prendas', () => {
+    expect(piezasQueLleva([])).toBe(0);
+    expect(piezasQueLleva([{ prenda: LIBRETA[0], piezas: 2 }, { prenda: LIBRETA[3], piezas: 1 }])).toBe(3);
+  });
+
+  test.each([
+    [false, 0, null, 'Elige un tipo de servicio para continuar.'],
+    [true, 0, null, 'Agrega lo que llevas'],
+    [true, 0, { kilos: 0, porKilo: 0, porPieza: 0, total: 0 }, 'Agrega lo que llevas'],
+    [true, 3, { kilos: 1.55, porKilo: 1705, porPieza: 0, total: 1705 }, '3 prendas · 1.55 kg · $17.05'],
+    [true, 1, { kilos: 0.6, porKilo: 2700, porPieza: 0, total: 2700 }, '1 prenda · 0.6 kg · $27.00'],
+    [true, 2, { kilos: 0, porKilo: 0, porPieza: 23400, total: 23400 }, '2 prendas · $234.00'],
+    [true, 0, { kilos: 1, porKilo: 4500, porPieza: 0, total: 4500 }, '1 kg · $45.00'],
+    [true, 3, { kilos: 1.55, porKilo: null, porPieza: 0, total: null }, '3 prendas · 1.55 kg'],
+  ] as const)(
+    'confirmacion-E16 — con servicio %p, %p piezas y %j, la línea junto a "Continuar" dice «%s»',
+    (servicio, piezas, estimado, linea) => {
+      expect(lineaDeLoQueLlevas(servicio, piezas, estimado)).toBe(linea);
+    },
+  );
 });

@@ -14,6 +14,7 @@
 import { pedir, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
 import type { CodigoDeServicio } from '../perfil/api';
+import { sinAcentos } from '../piezas/sinAcentos';
 import { centavosDeTexto, precioEstimadoEnCentavos } from './kilos';
 
 /** El contrato del catálogo: GET <ruta>, con la sesión, que contesta { "<clave>": PrendaDelCatalogo[] }. */
@@ -99,6 +100,38 @@ function leerPrenda(fila: unknown): PrendaDelCatalogo | null {
 /** Las prendas del catálogo que se ofrecen con ese servicio, en el orden de la libreta. */
 export function prendasDelServicio(catalogo: PrendaDelCatalogo[], servicio: CodigoDeServicio | null): PrendaDelCatalogo[] {
   return servicio ? catalogo.filter(({ grupo }) => grupo === GRUPO_POR_SERVICIO[servicio]) : [];
+}
+
+/** Una categoría de la libreta, que es el nombre de sus prendas ("Pantalones"), con sus prendas. */
+export interface CategoriaDePrendas {
+  categoria: string;
+  prendas: PrendaDelCatalogo[];
+}
+
+/** Las prendas por su categoría de la libreta, cada categoría donde aparece primero y sus prendas en su orden. */
+export function porCategoria(prendas: PrendaDelCatalogo[]): CategoriaDePrendas[] {
+  const categorias = new Map<string, PrendaDelCatalogo[]>();
+  for (const prenda of prendas) {
+    categorias.set(prenda.nombre, [...(categorias.get(prenda.nombre) ?? []), prenda]);
+  }
+  return [...categorias].map(([categoria, deLaCategoria]) => ({ categoria, prendas: deLaCategoria }));
+}
+
+/**
+ * Las prendas cuyo nombre o variante llevan cada palabra de lo buscado, sin distinguir mayúsculas ni acentos: "sueter"
+ * encuentra Suéteres, y "pantalon mezclilla", Pantalones · Mezclilla. Sin nada que buscar, todas.
+ */
+export function buscarPrendas(prendas: PrendaDelCatalogo[], busqueda: string): PrendaDelCatalogo[] {
+  const palabras = sinAcentos(busqueda).split(/\s+/).filter(Boolean);
+  return prendas.filter(({ nombre, variante }) => {
+    const texto = sinAcentos(`${nombre} ${variante}`);
+    return palabras.every((palabra) => texto.includes(palabra));
+  });
+}
+
+/** Cuántas piezas lleva, de todas sus prendas. */
+export function piezasQueLleva(prendas: PrendaElegida[]): number {
+  return prendas.reduce((suma, { piezas }) => suma + piezas, 0);
 }
 
 /** "Pantalones · Mezclilla", o solo el nombre sin variante. */

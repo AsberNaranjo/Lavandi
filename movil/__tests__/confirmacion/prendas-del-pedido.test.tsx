@@ -4,6 +4,10 @@
 // servicio, las prendas y los kilos: los kilos teóricos más los de otras prendas por el precio por kilo, y las prendas
 // por pieza por su precio; y dice cuándo se paga. Sin prendas ni kilos no se continúa.
 //
+// Lo que pidió Arthur al probarlo en su teléfono (tarea 3.7): una línea fija junto a "Continuar", siempre a la vista,
+// con lo que lleva y su precio ("3 prendas · 0.98 kg · $44.10"), y "Continuar" sin activarse mientras no lleva nada; y la
+// libreta por categoría, en secciones que se abren y se cierran, con un buscador.
+//
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado. La
 // libreta, los precios y los límites son de prueba.
 import path from 'node:path';
@@ -60,6 +64,27 @@ const SACO = {
   peso_kg: null,
   precio_pieza: '117.00',
 };
+// De la misma categoría que CAMISA, aunque la libreta no la traiga junto a ella.
+const CAMISA_CORTA = {
+  id_publico: '01jd00000000000000000000r4',
+  grupo: 'lavanderia',
+  nombre: 'Camisa de prueba',
+  variante: 'Manga corta',
+  forma_cobro: 'kilo',
+  peso_kg: '0.250',
+  precio_pieza: null,
+};
+// Con acento, para el buscador.
+const SUETER = {
+  id_publico: '01jd00000000000000000000r5',
+  grupo: 'lavanderia',
+  nombre: 'Suéter de prueba',
+  variante: 'Grueso',
+  forma_cobro: 'kilo',
+  peso_kg: '0.600',
+  precio_pieza: null,
+};
+const CATALOGO = [CAMISA, COBERTOR, CAMISA_CORTA, SUETER, SACO];
 
 function perfil(servicios: unknown[]) {
   return {
@@ -87,7 +112,7 @@ function respuesta(status: number, cuerpo: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => cuerpo };
 }
 
-function servidor({ servicios = [ESTANDAR, PLANCHADO], catalogo = respuesta(200, { prendas: [CAMISA, COBERTOR, SACO] }) } = {}) {
+function servidor({ servicios = [ESTANDAR, PLANCHADO], catalogo = respuesta(200, { prendas: CATALOGO }) } = {}) {
   fetchFalso.mockImplementation(async (url: string) => {
     const ruta = url.slice(BASE.length);
     if (ruta === '/cuenta') {
@@ -134,8 +159,32 @@ async function tocar(nombre: string, veces = 1) {
   }
 }
 
+function categoria(nombre: string) {
+  return screen.getByTestId(`categoria-${nombre}`);
+}
+
+/** Abre (o cierra) la sección de una categoría de la libreta. */
+async function abrir(...categorias: string[]) {
+  for (const nombre of categorias) {
+    await fireEvent.press(await screen.findByTestId(`categoria-${nombre}`));
+  }
+}
+
+function categoriasALaVista() {
+  return screen.queryAllByTestId(/^categoria-/).map(({ props }) => (props as { testID: string }).testID.slice('categoria-'.length));
+}
+
 function desglose() {
   return within(screen.getByTestId('desglose-del-precio'));
+}
+
+/** La línea fija junto a "Continuar", fuera de la parte que se desplaza. */
+function lineaFija() {
+  return within(screen.getByTestId('acciones')).getByTestId('linea-de-lo-que-llevas');
+}
+
+function continuar() {
+  return within(screen.getByTestId('acciones')).getByRole('button', { name: 'Continuar' });
 }
 
 beforeEach(() => {
@@ -165,19 +214,37 @@ afterEach(() => {
 
 describe('confirmacion-E16: la persona dice qué lleva', () => {
   test.each(PLATAFORMAS)(
-    'confirmacion-E16 — (%s) con el lavado estándar se ofrecen las prendas de lavandería y planchaduría, con su peso o su precio por pieza, y los kilos de otras prendas, que empiezan en ninguno',
+    'confirmacion-E16 — (%s) con el lavado estándar se ofrecen las prendas de lavandería y planchaduría por su categoría, cerradas, con su peso o su precio por pieza, y los kilos de otras prendas, que empiezan en ninguno',
     async (plataforma) => {
       await abrirElServicio(plataforma);
       expect(screen.getByText('Elige un servicio para ver sus prendas.')).toBeOnTheScreen();
 
       await elegir(/^Lavado estándar/);
 
-      const lista = within(await screen.findByTestId('lista-de-prendas'));
-      expect(await lista.findByText('Camisa de prueba · Manga larga')).toBeOnTheScreen();
-      expect(lista.getByText('0.325 kg cada una · por kilo')).toBeOnTheScreen();
-      expect(lista.getByText('Cobertor de prueba')).toBeOnTheScreen();
-      expect(lista.getByText('$95.00 por pieza')).toBeOnTheScreen();
-      expect(lista.queryByText(/Saco de prueba/)).not.toBeOnTheScreen();
+      // Una sección por categoría, en el orden en que aparece en la libreta, y las de tintorería no.
+      await screen.findByTestId('categoria-Camisa de prueba');
+      expect(categoriasALaVista()).toEqual(['Camisa de prueba', 'Cobertor de prueba', 'Suéter de prueba']);
+      // Sin piezas todavía, todas cerradas.
+      expect(categoria('Camisa de prueba')).toBeCollapsed();
+      expect(screen.queryByTestId(`prenda-${CAMISA.id_publico}`)).not.toBeOnTheScreen();
+
+      await abrir('Camisa de prueba', 'Cobertor de prueba');
+
+      expect(categoria('Camisa de prueba')).toBeExpanded();
+      const camisa = within(screen.getByTestId(`prenda-${CAMISA.id_publico}`));
+      expect(camisa.getByText('Manga larga')).toBeOnTheScreen();
+      expect(camisa.getByText('0.325 kg cada una · por kilo')).toBeOnTheScreen();
+      // La categoría junta las de la libreta aunque no vengan seguidas.
+      expect(within(screen.getByTestId(`prenda-${CAMISA_CORTA.id_publico}`)).getByText('Manga corta')).toBeOnTheScreen();
+      const cobertor = within(screen.getByTestId(`prenda-${COBERTOR.id_publico}`));
+      expect(cobertor.getByText('Cobertor de prueba')).toBeOnTheScreen();
+      expect(cobertor.getByText('$95.00 por pieza')).toBeOnTheScreen();
+
+      // Y se vuelve a cerrar.
+      await abrir('Camisa de prueba');
+      expect(categoria('Camisa de prueba')).toBeCollapsed();
+      expect(screen.queryByTestId(`prenda-${CAMISA.id_publico}`)).not.toBeOnTheScreen();
+
       const kilos = within(screen.getByTestId('selector-de-kilos'));
       expect(kilos.getByText('Otras prendas (kilos aproximados)')).toBeOnTheScreen();
       expect(within(kilos.getByTestId('kilos-elegidos')).getByText('0 kg')).toBeOnTheScreen();
@@ -191,11 +258,85 @@ describe('confirmacion-E16: la persona dice qué lleva', () => {
   );
 
   test.each(PLATAFORMAS)(
+    'confirmacion-E16 — (%s) el buscador filtra por nombre o variante sin distinguir mayúsculas ni acentos, abre lo que encuentra y no pierde lo que ya lleva',
+    async (plataforma) => {
+      await abrirElServicio(plataforma);
+      await elegir(/^Lavado estándar/);
+      const buscador = await screen.findByLabelText('Buscar prenda');
+
+      await fireEvent.changeText(buscador, 'SUETER');
+      expect(categoriasALaVista()).toEqual(['Suéter de prueba']);
+      expect(categoria('Suéter de prueba')).toBeExpanded();
+      await tocar('Agregar una pieza de Suéter de prueba · Grueso');
+
+      // Por la variante, y con varias palabras, todas.
+      await fireEvent.changeText(buscador, 'manga CORTA');
+      expect(categoriasALaVista()).toEqual(['Camisa de prueba']);
+      expect(screen.getByTestId(`prenda-${CAMISA_CORTA.id_publico}`)).toBeOnTheScreen();
+      expect(screen.queryByTestId(`prenda-${CAMISA.id_publico}`)).not.toBeOnTheScreen();
+      await fireEvent.changeText(buscador, 'camisa larga');
+      expect(screen.getByTestId(`prenda-${CAMISA.id_publico}`)).toBeOnTheScreen();
+      expect(screen.queryByTestId(`prenda-${CAMISA_CORTA.id_publico}`)).not.toBeOnTheScreen();
+
+      await fireEvent.changeText(buscador, 'chamarra');
+      expect(categoriasALaVista()).toEqual([]);
+      expect(screen.getByTestId('prendas-sin-resultados')).toHaveTextContent('No encontramos prendas con «chamarra».');
+      // Lo que lleva sigue contando aunque no se vea: 0.6 kg × $45.00.
+      expect(lineaFija()).toHaveTextContent('1 prenda · 0.6 kg · $27.00');
+
+      // Sin búsqueda vuelven todas, abierta solo la que lleva piezas.
+      await fireEvent.changeText(buscador, '');
+      expect(categoriasALaVista()).toEqual(['Camisa de prueba', 'Cobertor de prueba', 'Suéter de prueba']);
+      expect(categoria('Suéter de prueba')).toBeExpanded();
+      expect(categoria('Camisa de prueba')).toBeCollapsed();
+      expect(screen.getByLabelText('Piezas de Suéter de prueba · Grueso')).toHaveAccessibilityValue({ now: 1 });
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'confirmacion-E16 — (%s) la línea fija junto a "Continuar" dice qué falta o lo que lleva, sus kilos y su precio, y "Continuar" no se activa sin algo',
+    async (plataforma) => {
+      await abrirElServicio(plataforma);
+      expect(lineaFija()).toHaveTextContent('Elige un tipo de servicio para continuar.');
+      expect(continuar()).toBeDisabled();
+
+      await elegir(/^Lavado estándar/);
+      expect(lineaFija()).toHaveTextContent('Agrega lo que llevas');
+      expect(continuar()).toBeDisabled();
+      await fireEvent.press(continuar());
+      expect(screen).toHavePathname('/pedido/servicio');
+
+      await abrir('Camisa de prueba', 'Cobertor de prueba');
+      await tocar('Agregar una pieza de Camisa de prueba · Manga larga', 3);
+      // 3 × 0.325 = 0.975 kg, al centésimo 0.98 kg × $45.00 = $44.10.
+      expect(lineaFija()).toHaveTextContent('3 prendas · 0.98 kg · $44.10');
+      expect(continuar()).toBeEnabled();
+      // La categoría dice cuántas lleva.
+      expect(within(categoria('Camisa de prueba')).getByText('3 elegidas')).toBeOnTheScreen();
+
+      await tocar('Agregar una pieza de Cobertor de prueba');
+      expect(lineaFija()).toHaveTextContent('4 prendas · 0.98 kg · $139.10');
+      await tocar('Agregar 0.5 kg');
+      expect(lineaFija()).toHaveTextContent('4 prendas · 1.98 kg · $184.10');
+      await elegir(/^Lavado con planchado/);
+      expect(lineaFija()).toHaveTextContent('4 prendas · 1.98 kg · $213.80');
+
+      // Sin prendas, solo con los kilos de otras prendas.
+      await tocar('Quitar una pieza de Camisa de prueba · Manga larga', 3);
+      await tocar('Quitar una pieza de Cobertor de prueba');
+      expect(lineaFija()).toHaveTextContent('1 kg · $60.00');
+      await tocar('Quitar 0.5 kg');
+      expect(lineaFija()).toHaveTextContent('Agrega lo que llevas');
+      expect(continuar()).toBeDisabled();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
     'confirmacion-E19 — (%s) el desglose suma los kilos teóricos y los de otras prendas por el precio por kilo, y las piezas por su precio, y cambia con el servicio',
     async (plataforma) => {
       await abrirElServicio(plataforma);
       await elegir(/^Lavado estándar/);
-      await screen.findByText('Camisa de prueba · Manga larga');
+      await abrir('Camisa de prueba', 'Cobertor de prueba');
 
       await tocar('Agregar una pieza de Camisa de prueba · Manga larga', 3);
       // 3 × 0.325 = 0.975 kg, al centésimo 0.98 kg × $45.00 = $44.10.
@@ -221,7 +362,7 @@ describe('confirmacion-E16: la persona dice qué lleva', () => {
   test('confirmacion-E16 — las piezas van de 0 a lo más 99, y los kilos de otras prendas de ninguno al mínimo y hasta el máximo; los dos se anuncian como un valor que se ajusta', async () => {
     await abrirElServicio('android');
     await elegir(/^Lavado estándar/);
-    await screen.findByText('Camisa de prueba · Manga larga');
+    await abrir('Camisa de prueba');
 
     expect(screen.getByRole('button', { name: 'Quitar una pieza de Camisa de prueba · Manga larga' })).toBeDisabled();
     const piezas = screen.getByLabelText('Piezas de Camisa de prueba · Manga larga');
@@ -241,20 +382,16 @@ describe('confirmacion-E16: la persona dice qué lleva', () => {
   });
 
   test.each(PLATAFORMAS)(
-    'confirmacion-E16 — (%s) sin prendas ni kilos no se continúa y lo dice; con ellos, el pedido en curso guarda el servicio, las prendas y los kilos, y al regresar siguen ahí',
+    'confirmacion-E16 — (%s) con prendas y kilos, el pedido en curso guarda el servicio, las prendas y los kilos; al regresar siguen ahí, y al volver a abrir el paso, abiertas solo las categorías que llevan piezas',
     async (plataforma) => {
       await abrirElServicio(plataforma);
       await elegir(/^Lavado estándar/);
-      await screen.findByText('Camisa de prueba · Manga larga');
-
-      await tocar('Continuar');
-      expect(await screen.findByRole('alert')).toHaveTextContent('Agrega tus prendas o los kilos aproximados de otras prendas.');
-      expect(screen).toHavePathname('/pedido/servicio');
+      await abrir('Camisa de prueba', 'Cobertor de prueba');
 
       await tocar('Agregar una pieza de Camisa de prueba · Manga larga', 2);
       await tocar('Agregar una pieza de Cobertor de prueba');
       await tocar('Agregar 0.5 kg', 2);
-      await tocar('Continuar');
+      await fireEvent.press(continuar());
 
       await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
       const pedido = leerPedidoEnCurso();
@@ -269,6 +406,17 @@ describe('confirmacion-E16: la persona dice qué lleva', () => {
       await waitFor(() => expect(screen).toHavePathname('/pedido/servicio'));
       expect(await screen.findByLabelText('Piezas de Camisa de prueba · Manga larga')).toHaveAccessibilityValue({ now: 2 });
       expect(within(screen.getByTestId('kilos-elegidos')).getByText('1.5 kg')).toBeOnTheScreen();
+      // 2 × 0.325 + 1.5 = 2.15 kg × $45.00 = $96.75, más $95.00.
+      expect(lineaFija()).toHaveTextContent('3 prendas · 2.15 kg · $191.75');
+
+      // El paso abierto de nuevo, con lo que guardó el pedido en curso: abiertas las categorías que llevan piezas.
+      await screen.unmount();
+      await renderRouter(APP, { initialUrl: '/pedido/servicio' });
+      expect(await screen.findByLabelText('Piezas de Camisa de prueba · Manga larga')).toHaveAccessibilityValue({ now: 2 });
+      expect(categoria('Camisa de prueba')).toBeExpanded();
+      expect(categoria('Cobertor de prueba')).toBeExpanded();
+      expect(categoria('Suéter de prueba')).toBeCollapsed();
+      expect(lineaFija()).toHaveTextContent('3 prendas · 2.15 kg · $191.75');
     },
   );
 
@@ -278,8 +426,10 @@ describe('confirmacion-E16: la persona dice qué lleva', () => {
     await elegir(/^Lavado estándar/);
 
     expect(await screen.findByText('No pudimos cargar la lista de prendas. Puedes indicar los kilos aproximados.')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Buscar prenda')).not.toBeOnTheScreen();
     await tocar('Agregar 0.5 kg');
-    await tocar('Continuar');
+    expect(lineaFija()).toHaveTextContent('1 kg · $45.00');
+    await fireEvent.press(continuar());
 
     await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
     expect(leerPedidoEnCurso()?.kilos).toBe(1);
@@ -291,13 +441,15 @@ describe('confirmacion-E16: la persona dice qué lleva', () => {
 
     await elegir(/^Lavado en seco/);
 
-    const lista = within(await screen.findByTestId('lista-de-prendas'));
-    expect(await lista.findByText('Saco de prueba · Normal')).toBeOnTheScreen();
-    expect(lista.queryByText(/Camisa de prueba/)).not.toBeOnTheScreen();
+    await screen.findByTestId('categoria-Saco de prueba');
+    expect(categoriasALaVista()).toEqual(['Saco de prueba']);
     expect(screen.queryByTestId('selector-de-kilos')).not.toBeOnTheScreen();
 
+    await abrir('Saco de prueba');
+    expect(within(screen.getByTestId(`prenda-${SACO.id_publico}`)).getByText('Normal')).toBeOnTheScreen();
     await tocar('Agregar una pieza de Saco de prueba · Normal', 2);
     expect(within(screen.getByTestId('renglon-precio-estimado')).getByText('$234.00')).toBeOnTheScreen();
     expect(screen.queryByTestId('desglose-por-kilo')).not.toBeOnTheScreen();
+    expect(lineaFija()).toHaveTextContent('2 prendas · $234.00');
   });
 });

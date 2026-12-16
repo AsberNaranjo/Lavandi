@@ -29,6 +29,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, grosor, radio, tipografia } from '../tema/theme';
+import { sinAcentos } from './sinAcentos';
 
 /** Una opción de la lista: su clave, el texto que muestra el campo al elegirla y, si tiene, un detalle debajo. */
 export interface OpcionDelSelector {
@@ -231,14 +232,6 @@ function filtrar(opciones: readonly OpcionDelSelector[], busqueda: string): read
     return opciones;
   }
   return opciones.filter((opcion) => sinAcentos(`${opcion.texto} ${opcion.detalle ?? ''}`).includes(buscado));
-}
-
-// Las vocales con acento o diéresis y la eñe, en su letra simple. Sin String.prototype.normalize, para no depender de
-// cómo lo trae el motor de JavaScript de cada plataforma.
-const LETRAS_SIMPLES: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ü: 'u', ñ: 'n' };
-
-function sinAcentos(texto: string): string {
-  return texto.toLowerCase().replace(/[áéíóúüñ]/g, (letraConAcento) => LETRAS_SIMPLES[letraConAcento]);
 }
 
 // La caja del campo y del buscador es la de CampoDeTexto; el círculo de radio, el de OpcionDeDireccion.
