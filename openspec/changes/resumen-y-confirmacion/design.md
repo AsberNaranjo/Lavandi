@@ -93,9 +93,10 @@ Cómo se construyó, decidido aquí (grado D, por la delegación de C-236; ningu
    `cantidad_estimada × precio_unitario`, redondeada al centavo; `pedidos.monto_estimado` copia la suma de sus
    servicios (uno, DD-098) en la misma transacción. La app lo calcula igual, en centavos, solo para mostrarlo antes de
    crear el pedido.
-6. **Solo se piden por kilos los servicios que se cobran por kilo.** Hoy son los dos que se registran
-   (`App\Lavanderias\ServiciosYVentanas::UNIDAD_POR_TIPO`); el lavado en seco espera su unidad (DD-010) y, si llegara
-   con otra, se rechaza en `servicio`.
+6. **Solo se piden por kilos los servicios que se cobran por kilo.** Hoy son los tres que se registran
+   (`App\Lavanderias\ServiciosYVentanas::UNIDAD_POR_TIPO`): desde P8 c, también el lavado en seco, por kilo, en lectura
+   provisional (DD-010). Sus prendas de tintorería van por pieza y los kilos de otras prendas, por el precio por kilo del
+   seco. Si DD-010 le diera otra unidad, un pedido de seco con kilos se rechazaría en `servicio`.
 7. **El cobro se crea en el primer checkout, por `pedidos.monto_estimado`** (pago-E14, en el cambio `pago`).
 
 Lo que C-296 no contesta y sigue abierto: el ajuste al pesar (DD-125, pago-E15), la confirmación de EL CLIENTE de cobrar
@@ -149,8 +150,8 @@ Cómo se construyó, decidido aquí (grado D, por la delegación de C-236; ningu
    saber qué recoge (C-298), con las prendas y los kilos de `GET /api/lavanderia/pedidos`.
 
 Lo que sigue abierto: el peso real y el ajuste al pesar (DD-012, DD-125, pago-E15); que EL CLIENTE confirme cobrar por
-pieza lo que no trae peso (pregunta 6) y los renglones sin precio (DD-147); la unidad con que una lavandería registra el
-lavado en seco (DD-010), sin la cual no se pide; y el envío (DD-019, DD-025). C-197 (Nadir) habló de un tabulador de
+pieza lo que no trae peso (pregunta 6) y los renglones sin precio (DD-147); la unidad del lavado en seco, que hoy se
+registra por kilo en lectura provisional (DD-010); y el envío (DD-019, DD-025). C-197 (Nadir) habló de un tabulador de
 pesos por prenda (DD-124); la libreta trae esos pesos, pero si son el tabulador lo confirma Nadir en DD-012.
 
 ## Tablas y migración
@@ -441,7 +442,7 @@ app(\App\Pedidos\ConfirmacionDePedido::class)->confirmar($pedido); // devuelve e
   usuario confirma sigue siendo el `ocurrido_en` del primer evento.
 - **DD-012 y DD-010:** cómo se estima el precio (confirmacion-E02), que contestó C-296 y revisaron C-298 y C-299 con
   las prendas de la libreta; siguen abiertos el peso real y el ajuste al pesar (DD-125), que EL CLIENTE acepte C-188 y
-  el cobro por pieza (pregunta 6), el pedido mínimo, si lo hay, y la unidad del lavado en seco (DD-010). Los límites de
+  el cobro por pieza (pregunta 6), el pedido mínimo, si lo hay, y la unidad del lavado en seco (DD-010; hoy por kilo, P8 c). Los límites de
   los kilos y de las piezas son provisionales ("Los kilos estimados", "Las prendas del pedido").
 - **DD-147:** los renglones de la libreta sin precio, que no se cargan.
 - **DD-019 y DD-025:** el envío (confirmacion-E03).

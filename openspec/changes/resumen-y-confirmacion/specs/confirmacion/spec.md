@@ -33,7 +33,7 @@ C-296, C-298 y C-299 (Arthur; `vault/meta/actas/acta-2026-12-13-cuentas-de-googl
 de pesar, con los kilos que calculaba la persona. C-298 lo revisó: la persona agrega sus prendas y los kilos salen de
 sus pesos teóricos; C-299 cobra por pieza lo que la libreta no da por kilo y pide decir cuándo se paga. Siguen abiertos
 en DD-012 el peso real y el ajuste al pesar (DD-125, pago-E15) y la confirmación de EL CLIENTE; en DD-010, la unidad
-con que una lavandería registra el lavado en seco.
+del lavado en seco, que hoy se registra por kilo (P8 c, lectura provisional).
 
 #### Scenario: confirmacion-E03 — El envío en el resumen
 
@@ -141,9 +141,10 @@ Criterio: A43-2
 
 Criterio: A43-2
 
-Con el lavado en seco se ofrecen las prendas de tintorería, por pieza, sin kilos de otras prendas (C-299); un servicio
-que no se cobra por kilo y llega con kilos se rechaza en `servicio`. Hoy ninguna lavandería registra el lavado en seco:
-su unidad espera DD-010.
+Con el lavado en seco se ofrecen las prendas de tintorería, que van por pieza con su precio de la libreta (C-299). Desde
+P8 c la lavandería lo registra por kilo (lectura provisional; la pregunta 6 a EL CLIENTE, DD-010, puede cambiar la
+unidad), así que también lleva los kilos aproximados de otras prendas, por el precio por kilo del seco de la
+lavandería. Un servicio que no se cobra por kilo y llega con kilos se rechaza en `servicio`.
 
 ### Requirement: El catálogo de prendas sale de la libreta de EL CLIENTE
 

@@ -184,7 +184,7 @@ use Illuminate\Support\Str;
  *                                                  (POST /api/direcciones) y usa la nueva
  *     422  { "message": "...", "errors": { "servicio": ["La lavandería no ofrece ese servicio."] } }
  *          El servicio no lo ofrece la lavandería, o no está activo; o lleva kilos y no se cobra por kilo: "Ese
- *          servicio no se cobra por kilo: agrega tus prendas por pieza." (el lavado en seco espera su unidad, DD-010).
+ *          servicio no se cobra por kilo: agrega tus prendas por pieza." (los tres se cobran por kilo; DD-010).
  *     422  { "message": "...", "errors": { "prendas.0.prenda": ["Esa prenda no es de este servicio."] } }
  *          Una prenda no sirve (confirmacion-E17): no existe, está inactiva o es de otro grupo que su servicio; falta,
  *          se repite ("Esa prenda ya está en el pedido."), o sus piezas no van de 1 al máximo ("Las piezas de cada

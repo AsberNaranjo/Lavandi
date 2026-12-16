@@ -218,7 +218,8 @@ class KilosEstimadosTest extends TestCase
     #[TestDox('confirmacion-E19: un servicio que no se cobra por kilo, como el lavado en seco, no se pide por kilos: se rechaza en servicio; con sus prendas de tintorería por pieza, sí (C-299)')]
     public function test_confirmacion_e16_un_servicio_que_no_es_por_kilo_se_rechaza(): void
     {
-        // Una unidad de prueba: el lavado en seco espera la suya (DD-010).
+        // Una unidad de prueba por pieza: la que tendría el lavado en seco si DD-010 se la cambiara (hoy es por kilo,
+        // P8 c; PrendasDelPedidoTest prueba el seco por kilo).
         $pieza = DB::table('unidades_medida')->insertGetId(
             ['codigo' => 'pieza_de_prueba', 'nombre' => 'pieza', 'created_at' => now(), 'updated_at' => now()],
             'id_unidades_medida',

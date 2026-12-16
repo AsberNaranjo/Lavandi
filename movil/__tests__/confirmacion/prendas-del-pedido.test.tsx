@@ -31,7 +31,9 @@ type Plataforma = (typeof PLATAFORMAS)[number];
 const KILO = { codigo: 'kg', nombre: 'kilo' };
 const ESTANDAR = { codigo: 'estandar', nombre: 'Lavado estándar', precio: '45.00', unidad: KILO };
 const PLANCHADO = { codigo: 'planchado', nombre: 'Lavado con planchado', precio: '60.00', unidad: KILO };
-const SECO = { codigo: 'seco', nombre: 'Lavado en seco', precio: '1.00', unidad: { codigo: 'pieza', nombre: 'pieza' } };
+// El lavado en seco como lo registra la lavandería desde P8 c, por kilo; y como sería si DD-010 lo cobrara por pieza.
+const SECO = { codigo: 'seco', nombre: 'Lavado en seco', precio: '30.00', unidad: KILO };
+const SECO_POR_PIEZA = { ...SECO, precio: '1.00', unidad: { codigo: 'pieza', nombre: 'pieza' } };
 
 const CAMISA = {
   id_publico: '01jd00000000000000000000r1',
@@ -285,8 +287,38 @@ describe('confirmacion-E16: la persona dice qué lleva', () => {
     expect(leerPedidoEnCurso()?.kilos).toBe(1);
   });
 
-  test('confirmacion-E19 — con el lavado en seco se ofrecen las prendas de tintorería, por pieza, y no los kilos de otras prendas (C-299)', async () => {
-    servidor({ servicios: [ESTANDAR, SECO] });
+  test.each(PLATAFORMAS)(
+    'confirmacion-E19 — (%s) con el lavado en seco por kilo (P8 c) se ofrecen las prendas de tintorería, por pieza, y los kilos de otras prendas, al precio por kilo del seco (C-299)',
+    async (plataforma) => {
+      servidor({ servicios: [ESTANDAR, SECO] });
+      await abrirElServicio(plataforma);
+
+      await elegir(/^Lavado en seco/);
+
+      const lista = within(await screen.findByTestId('lista-de-prendas'));
+      expect(await lista.findByText('Saco de prueba · Normal')).toBeOnTheScreen();
+      expect(lista.queryByText(/Camisa de prueba/)).not.toBeOnTheScreen();
+      expect(screen.getByTestId('selector-de-kilos')).toBeOnTheScreen();
+
+      await tocar('Agregar una pieza de Saco de prueba · Normal', 2);
+      // De ninguno al mínimo, 1 kg.
+      await tocar('Agregar 0.5 kg');
+      // 2 × $117.00 = $234.00 por pieza, más 1 kg × $30.00 = $30.00.
+      expect(desglose().getByText('1 kg × $30.00 el kilo')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('desglose-por-pieza')).getByText('$234.00')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('renglon-precio-estimado')).getByText('$264.00')).toBeOnTheScreen();
+
+      await tocar('Continuar');
+      await waitFor(() => expect(screen).toHavePathname('/pedido/fecha-y-hora'));
+      const pedido = leerPedidoEnCurso();
+      expect(pedido?.servicio).toBe('seco');
+      expect(pedido?.kilos).toBe(1);
+      expect(pedido?.prendas.map(({ prenda, piezas }) => [prenda.id_publico, piezas])).toEqual([[SACO.id_publico, 2]]);
+    },
+  );
+
+  test('confirmacion-E19 — si el lavado en seco se cobrara por pieza (DD-010), se ofrecen las prendas de tintorería, por pieza, y no los kilos de otras prendas (C-299)', async () => {
+    servidor({ servicios: [ESTANDAR, SECO_POR_PIEZA] });
     await abrirElServicio('android');
 
     await elegir(/^Lavado en seco/);

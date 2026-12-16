@@ -7,6 +7,8 @@ use App\Models\Pago;
 use App\Models\Pedido;
 use App\Models\Prenda;
 use App\Models\Rol;
+use App\Models\TipoServicio;
+use App\Models\UnidadMedida;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -78,6 +80,43 @@ class PrendasDelPedidoTest extends TestCase
         $this->assertSame('247.24', $pedido->monto_estimado);
         $this->assertSame(3, $pedido->prendas()->count());
         $this->assertSame([$pedido->id_plazas], $pedido->prendas()->distinct()->pluck('id_plazas')->all());
+    }
+
+    #[TestDox('confirmacion-E19: con el lavado en seco por kilo (P8 c), sus prendas de tintorería van por pieza con su precio de la libreta y los kilos de otras prendas por el precio por kilo del seco de la lavandería (C-299); una prenda de lavandería no es del seco')]
+    public function test_confirmacion_e19_el_lavado_en_seco_por_kilo(): void
+    {
+        // El lavado en seco como lo registra la lavandería desde P8 c: por kilo, aquí a $30.00 el kilo (inventado).
+        $this->lavanderia->servicios()->create([
+            'id_tipos_servicio' => TipoServicio::query()->where('codigo', TipoServicio::SECO)->sole()->getKey(),
+            'id_unidades_medida' => UnidadMedida::query()->where('codigo', UnidadMedida::KILO)->sole()->getKey(),
+            'precio' => '30.00',
+            'activo' => true,
+        ]);
+        $cuenta = $this->cuentaDeUsuario();
+        $deTintoreria = $this->prenda('Prenda de tintorería D', 'Normal');
+
+        // 2 × 117.00 = 234.00 por pieza, más 1.5 kg de otras prendas × 30.00 = 45.00: 279.00.
+        $this->aceptarResumen($cuenta, $this->resumen($this->direccionDe($cuenta), datos: [
+            'servicio' => TipoServicio::SECO,
+            'prendas' => [['prenda' => $deTintoreria->id_publico, 'piezas' => 2]],
+            'kilos' => 1.5,
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('pedido.servicios.0.cantidad_estimada', '1.50')
+            ->assertJsonPath('pedido.servicios.0.cantidad_otras_prendas', '1.50')
+            ->assertJsonPath('pedido.servicios.0.monto_estimado', '45.00')
+            ->assertJsonPath('pedido.monto_estimado', '279.00')
+            ->assertJsonPath('pedido.prendas.0.forma_cobro', Prenda::POR_PIEZA)
+            ->assertJsonPath('pedido.prendas.0.monto', '234.00');
+
+        $this->aceptarResumen($cuenta, $this->resumen($this->direccionDe($cuenta), datos: [
+            'servicio' => TipoServicio::SECO,
+            'prendas' => [['prenda' => $this->prenda('Prenda de prueba B')->id_publico, 'piezas' => 1]],
+            'kilos' => null,
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors', ['prendas.0.prenda' => ['Esa prenda no es de este servicio.']]);
+        $this->assertSame(1, Pedido::query()->count());
     }
 
     #[TestDox('confirmacion-E19: solo con prendas por pieza el servicio no lleva kilos y el precio estimado es el de las piezas')]
