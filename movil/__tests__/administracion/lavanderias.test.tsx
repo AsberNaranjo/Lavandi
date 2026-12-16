@@ -237,7 +237,7 @@ describe('administracion-app-E03: la entrada a Lavanderías', () => {
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_LAVANDERIAS));
       expect(await screen.findByRole('header', { name: 'Lavanderías' })).toBeOnTheScreen();
       expect(await screen.findByTestId('lista-de-lavanderias')).toBeOnTheScreen();
-      // Antes, el inicio pidió las seis rutas de su tablero (administracion-app-E03 y E70); la lista pide además la
+      // Antes, el inicio pidió las siete rutas de su tablero (administracion-app-E03 y E70); la lista pide además la
       // calificación de cada una (administracion-app-E76).
       expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
         'GET /cuenta',

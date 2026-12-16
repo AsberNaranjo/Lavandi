@@ -21,6 +21,12 @@ class EventoPasarela extends Modelo
     /** La orden o la ficha venció sin pagarse (pago-E13, bloqueado por DD-056 y DD-012). */
     public const VENCIDO = 'vencido';
 
+    /**
+     * Un reembolso cambió en la pasarela: se hizo, sigue en proceso o falló (refund.updated en Stripe; ADR-0024, adenda
+     * del 2026-12-15). Pone al día el reembolso de la plataforma.
+     */
+    public const REEMBOLSO = 'reembolso';
+
     /** Cualquier otro aviso de la pasarela: se guarda y no cambia nada. */
     public const OTRO = 'otro';
 

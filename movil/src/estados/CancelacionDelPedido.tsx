@@ -10,7 +10,7 @@
 // - Si ya pasó la hora (motivo fuera_de_plazo): no hay botón. Dice hasta qué hora se podía y lleva a Ayuda, con el
 //   pedido, para hablar con soporte (estados-E32). Es la lectura más prudente de C-259, por confirmar con Arthur.
 // - Si el pedido está cancelado: "Pedido cancelado" y cómo va la devolución de su pago (pago-E16 y pago-E24). Si la
-//   devolución no es automática (efectivo) o falló, también lleva a Ayuda.
+//   devolución no es automática (efectivo, mientras soporte no la hace) o falló, también lleva a Ayuda.
 // - En cualquier otro estado, como uno ya recolectado, nada.
 //
 // El botón es el secundario, con borde: cancelar no es la acción principal de la pantalla. Colores y medidas de theme.ts
@@ -29,7 +29,13 @@ import { useSesion } from '../sesion/ProveedorDeSesion';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
 import { CANCELADO, cancelarPedido, type FallaAlCancelar, type PedidoEnSeguimiento } from './api';
-import { comoVaLaDevolucion, reglaDeLaCancelacion, TEXTOS_DE_LA_CANCELACION as TEXTOS, yaPasoLaHora } from './textos';
+import {
+  comoVaLaDevolucion,
+  laDevolucionPideAyuda,
+  reglaDeLaCancelacion,
+  TEXTOS_DE_LA_CANCELACION as TEXTOS,
+  yaPasoLaHora,
+} from './textos';
 
 interface Propiedades {
   pedido: PedidoEnSeguimiento;
@@ -70,7 +76,7 @@ export function CancelacionDelPedido({ pedido, alCancelar, alNoPoder }: Propieda
   }
 
   if (pedido.estado.codigo === CANCELADO) {
-    const conAyuda = reembolso !== null && (reembolso.metodo === 'efectivo' || reembolso.estado === 'fallido');
+    const conAyuda = reembolso !== null && laDevolucionPideAyuda(reembolso);
     return (
       <View style={estilos.tarjeta} testID="pedido-cancelado">
         <Text accessibilityRole="header" style={[estilos.titulo, letra('titulares', 'fuerte')]}>

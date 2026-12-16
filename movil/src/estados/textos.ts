@@ -66,6 +66,28 @@ export const TEXTOS_DE_LA_CANCELACION = {
   noEncontrado: 'No encontramos este pedido.',
 } as const;
 
+/**
+ * Si la devolución lleva a Ayuda: la que falló, y la del efectivo mientras soporte no la hace (pago-E24 y pago-E27).
+ */
+export function laDevolucionPideAyuda({ estado, metodo }: { estado: string; metodo: string }): boolean {
+  return estado === 'fallido' || (metodo === 'efectivo' && estado !== 'reembolsado');
+}
+
+/**
+ * Los textos del pedido que la lavandería rechazó, en el detalle del pedido (estados-E19; pago-E25, lectura provisional
+ * de DD-103), en palabras de quien manda su ropa a lavar. El motivo lo escribió la lavandería; el monto llega del
+ * servidor.
+ */
+export const TEXTOS_DEL_RECHAZO = {
+  pedidoRechazado: 'La lavandería no pudo tomar tu pedido',
+  otroPedido: 'Puedes hacer otro pedido con otra lavandería cuando quieras.',
+} as const;
+
+/** "Lo que nos dijo la lavandería: Hoy no tenemos lugar.": el motivo del rechazo. */
+export function motivoDelRechazo(motivo: string): string {
+  return `Lo que nos dijo la lavandería: ${motivo}`;
+}
+
 /** Lo que explica la confirmación: hasta qué hora se puede y cómo se devuelve el pago (estados-E31). */
 export function reglaDeLaCancelacion(horaLimite: string): string {
   return (
@@ -85,7 +107,11 @@ export function yaPasoLaHora(horaLimite: string): string {
   );
 }
 
-/** Cómo va la devolución del pago de un pedido cancelado (pago-E16 y pago-E24), con el monto como lo da el servidor. */
+/**
+ * Cómo va la devolución del pago de un pedido cancelado o rechazado (pago-E16, pago-E24 y pago-E25), con el monto como
+ * lo da el servidor. La del efectivo, ya hecha, es la que soporte devolvió y la administración dio por resuelta
+ * (pago-E27).
+ */
 export function comoVaLaDevolucion(
   estado: 'reembolsado' | 'pendiente' | 'fallido',
   monto: string,
@@ -93,6 +119,9 @@ export function comoVaLaDevolucion(
 ): string {
   if (estado === 'fallido') {
     return `No se pudo hacer la devolución de $${monto}. Escríbenos en Ayuda para resolverlo.`;
+  }
+  if (metodo === 'efectivo' && estado === 'reembolsado') {
+    return `Ya te devolvimos los $${monto} que pagaste en efectivo.`;
   }
   if (metodo === 'efectivo') {
     return (

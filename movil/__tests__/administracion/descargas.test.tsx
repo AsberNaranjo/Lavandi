@@ -226,7 +226,7 @@ describe('administracion-app-E03: la entrada a Descargas', () => {
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_DESCARGAS));
       expect(await screen.findByRole('header', { name: 'Descargas' })).toBeOnTheScreen();
       expect(await screen.findByText('Tus descargas de los últimos 7 días.')).toBeOnTheScreen();
-      // Antes, el inicio pidió las seis rutas de su tablero (administracion-app-E03 y E70).
+      // Antes, el inicio pidió las siete rutas de su tablero (administracion-app-E03 y E70).
       expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
         'GET /cuenta',
         ...PETICIONES_DEL_TABLERO,

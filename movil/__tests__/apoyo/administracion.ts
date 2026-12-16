@@ -185,6 +185,7 @@ const RUTAS_SIN_DATOS = {
   ingresos: `${PREFIJO}/ingresos`,
   operaciones: `${PREFIJO}/indicadores/operaciones`,
   socios: `${PREFIJO}/indicadores/socios`,
+  reembolsos: `${PREFIJO}/reembolsos`,
 } as const;
 
 /** "0.00" como lo da el servidor, y su texto, como lo lee el panel (App\Finanzas\Pesos). */
@@ -210,6 +211,9 @@ function respuestaSinDatos(ruta: string) {
     case RUTAS_SIN_DATOS.lavanderias:
       // Con la búsqueda o sin ella.
       return respuesta(200, { lavanderias: [] });
+    case RUTAS_SIN_DATOS.reembolsos:
+      // Sin reembolsos que atender (ReembolsosController).
+      return deLaConsulta === '' ? respuesta(200, { reembolsos: [] }) : undefined;
     case RUTAS_SIN_DATOS.comisiones:
       // Sin global vigente y sin lavanderías.
       return deLaConsulta === '' ? respuesta(200, { global: null, lavanderias: [] }) : undefined;

@@ -234,11 +234,17 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B, numeral 2
 
 #### Scenario: estados-E19 — Lo que ve el usuario si la lavandería rechaza su pedido
 
-- **DADO** un pedido en Confirmado
+- **DADO** un pedido pagado en Confirmado
 - **CUANDO** la lavandería lo rechaza con su motivo (cambio `pedidos-de-la-lavanderia`)
-- **ENTONCES** el usuario ve lo que se decida para un pedido rechazado, y el pedido sigue la regla que se fije: terminar, reasignarse o reembolsarse
+- **ENTONCES** la api lo entrega fuera de los cinco: `estado.codigo` `rechazado`, `estado.nombre` "Rechazado" y
+  `estado.visible_usuario` falso, con `rechazo` (el motivo de la lavandería y la hora) y la devolución de su pago
+  (`reembolso`, pago-E25)
+- **Y** la app dice que la lavandería no pudo tomarlo, con su motivo y cómo va la devolución, sin estado actual en el
+  seguimiento ni "Cancelar pedido"; "Mis pedidos" lo nombra, como el cancelado
 
-SIN RESPUESTA — bloquea: estados-E19 (BR-22 y BR-26; DD-103)
+Lectura provisional de DD-103, recomendación de Claude del 2026-12-15 (`openspec/changes/pago/design.md`, decisiones 57
+y 61): DD-103 sigue abierta. Si un rechazado cuenta como cancelado en los indicadores, y si sale del monitoreo, es parte
+de DD-103 y no cambia aquí.
 
 #### Scenario: estados-E20 — Lo que ve el usuario si su pedido se cancela
 

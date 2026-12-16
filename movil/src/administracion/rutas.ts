@@ -6,6 +6,12 @@ import type { Href } from 'expo-router';
 
 export const RUTA_DEL_INICIO_DE_LA_ADMINISTRACION: Href = '/administracion';
 
+/**
+ * Los reembolsos que la pasarela no hizo (pago-E27; tarea 6.4 de openspec/changes/pago/tasks.md). No es una sección del
+ * mosaico: se llega desde su renglón de "Para atender".
+ */
+export const RUTA_DE_LOS_REEMBOLSOS: Href = '/administracion/reembolsos';
+
 /** La pantalla de cada sección del inicio, en el orden en que el inicio las lista. */
 export const RUTAS_DE_LAS_SECCIONES = {
   lavanderias: '/administracion/lavanderias',

@@ -222,7 +222,7 @@ describe('administracion-app-E05: la sesión vence o se revoca', () => {
       await abrirLaAppConLaAdministracion(plataforma);
 
       await esperarElInicioDelModulo();
-      // La cuenta, y las seis rutas del tablero del inicio (administracion-app-E03 y E70), con el mismo token: ningún 401.
+      // La cuenta, y las siete rutas del tablero del inicio (administracion-app-E03 y E70), con el mismo token: ningún 401.
       await waitFor(() =>
         expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
           'GET /cuenta',

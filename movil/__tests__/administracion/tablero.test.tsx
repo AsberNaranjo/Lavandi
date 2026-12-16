@@ -8,7 +8,7 @@
 // se construye, la adenda del 2026-11-26 de ADR-0022. Nada de eso viene del contrato.
 //
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
-// administración (__tests__/apoyo/administracion.ts) y las seis rutas del tablero (__tests__/apoyo/administracion/
+// administración (__tests__/apoyo/administracion.ts) y las siete rutas del tablero (__tests__/apoyo/administracion/
 // tablero.ts), con los datos de la Propuesta 7. El reloj del teléfono es el de la prueba: el jueves 26 de noviembre de
 // 2026 a las 10:42, como la maqueta, para que la hora de "al día a las" no dependa de la máquina.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
@@ -78,7 +78,7 @@ async function abrirElTablero(plataforma: Plataforma) {
   await screen.findByRole('header', { name: 'Administración' });
 }
 
-/** Abre el tablero y espera a que lleguen las seis respuestas. */
+/** Abre el tablero y espera a que lleguen las siete respuestas. */
 async function abrirElTableroCompleto(plataforma: Plataforma) {
   await abrirElTablero(plataforma);
   await waitFor(() => expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent(AL_DIA_A_LAS_10_42));
@@ -651,12 +651,12 @@ describe('administracion-app-E68: Ahora, los pedidos activos por estado y por pl
 
 describe('administracion-app-E70: mientras carga, cada parte llega por su cuenta', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E70 — (%s) se piden las seis a la vez y ninguna más; "Consultando todas las plazas…" con "Actualizar" deshabilitado; cada parte guarda su lugar y se pinta cuando llega la suya',
+    'administracion-app-E70 — (%s) se piden las siete a la vez y ninguna más; "Consultando todas las plazas…" con "Actualizar" deshabilitado; cada parte guarda su lugar y se pinta cuando llega la suya',
     async (plataforma) => {
       tablero().retener(...PARTES_DEL_TABLERO);
       await abrirElTablero(plataforma);
 
-      // Las seis, sin que haya llegado ninguna respuesta, y ninguna más.
+      // Las siete, sin que haya llegado ninguna respuesta, y ninguna más.
       await waitFor(() => expect(tablero().pedidas()).toEqual(PETICIONES_DEL_TABLERO));
       expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
         'GET /cuenta',
@@ -720,6 +720,12 @@ describe('administracion-app-E70: mientras carga, cada parte llega por su cuenta
       await soltar('ingresos', 'operaciones');
       await waitFor(() => expect(screen.getByTestId('tarjeta-ingresos-cifra')).toHaveTextContent('$7,750.00'));
       expect(screen.getByTestId('tarjeta-pedidos-cifra')).toHaveTextContent('31');
+      expect(screen.getByRole('button', { name: 'Actualizar' })).toBeDisabled();
+
+      // Llegan los reembolsos: sin ninguno que atender, su renglón no sale (pago-E27).
+      expect(screen.getByTestId('atender-reembolsos')).toHaveProp('accessibilityLabel', 'Revisando los reembolsos…');
+      await soltar('reembolsos');
+      await waitFor(() => expect(screen.queryByTestId('atender-reembolsos')).not.toBeOnTheScreen());
       expect(screen.getByRole('button', { name: 'Actualizar' })).toBeDisabled();
 
       // La última: el encabezado ya dice desde cuándo está al día, y "Actualizar" vuelve.
@@ -891,7 +897,7 @@ describe('administracion-app-E71: una parte que no carga no detiene a las demás
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E71 — (%s) si fallan las seis, cada tarjeta dice su error, y el encabezado, sin ninguna respuesta que decir, queda en "Todas las plazas", sin hora, con "Actualizar"',
+    'administracion-app-E71 — (%s) si fallan las siete, cada tarjeta dice su error, y el encabezado, sin ninguna respuesta que decir, queda en "Todas las plazas", sin hora, con "Actualizar"',
     async (plataforma) => {
       for (const parte of PARTES_DEL_TABLERO) {
         tablero().fallar(parte, 500);
@@ -955,7 +961,7 @@ describe('administracion-app-E71: una parte que no carga no detiene a las demás
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E71 y administracion-app-E05 — (%s) con un 401 de una de las seis, el cliente del módulo borra la sesión y vuelve al inicio de sesión',
+    'administracion-app-E71 y administracion-app-E05 — (%s) con un 401 de una de las siete, el cliente del módulo borra la sesión y vuelve al inicio de sesión',
     async (plataforma) => {
       tablero().fallar('ingresos', 401);
 
@@ -1042,7 +1048,7 @@ describe('administracion-app-E72: solo el monitoreo se pone al día solo', () =>
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E72 y administracion-app-E73 — (%s) con otra pantalla encima deja de consultar; al volver pide las seis y vuelve a contar 30 s',
+    'administracion-app-E72 y administracion-app-E73 — (%s) con otra pantalla encima deja de consultar; al volver pide las siete y vuelve a contar 30 s',
     async (plataforma) => {
       await abrirElTableroCompleto(plataforma);
       await pasan(20_000);
@@ -1067,6 +1073,7 @@ describe('administracion-app-E72: solo el monitoreo se pone al día solo', () =>
           repartidores: 2,
           lavanderias: conComisiones.lavanderias + 1,
           comisiones: conComisiones.comisiones + 1,
+          reembolsos: 2,
         }),
       );
 
@@ -1098,7 +1105,7 @@ describe('administracion-app-E72: solo el monitoreo se pone al día solo', () =>
 
 describe('administracion-app-E73: Actualizar y volver al tablero', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E73 — (%s) "Actualizar" pide las seis, deshabilitado mientras consulta, y cada parte se pone al día cuando llega la suya',
+    'administracion-app-E73 — (%s) "Actualizar" pide las siete, deshabilitado mientras consulta, y cada parte se pone al día cuando llega la suya',
     async (plataforma) => {
       await abrirElTableroCompleto(plataforma);
       tablero().poner('operaciones', pedidosDelMes(32, 24));
@@ -1108,7 +1115,7 @@ describe('administracion-app-E73: Actualizar y volver al tablero', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Actualizar' }));
 
       await waitFor(() => expect(consultasDeCadaRuta()).toEqual(todasPedidas(2)));
-      expect(tablero().pedidas().slice(-6)).toEqual(PETICIONES_DEL_TABLERO);
+      expect(tablero().pedidas().slice(-PETICIONES_DEL_TABLERO.length)).toEqual(PETICIONES_DEL_TABLERO);
       expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent('Consultando todas las plazas…');
       expect(screen.getByRole('button', { name: 'Actualizar' })).toBeDisabled();
       // Las que llegaron ya se pusieron al día; la que falta se queda con su cifra mientras llega la suya.

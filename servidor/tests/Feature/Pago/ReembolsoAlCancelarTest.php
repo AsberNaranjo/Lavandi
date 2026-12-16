@@ -157,18 +157,11 @@ class ReembolsoAlCancelarTest extends TestCase
     }
 
     /**
-     * El cobro de un pedido nuevo, pagado por la pasarela simulada con ese método, por el camino real: su checkout y el
-     * aviso de aprobado, que trae el método, por el webhook. El pedido queda confirmado.
+     * El cobro pagado de un pedido nuevo, ya confirmado.
      */
     private function cobroPagado(string $metodo): Pago
     {
-        $cobro = $this->conCheckout($this->cobroPendiente($this->pedidoPorPagar()));
-        $aviso = $this->pasarelaSimulada()->avisoSimulado($cobro->id_pasarela_orden, 'aprobado', datos: ['metodo' => $metodo]);
-        $this->avisoCrudo($aviso['cuerpo'], $aviso['cabeceras'])->assertOk();
-
-        $pagado = $cobro->fresh();
-        $this->assertSame(Pago::PAGADO, $pagado->estado);
-        $this->assertSame($metodo, $pagado->metodo);
+        $pagado = $this->cobroPagadoCon($metodo);
         $this->assertSame(EstadoPedido::CONFIRMADO, $pagado->pedido->estado->codigo);
 
         return $pagado;
@@ -184,18 +177,5 @@ class ReembolsoAlCancelarTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         return $this->withToken($cuenta->createToken('app')->plainTextToken)->postJson("/api/pedidos/{$pedido->id_publico}/cancelar");
-    }
-
-    /**
-     * Las peticiones de reembolso que recibió la pasarela simulada.
-     *
-     * @return list<array<string, string>>
-     */
-    private function peticionesDeReembolso(): array
-    {
-        return array_values(array_filter(
-            $this->pasarelaSimulada()->peticiones(),
-            fn (array $peticion): bool => $peticion['operacion'] === 'reembolsar',
-        ));
     }
 }

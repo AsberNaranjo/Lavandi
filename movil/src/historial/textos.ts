@@ -2,7 +2,7 @@
 // la imagen a13-historial de la Propuesta 04. Los nombres de los estados no viven aquí: llegan del servidor.
 import { MENSAJES } from '../acceso/mensajes';
 import { fechaDelSelector } from '../agenda/textos';
-import { CANCELADO } from '../estados/api';
+import { CANCELADO, RECHAZADO } from '../estados/api';
 import { pedidoConFolio } from '../estados/textos';
 import { ESTRELLAS_DE_LA_CALIFICACION, type FallaAlCalificar, type PedidoDelHistorial } from './api';
 
@@ -103,11 +103,17 @@ export function fechaDelPedido(fecha: string): string {
 }
 
 /**
- * Si la lista nombra el estado del pedido: uno de los cinco, o el cancelado, que su dueño canceló a tiempo (estados-E20).
- * Los demás fuera de los cinco, como el rechazado, esperan su decisión (estados-E19) y no se nombran.
+ * Si la lista nombra el estado del pedido: uno de los cinco, el cancelado, que su dueño canceló a tiempo (estados-E20),
+ * o el rechazado por la lavandería (estados-E19, lectura provisional de DD-103). Los demás fuera de los cinco, como el
+ * que espera su pago, no se nombran.
  */
 export function seNombra(estado: PedidoDelHistorial['estado']): boolean {
-  return estado.visible_usuario || estado.codigo === CANCELADO;
+  return estado.visible_usuario || terminoSinServicio(estado);
+}
+
+/** Si el pedido terminó sin servicio, cancelado o rechazado: la lista lo nombra en el color de error. */
+export function terminoSinServicio(estado: PedidoDelHistorial['estado']): boolean {
+  return estado.codigo === CANCELADO || estado.codigo === RECHAZADO;
 }
 
 /**

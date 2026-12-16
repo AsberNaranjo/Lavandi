@@ -205,9 +205,12 @@ class CancelacionTest extends TestCase
             $this->assertSame($eventos, $pedido->eventos()->count(), $estado);
         }
 
-        // Solo el que sí se canceló tiene su reembolso, uno.
-        $this->assertSame(1, Reembolso::count());
-        $this->assertSame($cancelado->cobro->getKey(), Reembolso::sole()->id_pagos);
+        // Los intentos no reembolsan nada: el cancelado tiene el suyo y el rechazado, el de su rechazo (pago-E25), uno
+        // cada uno.
+        $this->assertEqualsCanonicalizing(
+            [$cancelado->cobro->getKey(), $rechazado->cobro->getKey()],
+            Reembolso::query()->pluck('id_pagos')->all(),
+        );
     }
 
     #[TestDox('estados-E30: el pedido de otra cuenta, uno que no existe y un folio responden que no existe, sin datos, y nada cambia; una cuenta de lavandería no tiene acceso')]

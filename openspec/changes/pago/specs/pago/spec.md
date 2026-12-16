@@ -268,8 +268,9 @@ pasarela o la absorbe alguien más.
 SIN RESPUESTA — bloquea: pago-E15 (DD-012). El cargo adicional o el reembolso parcial irían por las operaciones de
 Stripe (ADR-0024), solo si DD-012 lo confirma.
 
-El reembolso al cancelar a tiempo es su propio requisito, abajo ("El reembolso de un pedido cancelado a tiempo"); el
-reembolso al rechazar, pago-E25, sigue bloqueado.
+El reembolso al cancelar a tiempo es su propio requisito, abajo ("El reembolso de un pedido cancelado a tiempo"), y el
+reembolso al rechazar, pago-E25, también ("El reembolso de un pedido que la lavandería rechaza"), en la lectura
+provisional de DD-103.
 
 ### Requirement: El reembolso de un pedido cancelado a tiempo
 
@@ -299,30 +300,112 @@ consultadas el 2026-12-14, SIN VERIFICAR hasta la prueba contra su sandbox)
 
 #### Scenario: pago-E24 — Un pago en efectivo no se reembolsa solo
 
-- **DADO** un pedido pagado en efectivo, con su vale de OXXO, que su dueño cancela antes del límite
-- **CUANDO** el servidor registra la cancelación
+- **DADO** un pedido pagado en efectivo, con su vale de OXXO, que su dueño cancela antes del límite o que la lavandería
+  rechaza
+- **CUANDO** el servidor registra la cancelación o el rechazo
 - **ENTONCES** el reembolso queda en `reembolsos` como `pendiente`, sin referencia de la pasarela, y `servidor/` no se lo
   pide a la pasarela
-- **Y** la administración lo ve entre lo que tiene que atender, para devolverlo por otro medio
+- **Y** la administración lo ve entre lo que tiene que atender, para devolverlo por otro medio (pago-E27)
 
 Cita: C → C-259 · E → "OXXO payments can't be refunded. If you want to allow refunds of OXXO payments, create a separate
 process to credit your customers." (docs.stripe.com/payments/oxxo, "Reembolsos", consultada el 2026-12-14, SIN
 VERIFICAR)
 
-SIN RESPUESTA — bloquea: la devolución del efectivo (pago-E24). C-289 pide el reembolso por Stripe al mismo medio, y
-Stripe no reembolsa un pago de OXXO: falta decidir por qué medio se devuelve y quién lo hace, en su propia DD. Mientras
-tanto, el reembolso queda pendiente y el servidor no lo da por hecho. Dónde lo ve la administración es la tarea 6.4 de
-`tasks.md`, que no depende de esa DD y está sin hacer.
+SIN RESPUESTA — bloquea: la devolución del efectivo (pago-E24; DD-148). C-289 pide el reembolso por Stripe al mismo
+medio, y Stripe no reembolsa un pago de OXXO: falta decidir por qué medio se devuelve y quién lo hace. Mientras tanto,
+el reembolso queda pendiente, el servidor no lo da por hecho, y la administración lo ve y lo resuelve a mano con una
+nota cuando lo devuelve (pago-E27; tarea 6.4).
+
+### Requirement: El reembolso de un pedido que la lavandería rechaza
+
+Cuando la lavandería rechaza con su motivo un pedido pagado, `servidor/` DEBE (MUST) reembolsarle a su dueño todo lo
+que pagó, por la misma operación y con las mismas reglas que la cancelación a tiempo: la fila de `reembolsos` en la
+misma transacción que el rechazo, nunca por más de lo pagado, y la petición a la pasarela ya guardado el rechazo. Si la
+pasarela falla, el pedido NO DEBE (MUST NOT) dejar de quedar rechazado.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #2: "Aceptar o rechazar con motivo") · C → C-259 y
+C-289 (el reembolso de la cancelación, por Stripe al mismo medio de pago) · D → la lectura provisional de DD-103,
+recomendación de Claude del 2026-12-15 (`design.md`, "El rechazo de un pedido pagado"): rechazar devuelve todo lo
+pagado. **DD-103 sigue abierta**: si EL CLIENTE decide que el pedido pasa a otra lavandería, o que se devuelve otra
+cosa, este requisito cambia.
 
 #### Scenario: pago-E25 — Reembolso cuando la lavandería rechaza el pedido
 
-- **DADO** un pedido pagado
+- **DADO** un pedido pagado con tarjeta, en Confirmado, que espera la respuesta de la lavandería
 - **CUANDO** la lavandería lo rechaza con su motivo
-- **ENTONCES** `servidor/` reembolsa por la pasarela lo que fije la regla del rechazo, con la misma operación de
-  pago-E16 y una fila de `reembolsos` que no pasa de lo pagado
+- **ENTONCES** el pedido queda `rechazado`, con su motivo en el evento, y `servidor/` registra en `reembolsos`, en la
+  misma transacción, un reembolso `pendiente` por todo lo pagado, con el motivo "La lavandería rechazó el pedido."
+- **Y** se lo pide a la pasarela del cobro, al mismo medio de pago, con la llave de idempotencia del reembolso, como en
+  pago-E16
+- **Y** su dueño ve en `GET /api/pedidos/{id_publico}` el rechazo, con el motivo y la hora, y la devolución
+  (`reembolso`), y recibe un aviso en el teléfono y un correo (avisos-E22 y avisos-E23)
+- **Y** si se pagó en efectivo, el reembolso queda pendiente para la administración (pago-E24)
 
-SIN RESPUESTA — bloquea: pago-E25 (DD-103: qué pasa con el pedido y el pago tras el rechazo; DD-012, el modelo de
-cobro). La operación del reembolso ya existe (`App\Cobro\ReembolsoDelCobro`) y no depende de quién lo pide.
+### Requirement: Reembolsos idempotentes
+
+Un reembolso NO DEBE (MUST NOT) hacerse dos veces: ni al repetir la operación que lo pide, ni al reintentarlo después
+de una falla a medias, ni cuando el aviso de la pasarela llega antes que su respuesta. La pasarela recibe siempre la
+misma llave de idempotencia del reembolso, y la base guarda lo que respondió solo si el reembolso sigue pendiente y sin
+referencia.
+
+Cita: B → `vault/evidencias/auditoria/auditoria-ub-mode-2026-12-09.md`, hallazgo I11 (rama `reporte-cliente/lavandi`) ·
+D → ADR-0024 y su adenda del 2026-12-15 · E → la llave de idempotencia de Stripe, guardada al menos 24 horas
+(docs.stripe.com/api/idempotent_requests, consultada el 2026-12-12, SIN VERIFICAR)
+
+#### Scenario: pago-E26 — Repetir o reintentar no reembolsa dos veces
+
+- **DADO** un pedido pagado con tarjeta
+- **CUANDO** la lavandería lo rechaza dos veces, o el reembolso se vuelve a enviar, o la pasarela hizo el reembolso y su
+  respuesta se perdió y la administración lo reintenta
+- **ENTONCES** hay un solo reembolso en `reembolsos` y la pasarela hizo uno solo: el reintento lleva la misma llave y el
+  mismo cuerpo, y la pasarela devuelve el que ya hizo
+- **Y** si el aviso del reembolso llegó antes que la respuesta y ya lo dejó `reembolsado`, la respuesta no lo regresa a
+  `pendiente`
+- **Y** la base no admite la misma referencia de la pasarela en dos reembolsos (único parcial en
+  `id_pasarela_reembolso`)
+
+### Requirement: La administración atiende los reembolsos que la pasarela no hizo
+
+La administración DEBE (MUST) ver, en el panel y en la app, los reembolsos que la pasarela no hizo ni está haciendo, y
+DEBE (MUST) poder resolverlos a mano con una nota o reintentar en la pasarela los que se quedaron sin respuesta. Solo la
+administración los ve y los atiende.
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #6, reportes financieros) · C → C-289 · D →
+`design.md`, "Los reembolsos por atender" (tarea 6.4)
+
+#### Scenario: pago-E27 — Los reembolsos por atender
+
+- **DADO** un reembolso del efectivo de OXXO, uno que se quedó sin respuesta de la pasarela y uno que la pasarela
+  rechazó
+- **CUANDO** la administración abre "Reembolsos por atender" en el panel, o `GET /api/administracion/reembolsos` en la
+  app, con su renglón en "Para atender" del tablero
+- **ENTONCES** los ve del más antiguo al más nuevo, con qué falta (efectivo, sin respuesta o fallido), el monto, con qué
+  se pagó, por qué se devuelve, el folio y la plaza; no ve los que la pasarela hizo o está haciendo, ni los ya resueltos
+- **Y** al marcar uno como resuelto, con una nota obligatoria de cómo se devolvió, queda `reembolsado`, con la hora, la
+  cuenta y la nota, sale de la lista y su dueño ve su devolución hecha; uno que ya no espera responde 409 y no cambia
+- **Y** "Reintentar en la pasarela" solo existe en el que se quedó sin respuesta (pago-E26)
+- **Y** ningún otro rol los ve ni los atiende: 403 en la API y en el panel
+
+### Requirement: El aviso de un reembolso de la pasarela
+
+`servidor/` DEBE (MUST) procesar el aviso firmado de la pasarela de que un reembolso cambió (en Stripe, `refund.created`,
+`refund.updated` y `refund.failed`) y poner al día el reembolso de la plataforma, solo hacia adelante. El endpoint de
+avisos se suscribe a esos tres eventos, además de los cinco del cobro.
+
+Cita: D → adenda del 2026-12-15 de ADR-0024 · E → los eventos `refund.created`, `refund.updated` ("Occurs whenever a
+refund is updated") y `refund.failed`, con el reembolso como objeto (docs.stripe.com/api/events/types, consultada el
+2026-12-15, SIN VERIFICAR)
+
+#### Scenario: pago-E28 — El aviso pone al día el reembolso
+
+- **DADO** un reembolso que la pasarela procesa, o cuya respuesta se perdió
+- **CUANDO** llega el aviso firmado de que el reembolso se hizo, sigue en proceso o falló
+- **ENTONCES** se guarda en `eventos_pasarela` como `reembolso`, una sola vez (pago-E10), y el reembolso se encuentra por
+  su referencia o, si no la tiene, por la llave que guardó en la metadata, con su cobro
+- **Y** un pendiente pasa a lo que diga el aviso; uno `reembolsado` solo pasa a `fallido`; uno `fallido` no cambia; un
+  aviso viejo no lo regresa
+- **Y** un aviso de un reembolso que la plataforma no tiene, o de uno resuelto a mano que la pasarela también hizo, deja
+  su nota en `eventos_pasarela.error`
 
 ### Requirement: Llaves de la pasarela por entorno
 

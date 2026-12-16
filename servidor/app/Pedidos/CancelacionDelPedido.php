@@ -4,10 +4,8 @@ namespace App\Pedidos;
 
 use App\Cobro\ReembolsoDelCobro;
 use App\Models\EstadoPedido;
-use App\Models\Pago;
 use App\Models\Pedido;
 use App\Models\PedidoEvento;
-use App\Models\Reembolso;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -92,7 +90,7 @@ final class CancelacionDelPedido
 
             EstadoDelPedidoCambiado::dispatch($bloqueado->setRelation('estado', $estado), $evento->setRelation('estado', $estado));
 
-            return [$bloqueado, $this->reembolsoDe($bloqueado)];
+            return [$bloqueado, $this->reembolsos->registrarTodoLoPagadoDelPedido($bloqueado, self::MOTIVO_DEL_REEMBOLSO)];
         });
 
         if ($reembolso !== null) {
@@ -100,16 +98,5 @@ final class CancelacionDelPedido
         }
 
         return $cancelado->fresh();
-    }
-
-    /**
-     * El reembolso pendiente de lo que se pagó del cobro. Un pedido confirmado siempre tiene su cobro pagado (pago-E19);
-     * si no lo tuviera, no hay nada que reembolsar.
-     */
-    private function reembolsoDe(Pedido $pedido): ?Reembolso
-    {
-        $cobro = $pedido->cobro()->first();
-
-        return $cobro instanceof Pago ? $this->reembolsos->registrarTodoLoPagado($cobro, self::MOTIVO_DEL_REEMBOLSO) : null;
     }
 }

@@ -10,6 +10,8 @@
 // - "Lavandería pendiente de alta": las de estado pendiente de GET lavanderias; con una abre su ficha, donde se le da de
 //   alta, y con más, Lavanderías (design.md, sección 5, «Lo que se decide aquí», punto 4). Ya no espera una decisión: el
 //   alta la da la administración (C-256; A9 de la auditoría del 2026-12-07, C-263);
+// - "Reembolsos por atender": los de GET reembolsos, los que la pasarela no devolvió (pago-E27; tarea 6.4 de
+//   openspec/changes/pago/tasks.md), "FOLIO · Plaza"; abre su pantalla;
 // - "Lavandería sin comisión que le aplique": las del cruce de GET comisiones con GET lavanderias
 //   (lavanderiasSinComision(), la misma de Comisiones), con su nombre; abre Comisiones. Necesita las dos respuestas:
 //   mientras falta alguna, "Revisando las comisiones…"; si falla cualquiera, "No se pudieron revisar las comisiones", e
@@ -59,6 +61,7 @@ export interface DestinosDeLosRenglones {
   lavanderias: () => void;
   ficha: (idPublico: string) => void;
   monitoreo: () => void;
+  reembolsos: () => void;
 }
 
 export interface RenglonesParaAtender {
@@ -66,7 +69,7 @@ export interface RenglonesParaAtender {
   esperan: PropiedadesDeLaFila[];
 }
 
-type ElTableroQueSeLee = Pick<ElTablero, 'monitoreo' | 'repartidores' | 'lavanderias' | 'comisiones'>;
+type ElTableroQueSeLee = Pick<ElTablero, 'monitoreo' | 'repartidores' | 'lavanderias' | 'comisiones' | 'reembolsos'>;
 
 /** El renglón de error de una parte: su título, el mensaje de su falla e "Intentar de nuevo". */
 function conError(
@@ -92,6 +95,7 @@ export function renglonesParaAtender(tablero: ElTableroQueSeLee, abrir: Destinos
   const seResuelve = [
     losRepartidores(tablero.repartidores, abrir),
     lasLavanderiasPendientes(tablero.lavanderias, abrir),
+    losReembolsos(tablero.reembolsos, abrir),
     lasComisiones(tablero, abrir),
   ];
   const esperan = [losRechazados(tablero.monitoreo, abrir)];
@@ -197,6 +201,34 @@ function lasLavanderiasPendientes(
     detalle: hastaDos(pendientes.map(({ nombre }) => nombre)),
     destino: pendientes.length === 1 ? TEXTOS.abreLaFicha : TEXTOS.abreLasLavanderias,
     alTocar: pendientes.length === 1 ? () => abrir.ficha(unica.id_publico) : abrir.lavanderias,
+    testID,
+  };
+}
+
+function losReembolsos(reembolsos: ElTablero['reembolsos'], abrir: DestinosDeLosRenglones): PropiedadesDeLaFila | null {
+  const testID = 'atender-reembolsos';
+  if (reembolsos.falla) {
+    return conError(
+      testID,
+      TEXTOS.noSePudieronRevisarLosReembolsos,
+      mensajeDeLaAdministracion(reembolsos.falla),
+      reembolsos.intentarDeNuevo,
+    );
+  }
+  if (reembolsos.datos === null) {
+    return revisando(testID, TEXTOS.revisandoLosReembolsos);
+  }
+  if (reembolsos.datos.length === 0) {
+    return null;
+  }
+  return {
+    tipo: 'cuenta',
+    tono: 'resuelve',
+    cuenta: reembolsos.datos.length,
+    titulo: TITULOS.reembolsos(reembolsos.datos.length),
+    detalle: hastaDos(reembolsos.datos.map(({ pedido, plaza }) => folioYPlaza(pedido.folio ?? '', plaza.nombre))),
+    destino: TEXTOS.abreLosReembolsos,
+    alTocar: abrir.reembolsos,
     testID,
   };
 }

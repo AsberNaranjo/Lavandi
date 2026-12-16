@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Avisos\AvisarAlRepartidor;
 use App\Avisos\AvisarAlUsuario;
 use App\Avisos\MandarCorreoDeConfirmacion;
+use App\Avisos\MandarCorreoDeRechazo;
 use App\Exportacion\Exportacion;
 use App\Exportacion\PoliticaDeExportacion;
 use App\Http\Requests\FormularioDeContactoRequest;
@@ -50,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
         // El aviso al teléfono del repartidor cuelga de la asignación de un pedido (repartidor-E14; lectura provisional de
         // DD-054).
         Event::listen(PedidoAsignado::class, AvisarAlRepartidor::class);
+
+        // El correo del pedido que la lavandería rechaza, con su motivo y la devolución de su pago (avisos-E23; pago-E25).
+        Event::listen(EstadoDelPedidoCambiado::class, MandarCorreoDeRechazo::class);
 
         // La ruta de descarga de Filament pregunta a esta Policy, que solo pasa la pregunta al componente único de
         // autorización (exportacion-E11; ADR-0019).

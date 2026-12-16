@@ -105,7 +105,7 @@ class MigracionTest extends TestCase
         $this->assertSame(
             [
                 'id_reembolsos', 'id_pagos', 'id_plazas', 'monto', 'motivo', 'id_pasarela_reembolso', 'estado',
-                'reembolsado_en', 'created_at', 'updated_at',
+                'reembolsado_en', 'created_at', 'updated_at', 'id_publico', 'resuelto_en', 'id_usuarios', 'nota',
             ],
             Schema::getColumnListing('reembolsos'),
         );
@@ -128,12 +128,14 @@ class MigracionTest extends TestCase
         $this->assertSame('character varying(255)', $this->tipo('pagos', 'id_pasarela_orden'));
         $this->assertSame('character varying(255)', $this->tipo('pagos', 'referencia_efectivo'));
         $this->assertSame('text', $this->tipo('reembolsos', 'motivo'));
+        $this->assertSame('character(26)', $this->tipo('reembolsos', 'id_publico'));
+        $this->assertSame('text', $this->tipo('reembolsos', 'nota'));
         $this->assertSame('jsonb', $this->tipo('eventos_pasarela', 'contenido'));
         $this->assertSame('text', $this->tipo('eventos_pasarela', 'error'));
 
         $instantes = [
             'pagos' => ['vence_en', 'pagado_en', 'created_at', 'updated_at'],
-            'reembolsos' => ['reembolsado_en', 'created_at', 'updated_at'],
+            'reembolsos' => ['reembolsado_en', 'created_at', 'updated_at', 'resuelto_en'],
             'eventos_pasarela' => ['recibido_en', 'procesado_en', 'created_at', 'updated_at'],
         ];
 
@@ -314,6 +316,7 @@ class MigracionTest extends TestCase
         $this->assertEqualsCanonicalizing([
             [['id_plazas'], 'plazas', ['id_plazas'], 'restrict'],
             [['id_pagos', 'id_plazas'], 'pagos', ['id_pagos', 'id_plazas'], 'restrict'],
+            [['id_usuarios'], 'usuarios', ['id_usuarios'], 'restrict'],
         ], $this->llaves('reembolsos'));
 
         $plaza = $this->plazaDePrueba('Plaza de prueba A');
@@ -355,8 +358,13 @@ class MigracionTest extends TestCase
         // El mismo identificador en otra pasarela es otro aviso.
         $this->insertarEvento(['id_pasarela_evento' => 'evento-de-prueba-1', 'pasarela' => 'stripe']);
 
-        foreach (['pagado', 'order.paid', ''] as $tipo) {
+        foreach (['pagado', 'order.paid', 'refund.updated', ''] as $tipo) {
             $this->assertRechazada(fn () => $this->insertarEvento(['tipo' => $tipo]), self::CHECK_INCUMPLIDO);
+        }
+
+        // El aviso de un reembolso, traducido, también se guarda (ADR-0024, adenda del 2026-12-15).
+        foreach (['aprobado', 'rechazado', 'vencido', 'reembolso', 'otro'] as $tipo) {
+            $this->insertarEvento(['tipo' => $tipo]);
         }
 
         foreach (['pasarela', 'id_pasarela_evento', 'tipo', 'contenido', 'recibido_en'] as $columna) {
@@ -367,6 +375,47 @@ class MigracionTest extends TestCase
         foreach (['procesado_en', 'error'] as $columna) {
             $this->assertTrue($this->admiteVacio('eventos_pasarela', $columna), "{$columna} es opcional.");
         }
+    }
+
+    #[TestDox('I11 y pago-E26: la referencia del reembolso en la pasarela no se repite en dos reembolsos; sin referencia, varios pueden esperar')]
+    public function test_i11_la_referencia_de_la_pasarela_no_se_repite(): void
+    {
+        $plaza = $this->plazaDePrueba();
+        $pago = $this->insertarPago($this->pedidoEn($plaza), ['estado' => Pago::PAGADO, 'pagado_en' => now()]);
+
+        $this->insertarReembolso($pago, $plaza, ['id_pasarela_reembolso' => 're_de_prueba_1']);
+        $this->assertRechazada(
+            fn () => $this->insertarReembolso($pago, $plaza, ['id_pasarela_reembolso' => 're_de_prueba_1']),
+            self::UNICO_REPETIDO,
+        );
+
+        // Los pendientes sin referencia no chocan entre sí.
+        $this->insertarReembolso($pago, $plaza);
+        $this->insertarReembolso($pago, $plaza);
+        $this->assertSame(3, DB::table('reembolsos')->count());
+        $this->assertContains(['id_publico'], $this->unicos('reembolsos'));
+    }
+
+    #[TestDox('pago-E27: un reembolso resuelto a mano lleva su hora, la cuenta que lo resolvió y una nota, y queda reembolsado; uno sin resolver no lleva ninguna de las tres')]
+    public function test_pago_e27_el_reembolso_resuelto_lleva_hora_cuenta_y_nota(): void
+    {
+        $plaza = $this->plazaDePrueba();
+        $pago = $this->insertarPago($this->pedidoEn($plaza), ['estado' => Pago::PAGADO, 'pagado_en' => now()]);
+        $cuenta = Usuario::factory()->conRol(Rol::ADMINISTRACION)->create()->getKey();
+        $resuelto = ['resuelto_en' => now(), 'id_usuarios' => $cuenta, 'nota' => 'Transferencia de prueba.', 'estado' => 'reembolsado'];
+
+        foreach (['resuelto_en', 'id_usuarios', 'nota'] as $falta) {
+            $this->assertTrue($this->admiteVacio('reembolsos', $falta), "{$falta} es opcional.");
+            $this->assertRechazada(fn () => $this->insertarReembolso($pago, $plaza, [...$resuelto, $falta => null]), self::CHECK_INCUMPLIDO);
+            $this->assertRechazada(fn () => $this->insertarReembolso($pago, $plaza, [$falta => $resuelto[$falta]]), self::CHECK_INCUMPLIDO);
+        }
+
+        $this->assertRechazada(fn () => $this->insertarReembolso($pago, $plaza, [...$resuelto, 'nota' => '  ']), self::CHECK_INCUMPLIDO);
+        $this->assertRechazada(fn () => $this->insertarReembolso($pago, $plaza, [...$resuelto, 'estado' => 'pendiente']), self::CHECK_INCUMPLIDO);
+        $this->assertRechazada(fn () => $this->insertarReembolso($pago, $plaza, [...$resuelto, 'id_usuarios' => 999_999]), self::LLAVE_FORANEA_ROTA);
+
+        $this->insertarReembolso($pago, $plaza, $resuelto);
+        $this->assertSame(1, DB::table('reembolsos')->whereNotNull('resuelto_en')->count());
     }
 
     #[TestDox('modelo-E11: la base rechaza borrar un pago o un reembolso; editar el estado de un pago sí se puede, y eventos_pasarela no lleva el trigger')]
@@ -428,6 +477,8 @@ class MigracionTest extends TestCase
             'estado' => Reembolso::PENDIENTE,
         ])->fresh();
         $this->assertSame($plaza->getKey(), $reembolso->id_plazas);
+        $this->assertTrue(Str::isUlid($reembolso->id_publico));
+        $this->assertSame('id_publico', $reembolso->getRouteKeyName());
         $this->assertTrue($pago->is($reembolso->pago));
         $this->assertSame([$reembolso->getKey()], $pago->reembolsos->modelKeys());
 

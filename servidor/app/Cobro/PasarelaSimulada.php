@@ -30,7 +30,11 @@ use Illuminate\Support\Str;
  *   2026-11-22 de ADR-0010, decisión 6). Las pruebas pueden acreditar un pago distinto o quitar uno, para simular una
  *   diferencia (administracion-E21);
  * - reembolsa un cobro pagado con tarjeta, y como Stripe no reembolsa el efectivo de OXXO (pago-E24), tampoco el que se
- *   pagó en efectivo (pago-E16). Las pruebas pueden dejarla sin responder a los reembolsos, como una pasarela caída.
+ *   pagó en efectivo (pago-E16). Como Stripe con su llave de idempotencia, el mismo reembolso pedido dos veces devuelve
+ *   el que ya hizo, y no hace otro (pago-E26). Las pruebas pueden dejarla sin responder a los reembolsos, como una
+ *   pasarela caída; hacer el reembolso y perder la respuesta, como una falla a medias; o mandar el aviso del reembolso
+ *   antes de responder, como puede pasar con Stripe;
+ * - avisa de un reembolso que cambió, como refund.updated de Stripe (ADR-0024, adenda del 2026-12-15).
  *
  * Las órdenes y los pagos de sus libros viven en la caché de la aplicación, no en la base: no son de la plataforma, sino
  * de la pasarela, y así duran entre una petición y otra en local, como los de una pasarela real. En las pruebas, la
@@ -53,6 +57,9 @@ final class PasarelaSimulada implements Pasarela
     /** Los pagos que acreditó, por orden, en la caché. */
     private const PAGOS = 'pasarela-simulada:pagos';
 
+    /** Los reembolsos que hizo, por su llave de idempotencia, en la caché. */
+    private const REEMBOLSOS = 'pasarela-simulada:reembolsos';
+
     /**
      * Las peticiones que recibió, en orden.
      *
@@ -62,6 +69,20 @@ final class PasarelaSimulada implements Pasarela
 
     /** Si no responde a los reembolsos, como una pasarela caída. Solo para las pruebas. */
     private bool $sinReembolsos = false;
+
+    /** Si hace el reembolso y su respuesta se pierde, como una falla a medias. Solo para las pruebas. */
+    private bool $pierdeLaRespuesta = false;
+
+    /** El estado con que responde a un reembolso: reembolsado, o pendiente si una prueba lo pide. */
+    private string $estadoDeLaRespuesta = Reembolso::REEMBOLSADO;
+
+    /**
+     * Lo que pasa después de hacer el reembolso y antes de responder, como el aviso que llega primero. Solo para las
+     * pruebas.
+     *
+     * @var (callable(Reembolso, string): void)|null
+     */
+    private $antesDeResponder = null;
 
     /**
      * Las órdenes cuyo checkout ya venció.
@@ -129,6 +150,10 @@ final class PasarelaSimulada implements Pasarela
      * El aviso simulado es JSON, { "id": …, "tipo": "pago.aprobado", "orden": …, "pago": …, "monto": …, "metodo": …,
      * "creado_en": … }: pago.aprobado, pago.rechazado y pago.vencido se traducen a su evento; cualquier otro tipo es otro.
      * pago, monto y metodo van si el aviso los trae.
+     *
+     * El de un reembolso, { "id": …, "tipo": "reembolso.actualizado", "id_reembolso": …, "estado": …, "pago": …,
+     * "reembolso": …, "monto": … }, se traduce a reembolso si trae su referencia y un estado de reembolsos.estado; si no,
+     * es otro.
      */
     public function traducir(string $cuerpo): AvisoDePasarela
     {
@@ -147,16 +172,33 @@ final class PasarelaSimulada implements Pasarela
 
         $texto = fn (string $llave): ?string => is_string($contenido[$llave] ?? null) ? $contenido[$llave] : null;
         $metodo = $texto('metodo');
+        $reembolso = ($contenido['tipo'] ?? null) === 'reembolso.actualizado'
+            ? self::reembolsoDelAviso($texto('id_reembolso'), $texto('estado'))
+            : null;
 
         return new AvisoDePasarela(
             $contenido['id'],
-            $tipo,
+            $reembolso === null ? $tipo : EventoPasarela::REEMBOLSO,
             $texto('orden'),
             $contenido,
             idPago: $texto('pago'),
             monto: $texto('monto'),
             metodo: in_array($metodo, [Pago::TARJETA, Pago::EFECTIVO], true) ? $metodo : null,
+            reembolso: $reembolso,
+            idReembolso: $reembolso === null ? null : $texto('reembolso'),
         );
+    }
+
+    /**
+     * El reembolso de un aviso simulado, si trae su referencia y uno de los estados de reembolsos.estado.
+     */
+    private static function reembolsoDelAviso(?string $referencia, ?string $estado): ?ReembolsoDePasarela
+    {
+        $estados = [Reembolso::PENDIENTE, Reembolso::REEMBOLSADO, Reembolso::FALLIDO];
+
+        return $referencia !== null && $referencia !== '' && in_array($estado, $estados, true)
+            ? new ReembolsoDePasarela($referencia, $estado)
+            : null;
     }
 
     /**
@@ -187,11 +229,13 @@ final class PasarelaSimulada implements Pasarela
     }
 
     /**
-     * Reembolsa el reembolso de un cobro pagado con tarjeta, con una referencia nueva: queda reembolsado. Como Stripe, no
-     * reembolsa el efectivo (pago-E24). Sin llave no hay petición (pago-E17).
+     * Reembolsa el reembolso de un cobro pagado con tarjeta: queda reembolsado. Como Stripe, no reembolsa el efectivo
+     * (pago-E24). Sin llave no hay petición (pago-E17). Lleva la misma llave de idempotencia que Stripe: si ya hizo ese
+     * reembolso, devuelve el mismo y no hace otro (pago-E26).
      *
      * @throws ReembolsoNoAdmitido si el cobro se pagó en efectivo
-     * @throws PasarelaNoDisponible sin llave, o si una prueba la dejó sin responder a los reembolsos
+     * @throws PasarelaNoDisponible sin llave, o si una prueba la dejó sin responder a los reembolsos o perdiendo la
+     *                              respuesta
      */
     public function reembolsar(Reembolso $reembolso): ReembolsoDePasarela
     {
@@ -215,7 +259,26 @@ final class PasarelaSimulada implements Pasarela
             throw new PasarelaNoDisponible('La pasarela simulada no respondió al reembolso.');
         }
 
-        return new ReembolsoDePasarela('reembolso-simulado-'.Str::lower((string) Str::ulid()), Reembolso::REEMBOLSADO);
+        $llave = implode(':', ['reembolso', $cobro->id_publico, (string) $reembolso->getKey()]);
+        $referencia = $this->reembolsosHechos()[$llave] ?? $this->hacerReembolso($llave);
+
+        if ($this->pierdeLaRespuesta) {
+            throw new PasarelaNoDisponible('La pasarela simulada hizo el reembolso, pero su respuesta se perdió.');
+        }
+
+        if ($this->antesDeResponder !== null) {
+            ($this->antesDeResponder)($reembolso, $referencia);
+        }
+
+        return new ReembolsoDePasarela($referencia, $this->estadoDeLaRespuesta);
+    }
+
+    /**
+     * Responde a los reembolsos que los recibió y todavía los procesa, como el pending de Stripe. Solo para las pruebas.
+     */
+    public function responderReembolsosPendientes(): void
+    {
+        $this->estadoDeLaRespuesta = Reembolso::PENDIENTE;
     }
 
     /**
@@ -224,6 +287,71 @@ final class PasarelaSimulada implements Pasarela
     public function sinResponderReembolsos(): void
     {
         $this->sinReembolsos = true;
+    }
+
+    /**
+     * Hace los reembolsos, pero su respuesta se pierde, como una falla a medias. Solo para las pruebas.
+     */
+    public function perderLaRespuestaDeReembolsos(): void
+    {
+        $this->pierdeLaRespuesta = true;
+    }
+
+    /**
+     * Lo que pasa después de hacer cada reembolso y antes de responder, con el reembolso y su referencia: el aviso que
+     * llega antes que la respuesta. Solo para las pruebas.
+     *
+     * @param  callable(Reembolso, string): void  $antes
+     */
+    public function antesDeResponderElReembolso(callable $antes): void
+    {
+        $this->antesDeResponder = $antes;
+    }
+
+    /**
+     * Los reembolsos que hizo, la referencia de cada uno por su llave de idempotencia.
+     *
+     * @return array<string, string>
+     */
+    public function reembolsosHechos(): array
+    {
+        return Cache::get(self::REEMBOLSOS, []);
+    }
+
+    /**
+     * El aviso que mandaría la pasarela simulada de que ese reembolso quedó en ese estado, con su referencia, como
+     * refund.updated de Stripe, con su cuerpo y su cabecera de firma (ADR-0024, adenda del 2026-12-15).
+     *
+     * @param  string  $estado  Reembolso::PENDIENTE, Reembolso::REEMBOLSADO o Reembolso::FALLIDO
+     * @return array{cuerpo: string, cabeceras: array<string, string>}
+     *
+     * @throws PasarelaNoDisponible sin llave para firmarlo
+     */
+    public function avisoDeReembolso(Reembolso $reembolso, string $referencia, string $estado, ?string $idEvento = null): array
+    {
+        $cuerpo = (string) json_encode([
+            'id' => $idEvento ?? 'evento-simulado-'.Str::lower((string) Str::ulid()),
+            'tipo' => 'reembolso.actualizado',
+            'id_reembolso' => $referencia,
+            'estado' => $estado,
+            'monto' => (string) $reembolso->monto,
+            'pago' => $reembolso->pago->id_publico,
+            'reembolso' => (string) $reembolso->getKey(),
+            'creado_en' => now()->utc()->toIso8601ZuluString(),
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        return ['cuerpo' => $cuerpo, 'cabeceras' => [self::CABECERA_DE_FIRMA => $this->firma($cuerpo)]];
+    }
+
+    /**
+     * Hace un reembolso nuevo, con una referencia nueva, y lo anota en sus libros con su llave.
+     */
+    private function hacerReembolso(string $llave): string
+    {
+        $referencia = 'reembolso-simulado-'.Str::lower((string) Str::ulid());
+        Cache::forever(self::REEMBOLSOS, [...$this->reembolsosHechos(), $llave => $referencia]);
+
+        return $referencia;
     }
 
     /**

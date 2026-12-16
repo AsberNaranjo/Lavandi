@@ -35,7 +35,7 @@
 - [ ] 6.1 estados-E12: lo que ve el usuario con "En proceso de entrega" (DD-022, DD-011) — test: `servidor/tests/Feature/Estados/EstadoVisibleTest.php` — tamaño S
 - [ ] 6.2 estados-E13: la lavandería marca Entregado, si DD-022 lo permite — test: `servidor/tests/Feature/Estados/BotonesDeLaLavanderiaTest.php` — tamaño S
 - [ ] 6.3 estados-E18: el mismo flujo de 60 segundos en iPhone (DD-069) — test: `movil/.maestro/estados/cambio-en-60-segundos.yaml` — tamaño S
-- [ ] 6.4 estados-E19: el pedido rechazado por la lavandería (BR-22, BR-26, DD-103) — test: `servidor/tests/Feature/Estados/RechazoYCancelacionTest.php` — tamaño S
+- [x] 6.4 estados-E19: el pedido rechazado por la lavandería, con su motivo y la devolución, en la API y en la app. Hecha el 2026-12-15 con la lectura provisional de DD-103, que sigue abierta (`openspec/changes/pago/design.md`, decisión 61) — test: `servidor/tests/Feature/Pago/ReembolsoAlRechazarTest.php` y `movil/__tests__/estados/rechazo.test.tsx` — tamaño S
 - [x] 6.5 estados-E20: el pedido cancelado, que ya no está bloqueado: C-259 y C-289 cierran DD-016. Va con la tarea 7.1 — test: `servidor/tests/Feature/Estados/CancelacionTest.php` — tamaño S
 - [ ] 6.6 estados-E21: el ciclo completo del pedido en el servidor, hasta Entregado (DD-012, DD-014, DD-022) — test: `servidor/tests/Feature/Estados/RecorridoCompletoTest.php` — tamaño M
 - [ ] 6.7 estados-E22: el recorrido completo en el teléfono, en Android y en iPhone (DD-012; DD-055 y DD-079, por pago-E02; DD-014, DD-022, DD-069) — test: `movil/.maestro/estados/recorrido-completo.yaml` — tamaño M

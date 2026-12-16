@@ -216,23 +216,26 @@ final class CargasDeStripe
     public const REEMBOLSO = 're_1Nispe2eZvKYlo2Cd31jOCgZ';
 
     /**
-     * El reembolso que responde POST /v1/refunds.
+     * El reembolso que responde POST /v1/refunds, y el objeto de los avisos refund.created, refund.updated y
+     * refund.failed, con la metadata que se le pidió guardar.
      *
-     * Grado E, SIN VERIFICAR: docs.stripe.com/api/refunds/create y /api/refunds/object, consultadas el 2026-12-14. status
-     * es pending, requires_action, succeeded, failed o canceled; amount va en centavos.
+     * Grado E, SIN VERIFICAR: docs.stripe.com/api/refunds/create y /api/refunds/object, consultadas el 2026-12-14, y
+     * /api/events/types, consultada el 2026-12-15. status es pending, requires_action, succeeded, failed o canceled;
+     * amount va en centavos.
      *
+     * @param  array<string, string>  $metadata
      * @return array<string, mixed>
      */
-    public static function reembolso(string $estado = 'succeeded', int $centavos = 18000): array
+    public static function reembolso(string $estado = 'succeeded', int $centavos = 18000, array $metadata = [], string $id = self::REEMBOLSO): array
     {
         return [
-            'id' => self::REEMBOLSO,
+            'id' => $id,
             'object' => 'refund',
             'amount' => $centavos,
             'charge' => 'ch_3MmlLrLkdIwHu7ix0snN0B15',
             'created' => 1692942318,
             'currency' => 'mxn',
-            'metadata' => [],
+            'metadata' => $metadata,
             'payment_intent' => self::PAGO,
             'reason' => 'requested_by_customer',
             'status' => $estado,

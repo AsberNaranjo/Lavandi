@@ -5,6 +5,7 @@ namespace Tests\Feature\Autorizacion;
 use App\Cobro\Desarrollo\CobroSimulado;
 use App\Models\Direccion;
 use App\Models\Pedido;
+use App\Models\Reembolso;
 use App\Models\Repartidor;
 use App\Models\ReporteSoporte;
 use App\Models\Rol;
@@ -191,6 +192,8 @@ class RepartidorAsignadoTest extends TestCase
                 // Las rutas de los reportes de Soporte son del Módulo D (hallazgo M13): un reporte del usuario del pedido
                 // sin asignar.
                 'reporte' => [ReporteSoporte::create(['id_usuarios' => $this->sinAsignar->id_usuarios, 'mensaje' => 'Reporte de prueba.'])->id_publico => 'un reporte de un usuario'],
+                // Las rutas de un reembolso son del Módulo D (pago-E27): al repartidor le responden 403 con cualquier valor.
+                'reembolso' => [Reembolso::create(['id_pagos' => $this->sinAsignar->cobro->getKey(), 'monto' => '10.00', 'estado' => Reembolso::PENDIENTE])->id_publico => 'un reembolso'],
             ],
             // El formato de una descarga y una categoría del A.5, de las rutas de la administración que llegan con la
             // tarea 17.1 de administracion-en-la-app, son públicos, como el catálogo.

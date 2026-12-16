@@ -28,10 +28,15 @@
 - [ ] 5.3 avisos-E19: el aviso a la lavandería de un pedido nuevo (DD-054) — test: `servidor/tests/Feature/Avisos/AvisosASociosTest.php` — tamaño S
 - [ ] 5.4 avisos-E20: el aviso al repartidor de un pedido asignado (DD-054, DD-014) — test: `servidor/tests/Feature/Avisos/AvisosASociosTest.php` — tamaño S
 
+## 6. El aviso y el correo del pedido rechazado (lectura provisional de DD-103, 2026-12-15)
+
+- [x] 6.1 avisos-E22 y avisos-E23: el aviso visible del rechazo, en la lista `excepciones` de `config/avisos.php`, aparte de los momentos, y el correo `CorreoDeRechazo`, que cuelga de `EstadoDelPedidoCambiado` (`openspec/changes/pago/design.md`, decisión 61) — test: `servidor/tests/Feature/Avisos/AvisoDelRechazoTest.php` — tamaño S
+
 Cada tarea va en rojo, verde y refactor: primero el test que falla, con el identificador del escenario en su nombre; luego el código mínimo; luego la limpieza. Tamaños de S-006: S = 2 h, M = 5 h, L = 12 h.
 
 ## Horas
 
 - **Listas** (grupos 0 a 4): 2 M y 6 S, **22 h**. Antes de alinear con el modelo eran 20 h; la migración de 0.1 suma 2 h. avisos-E21 entra en la tarea 2.1 sin cambiar su tamaño.
 - **Bloqueadas** (grupo 5): 4 S, **8 h**, sin cambio.
+- **El rechazo** (grupo 6, 2026-12-15): 1 S, **2 h**, lista. Fuera del plan: la pide la lectura provisional de DD-103.
 - **Contra el plan:** el plan le da 17 h a este cambio (F-T02, L, y F-A17, M). Sin las bloqueadas, se pasa por 5 h (antes, por 3 h); con ellas, por 13 h (antes, por 11 h).
