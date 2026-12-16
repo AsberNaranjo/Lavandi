@@ -105,6 +105,13 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   Claude, para que Arthur la confirme: además de las favoritas, el paso de la dirección muestra las que la persona ya
   usó, sin cambiar direcciones-E08 (no entran a la lista de favoritas); la cuenta de cliente de prueba y sus dos
   favoritas quedan sembradas.
+- C-298 (Arthur Naranjo, 2026-12-15). Revisa C-296: "Es absurdo, porque elijo el lavado estándar o con planchado; ¿no
+  debería yo indicar las prendas? ¿Cómo va a saber el sistema el peso real? Más bien deberíamos basarnos en lo teórico;
+  igual los pesos de ciertas prendas ya los tenemos." La persona agrega sus prendas de la lista y la app calcula los
+  kilos con los pesos teóricos de la libreta (47 de las 62 prendas de lavandería y planchaduría traen peso); se sigue
+  cobrando por kilo, como el contrato. Lo que no tiene peso (las 15 que la libreta cobra por pieza, como cobertores,
+  chamarras y tenis, y toda la tintorería) va en un campo de kilos aproximados. El peso real sigue pendiente de EL
+  CLIENTE (DD-012), y cómo cobrar en la app lo que la libreta da por pieza se le pregunta.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |

@@ -25,8 +25,10 @@ Para Alfredo Navarrete · 14 de diciembre de 2026
 5. **Si al pesar sale distinto.** Al pedir, la persona dice cuántos kilos calcula y paga el precio estimado (kilos por
    precio por kilo), como pide el contrato. ¿Qué pasa si en la lavandería pesa más o menos: se le cobra o se le devuelve
    la diferencia, o se queda el estimado? Por ahora la app cobra el estimado y no ajusta.
-6. **La tintorería por pieza.** El contrato dice que la lavandería muestra sus precios por kilo, también para el lavado
-   en seco; la libreta cobra la tintorería por pieza. ¿Cómo la quieren cobrar en la app?
+6. **Lo que la libreta cobra por pieza.** El contrato dice que la lavandería muestra sus precios por kilo, también para
+   el lavado en seco. En la app, la persona agrega sus prendas y se calculan los kilos con los pesos de la libreta. Pero
+   la libreta cobra por pieza toda la tintorería y además cobertores, chamarras, tenis, frazadas, colchas y el planchado
+   suelto, sin peso. ¿Cómo los quieren cobrar en la app? Por ahora esos van como kilos aproximados.
 
 ## Para publicar la app
 
