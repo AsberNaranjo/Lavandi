@@ -3,7 +3,6 @@
 namespace App\Repartidores;
 
 use App\Autorizacion\Autorizacion;
-use App\Models\Calificacion;
 use App\Models\Repartidor;
 use App\Pedidos\EstadisticasDeLaLavanderia;
 use Carbon\CarbonImmutable;
@@ -21,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  *   (App\Pedidos\EstadisticasDeLaLavanderia).
  *
  * - La calificación promedio es la de las calificaciones que recibió él (C-200; M12 de la auditoría del 2026-12-07,
- *   C-263), con la cuenta de App\Pedidos\EstadisticasDeLaLavanderia::promedio().
+ *   C-263), con la cuenta de App\Pedidos\EstadisticasDeLaLavanderia::promedio(). La misma la ve la administración en
+ *   su ficha (promedioDe()).
  *
  * El ingreso total acumulado espera DD-019 y DD-013 (repartidor-E29).
  */
@@ -61,9 +61,18 @@ final class EstadisticasDelRepartidor
         return [
             'entregas_del_dia' => (int) $conteos->entregas_del_dia,
             'entregas_de_la_semana' => (int) $conteos->entregas_de_la_semana,
-            ...EstadisticasDeLaLavanderia::promedio(
-                Calificacion::query()->where('id_repartidores', $repartidor->getKey()),
-            ),
+            ...self::promedioDe($repartidor),
         ];
+    }
+
+    /**
+     * El promedio de las calificaciones que recibió el repartidor, de 1 a 5 con dos decimales, y cuántas son; sin
+     * ninguna, null y 0. La de la lavandería del mismo pedido no es suya.
+     *
+     * @return array{calificacion_promedio: float|null, numero_de_calificaciones: int}
+     */
+    public static function promedioDe(Repartidor $repartidor): array
+    {
+        return EstadisticasDeLaLavanderia::promedio($repartidor->calificaciones()->getQuery());
     }
 }

@@ -275,9 +275,9 @@ class ConfirmarPedidoTest extends TestCase
 
         $this->assertContains('POST api/pedidos', $rutas);
         // Las de consultar son el pedido y el historial de la cuenta (historial-y-calificacion, historial-E01). Las otras
-        // que escriben son la calificación del servicio (historial-E06), que solo guarda la calificación, y la
-        // cancelación de su dueño (estados-E28), que solo lleva un pedido confirmado a cancelado: abajo se ve que
-        // ninguna confirma nada.
+        // que escriben son la calificación del servicio (historial-E06) y la del repartidor (historial-E14), que solo
+        // guardan la calificación, y la cancelación de su dueño (estados-E28), que solo lleva un pedido confirmado a
+        // cancelado: abajo se ve que ninguna confirma nada.
         $this->assertSame([], array_values(array_diff(
             $rutas,
             [
@@ -285,6 +285,7 @@ class ConfirmarPedidoTest extends TestCase
                 'GET api/pedidos',
                 'GET api/pedidos/{pedido}',
                 'POST api/pedidos/{pedido}/calificacion',
+                'POST api/pedidos/{pedido}/calificacion-del-repartidor',
                 'POST api/pedidos/{pedido}/cancelar',
             ],
         )));
@@ -314,14 +315,16 @@ class ConfirmarPedidoTest extends TestCase
 
         // La calificación tampoco: un pedido que espera su pago no se califica, aunque la petición lleve los datos de un
         // pago (historial-y-calificacion, lectura provisional de BR-25).
-        $this->app['auth']->forgetGuards();
-        $this->withToken($token)
-            ->postJson("/api/pedidos/{$pedido->id_publico}/calificacion", [
-                'estrellas' => 5,
-                'estado' => EstadoPedido::CONFIRMADO,
-                'pagado' => true,
-            ])
-            ->assertConflict();
+        foreach (['calificacion', 'calificacion-del-repartidor'] as $calificacion) {
+            $this->app['auth']->forgetGuards();
+            $this->withToken($token)
+                ->postJson("/api/pedidos/{$pedido->id_publico}/{$calificacion}", [
+                    'estrellas' => 5,
+                    'estado' => EstadoPedido::CONFIRMADO,
+                    'pagado' => true,
+                ])
+                ->assertConflict();
+        }
 
         $this->assertNull($pedido->fresh()->folio);
         $this->assertSame(EstadoPedido::POR_PAGAR, $pedido->fresh()->estado->codigo);

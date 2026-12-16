@@ -1,7 +1,7 @@
-// Las estrellas de la calificación del servicio (historial-E06 a E08): cinco, de 1 a 5, como un grupo de radio, y se
-// elige una tocándola; las anteriores se ven llenas. No hay estrella 0 ni 6: la escala es la del contrato
-// (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #14). Debajo, cuántas se eligieron ("4 de 5") o "Toca una
-// estrella.", y el error del servidor si rechazó las estrellas (422).
+// Las estrellas de una calificación, del servicio o del repartidor (historial-E06 a E08 y E14): cinco, de 1 a 5, como un
+// grupo de radio, y se elige una tocándola; las anteriores se ven llenas. No hay estrella 0 ni 6: la escala es la del
+// contrato (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #14). Debajo, cuántas se eligieron ("4 de 5") o "Toca
+// una estrella.", y el error del servidor si rechazó las estrellas (422).
 //
 // No es uno de los seis componentes del design system (vault/design-system/componentes.md): el mock A14 dice "Ninguno de
 // los seis". Se arma con los tokens (ADR-0013), como el mock: cada estrella mide al menos el área táctil mínima, y la
@@ -16,7 +16,10 @@ import { ESTRELLAS_DE_LA_CALIFICACION } from './api';
 import { estrellaParaLeer, estrellasElegidas, TEXTOS_DE_LA_CALIFICACION } from './textos';
 
 interface Propiedades {
-  /** El nombre del campo en la API: une el grupo con su error (`campo-<nombre>`). */
+  /**
+   * Une el grupo con su error (`campo-<nombre>`) y lo nombra para las pruebas (testID); con las dos calificaciones en la
+   * pantalla, cada grupo lleva el suyo.
+   */
   nombre: string;
   /** La pregunta que nombra al grupo. */
   etiqueta: string;
@@ -30,7 +33,7 @@ export function SelectorDeEstrellas({ nombre, etiqueta, elegidas, alElegir, erro
   return (
     <View style={estilos.contenedor} testID={`campo-${nombre}`}>
       <Text style={[estilos.etiqueta, letra('titulares', 'fuerte')]}>{etiqueta}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={etiqueta} style={estilos.estrellas} testID="estrellas">
+      <View accessibilityRole="radiogroup" accessibilityLabel={etiqueta} style={estilos.estrellas} testID={nombre}>
         {ESTRELLAS_DE_LA_CALIFICACION.map((numero) => {
           const llena = elegidas !== null && numero <= elegidas;
           return (

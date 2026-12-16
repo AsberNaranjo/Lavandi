@@ -29,19 +29,28 @@ export const TEXTOS_DEL_HISTORIAL = {
   rangoAlReves: 'No puede ser anterior a la fecha de inicio.',
   // La calificación en la tarjeta (historial-E06), con los textos del mock A13.
   calificar: 'Calificar',
+  // Con el servicio ya calificado, falta el repartidor (historial-E11; C-200).
+  calificarAlRepartidor: 'Calificar al repartidor',
 } as const;
 
-// La pantalla de calificación (historial-E06 a E08), con los textos del mock A14 en su variante literal del contrato:
-// una sola calificación, del servicio (DD-052). Del mock no entran "Ahora no", que hace lo mismo que "Regresar", ni la
-// variante de la lavandería y el repartidor, que espera DD-052.
+// La pantalla de calificación (historial-E06 a E08, E11 y E14), con los textos del mock A14: el servicio y el
+// repartidor que entregó el pedido, cada uno opcional (C-200, que responde DD-052, en la variante "Lavandería y
+// repartidor" del mock). Del mock no entra "Ahora no", que hace lo mismo que "Regresar". El repartidor no se nombra: el
+// usuario no recibe ningún dato suyo (design.md de historial-y-calificacion, decisión 17).
 export const TEXTOS_DE_LA_CALIFICACION = {
   encabezado: 'Califica tu servicio',
   pregunta: '¿Cómo estuvo el servicio?',
   tocaUnaEstrella: 'Toca una estrella.',
   comentario: 'Comentario (opcional)',
+  // La del repartidor (historial-E14).
+  preguntaDelRepartidor: '¿Cómo estuvo quien recogió y entregó tu ropa?',
+  comentarioDelRepartidor: 'Comentario sobre la recolección y la entrega (opcional)',
+  // Con las dos, como el mock A14.
+  unoOLosDos: 'Puedes calificar a uno o a los dos.',
   enviar: 'Enviar calificación',
   // El botón sin estrellas elegidas dice qué falta (historial-E08), como el mock A14.
   eligeUnaEstrella: 'Elige una estrella',
+  eligeAlMenosUnaEstrella: 'Elige al menos una estrella',
   // El pedido no existe o es de otra cuenta: el servidor responde igual (historial-E09).
   noEncontrado: 'No encontramos este pedido.',
 } as const;
@@ -49,6 +58,21 @@ export const TEXTOS_DE_LA_CALIFICACION = {
 /** "Calificar el pedido 3HT8W2QZ": lo que lee el lector de pantalla en el enlace de cada tarjeta. */
 export function calificarParaLeer(folio: string): string {
   return `${TEXTOS_DEL_HISTORIAL.calificar} el pedido ${folio}`;
+}
+
+/** "Calificar al repartidor del pedido 3HT8W2QZ": el enlace cuando solo falta el repartidor (historial-E11). */
+export function calificarAlRepartidorParaLeer(folio: string): string {
+  return `${TEXTOS_DEL_HISTORIAL.calificarAlRepartidor} del pedido ${folio}`;
+}
+
+/** "Al repartidor, 5 de 5": la calificación que le dio al repartidor, en la tarjeta (historial-E14). */
+export function alRepartidorALaVista(estrellas: number): string {
+  return `Al repartidor, ${estrellas} de ${ESTRELLAS_MAXIMAS}`;
+}
+
+/** "Calificaste al repartidor con 5 de 5 estrellas", para el lector de pantalla. */
+export function alRepartidorParaLeer(estrellas: number): string {
+  return `Calificaste al repartidor con ${estrellas} de ${ESTRELLAS_MAXIMAS} estrellas`;
 }
 
 /** "Calificaste 4 de 5", como el mock A13, en la tarjeta de un pedido ya calificado (historial-E06). */

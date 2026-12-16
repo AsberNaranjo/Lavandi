@@ -266,6 +266,18 @@ describe('administracion-app-E19: la lista y la ficha de los repartidores', () =
     },
   );
 
+  test.each([
+    ['ios', ACTIVO, '4.5 de 5'],
+    ['android', PENDIENTE, 'Sin calificaciones'],
+  ] as const)(
+    'repartidor-E27 — (%s) la ficha dice la calificación promedio que le dieron los usuarios, como la da el servidor; sin ninguna, "Sin calificaciones" (C-200)',
+    async (plataforma, repartidor, promedio) => {
+      await abrirLaFicha(plataforma, repartidor);
+
+      expect(screen.getByLabelText(`Calificación promedio: ${promedio}`)).toBeOnTheScreen();
+    },
+  );
+
   test('administracion-app-E19 — los botones salen de las transiciones que da el servidor, no del estado: la app no decide ninguna regla', async () => {
     servidor().interceptar = ({ metodo, ruta }) =>
       metodo === 'GET' && ruta === rutaDeLaFicha(ACTIVO)

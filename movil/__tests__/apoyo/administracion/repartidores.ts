@@ -40,6 +40,8 @@ export interface RepartidorGuardado {
   tipo_vehiculo: string | null;
   estado: EstadoDelRepartidor;
   plaza: { nombre: string } | null;
+  /** El promedio de las que le dieron los usuarios (C-200); sin el campo, sin calificaciones. */
+  calificacion?: { promedio: number; numero: number };
 }
 
 /** Una foto de prueba ya guardada, con su URL firmada. */
@@ -59,6 +61,7 @@ export const ACTIVO: RepartidorGuardado = {
   tipo_vehiculo: 'Motocicleta',
   estado: 'activo',
   plaza: { nombre: 'Plaza de prueba Durango' },
+  calificacion: { promedio: 4.5, numero: 2 },
 };
 
 export const SUSPENDIDO: RepartidorGuardado = {
@@ -240,8 +243,13 @@ export function transicionesDe(estado: EstadoDelRepartidor): string[] {
 }
 
 /** La ficha del repartidor, como sale en todas las respuestas que la traen. */
-export function comoSale(repartidor: RepartidorGuardado) {
-  return { ...repartidor, transiciones: transicionesDe(repartidor.estado) };
+export function comoSale({ calificacion, ...repartidor }: RepartidorGuardado) {
+  return {
+    ...repartidor,
+    calificacion_promedio: calificacion?.promedio ?? null,
+    numero_de_calificaciones: calificacion?.numero ?? 0,
+    transiciones: transicionesDe(repartidor.estado),
+  };
 }
 
 /** El repartidor en la lista: solo su id_publico, su nombre, su estado y su plaza (resumen() de su recurso). */

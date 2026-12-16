@@ -12,8 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Nació como base en perfil-de-lavanderia; repartidor le agregó la llave hacia repartidores e historial-y-calificacion,
  * la llave compuesta (id_pedidos, id_plazas) hacia pedidos (historial-E13). id_pedidos sigue opcional: las calificaciones
  * de prueba del perfil no tienen pedido. La calificación del servicio del usuario va con su pedido y con la lavandería
- * del pedido (historial-E12; App\Calificaciones\CalificacionDelServicio). Quién calificó, id_usuarios, nunca sale en el
- * perfil (perfil-lavanderia-E08; NSV-2026-001-v8.pdf:10:Cláusula X).
+ * del pedido (historial-E12; App\Calificaciones\CalificacionDelServicio); la del repartidor, con su pedido y con el
+ * repartidor que lo entregó (historial-E14; C-200; App\Calificaciones\CalificacionDelRepartidor). Quién calificó,
+ * id_usuarios, nunca sale en el perfil (perfil-lavanderia-E08; NSV-2026-001-v8.pdf:10:Cláusula X).
  */
 class Calificacion extends Modelo
 {
@@ -23,7 +24,7 @@ class Calificacion extends Modelo
 
     protected $primaryKey = 'id_calificaciones';
 
-    protected $fillable = ['id_pedidos', 'id_plazas', 'id_usuarios', 'id_lavanderias', 'estrellas', 'comentario'];
+    protected $fillable = ['id_pedidos', 'id_plazas', 'id_usuarios', 'id_lavanderias', 'id_repartidores', 'estrellas', 'comentario'];
 
     protected $hidden = ['id_usuarios'];
 

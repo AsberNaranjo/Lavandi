@@ -198,6 +198,6 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #14 y Módu
 - **CUANDO** la app pide el perfil de la lavandería
 - **ENTONCES** el promedio, el número de calificaciones y las reseñas cuentan solo las dos de la lavandería
 
-SIN RESPUESTA — bloquea: perfil-lavanderia-E18 (DD-052). No está decidido si el usuario califica al repartidor; la
-tabla ya lo admite sin migración. Además necesita `pedidos` y `repartidores`, que crean `resumen-y-confirmacion` y
-`repartidor`.
+Desbloqueado el 2026-12-15: C-200 respondió DD-052 (el usuario califica a la lavandería y al repartidor) y el usuario ya
+califica al repartidor (historial-E14). Lo prueba historial-E18, con el perfil, las estadísticas y el historial de la
+lavandería (`servidor/tests/Feature/Historial/QuienRecibeLaCalificacionTest.php`).

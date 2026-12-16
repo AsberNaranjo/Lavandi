@@ -4,10 +4,12 @@
 // pantalla no tiene componente propio (design.md de historial-y-calificacion, Open Questions) y se arma con los tokens
 // (ADR-0013), como la tarjeta del mock A13 y la imagen a13-historial de la Propuesta 04.
 //
-// Abajo, la calificación del servicio (historial-E06), solo donde el contrato de la API la permite, en la lectura
-// provisional de BR-25: "Calificar" en un pedido Entregado sin calificar, que abre la calificación, y "Calificaste 4 de
-// 5" en uno ya calificado, una sola vez. Va fuera de la parte que abre el seguimiento, para que el lector de pantalla
-// llegue a ella por separado.
+// Abajo, las calificaciones (historial-E06, E11 y E14), solo donde el contrato de la API las permite, en la lectura
+// provisional de BR-25: "Calificaste 4 de 5" por el servicio ya calificado y "Al repartidor, 5 de 5" por el repartidor
+// ya calificado, una sola vez cada uno; y, si falta alguna en un pedido Entregado, el enlace que abre la calificación:
+// "Calificar" si falta el servicio, o "Calificar al repartidor" si solo falta él (C-200). El repartidor solo se ofrece si
+// lo entregó él (historial-E16). Va fuera de la parte que abre el seguimiento, para que el lector de pantalla llegue a
+// ella por separado.
 //
 // Un pedido que espera su pago (pago-E31) no tiene folio: se titula "Pedido por pagar", lleva la insignia "Por pagar"
 // en el color de atención y, abajo, "Pagar $99.00", que abre la pantalla de pago del pedido; si ya no se puede pagar,
@@ -24,8 +26,11 @@ import { Enlace } from '../piezas/Enlace';
 import { InsigniaDeEstado } from '../piezas/InsigniaDeEstado';
 import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, grosor, radio, tipografia } from '../tema/theme';
-import type { PedidoDelHistorial } from './api';
+import { porCalificar, type PedidoDelHistorial } from './api';
 import {
+  alRepartidorALaVista,
+  alRepartidorParaLeer,
+  calificarAlRepartidorParaLeer,
   calificarParaLeer,
   calificasteALaVista,
   calificasteParaLeer,
@@ -36,11 +41,8 @@ import {
   TEXTOS_DEL_HISTORIAL,
 } from './textos';
 
-// El estado en que el pedido se puede calificar, en la lectura provisional de BR-25 (design.md, decisión 6).
-const SE_CALIFICA_EN = 'entregado';
-
-// El color de la insignia: el de error para el cancelado y el rechazado (estados-E19 y E20), el de atención para el que espera su pago
-// (pago-E31), y el de su estado para los demás.
+// El color de la insignia: el de error para el cancelado y el rechazado (estados-E19 y E20), el de atención para el
+// que espera su pago (pago-E31), y el de su estado para los demás.
 function tonoDelEstado({ estado, por_pagar: porPagar }: PedidoDelHistorial): string | undefined {
   if (terminoSinServicio(estado)) {
     return color.estado.error;
@@ -57,8 +59,9 @@ interface Propiedades {
 }
 
 export function TarjetaDePedido({ pedido, alTocar, alCalificar, alPagar }: Propiedades) {
-  const { id_publico: idPublico, folio, fecha, lavanderia, estado, calificacion, por_pagar: porPagar } = pedido;
-  const sePuedeCalificar = folio !== null && estado.codigo === SE_CALIFICA_EN && calificacion === null;
+  const { id_publico: idPublico, folio, fecha, lavanderia, estado, calificacion, repartidor, por_pagar: porPagar } = pedido;
+  const falta = porCalificar(pedido);
+  const delRepartidor = repartidor?.calificacion ?? null;
   const sinPago = porPagar ? sinPagoEnTexto(porPagar) : null;
   return (
     <View style={estilos.tarjeta}>
@@ -101,7 +104,8 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar, alPagar }: Propi
           )}
         </View>
       ) : null}
-      {folio !== null && (calificacion || sePuedeCalificar) ? (
+      {/* Uno que espera su pago no tiene folio ni calificaciones (pago-E31). */}
+      {folio !== null && (calificacion || delRepartidor || falta.length > 0) ? (
         <View style={estilos.pie} testID={`calificacion-${idPublico}`}>
           {calificacion ? (
             <Text
@@ -110,9 +114,24 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar, alPagar }: Propi
             >
               {calificasteALaVista(calificacion.estrellas)}
             </Text>
-          ) : (
+          ) : null}
+          {delRepartidor ? (
+            <Text
+              accessibilityLabel={alRepartidorParaLeer(delRepartidor.estrellas)}
+              style={[estilos.calificada, letra('cuerpo', 'regular')]}
+            >
+              {alRepartidorALaVista(delRepartidor.estrellas)}
+            </Text>
+          ) : null}
+          {falta.includes('servicio') ? (
             <Enlace texto={TEXTOS_DEL_HISTORIAL.calificar} paraLeer={calificarParaLeer(folio)} alTocar={alCalificar} />
-          )}
+          ) : falta.includes('repartidor') ? (
+            <Enlace
+              texto={TEXTOS_DEL_HISTORIAL.calificarAlRepartidor}
+              paraLeer={calificarAlRepartidorParaLeer(folio)}
+              alTocar={alCalificar}
+            />
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -161,6 +180,7 @@ const estilos = StyleSheet.create({
   pie: {
     minHeight: accesibilidad.area_tactil_minima_dp,
     justifyContent: 'center',
+    gap: espaciado[1],
     paddingHorizontal: espaciado[4],
     borderTopWidth: grosor.control,
     borderTopColor: color.semantico.borde,
