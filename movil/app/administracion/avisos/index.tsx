@@ -1,8 +1,9 @@
 // Avisos masivos, la lista de los avisos enviados (F-D07; NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #7;
 // administracion-app-E43): se abre con "Avisos masivos" en el inicio del módulo (administracion-app-E03). Trae todos
 // los enviados, los mandara la cuenta de administración que fuera, como GET /api/administracion/avisos-masivos, del más
-// reciente al más antiguo, cada uno con su título, su texto, cuándo y quién lo mandó, y a cuántos teléfonos salió, o
-// "En cola" mientras el trabajo de la cola no los cuenta. Se pide al abrir la pantalla y al volver a ella, así el aviso
+// reciente al más antiguo, cada uno con su título, su texto, cuándo y quién lo mandó, a quién iba (su grupo, papel y
+// plaza; administracion-app-E44) y a cuántas cuentas y teléfonos salió, o "En cola" mientras el trabajo de la cola no
+// los cuenta. Se pide al abrir la pantalla y al volver a ella, así el aviso
 // que se acaba de mandar sale arriba. "Escribir aviso" abre la pantalla del aviso nuevo.
 //
 // Quién lo mandó: la API dice solo si fue la cuenta de la sesión ("lo mandaste tú") u otra cuenta de administración,
@@ -23,6 +24,7 @@ import { RUTA_DEL_AVISO_NUEVO } from '../../../src/administracion/avisos/rutas';
 import {
   cuandoYQuien,
   mensajeDeLosAvisos,
+  paraQuienVa,
   salioA,
   TEXTOS_DE_LOS_AVISOS as TEXTOS,
 } from '../../../src/administracion/avisos/textos';
@@ -70,8 +72,8 @@ export default function AvisosMasivos() {
   );
 }
 
-// Un aviso enviado (imagen 36): su título, su texto, cuándo y quién lo mandó, y a cuántos teléfonos salió, o la
-// insignia "En cola" en el color de información, con su nombre escrito (el color nunca va solo).
+// Un aviso enviado (imagen 36): su título, su texto, cuándo y quién lo mandó, a quién iba, y a cuántas cuentas y
+// teléfonos salió, o la insignia "En cola" en el color de información, con su nombre escrito (el color nunca va solo).
 function TarjetaDelAviso({ aviso }: { aviso: AvisoMasivo }) {
   return (
     <View style={[estilos.tarjeta, estilos.aviso]} testID="aviso">
@@ -80,6 +82,7 @@ function TarjetaDelAviso({ aviso }: { aviso: AvisoMasivo }) {
       <Text style={[estilos.cuando, letra('cuerpo', 'regular')]}>
         {cuandoYQuien(aviso.enviado_en, aviso.enviado_por_esta_cuenta)}
       </Text>
+      <Text style={[estilos.cuando, letra('cuerpo', 'regular')]}>{paraQuienVa(aviso.segmento)}</Text>
       {aviso.destinatarios === null ? (
         <View style={estilos.insignia}>
           <InsigniaDeEstado
@@ -90,7 +93,7 @@ function TarjetaDelAviso({ aviso }: { aviso: AvisoMasivo }) {
           />
         </View>
       ) : (
-        <Text style={[estilos.salio, letra('cuerpo', 'semifuerte')]}>{salioA(aviso.destinatarios)}</Text>
+        <Text style={[estilos.salio, letra('cuerpo', 'semifuerte')]}>{salioA(aviso.destinatarios, aviso.cuentas)}</Text>
       )}
     </View>
   );

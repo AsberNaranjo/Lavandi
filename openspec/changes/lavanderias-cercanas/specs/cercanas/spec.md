@@ -229,11 +229,18 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #4`; D → 
 #### Scenario: cercanas-E19 — Filtro por disponibilidad
 
 - **DADO** lavanderías de prueba activas, unas disponibles y otras no según la definición de DD-083
-- **CUANDO** la app consulta con el filtro de disponibilidad
+- **CUANDO** la app consulta con el filtro de disponibilidad (`disponible=1`)
 - **ENTONCES** el servidor devuelve solo las disponibles
+- **Y** se combina con la distancia y la calificación, como cercanas-E18
+- **Y** en "Elige tu lavandería" la app lo ofrece como "Disponibilidad", con la opción "Con horario para recoger", que se
+  quita al volver a tocarla y con "Quitar filtros"
 
-SIN RESPUESTA — bloquea: cercanas-E19 (DD-083, DD-078). El control de este filtro en la app se especifica cuando haya
-respuesta.
+Lectura provisional de DD-083, recomendación de Claude; la DD sigue abierta: una lavandería está disponible si la
+agenda le ofrece al menos una hora de recolección que la persona podría elegir ahora, en el plazo de su plaza
+(anticipación mínima y días hacia adelante de `parametros_plaza`) y, si `servidor/config/cercanas.php` trae un
+horizonte en horas (`CERCANAS_DISPONIBILIDAD_HORAS`, vacío), que empiece dentro de él. Una plaza sin su agenda
+configurada no tiene ninguna disponible. El cupo por hora (DD-099) y los festivos y el horario de noche (DD-078) no
+entran todavía: si cambian la agenda, cambian este filtro sin tocarlo.
 
 #### Scenario: cercanas-E20 — El orden por defecto
 

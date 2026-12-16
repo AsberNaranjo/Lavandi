@@ -733,8 +733,9 @@ SIN RESPUESTA — bloquea: administracion-app-E41 (DD-013; administracion-E22)
 ### Requirement: Avisos masivos en la app
 
 La administración DEBE (MUST) escribir en la app un aviso con título y texto, mandarlo a todos los teléfonos
-registrados y ver los avisos enviados, con la regla del panel (administracion-E23). Mientras DD-113 no defina los
-segmentos, el aviso es global y la app NO DEBE (MUST NOT) ofrecer segmentos.
+registrados o a un grupo, saber antes a cuántos le llega y ver los avisos enviados, con la regla del panel
+(administracion-E23, E24, E50 y E51). El grupo es papel × plaza, la lectura provisional de DD-113 (recomendación de
+Claude; la DD sigue abierta). El mismo aviso NO DEBE (MUST NOT) salir dos veces.
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #7, "Envío segmentado o global para promociones o
 mantenimiento."; Servicios externos, "Avisos al celular": "Se utiliza el servicio gratuito de Google"); D → ADR-0008;
@@ -773,12 +774,39 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #7); D →
 #### Scenario: administracion-app-E44 — Un aviso a un segmento
 
 - **DADO** cuentas de distintos segmentos con teléfono registrado
-- **CUANDO** la administración manda desde la app un aviso a un segmento
+- **CUANDO** la administración elige en "Escribir aviso" "Para quién" (todas las cuentas, usuarios, socios lavandería o
+  socios repartidores) y la plaza (todas o una de las activas, de `GET /api/administracion/plazas`) y manda el aviso
+  (`POST /api/administracion/avisos-masivos` con `papel` y `plaza`)
 - **ENTONCES** solo lo reciben las cuentas de ese segmento, con la regla de administracion-E24
+- **Y** un papel que no es de los tres o una plaza que no está activa responden 422 en su campo, la app lo muestra junto
+  a él y no sale nada
+- **Y** la lista dice a quién iba cada aviso ("Socios repartidores · La Laguna") y a cuántas cuentas y teléfonos salió
+  ("Salió a 2 cuentas, en 3 teléfonos")
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #7, "segmentado")
 
-SIN RESPUESTA — bloquea: administracion-app-E44 (BR-32; DD-113; administracion-E24)
+Lectura provisional de DD-113, recomendación de Claude; la DD sigue abierta (administracion-E24).
+
+#### Scenario: administracion-app-E95 — A cuántos le llega, antes de mandarlo
+
+- **DADO** cuentas de distintos segmentos con teléfono registrado
+- **CUANDO** la administración cambia el papel o la plaza en "Escribir aviso"
+- **ENTONCES** "A quién le llega" dice a cuántas cuentas y teléfonos saldría, de
+  `GET /api/administracion/avisos-masivos/alcance`, y la confirmación de "Mandar aviso" dice lo mismo
+- **Y** si no se puede contar, lo dice, y el aviso se puede mandar igual con la confirmación de que sale a todos los
+  teléfonos del grupo
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #7); regla de administracion-E50
+
+#### Scenario: administracion-app-E96 — El mismo aviso no sale dos veces
+
+- **DADO** "Escribir aviso" abierto, con su clave de envío
+- **CUANDO** el servidor guardó el aviso pero la respuesta no llegó, y la administración lo vuelve a mandar
+- **ENTONCES** la app repite la clave de envío y el servidor responde 200 con el aviso que ya salió, sin guardar otro ni
+  mandarlo otra vez
+- **Y** cada vez que se abre "Escribir aviso" la clave es otra
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #7); regla de administracion-E51
 
 ### Requirement: Indicadores del A.5 en la app
 

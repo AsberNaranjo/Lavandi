@@ -92,6 +92,15 @@ revisar. Usa tablas de otros cambios (`vault/arquitectura/modelo-de-datos.md`, c
 - **Sin trigger:** este cambio no crea tablas.
 - **El orden con `perfil-de-lavanderia`:** ver Open Questions.
 
+11. **"Disponible", en su lectura provisional** (cercanas-E19; DD-083, recomendación de Claude, la DD sigue abierta;
+    grado D): disponible es que la agenda le ofrezca a la lavandería al menos una hora de recolección que la persona
+    podría elegir ahora, con la misma regla con que la agenda ofrece y valida las ventanas (`Agenda::primeraVentana()`,
+    sobre su plazo de `parametros_plaza`). Así lo que el filtro deja ver es lo que el pedido puede agendar. Encima del
+    plazo puede ir un horizonte en horas (`CERCANAS_DISPONIBILIDAD_HORAS`), vacío: su valor es de DD-083. La consulta
+    la aplica después de la distancia y la calificación, con el horario de todas en una sola lectura
+    (`App\Agenda\Disponibilidad`). La respuesta no cambia de forma: el filtro solo quita lavanderías. "Libre" es
+    "ofrecida" mientras no exista el cupo por hora (DD-099).
+
 ## Risks / Trade-offs
 
 - [El mapa de Apple no se ve en iPhone] → ADR-0009 ya trae su criterio de reversión: pasar a `expo-maps`. La prueba en

@@ -5,10 +5,11 @@ import { pedir, type Resultado } from '../configuracion/api';
 import { esObjeto, numero, numeroOVacio } from '../configuracion/lectura';
 
 /**
- * El contrato de la consulta con el servidor (tareas 1.1 y 1.3 de lavanderias-cercanas), en un solo lugar para
- * ajustarlo: GET <ruta>?<latitud>=..&<longitud>=.., y los filtros que se pidan (<distanciaMaxima>=.. y
- * <calificacionMinima>=..), con la sesión, que contesta { "<lista>": [ LavanderiaCercana, … ], "<enZona>": true }.
- * <enZona> dice si el punto cae en la zona de servicio de una plaza activa (cercanas-E08 y E23; C-293).
+ * El contrato de la consulta con el servidor (tareas 1.1, 1.3 y 1.4 de lavanderias-cercanas), en un solo lugar para
+ * ajustarlo: GET <ruta>?<latitud>=..&<longitud>=.., y los filtros que se pidan (<distanciaMaxima>=..,
+ * <calificacionMinima>=.. y <disponible>=1), con la sesión, que contesta { "<lista>": [ LavanderiaCercana, … ],
+ * "<enZona>": true }. <enZona> dice si el punto cae en la zona de servicio de una plaza activa (cercanas-E08 y E23;
+ * C-293). Qué lavandería está disponible lo decide el servidor (cercanas-E19, lectura provisional de DD-083).
  */
 export const CONTRATO_DE_CERCANAS = {
   ruta: 'lavanderias/cercanas',
@@ -16,6 +17,7 @@ export const CONTRATO_DE_CERCANAS = {
   longitud: 'longitud',
   distanciaMaxima: 'distancia_maxima_metros',
   calificacionMinima: 'calificacion_minima',
+  disponible: 'disponible',
   lista: 'lavanderias',
   enZona: 'en_zona_de_servicio',
 } as const;
@@ -54,19 +56,21 @@ export interface CercanasDelPunto {
 }
 
 /**
- * Los filtros de la búsqueda (cercanas-E16 a E18 y E21): la distancia máxima en línea recta, en metros, y la
- * calificación promedio mínima, de 1 a 5. Sin uno, o en null, la consulta no lo lleva. Se combinan.
+ * Los filtros de la búsqueda (cercanas-E16 a E19 y E21): la distancia máxima en línea recta, en metros, la
+ * calificación promedio mínima, de 1 a 5, y solo las disponibles. Sin uno, en null o en false, la consulta no lo lleva.
+ * Se combinan.
  */
 export interface FiltrosDeCercanas {
   distanciaMaximaMetros?: number | null;
   calificacionMinima?: number | null;
+  soloDisponibles?: boolean;
 }
 
 /** GET de las lavanderías cercanas a un punto, con la sesión y los filtros que se pidan (cercanas-E04 y E21). */
 export async function consultarCercanas(
   token: string,
   punto: Punto,
-  { distanciaMaximaMetros = null, calificacionMinima = null }: FiltrosDeCercanas = {},
+  { distanciaMaximaMetros = null, calificacionMinima = null, soloDisponibles = false }: FiltrosDeCercanas = {},
 ): Promise<Resultado<CercanasDelPunto>> {
   const contrato = CONTRATO_DE_CERCANAS;
   const parametros: [string, number | null][] = [
@@ -74,6 +78,7 @@ export async function consultarCercanas(
     [contrato.longitud, punto.longitud],
     [contrato.distanciaMaxima, distanciaMaximaMetros],
     [contrato.calificacionMinima, calificacionMinima],
+    [contrato.disponible, soloDisponibles ? 1 : null],
   ];
   const consulta = parametros
     .filter((parametro): parametro is [string, number] => parametro[1] !== null)

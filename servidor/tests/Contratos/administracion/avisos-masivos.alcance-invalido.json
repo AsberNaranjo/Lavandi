@@ -1,0 +1,12 @@
+{
+    "peticion": "GET /api/administracion/avisos-masivos/alcance",
+    "estado": 422,
+    "cuerpo": {
+        "message": "Esa plaza no está entre las activas.",
+        "errors": {
+            "plaza": [
+                "Esa plaza no está entre las activas."
+            ]
+        }
+    }
+}

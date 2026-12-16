@@ -412,7 +412,13 @@ Resumen. El detalle de cada fila va después.
   (`servidor/app/Filament/Resources/AvisosMasivos/Schemas/AvisoMasivoForm.php:51`), y el aviso a un segmento va en
   ámbar con "Por confirmar · DD-113", sin ofrecerlo.
 - **Reglas:** administracion-E23.
-- **Bloqueado:** el aviso a un segmento, E24 (BR-32, DD-113). La pantalla no ofrece segmentos.
+- **El aviso a un grupo** (tareas 21.7 y 22.8; administracion-app-E44, E95 y E96; lectura provisional de DD-113,
+  recomendación de Claude, la DD sigue abierta): `POST avisos-masivos` acepta `papel`, `plaza` (por su nombre, como el
+  alta del repartidor) y `clave_de_envio`; `GET avisos-masivos/alcance` da `cuentas` y `telefonos`; cada aviso de la
+  lista trae `segmento` y `cuentas`. "Escribir aviso" cambia la tarjeta en ámbar por dos selectores (la pieza
+  `Selector`), "Para quién" y "Plaza", y "A quién le llega" cuenta con el alcance cada vez que cambia el grupo. La
+  clave de envío se genera una vez por pantalla y se repite en cada intento. Las reglas son las del panel
+  (administracion-E24, E50 y E51; `openspec/changes/administracion/design.md`, "Avisos a un segmento").
 
 #### Indicadores del A.5
 

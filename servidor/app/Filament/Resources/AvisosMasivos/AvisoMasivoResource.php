@@ -21,10 +21,10 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Los avisos masivos del panel (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #7; openspec/changes/
  * administracion/, tarea 5.1; administracion-E23): la lista de los avisos enviados y el alta, que escribe el aviso con
- * su título y su texto y lo manda por FCM a todas las cuentas con un teléfono registrado.
+ * su título y su texto y lo manda por FCM a todas las cuentas con un teléfono registrado o a un segmento, papel ×
+ * plaza (administracion-E24, lectura provisional de DD-113; App\Avisos\SegmentoDelAviso).
  *
- * Un aviso enviado no se edita ni se borra: ya salió a los teléfonos y queda como historial. El aviso a un segmento
- * espera DD-113 (administracion-E24).
+ * Un aviso enviado no se edita ni se borra: ya salió a los teléfonos y queda como historial.
  *
  * Solo la administración entra, ve y manda: lo decide el componente único de autorización
  * (Autorizacion::puedeMandarAvisosMasivos() y avisosMasivosDelPanel(); ADR-0019).
@@ -60,7 +60,8 @@ class AvisoMasivoResource extends Resource
      */
     public static function getEloquentQuery(): Builder
     {
-        return app(Autorizacion::class)->avisosMasivosDelPanel(self::cuenta());
+        // Con su plaza, que la columna "Para" nombra en cada fila.
+        return app(Autorizacion::class)->avisosMasivosDelPanel(self::cuenta())->with('plaza');
     }
 
     public static function canAccess(): bool

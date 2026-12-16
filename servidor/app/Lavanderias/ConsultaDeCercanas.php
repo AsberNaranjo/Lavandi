@@ -2,6 +2,7 @@
 
 namespace App\Lavanderias;
 
+use App\Agenda\Disponibilidad;
 use App\Models\Lavanderia;
 use App\Plazas\ResolucionDePunto;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,25 +28,33 @@ use Illuminate\Support\Facades\Log;
  *   geography, y redondeada al metro, así que una lavandería a 3 km pasa el filtro de 3,000 m (cercanas-E16). Con el
  *   radio de la configuración, rige el menor de los dos;
  * - la calificación mínima, contra el promedio de las calificaciones que tienen id_lavanderias (cercanas-E17). Una
- *   lavandería sin calificaciones no tiene promedio y no pasa este filtro; si debe pasarlo es pregunta de DD-083.
+ *   lavandería sin calificaciones no tiene promedio y no pasa este filtro; si debe pasarlo es pregunta de DD-083;
+ * - la disponibilidad (cercanas-E19), en su lectura provisional de DD-083: que la agenda le ofrezca al menos una hora de
+ *   recolección en el plazo de su plaza (App\Agenda\Disponibilidad). Se aplica sobre lo que dejan los otros dos, así la
+ *   agenda solo se calcula para las que ya pasaron.
  *
- * Pendiente de DD-083 (tarea 1.4): el valor del radio (cercanas-E08), el resto de "activa" (E09), la disponibilidad
- * (E19) y el orden por defecto (E20). Mientras tanto el orden es de la más cercana a la más lejana, con el
- * identificador público como desempate, solo para que la respuesta sea estable.
+ * Pendiente de DD-083 (tarea 1.4): el valor del radio (cercanas-E08), el resto de "activa" (E09), la definición final
+ * de disponibilidad (E19) y el orden por defecto (E20). Mientras tanto el orden es de la más cercana a la más lejana, con
+ * el identificador público como desempate, solo para que la respuesta sea estable.
  */
 final class ConsultaDeCercanas
 {
-    public function __construct(private readonly ResolucionDePunto $resolucion) {}
+    public function __construct(
+        private readonly ResolucionDePunto $resolucion,
+        private readonly Disponibilidad $disponibilidad,
+    ) {}
 
     /**
      * @param  int|null  $distanciaMaximaMetros  Sin filtro si es null.
      * @param  float|null  $calificacionMinima  De 1 a 5; sin filtro si es null.
+     * @param  bool  $soloDisponibles  Solo las disponibles (cercanas-E19); sin filtro si es false.
      */
     public function buscar(
         float $latitud,
         float $longitud,
         ?int $distanciaMaximaMetros = null,
         ?float $calificacionMinima = null,
+        bool $soloDisponibles = false,
     ): CercanasDelPunto {
         $enPlaza = $this->resolucion->resolver($latitud, $longitud);
 
@@ -106,6 +115,15 @@ final class ConsultaDeCercanas
                     : round((float) $fila->calificacion_promedio, 2),
                 numeroDeCalificaciones: (int) $fila->numero_de_calificaciones,
             ));
+
+        if ($soloDisponibles) {
+            $disponibles = $this->disponibilidad
+                ->disponibles($enPlaza->plaza, $cercanas->map(fn (LavanderiaCercana $cercana): string => $cercana->idPublico))
+                ->flip();
+            $cercanas = $cercanas
+                ->filter(fn (LavanderiaCercana $cercana): bool => $disponibles->has($cercana->idPublico))
+                ->values();
+        }
 
         return new CercanasDelPunto(true, $cercanas);
     }
