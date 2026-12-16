@@ -172,23 +172,48 @@ describe('cercanas-E27: el mapa alterno', () => {
     ]);
   });
 
-  test('cercanas-E27 — cada marcador lleva el nombre de su lavandería en un letrero, y el de la elegida se distingue', async () => {
+  // Visto en el teléfono el 2026-12-15: con un letrero en cada pin, los de las lavanderías cercanas se enciman y tapan el
+  // mapa.
+  test('cercanas-E27 — sin lavandería elegida, ningún marcador lleva letrero, y el lector de pantalla dice el nombre de cada uno', async () => {
     enAndroid({ conLlave: false });
 
-    await render(
-      <MapaDeLavanderias centro={CENTRO} lavanderias={LAVANDERIAS} alElegir={jest.fn()} elegida={MEDIA.id_publico} />,
-    );
+    await render(<MapaDeLavanderias centro={CENTRO} lavanderias={LAVANDERIAS} alElegir={jest.fn()} />);
     await laPaginaEstaLista();
 
     const marcadores = ultimasFiguras().filter((figura) => figura.tipo === 'marcador');
-    expect(marcadores.map((figura) => [figura.titulo, figura.relleno])).toEqual([
-      [LEJANA.nombre, 'lleno'],
-      [CERCANA.nombre, 'lleno'],
-      [MEDIA.nombre, 'hueco'],
-    ]);
+    expect(marcadores.map((figura) => figura.titulo)).toEqual([undefined, undefined, undefined]);
+    expect(marcadores.map((figura) => figura.etiqueta)).toEqual([LEJANA.nombre, CERCANA.nombre, MEDIA.nombre]);
   });
 
-  test('cercanas-E27 — la página pone el letrero como texto, fijo encima del marcador, y lo esconde del lector de pantalla', () => {
+  test('cercanas-E27 — al tocar un marcador, solo el de esa lavandería lleva su nombre en un letrero y va hueco', async () => {
+    enAndroid({ conLlave: false });
+    const alElegir = jest.fn();
+    const { rerender } = await render(
+      <MapaDeLavanderias centro={CENTRO} lavanderias={LAVANDERIAS} alElegir={alElegir} />,
+    );
+    await laPaginaEstaLista();
+
+    await act(async () => {
+      fireEvent(screen.getByTestId('mapa'), 'message', {
+        nativeEvent: { data: JSON.stringify({ tipo: 'tocado', id: MEDIA.id_publico }) },
+      });
+    });
+    expect(alElegir).toHaveBeenCalledWith(MEDIA.id_publico);
+    // La pantalla principal guarda la elegida y se la pasa al mapa.
+    await rerender(
+      <MapaDeLavanderias centro={CENTRO} lavanderias={LAVANDERIAS} alElegir={alElegir} elegida={MEDIA.id_publico} />,
+    );
+
+    const marcadores = ultimasFiguras().filter((figura) => figura.tipo === 'marcador');
+    expect(marcadores.map((figura) => [figura.titulo, figura.relleno])).toEqual([
+      [undefined, 'lleno'],
+      [undefined, 'lleno'],
+      [MEDIA.nombre, 'hueco'],
+    ]);
+    expect(marcadores.map((figura) => figura.etiqueta)).toEqual([LEJANA.nombre, CERCANA.nombre, MEDIA.nombre]);
+  });
+
+  test('cercanas-E27 — la página pone el letrero como texto, encima del marcador, y lo esconde del lector de pantalla', () => {
     const pagina = paginaDelMapaAlterno({ etiqueta: 'Mapa de prueba' });
 
     expect(pagina).toContain('titulo.textContent = figura.titulo');

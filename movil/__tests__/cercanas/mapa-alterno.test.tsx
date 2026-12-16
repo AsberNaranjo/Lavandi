@@ -318,7 +318,7 @@ describe('el mapa para marcar la dirección, alterno', () => {
 });
 
 describe('el mapa de las lavanderías cercanas, alterno', () => {
-  test('el punto de la persona en el centro y un marcador por lavandería, con su nombre a la vista y para el lector de pantalla, y tocarlo la elige', async () => {
+  test('el punto de la persona en el centro y un marcador por lavandería, con su nombre para el lector de pantalla, y tocarlo la elige', async () => {
     enPlataforma('android', { conLlave: false });
     const alElegir = jest.fn();
 
@@ -327,22 +327,8 @@ describe('el mapa de las lavanderías cercanas, alterno', () => {
 
     expect(ultimasFiguras()).toEqual([
       { tipo: 'ubicacion', punto: [CENTRO.latitud, CENTRO.longitud], etiqueta: 'Estás aquí' },
-      {
-        tipo: 'marcador',
-        id: UNO.id_publico,
-        punto: [UNO.latitud, UNO.longitud],
-        etiqueta: UNO.nombre,
-        titulo: UNO.nombre,
-        relleno: 'lleno',
-      },
-      {
-        tipo: 'marcador',
-        id: DOS.id_publico,
-        punto: [DOS.latitud, DOS.longitud],
-        etiqueta: DOS.nombre,
-        titulo: DOS.nombre,
-        relleno: 'lleno',
-      },
+      { tipo: 'marcador', id: UNO.id_publico, punto: [UNO.latitud, UNO.longitud], etiqueta: UNO.nombre, relleno: 'lleno' },
+      { tipo: 'marcador', id: DOS.id_publico, punto: [DOS.latitud, DOS.longitud], etiqueta: DOS.nombre, relleno: 'lleno' },
     ]);
 
     await laPaginaDice('mapa', { tipo: 'tocado', id: DOS.id_publico });
