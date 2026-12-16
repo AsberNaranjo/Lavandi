@@ -37,6 +37,8 @@ desktop.ini
 # Claude Code local
 .claude/settings.local.json
 .claude/worktrees/
+# ub-mode es de un tercero: cada quien la copia en local y no se versiona (C-272).
+.claude/skills/ub-mode/
 
 # graphify: el grafo se regenera; solo se versiona su reporte (C-184)
 graphify-out/*

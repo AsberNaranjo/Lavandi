@@ -121,9 +121,9 @@ Las obligaciones y sus criterios son los de `contrato/obligaciones-ejecutivas.md
 | Trámite | Estado | Evidencia |
 |---|---|---|
 | Número D-U-N-S | sin registro | Debía iniciarse en la semana 1 y tarda hasta 30 días. Abierta DD-017: si la cuenta es de persona física o de sociedad |
-| Cuenta de desarrollador de Google | sin registro | Debía iniciarse en la semana 1. DD-017 |
-| Alta en la procesadora de pagos (Conekta) | sin registro | Debía iniciarse en la semana 4 y requiere cuenta bancaria empresarial |
-| Cuenta de desarrollador de Apple | sin registro | Toca en las semanas 5 y 6, que son ahora, y necesita el D-U-N-S |
+| Cuenta de desarrollador de Google | iniciado | Debía iniciarse en la semana 1. El 2026-12-13 Arthur declaró que ya tiene las cuentas de Google (C-281); se llaman LAVANDI y la verificación de Google está pendiente (C-284). Falta saber si son de persona física o de organización, si incluyen Google Play y si esa es personal o de organización (DD-017, R-029) |
+| Alta en la procesadora de pagos (Conekta) | iniciado | Debía iniciarse en la semana 4 y requiere cuenta bancaria empresarial. Con el cambio a Stripe (C-277, pendiente de la Orden de Cambio firmada, DD-079), Arthur declaró el 2026-12-13 que ya creó la cuenta de Stripe (C-281). Falta saber a nombre de quién está |
+| Cuenta de desarrollador de Apple | sin registro | Toca en las semanas 5 y 6, que son ahora, y necesita el D-U-N-S. El 2026-12-13 Arthur confirmó que falta (C-281) |
 | Aviso de privacidad publicado | sin registro | Toca en la semana 12 |
 | Registro de marca (IMPI) | sin registro | Falta la búsqueda fonética (DD-030) y saber con qué licencia se usó Berlin Sans FB (DD-060) |
 
