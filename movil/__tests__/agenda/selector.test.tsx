@@ -319,6 +319,7 @@ describe('agenda-E08: el usuario elige una ventana', () => {
         lavanderia: { ...LAVANDERIA, kilos: null },
         servicio: 'estandar',
         kilos: 1,
+        prendas: [],
         ventana: {
           inicio: `2026-12-03T10:00:00${DESFASE}`,
           fin: `2026-12-03T11:00:00${DESFASE}`,

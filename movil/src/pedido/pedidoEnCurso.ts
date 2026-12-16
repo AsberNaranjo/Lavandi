@@ -20,6 +20,7 @@ import type { Ventana } from '../agenda/api';
 import type { Direccion, Rechazo } from '../direcciones/api';
 import type { CodigoDeServicio, PerfilDeLavanderia } from '../perfil/api';
 import { ajustarKilos, KILOS_POR_OMISION, type LimitesDeKilos } from './kilos';
+import { GRUPO_POR_SERVICIO, type PrendaElegida } from './prendas';
 
 /**
  * La lavandería del pedido, con los servicios que ofrece para elegir uno (perfil-lavanderia-E11) y, si el servidor los
@@ -33,10 +34,12 @@ export interface PedidoEnCurso {
   /** El tipo elegido, o null mientras no se elige (perfil-lavanderia-E13). */
   servicio: CodigoDeServicio | null;
   /**
-   * Los kilos que la persona calcula que lleva, elegidos con el servicio, o null mientras no se elige (C-296;
-   * confirmacion-E16). Con el precio por kilo del servicio dan el precio estimado del resumen.
+   * Los kilos aproximados de otras prendas, las que no están en la libreta (C-296 y C-298; confirmacion-E16), elegidos
+   * con el servicio: 0 si no lleva otras, o null mientras no se elige el servicio.
    */
   kilos: number | null;
+  /** Las prendas de la libreta que agregó y cuántas piezas de cada una (C-298 y C-299), del grupo de su servicio. */
+  prendas: PrendaElegida[];
   /**
    * La ventana de recolección elegida, con su fecha, tal como la dio el servidor (agenda-E08), o null mientras no se
    * elige. El pedido manda de vuelta su inicio y su fin sin cambiarlos: el servidor los valida igual (agenda-E09).
@@ -50,7 +53,8 @@ export interface PedidoEnCurso {
   entrega?: Direccion;
   /**
    * El id_publico del pedido que el servidor creó al aceptar el resumen, en el estado previo al pago (confirmacion-E05
-   * y E07). Cambiar el servicio, los kilos, la ventana o las direcciones lo quita: ese pedido ya no es el del resumen.
+   * y E07). Cambiar el servicio, las prendas, los kilos, la ventana o las direcciones lo quita: ese pedido ya no es el del
+   * resumen.
    */
   creado?: string;
   /** La ventana que el servidor rechazó al aceptar el resumen, con su motivo (confirmacion-E08). */
@@ -102,7 +106,13 @@ export function leerPedidoEnCurso(): PedidoEnCurso | null {
  * otro, lo reemplaza.
  */
 export function empezarPedido({ id_publico, nombre, servicios, kilos }: LavanderiaDelPedido): void {
-  poner({ lavanderia: { id_publico, nombre, servicios, kilos: kilos ?? null }, servicio: null, kilos: null, ventana: null });
+  poner({
+    lavanderia: { id_publico, nombre, servicios, kilos: kilos ?? null },
+    servicio: null,
+    kilos: null,
+    prendas: [],
+    ventana: null,
+  });
 }
 
 /** Los límites de los kilos del pedido: los que dio el servidor en el perfil, o los de omisión (src/pedido/kilos.ts). */
@@ -111,17 +121,27 @@ export function limitesDeKilos(lavanderia: LavanderiaDelPedido): LimitesDeKilos 
 }
 
 /**
- * Guarda el tipo de servicio elegido (perfil-lavanderia-E12), solo uno de los que ofrece la lavandería, con los kilos que
- * la persona calcula, dentro de los límites y en su paso (confirmacion-E16). Sin kilos, se quedan los que ya tenía, o el
- * mínimo.
+ * Guarda el tipo de servicio elegido (perfil-lavanderia-E12), solo uno de los que ofrece la lavandería, con lo que la
+ * persona dice que lleva (confirmacion-E16): sus prendas de la libreta, solo las del grupo del servicio, y los kilos de
+ * otras prendas, 0 o dentro de los límites y en su paso. Sin kilos, se quedan los que ya tenía, o el mínimo; sin
+ * prendas, las que ya tenía del mismo grupo.
  */
-export function elegirServicio(codigo: CodigoDeServicio, kilos?: number): void {
+export function elegirServicio(codigo: CodigoDeServicio, kilos?: number, prendas?: PrendaElegida[]): void {
   if (!actual || !actual.lavanderia.servicios.some((servicio) => servicio.codigo === codigo)) {
     return;
   }
   const limites = limitesDeKilos(actual.lavanderia);
-  const elegidos = ajustarKilos(kilos ?? actual.kilos ?? limites.minimo, limites);
-  poner({ ...actual, servicio: codigo, kilos: elegidos, creado: undefined });
+  const pedidos = kilos ?? actual.kilos ?? limites.minimo;
+  const delGrupo = (prendas ?? actual.prendas).filter(
+    ({ prenda, piezas }) => prenda.grupo === GRUPO_POR_SERVICIO[codigo] && piezas > 0,
+  );
+  poner({
+    ...actual,
+    servicio: codigo,
+    kilos: pedidos > 0 ? ajustarKilos(pedidos, limites) : 0,
+    prendas: delGrupo,
+    creado: undefined,
+  });
 }
 
 /** Guarda la ventana de recolección elegida, con su fecha, sin cambiar nada de lo que dio el servidor (agenda-E08). */

@@ -37,6 +37,7 @@ import {
   vaciarPedidoEnCurso,
   type LavanderiaDelPedido,
 } from '../../src/pedido/pedidoEnCurso';
+import type { PrendaDelCatalogo } from '../../src/pedido/prendas';
 import { guardarToken } from '../../src/sesion/almacen';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
@@ -77,8 +78,29 @@ function ventana(hora: number): Ventana {
 const ONCE = ventana(11);
 const DOCE = ventana(12);
 
-// Los kilos que calcula la persona en el paso del servicio: 5.5 kg de lavado estándar a $45.00 dan $247.50.
+// Los kilos de otras prendas que calcula la persona en el paso del servicio: 5.5 kg de lavado estándar a $45.00 dan
+// $247.50.
 const KILOS = 5.5;
+
+// Dos prendas de una libreta de prueba (C-298 y C-299): una por kilo y una por pieza. Inventadas.
+const CAMISA: PrendaDelCatalogo = {
+  id_publico: '01jd00000000000000000000r1',
+  grupo: 'lavanderia',
+  nombre: 'Camisa de prueba',
+  variante: 'Manga larga',
+  forma_cobro: 'kilo',
+  peso_kg: '0.325',
+  precio_pieza: null,
+};
+const COBERTOR: PrendaDelCatalogo = {
+  id_publico: '01jd00000000000000000000r2',
+  grupo: 'lavanderia',
+  nombre: 'Cobertor de prueba',
+  variante: '',
+  forma_cobro: 'pieza',
+  peso_kg: null,
+  precio_pieza: '120.00',
+};
 
 const CASA: Direccion = {
   id_publico: '01jd00000000000000000000c1',
@@ -355,24 +377,60 @@ describe('confirmacion-E01: el resumen muestra servicio, fecha y direcciones', (
   });
 
   test.each(PLATAFORMAS)(
-    'confirmacion-E02 y E16 — (%s) debajo del servicio van los kilos que la persona calculó, y el precio estimado lleva su cifra, kilos por precio por kilo, con "No incluye el envío." (C-296)',
+    'confirmacion-E02 y E16 — (%s) el resumen dice lo que lleva, el desglose del precio estimado, kilos por precio por kilo, y cuándo se paga, sin el envío (C-296, C-298 y C-299)',
     async (plataforma) => {
       await abrirElResumen(plataforma);
 
-      const kilos = within(resumen().getByTestId('dato-kilos'));
-      expect(kilos.getByText('Kilos que calculas')).toBeOnTheScreen();
-      expect(kilos.getByText('5.5 kg')).toBeOnTheScreen();
+      const lleva = within(resumen().getByTestId('dato-lo-que-lleva'));
+      expect(lleva.getByText('Lo que llevas')).toBeOnTheScreen();
+      expect(lleva.getByText('Otras prendas: 5.5 kg')).toBeOnTheScreen();
+      // 5.5 kg × $45.00 el kilo.
+      expect(within(resumen().getByTestId('desglose-por-kilo')).getByText('5.5 kg × $45.00 el kilo')).toBeOnTheScreen();
+      expect(within(resumen().getByTestId('desglose-por-kilo')).getByText('$247.50')).toBeOnTheScreen();
+      expect(resumen().queryByTestId('desglose-por-pieza')).not.toBeOnTheScreen();
       const renglon = within(resumen().getByTestId('renglon-precio-estimado'));
       expect(renglon.getByText('Precio estimado')).toBeOnTheScreen();
-      // 5.5 kg × $45.00 el kilo.
-      expect(renglon.getByText('$247.50')).toBeOnTheScreen();
-      expect(renglon.getByText('No incluye el envío.')).toBeOnTheScreen();
       expect(renglon.getByLabelText('Precio estimado, $247.50')).toBeOnTheScreen();
       expect(renglon.queryByText('Por confirmar')).not.toBeOnTheScreen();
-      // Es el único monto del resumen: ni el precio por kilo del perfil ni un envío.
-      expect(screen.getAllByText(/\$/)).toHaveLength(1);
+      expect(resumen().getByTestId('cuando-pagas')).toHaveTextContent(
+        'Pagas ahora el precio estimado. Después, la lavandería acepta tu pedido y pasamos por tu ropa en el horario que elegiste. No incluye el envío.',
+      );
     },
   );
+
+  test('confirmacion-E19 — con prendas por kilo y por pieza, el resumen las lista y el desglose suma sus kilos por el precio por kilo y sus piezas por su precio (C-299)', async () => {
+    await conSesion('ios');
+    empezarPedido(LAVANDERIA);
+    elegirServicio('estandar', 0, [
+      { prenda: CAMISA, piezas: 3 },
+      { prenda: COBERTOR, piezas: 1 },
+    ]);
+    elegirVentana(ONCE);
+    elegirDirecciones({ recogida: CASA, entrega: CASA });
+
+    await renderRouter(APP, { initialUrl: '/pedido/resumen' });
+    await screen.findByRole('header', { name: 'Revisa tu pedido' });
+
+    const lleva = within(resumen().getByTestId('dato-lo-que-lleva'));
+    expect(lleva.getByText('3 × Camisa de prueba · Manga larga')).toBeOnTheScreen();
+    expect(lleva.getByText('1 × Cobertor de prueba')).toBeOnTheScreen();
+    expect(lleva.queryByText(/Otras prendas/)).not.toBeOnTheScreen();
+    // 3 × 0.325 = 0.975 kg, que se redondea a 0.98 kg × $45.00 = $44.10; más 1 × $120.00.
+    expect(within(resumen().getByTestId('desglose-por-kilo')).getByText('0.98 kg × $45.00 el kilo')).toBeOnTheScreen();
+    expect(within(resumen().getByTestId('desglose-por-kilo')).getByText('$44.10')).toBeOnTheScreen();
+    expect(within(resumen().getByTestId('desglose-por-pieza')).getByText('$120.00')).toBeOnTheScreen();
+    expect(within(resumen().getByTestId('renglon-precio-estimado')).getByText('$164.10')).toBeOnTheScreen();
+
+    await aceptarElResumen();
+    await waitFor(() => expect(peticionesA('/pedidos')).toHaveLength(1));
+    expect(peticionesA('/pedidos')[0]).toMatchObject({
+      prendas: [
+        { prenda: CAMISA.id_publico, piezas: 3 },
+        { prenda: COBERTOR.id_publico, piezas: 1 },
+      ],
+      kilos: null,
+    });
+  });
 
   test('confirmacion-E16 — con otro servicio y otros kilos, el precio estimado es el de ese servicio por esos kilos', async () => {
     await conSesion('android');
@@ -385,7 +443,7 @@ describe('confirmacion-E01: el resumen muestra servicio, fecha y direcciones', (
     await screen.findByRole('header', { name: 'Revisa tu pedido' });
 
     expect(resumen().getByText('Planchado')).toBeOnTheScreen();
-    expect(within(resumen().getByTestId('dato-kilos')).getByText('2.5 kg')).toBeOnTheScreen();
+    expect(within(resumen().getByTestId('dato-lo-que-lleva')).getByText('Otras prendas: 2.5 kg')).toBeOnTheScreen();
     // 2.5 kg × $30.00 el kilo.
     expect(within(resumen().getByTestId('renglon-precio-estimado')).getByText('$75.00')).toBeOnTheScreen();
   });
@@ -418,7 +476,7 @@ describe('confirmacion-E01: el resumen muestra servicio, fecha y direcciones', (
       expect(resumen().queryByTestId('renglon-envio')).not.toBeOnTheScreen();
       // El envío solo se nombra para decir que el precio estimado no lo incluye: sin cifra ni renglón propio.
       expect(resumen().getAllByText(/env[ií]o/i)).toHaveLength(1);
-      expect(resumen().getByText('No incluye el envío.')).toBeOnTheScreen();
+      expect(resumen().getByTestId('cuando-pagas')).toHaveTextContent(/No incluye el envío\.$/);
       expect(resumen().queryByText('Por confirmar')).not.toBeOnTheScreen();
     },
   );
@@ -467,6 +525,7 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
         {
           lavanderia: LAVANDERIA.id_publico,
           servicio: 'estandar',
+          prendas: [],
           kilos: KILOS,
           ventana: { inicio: ONCE.inicio, fin: ONCE.fin },
           recogida: CASA.id_publico,
@@ -474,7 +533,7 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
         },
       ]);
       // Ni folio, ni estado, ni que ya pagó, ni un monto: la app no tiene cómo confirmar el pedido ni fijar su precio.
-      expect(Object.keys(peticiones[0]).sort()).toEqual(['entrega', 'kilos', 'lavanderia', 'recogida', 'servicio', 'ventana']);
+      expect(Object.keys(peticiones[0]).sort()).toEqual(['entrega', 'kilos', 'lavanderia', 'prendas', 'recogida', 'servicio', 'ventana']);
       expect(leerPedidoEnCurso()?.creado).toBe(ID_DEL_PEDIDO);
       expect(await screen.findByRole('header', { name: 'Pago' })).toBeOnTheScreen();
       expect(screen.queryByText(/confirmado/i)).not.toBeOnTheScreen();
@@ -651,6 +710,7 @@ describe('confirmacion-E08: la ventana dejó de estar disponible', () => {
       expect(peticionesA('/pedidos').at(-1)).toEqual({
         lavanderia: LAVANDERIA.id_publico,
         servicio: 'estandar',
+        prendas: [],
         kilos: KILOS,
         ventana: { inicio: DOCE.inicio, fin: DOCE.fin },
         recogida: CASA.id_publico,

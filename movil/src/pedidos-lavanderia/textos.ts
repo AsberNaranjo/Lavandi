@@ -32,3 +32,14 @@ export function recoleccionYServicio({ ventana, servicios }: Pick<PedidoDeLaLava
   const servicio = servicios.map(({ nombre }) => nombre).join(', ');
   return `Recolección ${fechaEnTexto(ventana.fecha)}, ${ventanaEnTexto(ventana)} · ${servicio}`;
 }
+
+/**
+ * "Lleva: 2 × Pantalones · Mezclilla, 1 × Cobertor · Matrimonial · 3.5 kg": lo que la persona dijo que lleva, para saber
+ * qué se recoge (C-298 y C-299). null si no dijo nada, como un pedido de antes de las prendas.
+ */
+export function loQueLleva({ lleva }: Pick<PedidoDeLaLavanderia, 'lleva'>): string | null {
+  const prendas = lleva.prendas.map(({ nombre, variante, piezas }) => `${piezas} × ${variante ? `${nombre} · ${variante}` : nombre}`);
+  const kilos = lleva.kilos ? [`${Number(lleva.kilos)} kg`] : [];
+  const partes = [prendas.join(', '), ...kilos].filter(Boolean);
+  return partes.length > 0 ? `Lleva: ${partes.join(' · ')}` : null;
+}

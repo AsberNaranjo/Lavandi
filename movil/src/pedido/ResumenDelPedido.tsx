@@ -19,7 +19,7 @@ import type { Direccion } from '../direcciones/api';
 import { complementoEnTexto, senasEnTexto } from '../direcciones/textos';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
-import { TEXTOS_DEL_RESUMEN } from './textos';
+import { TEXTOS_DE_LAS_PRENDAS, TEXTOS_DEL_RESUMEN } from './textos';
 
 /** Lo que el resumen muestra de una dirección: una guardada o la copia que guardó el pedido. */
 export type DireccionALaVista = Pick<
@@ -31,8 +31,10 @@ interface Propiedades {
   lavanderia: string;
   /** El nombre del servicio elegido. */
   servicio: string;
-  /** Los kilos que la persona calculó, ya en texto ("5.5 kg"). Sin ellos, no se muestran. */
+  /** Los kilos que la persona calculó, ya en texto ("5.5 kg"), en la confirmación. Sin ellos, no se muestran. */
   kilos?: string;
+  /** Lo que lleva, en renglones ("3 × Pantalones · Mezclilla"), en el resumen (C-298). Sin ellos, no se muestra. */
+  loQueLleva?: string[];
   /** La ventana como la dio el servidor, con su fecha y sus horas en la hora de la plaza. */
   ventana: Ventana;
   recogida: DireccionALaVista;
@@ -42,12 +44,29 @@ interface Propiedades {
   children?: ReactNode;
 }
 
-export function ResumenDelPedido({ lavanderia, servicio, kilos, ventana, recogida, entrega, children }: Propiedades) {
+export function ResumenDelPedido({
+  lavanderia,
+  servicio,
+  kilos,
+  loQueLleva = [],
+  ventana,
+  recogida,
+  entrega,
+  children,
+}: Propiedades) {
   return (
     <View style={estilos.tarjeta} testID="resumen-del-pedido">
       <Text style={[estilos.lavanderia, letra('titulares', 'fuerte')]}>{lavanderia}</Text>
       <Dato testID="dato-servicio" etiqueta={TEXTOS_DEL_RESUMEN.servicio} valor={servicio} />
       {kilos ? <Dato testID="dato-kilos" etiqueta={TEXTOS_DEL_RESUMEN.kilos} valor={kilos} /> : null}
+      {loQueLleva.length > 0 ? (
+        <Dato
+          testID="dato-lo-que-lleva"
+          etiqueta={TEXTOS_DE_LAS_PRENDAS.loQueLlevas}
+          valor={loQueLleva[0]}
+          lineas={loQueLleva.slice(1)}
+        />
+      ) : null}
       {/* "Jueves 3 de diciembre · 11:00 – 12:00": la fecha y las horas de la plaza, sin pasarlas a las del teléfono. */}
       <Dato testID="dato-recoleccion" etiqueta={TEXTOS_DEL_RESUMEN.recoleccion} valor={eleccionEnTexto(ventana, null)} />
       <DatoDeDireccion testID="dato-recogida" etiqueta={TEXTOS_DEL_RESUMEN.recogida} direccion={recogida} />

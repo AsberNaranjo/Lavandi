@@ -61,6 +61,20 @@ export function moverKilos(kilos: number, direccion: 1 | -1, limites: LimitesDeK
   return ajustarKilos(kilos + direccion * limites.paso, limites);
 }
 
+/**
+ * Como moverKilos(), con el cero antes del mínimo: los kilos de otras prendas, que pueden no ser ninguno (C-298). De 0
+ * se sube al mínimo, y del mínimo se baja a 0.
+ */
+export function moverKilosDesdeCero(kilos: number, direccion: 1 | -1, limites: LimitesDeKilos): number {
+  if (kilos <= 0) {
+    return direccion === 1 ? limites.minimo : 0;
+  }
+  if (direccion === -1 && kilos <= limites.minimo) {
+    return 0;
+  }
+  return moverKilos(kilos, direccion, limites);
+}
+
 // Sin el ruido de la suma con decimales: 0.1 + 0.2 da 0.3.
 function redondear(kilos: number): number {
   return Math.round(kilos * CENTESIMOS) / CENTESIMOS;

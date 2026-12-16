@@ -4,7 +4,8 @@
 //
 // - Dice cuánto se paga: el precio estimado del pedido, el monto de su cobro, con los kilos y el servicio de donde sale y
 //   que no incluye el envío (pago-E28; C-296). Lo pide al servidor (GET /api/pedidos/{id}); si no llega, la pantalla
-//   sigue y se puede pagar igual: el monto lo pone el servidor, nunca la app.
+//   sigue y se puede pagar igual: el monto lo pone el servidor, nunca la app. Y cuándo se paga: ahora; después la
+//   lavandería acepta el pedido y se recolecta en el horario elegido (C-299).
 // - Dice dónde se paga: en la página segura de la pasarela, que se abre aquí mismo, con tarjeta u OXXO. Ninguna pantalla
 //   de la app tiene campos de tarjeta (SEG-4; ADR-0024 y la adenda del 2026-11-22 de ADR-0010).
 // - "Pagar" pide el checkout al servidor, solo con el pedido, y lo abre en la vista de navegador del sistema, sin salir
@@ -27,7 +28,7 @@ import { usePagoDelPedido } from '../../../src/pago/usePagoDelPedido';
 import { montoEnTexto } from '../../../src/pedido/kilos';
 import { RenglonDeMonto } from '../../../src/pedido/ResumenDelPedido';
 import { RUTA_DEL_RESUMEN } from '../../../src/pedido/rutas';
-import { notaDelPrecioEstimado } from '../../../src/pedido/textos';
+import { notaDelPrecioEstimado, TEXTOS_DE_LAS_PRENDAS } from '../../../src/pedido/textos';
 import { usePedido } from '../../../src/pedido/usePedido';
 import { Boton } from '../../../src/piezas/Boton';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
@@ -68,6 +69,8 @@ export default function Pago() {
           nota={notaDelPrecioEstimado(pedido.pedido)}
         />
       ) : null}
+      {/* Cuándo se paga, sin ambigüedad (C-299): ahora, antes de que la lavandería acepte y se recolecte. */}
+      <Parrafo alineacion="inicio">{TEXTOS_DE_LAS_PRENDAS.cuandoPagas}</Parrafo>
       <Parrafo alineacion="inicio">{TEXTOS_DEL_PAGO.dondeSePaga}</Parrafo>
       <Parrafo alineacion="inicio">{TEXTOS_DEL_PAGO.sinDatosDeTarjeta}</Parrafo>
     </Pantalla>

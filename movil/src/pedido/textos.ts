@@ -21,22 +21,46 @@ export const TEXTOS_DEL_PEDIDO = {
   faltaElServicio: 'Elige un tipo de servicio para continuar.',
 } as const;
 
-// Los kilos que la persona calcula que lleva, en el paso del servicio (C-296; confirmacion-E16). La ayuda dice cómo
-// calcularlos con una báscula, sin suponer cuánto pesa cada prenda: no hay tabulador de pesos (DD-124). Lo que pasa si
+// Los kilos aproximados de otras prendas, las que no están en la libreta, en el paso del servicio (C-296 y C-298;
+// confirmacion-E16). La ayuda dice cómo calcularlos con una báscula, sin suponer cuánto pesa cada prenda. Lo que pasa si
 // al pesar sale otra cantidad no se dice, porque no está decidido (DD-012).
 export const TEXTOS_DE_LOS_KILOS = {
-  pregunta: '¿Cuántos kilos calculas que llevas?',
-  kilosQueLlevas: 'Kilos que calculas',
+  pregunta: 'Otras prendas (kilos aproximados)',
+  kilosQueLlevas: 'Kilos de otras prendas',
   quitar: (paso: string) => `Quitar ${paso}`,
   agregar: (paso: string) => `Agregar ${paso}`,
-  limites: (minimo: string, maximo: string) => `Puedes elegir de ${minimo} a ${maximo}.`,
-  precioEstimado: 'Precio estimado',
-  // Sin servicio elegido no hay precio por kilo con que estimar.
-  eligeUnServicio: 'Elige un servicio',
+  limites: (minimo: string, maximo: string) => `Ninguno, o de ${minimo} a ${maximo}.`,
   comoCalcular:
-    'Para calcularlos, pésate en una báscula con tu ropa en la bolsa y después sin ella: la diferencia son los kilos que llevas.',
-  // El envío sigue sin precio (DD-019, DD-025): el estimado no lo incluye y no se inventa.
-  sinEnvio: 'El precio estimado es por los kilos que indicas y no incluye el envío.',
+    'Para lo que no está en la lista. Pésate en una báscula con esa ropa en la bolsa y después sin ella: la diferencia son los kilos.',
+} as const;
+
+// Las prendas de la libreta que la persona agrega, en el paso del servicio (C-298 y C-299; confirmacion-E16), y el
+// desglose del precio estimado, que se repite en el resumen. Cuándo se paga lo dice sin ambigüedad (C-299).
+export const TEXTOS_DE_LAS_PRENDAS = {
+  queLlevas: '¿Qué llevas?',
+  ayuda: 'Agrega tus prendas y cuántas de cada una. Las que tienen peso se cobran por kilo; las demás, por pieza.',
+  eligeUnServicio: 'Elige un servicio para ver sus prendas.',
+  cargando: 'Cargando las prendas…',
+  // El catálogo no llegó: se puede seguir con los kilos de otras prendas.
+  noLlegoLaLista: 'No pudimos cargar la lista de prendas. Puedes indicar los kilos aproximados.',
+  porKilo: (peso: string) => `${peso} kg cada una · por kilo`,
+  porPieza: (precio: string) => `${precio} por pieza`,
+  quitar: (prenda: string) => `Quitar una pieza de ${prenda}`,
+  agregar: (prenda: string) => `Agregar una pieza de ${prenda}`,
+  piezas: (prenda: string) => `Piezas de ${prenda}`,
+  // Sin prendas ni kilos de otras prendas no se continúa.
+  faltaQueLlevas: 'Agrega tus prendas o los kilos aproximados de otras prendas.',
+  // El desglose del precio estimado.
+  porLosKilos: (kilos: string, precio: string) => `${kilos} × ${precio} el kilo`,
+  porLasPiezas: 'Prendas por pieza',
+  precioEstimado: 'Precio estimado',
+  // Cuándo se paga (C-299), sin la marca.
+  cuandoPagas:
+    'Pagas ahora el precio estimado. Después, la lavandería acepta tu pedido y pasamos por tu ropa en el horario que elegiste. No incluye el envío.',
+  // Lo que lleva, en el resumen.
+  loQueLlevas: 'Lo que llevas',
+  otrasPrendas: (kilos: string) => `Otras prendas: ${kilos}`,
+  lineaDePrenda: (piezas: number, prenda: string) => `${piezas} × ${prenda}`,
 } as const;
 
 // El resumen, con el título del mock A09 y el componente 6 del design system (vault/design-system/componentes.md).
@@ -48,8 +72,10 @@ export const TEXTOS_DEL_RESUMEN = {
   entrega: 'Entrega',
   // La entrega en la misma dirección de la recogida (direcciones-E09).
   mismaDeLaRecogida: 'La misma de la recogida',
-  // Los kilos que la persona calculó, debajo del servicio (C-296; confirmacion-E16).
-  kilos: 'Kilos que calculas',
+  // Los kilos que la persona calculó, en la confirmación (C-296; confirmacion-E16).
+  kilos: 'Kilos estimados',
+  // Cuándo se paga (C-299).
+  cuandoPagas: 'Cuándo pagas',
   // El precio se presenta como estimado (confirmacion-E02): kilos por precio por kilo del servicio (C-296). La política
   // de cancelación lleva su texto (confirmacion-E04; src/pedido/cancelacion.ts). El envío no lleva renglón: el Módulo A
   // #9 no lo enumera, y si es un cargo aparte lo dicen DD-019 y DD-025 (confirmacion-E03); una línea bajo el precio dice
@@ -85,10 +111,11 @@ export const TEXTOS_DE_LA_CONFIRMACION = {
  * calculó la persona y su servicio, y que no incluye el envío (C-296; DD-019, DD-025). "Precio estimado por 5.5 kg de
  * Lavado estándar. No incluye el envío."
  */
-export function notaDelPrecioEstimado({ servicios }: Pick<Pedido, 'servicios'>): string {
+export function notaDelPrecioEstimado({ servicios, prendas }: Pick<Pedido, 'servicios' | 'prendas'>): string {
   const [servicio] = servicios;
   const kilos = servicio ? kilosDelServidorEnTexto(servicio.cantidad_estimada) : null;
-  const deQue = servicio && kilos ? ` por ${kilos} de ${servicio.nombre}` : ' de tu pedido';
+  // Con prendas de la libreta, el precio sale de ellas y de sus kilos: se dice en general (C-298 y C-299).
+  const deQue = prendas > 0 ? ' de lo que llevas' : servicio && kilos ? ` por ${kilos} de ${servicio.nombre}` : ' de tu pedido';
   return `Precio estimado${deQue}. ${TEXTOS_DEL_RESUMEN.noIncluyeElEnvio}`;
 }
 

@@ -39,10 +39,12 @@ import {
   usePedidoEnCurso,
 } from '../../src/pedido/pedidoEnCurso';
 import { horaLimiteDeCancelacion, politicaDeCancelacion } from '../../src/pedido/cancelacion';
-import { kilosEnTexto, pesosEnTexto, precioEstimadoEnCentavos } from '../../src/pedido/kilos';
-import { RenglonDeMonto, RenglonDeTexto, ResumenDelPedido } from '../../src/pedido/ResumenDelPedido';
+import { DesgloseDelPrecio } from '../../src/pedido/DesgloseDelPrecio';
+import { kilosEnTexto } from '../../src/pedido/kilos';
+import { estimar, nombreDeLaPrenda, type PrendaElegida } from '../../src/pedido/prendas';
+import { RenglonDeTexto, ResumenDelPedido } from '../../src/pedido/ResumenDelPedido';
 import { RUTA_DE_FECHA_Y_HORA, RUTA_DE_LA_DIRECCION, RUTA_DEL_SERVICIO, rutaDelPago } from '../../src/pedido/rutas';
-import { mensajeAlCrear, pasoDelPedido, TEXTOS_DEL_RESUMEN } from '../../src/pedido/textos';
+import { mensajeAlCrear, pasoDelPedido, TEXTOS_DE_LAS_PRENDAS, TEXTOS_DEL_RESUMEN } from '../../src/pedido/textos';
 import { Boton } from '../../src/piezas/Boton';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
@@ -63,9 +65,11 @@ export default function Resumen() {
     return <Redirect href="/inicio" />;
   }
   const servicio = pedido.lavanderia.servicios.find(({ codigo }) => codigo === pedido.servicio);
-  const { kilos } = pedido;
-  const precioEstimado = servicio && kilos !== null ? precioEstimadoEnCentavos(kilos, servicio.precio) : null;
-  if (!servicio || kilos === null || precioEstimado === null) {
+  // Los kilos de otras prendas solo cuentan en un servicio que se cobra por kilo (C-298).
+  const kilos = servicio?.unidad.codigo === 'kg' ? (pedido.kilos ?? 0) : 0;
+  const { prendas } = pedido;
+  const estimado = servicio ? estimar(prendas, kilos, servicio.precio) : null;
+  if (!servicio || !estimado || estimado.total === null || (prendas.length === 0 && kilos <= 0)) {
     return <Redirect href={RUTA_DEL_SERVICIO} />;
   }
   const { ventana, recogida, entrega } = pedido;
@@ -114,7 +118,8 @@ export default function Resumen() {
   const solicitud: SolicitudDePedido = {
     lavanderia: pedido.lavanderia.id_publico,
     servicio: servicio.codigo,
-    kilos,
+    prendas: prendas.map(({ prenda, piezas }) => ({ prenda: prenda.id_publico, piezas })),
+    kilos: kilos > 0 ? kilos : null,
     ventana: { inicio: ventana.inicio, fin: ventana.fin },
     recogida: recogida.id_publico,
     entrega: mismaDireccion ? null : entrega.id_publico,
@@ -143,17 +148,12 @@ export default function Resumen() {
       <ResumenDelPedido
         lavanderia={pedido.lavanderia.nombre}
         servicio={servicio.nombre}
-        kilos={kilosEnTexto(kilos)}
+        loQueLleva={loQueLleva(prendas, kilos)}
         ventana={ventana}
         recogida={recogida}
         entrega={mismaDireccion ? 'misma' : entrega}
       >
-        <RenglonDeMonto
-          testID="renglon-precio-estimado"
-          etiqueta={TEXTOS_DEL_RESUMEN.precioEstimado}
-          cifra={pesosEnTexto(precioEstimado)}
-          nota={TEXTOS_DEL_RESUMEN.noIncluyeElEnvio}
-        />
+        <DesgloseDelPrecio estimado={estimado} precioPorKilo={servicio.precio} />
         <RenglonDeTexto
           testID="renglon-politica-de-cancelacion"
           etiqueta={TEXTOS_DEL_RESUMEN.politicaDeCancelacion}
@@ -162,4 +162,10 @@ export default function Resumen() {
       </ResumenDelPedido>
     </Pantalla>
   );
+}
+
+// Lo que lleva, en renglones: "3 × Pantalones · Mezclilla", y "Otras prendas: 2 kg" si las hay (C-298).
+function loQueLleva(prendas: PrendaElegida[], kilos: number): string[] {
+  const lineas = prendas.map(({ prenda, piezas }) => TEXTOS_DE_LAS_PRENDAS.lineaDePrenda(piezas, nombreDeLaPrenda(prenda)));
+  return kilos > 0 ? [...lineas, TEXTOS_DE_LAS_PRENDAS.otrasPrendas(kilosEnTexto(kilos))] : lineas;
 }

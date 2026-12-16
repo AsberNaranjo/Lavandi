@@ -59,6 +59,11 @@ export interface PedidoDeLaLavanderia {
   servicios: { codigo: string; nombre: string }[];
   /** La recolección, con la fecha y las horas ya en la hora de la plaza. */
   ventana: Ventana;
+  /**
+   * Lo que la persona dijo que lleva (C-298 y C-299): sus prendas y cuántas piezas, y los kilos que se esperan, en texto
+   * ("3.50"), o null. Vacío si el servidor no lo manda.
+   */
+  lleva: { prendas: { nombre: string; variante: string; piezas: number }[]; kilos: string | null };
 }
 
 /** GET de los pedidos activos de la lavandería, con la sesión (pedidos-lavanderia-E01 y E03). */
@@ -176,7 +181,25 @@ export function leerPedidoDeLaLavanderia(datos: unknown): PedidoDeLaLavanderia |
     siguiente,
     servicios: servicios as PedidoDeLaLavanderia['servicios'],
     ventana,
+    lleva: leerLoQueLleva(datos),
   };
+}
+
+// Lo que lleva el pedido, tolerante: lo que no es del contrato no se muestra, y el pedido sí.
+function leerLoQueLleva(datos: Record<string, unknown>): PedidoDeLaLavanderia['lleva'] {
+  const prendas = Array.isArray(datos.prendas)
+    ? datos.prendas.flatMap((fila: unknown) =>
+        esObjeto(fila) && typeof fila.nombre === 'string' && typeof fila.variante === 'string' && typeof fila.piezas === 'number'
+          ? [{ nombre: fila.nombre, variante: fila.variante, piezas: fila.piezas }]
+          : [],
+      )
+    : [];
+  const [servicio] = Array.isArray(datos.servicios) ? datos.servicios : [];
+  const kilos =
+    esObjeto(servicio) && typeof servicio.cantidad_estimada === 'string' && /^\d+\.\d{2}$/.test(servicio.cantidad_estimada)
+      ? servicio.cantidad_estimada
+      : null;
+  return { prendas, kilos };
 }
 
 function leerEstado(datos: unknown): EstadoOperativo | null {

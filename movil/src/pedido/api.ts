@@ -26,11 +26,14 @@ export interface SolicitudDePedido {
   lavanderia: string;
   /** El código del servicio, de los que da su perfil. */
   servicio: string;
+  /** Sus prendas de la libreta, por su id_publico, y cuántas piezas de cada una (C-298 y C-299). */
+  prendas: { prenda: string; piezas: number }[];
   /**
-   * Los kilos que la persona calcula que lleva, en el paso y dentro de los límites del perfil (C-296; confirmacion-E16).
-   * El servidor los valida otra vez y calcula el precio estimado: la app nunca manda un monto.
+   * Los kilos aproximados de otras prendas, en el paso y dentro de los límites del perfil, o null si no lleva otras
+   * (C-296 y C-298; confirmacion-E16). El servidor los valida otra vez y calcula el precio estimado: la app nunca manda
+   * un monto.
    */
-  kilos: number;
+  kilos: number | null;
   /** Tal como la dio la agenda, sin cambiarla. */
   ventana: Pick<Ventana, 'inicio' | 'fin'>;
   /** El id_publico de la dirección de recogida. */
@@ -75,6 +78,8 @@ export interface Pedido {
    * null en un pedido creado antes de pedir los kilos, o si el servidor no lo manda.
    */
   monto_estimado: string | null;
+  /** Cuántas prendas distintas de la libreta lleva (C-298); 0 si no lleva o el servidor no las manda. */
+  prendas: number;
 }
 
 /**
@@ -190,6 +195,7 @@ function leerPedido(fila: unknown): Pedido | null {
     recogida,
     entrega,
     monto_estimado: decimalOVacio(fila.monto_estimado),
+    prendas: Array.isArray(fila.prendas) ? fila.prendas.length : 0,
   };
 }
 

@@ -15,7 +15,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { marcarComo, pedidoConFolio } from '../estados/textos';
 import type { PedidoDeLaLavanderia } from '../pedidos-lavanderia/api';
-import { recoleccionYServicio, TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA as TEXTOS } from '../pedidos-lavanderia/textos';
+import {
+  loQueLleva,
+  recoleccionYServicio,
+  TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA as TEXTOS,
+} from '../pedidos-lavanderia/textos';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
 import { Boton } from './Boton';
@@ -70,6 +74,11 @@ export function TarjetaDePedidoDeLavanderia({
         />
       </View>
       <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{recoleccionYServicio(pedido)}</Text>
+      {loQueLleva(pedido) ? (
+        <Text style={[estilos.suave, letra('cuerpo', 'regular')]} testID="lo-que-lleva">
+          {loQueLleva(pedido)}
+        </Text>
+      ) : null}
       {porResponder && alAceptar && alRechazar ? (
         <>
           <View style={estilos.respuestas}>
