@@ -80,12 +80,15 @@ DD-123.
 
 - **DADO** un pedido con su precio estimado, el monto de su cobro (pago-E14)
 - **CUANDO** la persona abre "Paga tu pedido", o la confirmación después de pagar
-- **ENTONCES** ve el monto, los kilos y el servicio de donde sale, y que no incluye el envío
+- **ENTONCES** ve el monto, de dónde sale (los kilos y el servicio, o lo que lleva si agregó prendas), y que no
+  incluye el envío
+- **Y** en "Paga tu pedido", cuándo se paga: ahora, el precio estimado; después la lavandería acepta el pedido y pasan
+  por la ropa en el horario elegido (C-299)
 - **Y** si el pedido no llega, la pantalla de pago se puede usar igual: el monto lo pone `servidor/`, nunca la app
 
 Criterio: A43-2
 
-Cita: C → C-296 · A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9, "precio estimado"; #10)
+Cita: C → C-296 y C-299 · A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9, "precio estimado"; #10)
 
 #### Scenario: pago-E29 — Volver del checkout sin pagar no se confunde con una ficha de OXXO
 
@@ -297,17 +300,20 @@ DD-056.
 ### Requirement: Cuándo se cobra, por cuánto y cómo se ajusta
 
 El sistema DEBE (MUST) cobrar cada pedido antes de recolectarlo, después de que el usuario acepta el resumen, por su
-precio estimado (C-296: kilos por precio por kilo, sin el envío), y aplicar por la pasarela los ajustes y reembolsos que
+precio estimado (C-296, C-298 y C-299: los kilos por el precio por kilo más las prendas por pieza, sin el envío), y
+aplicar por la pasarela los ajustes y reembolsos que
 el modelo de cobro de EL CLIENTE indique.
 
 Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9: "precio estimado"; #10) y
 `NSV-2026-001-v8.pdf:16-17:ANEXO A, Sección A.3` (#9 a #11, en ese orden; el orden apoya la regla, no la dice) · C → C-188 (Arthur) y C-197 (Nadir), que son la
-regla, y C-296 (Arthur), que fija el monto: el precio estimado por kilos · D → ADR-0010 (punto 3)
+regla, y C-296, C-298 y C-299 (Arthur), que fijan el monto: el precio estimado por kilos y por pieza · D → ADR-0010
+(punto 3)
 
 #### Scenario: pago-E14 — Momento y monto del cobro
 
 - **DADO** un pedido recién creado al aceptar el resumen, en el estado previo al pago, con su precio estimado: los kilos
-  que la persona calculó por el precio por kilo del servicio en la lavandería
+  de sus prendas por kilo y de otras prendas por el precio por kilo del servicio en la lavandería, más sus prendas por
+  pieza por su precio (confirmacion-E19)
 - **CUANDO** el usuario pide pagar
 - **ENTONCES** `servidor/` crea su cobro pendiente, de `tipo` `cobro`, por ese precio estimado, sin el envío, en la
   pasarela que cobra en el entorno, y abre su checkout por ese monto
@@ -320,7 +326,9 @@ Criterio: A43-2
 Cita: C → C-296 (Arthur, 2026-12-15, acta del 2026-12-13 en la rama `reporte-cliente/lavandi`: "se cobra ese monto antes
 de recolectar"), sobre C-188 y C-197, que ya fijaban el momento · A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3`
 (Módulo A #5, "precios por kilo"; #9, "precio estimado"). C-296 deja de bloquear el monto: el precio estimado es kilos
-por precio por kilo (confirmacion-E16). Siguen abiertos, sin bloquear este escenario: si el envío entra en el mismo
+por precio por kilo (confirmacion-E16); C-298 y C-299 sacan los kilos de las prendas de la libreta y suman lo que va por
+pieza (confirmacion-E19), un hueco del contrato que resolvió Arthur y que la pregunta 6 al cliente confirma. Siguen
+abiertos, sin bloquear este escenario: si el envío entra en el mismo
 cobro cuando tenga precio (DD-019, DD-025); quién absorbe la comisión de la pasarela, que no se suma al cobro (DD-013); el
 ajuste al pesar (pago-E15, DD-012, DD-125) y que EL CLIENTE confirme por escrito cobrar antes de recolectar (DD-012).
 Si alguno cambia el monto, cambia este escenario. El método del cobro nace como tarjeta y lo corrige el aviso

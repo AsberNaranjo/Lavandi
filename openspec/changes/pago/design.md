@@ -25,7 +25,8 @@
 - **Lo que fijan ADR-0012 y ADR-0016 (D):** sandbox en local y en prueba, producción con la cuenta de EL CLIENTE; las
   tablas del dinero y la regla de que ningún nombre de tabla o columna nombra a un proveedor (regla 10).
 - **Lo que fijó Arthur el 2026-12-15 (C):** C-296, el monto del cobro es el precio estimado, kilos que calcula la
-  persona por precio por kilo, sin el envío (pago-E14).
+  persona por precio por kilo, sin el envío (pago-E14). C-298 y C-299 lo revisaron: los kilos salen de las prendas de la
+  libreta, y lo que no trae peso se cobra por pieza (confirmacion-E19); el cobro sigue siendo `pedidos.monto_estimado`.
 - **Lo abierto:** DD-079 (archivar la Orden de Cambio firmada), DD-012 (el ajuste al pesar y si EL CLIENTE acepta
   C-188; el monto estimado lo contestó C-296), DD-013 (liquidación y comisión), DD-016 (cancelación), DD-055 (respondida por C-198;
   falta decidir la captura dentro de la app con el ADR de la pasarela), DD-056 (efectivo), DD-102 (precisiones de
@@ -142,9 +143,9 @@ DD-079) y `movimientos_pasarela`
   bloqueados cuándo vence la ficha (pago-E20) y qué pasa con el pedido mientras espera (pago-E13). **El resultado de H4
   que promete el plan, "pago con tarjeta y en efectivo en el sandbox", no está listo** hasta la tarea 3.3 en el sandbox
   de Stripe. El cobro ya se crea por el precio estimado (pago-E14, C-296, 2026-12-15).
-- [El monto mínimo por cargo de la pasarela] → Si el precio estimado más bajo que permiten los kilos (el mínimo de
-  `servidor/config/pedidos.php` por el precio por kilo más bajo) queda debajo del mínimo que cobra Stripe en pesos, la
-  sesión no se crea y el pago responde 503. Ese mínimo no se ha verificado en el sandbox; se revisa con los límites de
+- [El monto mínimo por cargo de la pasarela] → Si el precio estimado más bajo que permiten los kilos o las prendas
+  (desde C-298, una sola prenda ligera) queda debajo del mínimo que cobra Stripe en pesos, la sesión no se crea y el
+  pago responde 503. Ese mínimo no se ha verificado en el sandbox; se revisa con los límites de
   los kilos que fije EL CLIENTE (DD-012).
 - [Stripe no permite apartar el monto, ni ajustes, ni fijar el vencimiento del efectivo como lo pida EL CLIENTE] → Se
   ve en su sandbox (tarea 3.3). Si cambia el mecanismo, cambian pago-E01, pago-E15 y pago-E20.
@@ -704,7 +705,8 @@ fallido. La app no lo llama.
 Con `PASARELA=simulada`, `PASARELA_SIMULADA_LLAVE` (cualquier texto) y `PASARELA_REGRESO` (el esquema de la app seguido
 de `://pago`) en `servidor/.env`:
 
-1. La app crea el pedido al aceptar el resumen (`POST /api/pedidos`), con los kilos que eligió la persona.
+1. La app crea el pedido al aceptar el resumen (`POST /api/pedidos`), con las prendas y los kilos de otras prendas que
+   eligió la persona. El catálogo de prendas se carga antes, una vez, con `php artisan pedidos:cargar-prendas <archivo>`.
 2. El cobro lo crea el checkout por el precio estimado (pago-E14). Solo un pedido sin precio estimado, creado antes de
    pedir los kilos, necesita `php artisan pago:cobro-de-prueba <id_publico del pedido> <monto>`.
 3. La app pide el checkout. Su URL abre la página de checkout de desarrollo del propio servidor,

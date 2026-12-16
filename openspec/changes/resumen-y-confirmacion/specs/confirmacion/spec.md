@@ -19,19 +19,21 @@ Criterio: A43-2
 
 #### Scenario: confirmacion-E02 — Precio estimado del lavado
 
-- **DADO** una lavandería con su precio por kilo para el servicio elegido, y los kilos que la persona calculó al elegirlo
+- **DADO** una lavandería con su precio por kilo para el servicio elegido, y lo que la persona dijo que lleva al elegirlo
 - **CUANDO** se arma el resumen
-- **ENTONCES** el resumen muestra el precio estimado del lavado, dicho como estimado: los kilos por el precio por kilo
-- **Y** debajo, que no incluye el envío
+- **ENTONCES** el resumen muestra lo que lleva y el precio estimado, dicho como estimado, con su desglose: los kilos por
+  el precio por kilo y las prendas por pieza (confirmacion-E19)
+- **Y** debajo, cuándo se paga y que no incluye el envío
 
 Criterio: A43-2
 
 Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #5: "precios por kilo"; #9: "precio estimado") · C →
-C-296 (Arthur, después de leer el contrato: la persona elige el servicio y cuántos kilos calcula; el precio estimado es
-kilos por precio por kilo de la lavandería; `vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md`, rama
-`reporte-cliente/lavandi`). C-296 contesta, para el estimado, lo que DD-012 preguntaba: cómo se estima el precio antes de
-pesar. Siguen abiertos en DD-012 el ajuste al pesar (DD-125, pago-E15) y la confirmación de EL CLIENTE; en DD-010, la
-unidad del lavado en seco, que por eso no se pide (confirmacion-E16).
+C-296, C-298 y C-299 (Arthur; `vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md`, rama
+`reporte-cliente/lavandi`). C-296 contestó, para el estimado, lo que DD-012 preguntaba: cómo se estima el precio antes
+de pesar, con los kilos que calculaba la persona. C-298 lo revisó: la persona agrega sus prendas y los kilos salen de
+sus pesos teóricos; C-299 cobra por pieza lo que la libreta no da por kilo y pide decir cuándo se paga. Siguen abiertos
+en DD-012 el peso real y el ajuste al pesar (DD-125, pago-E15) y la confirmación de EL CLIENTE; en DD-010, la unidad
+con que una lavandería registra el lavado en seco.
 
 #### Scenario: confirmacion-E03 — El envío en el resumen
 
@@ -45,7 +47,8 @@ DD-025: si va aparte, incluido en un pedido mínimo o gratis desde un umbral).
 Mientras tanto, el resumen no lleva renglón de envío. El Módulo A #9 enumera "Servicio, fecha, dirección, precio
 estimado y política de cancelación" (`NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3`), y el envío como cargo aparte no
 aparece: si lo es, y cómo se muestra, es parte de DD-019 y DD-025. Desde C-296, el precio estimado lleva debajo "No
-incluye el envío.", sin cifra: el estimado y su cobro (pago-E14) no lo suman. La prueba que lo fija lleva
+incluye el envío.", sin cifra, y desde C-299 lo repite la línea de cuándo se paga: el estimado y su cobro (pago-E14)
+no lo suman. La prueba que lo fija lleva
 confirmacion-E03 en su nombre (`movil/__tests__/confirmacion/resumen.test.tsx`).
 
 #### Scenario: confirmacion-E04 — La política de cancelación
@@ -63,47 +66,112 @@ La regla es una sola, no una por plaza: C-259 no la distingue. El servidor la re
 `servidor/config/pedidos.php` (`minutos_para_cancelar`) y la app la muestra con el mismo número
 (`movil/src/pedido/cancelacion.ts`); si EL CLIENTE la quiere por plaza, pasa a `parametros_plaza`.
 
-### Requirement: Los kilos que la persona calcula y su precio estimado
+### Requirement: Lo que la persona lleva y su precio estimado
 
-Al elegir el servicio, la app DEBE (MUST) dejar que la persona diga cuántos kilos calcula que lleva, entre un mínimo y
-un máximo y en un paso que da el servidor, y mostrarle el precio estimado, kilos por el precio por kilo de ese servicio
-en la lavandería, que cambia con el servicio y con los kilos. Al aceptar el resumen, el servidor DEBE (MUST) validar
-esos kilos con los mismos límites y guardar en el pedido los kilos, el precio por kilo y el precio estimado, sin el
-envío. No hay lista de prendas: el contrato cobra por kilo.
+Al elegir el servicio, la app DEBE (MUST) dejar que la persona agregue sus prendas del catálogo del grupo de ese
+servicio, con cuántas piezas de cada una, y los kilos aproximados de otras prendas que no están en él, entre un mínimo
+y un máximo y en un paso que da el servidor. DEBE (MUST) pedir al menos una de las dos cosas y mostrarle el precio
+estimado con su desglose, que cambia con el servicio y con lo que agrega. Las prendas que traen peso teórico se cobran
+por kilo: sus kilos, más los de otras prendas, por el precio por kilo de ese servicio en la lavandería. Las que no lo
+traen se cobran por pieza, con su precio de la libreta. Al aceptar el resumen, el servidor DEBE (MUST) validar las
+prendas y los kilos con las mismas reglas y guardar en el pedido cada prenda con sus piezas y la copia de su nombre, su
+peso o su precio; los kilos del servicio, el precio por kilo y el precio estimado, sin el envío.
 
 Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #5: "servicios, precios por kilo"; #6: los tres tipos
-de servicio; #9: "precio estimado") · C → C-296 (Arthur, acta del 2026-12-13, rama `reporte-cliente/lavandi`) · D →
-`design.md`, "Los kilos estimados"
+de servicio; #9: "precio estimado") · C → C-296, C-298 y C-299 (Arthur, acta del 2026-12-13, rama
+`reporte-cliente/lavandi`); C-287, la libreta con sus pesos y sus precios · D → `design.md`, "Las prendas del pedido"
 
-#### Scenario: confirmacion-E16 — La persona elige sus kilos y ve el precio estimado
+El contrato cobra por kilo y no dice cómo se calculan los kilos antes de pesar, ni cómo se cobra lo que la libreta de
+EL CLIENTE da por pieza: toda la tintorería y lo de lavandería que no trae peso, como cobertores, chamarras y tenis. Es
+un hueco del contrato que resolvió Arthur (C-299): lo que trae peso se cobra por kilo y lo demás, por pieza. La pregunta
+6 para el cliente lo confirma (`vault/cliente/comunicaciones/2026-12-14-preguntas-pendientes-para-el-cliente.md`, rama
+`reporte-cliente/lavandi`). El peso real no se construye: sigue en DD-012.
 
-- **DADO** la selección de servicio de una lavandería que cobra el lavado estándar a $45.00 el kilo, con los límites de
-  prueba de 1 a 50 kilos de medio en medio
-- **CUANDO** la persona elige lavado estándar y sube los kilos a 2.5
-- **ENTONCES** ve el precio estimado de $112.50, dicho como estimado y sin el envío, y una ayuda para calcular los kilos
-  que no supone cuánto pesa cada prenda
-- **Y** al continuar, el pedido en curso guarda el servicio y los 2.5 kilos, y el resumen los muestra con su precio
-  estimado
-- **Y** al aceptar el resumen, el servidor guarda en `pedido_servicios` los kilos en `cantidad_estimada`, el precio por
-  kilo copiado en `precio_unitario` y el monto que calcula la base en `monto_estimado`, y en `pedidos.monto_estimado`
-  el precio estimado del pedido, sin el envío
+#### Scenario: confirmacion-E16 — La persona dice qué lleva y ve el precio estimado
+
+- **DADO** la selección de servicio de una lavandería que cobra el lavado estándar a $45.00 el kilo, con un catálogo de
+  prueba y los límites de prueba de 1 a 50 kilos de otras prendas, de medio en medio
+- **CUANDO** la persona elige lavado estándar
+- **ENTONCES** ve las prendas de lavandería y planchaduría, cada una con su peso por kilo o su precio por pieza y con
+  "−" y "+" para sus piezas, y los kilos aproximados de otras prendas, que empiezan en ninguno
+- **Y** sin prendas ni kilos no puede continuar, y la app le pide que agregue alguna de las dos
+- **Y** con ellas, el pedido en curso guarda el servicio, sus prendas con sus piezas y los kilos de otras prendas, y el
+  resumen los muestra con su precio estimado
+- **Y** al aceptar el resumen, el servidor guarda en `pedido_servicios` los kilos del servicio en `cantidad_estimada`
+  (los teóricos de las prendas por kilo más los de otras prendas) y los de otras prendas en `cantidad_otras_prendas`, el
+  precio por kilo copiado en `precio_unitario` y el monto que calcula la base en `monto_estimado`; en
+  `pedido_prendas`, cada prenda con sus piezas y su copia; y en `pedidos.monto_estimado`, el precio estimado del pedido,
+  sin el envío
 
 Criterio: A43-2
 
-Los límites salen de `servidor/config/pedidos.php` (`kilos`), con sus variables de entorno, y llegan a la app en el
-perfil de la lavandería. Sus valores de omisión, 1, 50 y 0.5 kilos, son provisionales: límites técnicos, no datos del
-negocio. El pedido mínimo, si lo hay, lo fija EL CLIENTE (DD-012, DD-025). Un servicio que no se cobra por kilo, como el
-lavado en seco mientras DD-010 no fije su unidad, no se pide por kilos.
+Los límites de los kilos de otras prendas salen de `servidor/config/pedidos.php` (`kilos`), con sus variables de
+entorno, y llegan a la app en el perfil de la lavandería. Sus valores de omisión, 1, 50 y 0.5 kilos, son provisionales:
+límites técnicos, no datos del negocio. También lo son las piezas de una prenda, de 1 a 99, y las prendas distintas de un
+pedido, hasta 100 (`prendas`, con `PEDIDOS_PIEZAS_MAXIMAS` y `PEDIDOS_PRENDAS_DISTINTAS_MAXIMAS`). El pedido mínimo, si
+lo hay, lo fija EL CLIENTE (DD-012, DD-025). Si la lista de prendas no llega, la app lo dice y deja seguir con los kilos
+de otras prendas.
 
-#### Scenario: confirmacion-E17 — Los kilos que no sirven se rechazan
+#### Scenario: confirmacion-E17 — Las prendas y los kilos que no sirven se rechazan
 
-- **DADO** un resumen con unos kilos que faltan, no son número, llevan más de dos decimales, quedan fuera del mínimo o
-  del máximo, o no caen en el paso
+- **DADO** un resumen sin prendas ni kilos; con una prenda que no existe, está inactiva, es de otro grupo que su
+  servicio o se repite; con unas piezas que no van de 1 al máximo; o con unos kilos que no son número, llevan más de
+  dos decimales, quedan fuera del mínimo o del máximo, o no caen en el paso
 - **CUANDO** el usuario lo acepta
-- **ENTONCES** el servidor lo rechaza en el campo `kilos`, con su motivo en palabras llanas, sin crear el pedido
+- **ENTONCES** el servidor lo rechaza en su campo (`prendas.<n>.prenda`, `prendas.<n>.piezas` o `kilos`), con su
+  motivo en palabras llanas, sin crear el pedido
 - **Y** si la configuración de los kilos no sirve, responde que todavía no se pueden crear pedidos, sin crear nada
 
 Criterio: A43-2
+
+#### Scenario: confirmacion-E19 — El precio estimado suma lo que va por kilo y lo que va por pieza
+
+- **DADO** una lavandería que cobra el lavado estándar a $18.00 el kilo, y un catálogo de prueba con dos prendas por
+  kilo, de 0.6 y de 1 kilo, y una por pieza, de $95.00
+- **CUANDO** la persona agrega 2 de la de 0.6 kilos, 1 de la de 1 kilo y 2 de la de $95.00, sin otras prendas
+- **ENTONCES** el desglose dice "2.2 kg × $18.00 el kilo", $39.60; "Prendas por pieza", $190.00; y el precio estimado,
+  $229.60
+- **Y** debajo, cuándo se paga: ahora, el precio estimado; después la lavandería acepta el pedido y pasan por la ropa en
+  el horario elegido; no incluye el envío
+- **Y** el servidor guarda el mismo precio: los kilos al centésimo por el precio por kilo, al centavo, más el monto de
+  cada prenda por pieza, que calcula la base
+- **Y** el cobro del pedido es ese precio estimado (pago-E14), y la lavandería ve qué prendas y cuántas piezas lleva, y
+  los kilos que se esperan
+- **Y** si después cambian el catálogo o sus precios, el pedido conserva la copia de sus prendas
+
+Criterio: A43-2
+
+Con el lavado en seco se ofrecen las prendas de tintorería, por pieza, sin kilos de otras prendas (C-299); un servicio
+que no se cobra por kilo y llega con kilos se rechaza en `servicio`. Hoy ninguna lavandería registra el lavado en seco:
+su unidad espera DD-010.
+
+### Requirement: El catálogo de prendas sale de la libreta de EL CLIENTE
+
+El servidor DEBE (MUST) tener un catálogo de prendas, el mismo para todas las plazas, que se carga de la libreta de
+precios de EL CLIENTE con un comando que se puede correr las veces que haga falta sin duplicar nada, y DEBE (MUST)
+darlo a la app con la sesión del usuario. La libreta y sus precios NO DEBEN (MUST NOT) versionarse: cada entorno la
+carga desde su archivo.
+
+Cita: C → C-298 y C-299 (Arthur); C-287, la libreta (`notas-locales/PRECIOS/precios-lavandi.csv`, fuera del repositorio)
+y C-288, sus renglones sin precio (DD-147) · D → `design.md`, "Las prendas del pedido"
+
+#### Scenario: confirmacion-E18 — La libreta se carga por hoja, y otra vez no duplica
+
+- **DADO** un archivo CSV con las columnas de la libreta y renglones de sus dos hojas
+- **CUANDO** se corre `php artisan pedidos:cargar-prendas <archivo>`
+- **ENTONCES** cada renglón es una prenda del grupo de su hoja: "Lavandería y planchaduría", para el lavado estándar y
+  el lavado con planchado; "Tintorería", para el lavado en seco
+- **Y** con peso se cobra por kilo, con ese peso; sin peso, por pieza, con el precio final si trae uno, y si no, el de la
+  libreta
+- **Y** un renglón sin ningún precio no se carga, y el comando lo nombra (DD-147); tampoco uno sin nombre
+- **Y** cargarla otra vez no duplica: actualiza lo que cambió y deja inactivas las prendas de esos grupos que ya no
+  vienen, sin borrar las que usó un pedido
+- **Y** un archivo que no se lee, sin las columnas, con una hoja que no es de la libreta o con un número que no sirve no
+  cambia nada
+- **Y** `GET /api/catalogos/prendas` da las activas, en el orden de la libreta
+
+Las pruebas usan una libreta inventada, con prendas y precios de prueba
+(`servidor/tests/Fixtures/prendas/libreta-de-prueba.csv`).
 
 ### Requirement: El pedido nace al aceptar el resumen, antes del pago
 
@@ -122,8 +190,8 @@ ese orden; el orden apoya la regla, no la dice) · C → C-188 (Arthur) y C-197 
 - **DADO** un resumen con ventana y direcciones válidas
 - **CUANDO** el usuario lo acepta
 - **ENTONCES** el servidor crea el pedido en el estado previo al pago, sin folio y sin `confirmado_en`
-- **Y** con la plaza de su lavandería, la ventana, el servicio con el precio por kilo copiado de la lavandería, los kilos
-  que la persona calculó y su precio estimado (confirmacion-E16), y las dos direcciones copiadas
+- **Y** con la plaza de su lavandería, la ventana, el servicio con el precio por kilo copiado de la lavandería, lo que
+  la persona dijo que lleva y su precio estimado (confirmacion-E16), y las dos direcciones copiadas
 - **Y** guarda ese primer estado en `pedido_eventos`
 
 Criterio: A43-2
