@@ -204,6 +204,8 @@ class LaLagunaDePruebaTest extends TestCase
         $this->withToken($cuenta->createToken('app')->plainTextToken)->postJson('/api/pedidos', [
             'lavanderia' => $lavanderia->id_publico,
             'servicio' => 'estandar',
+            // Lo que lleva: kilos de otras prendas, que pide el pedido desde C-296 y C-298.
+            'kilos' => 5,
             'ventana' => ['inicio' => $ventana['inicio'], 'fin' => $ventana['fin']],
             'recogida' => $casa->id_publico,
         ])->assertCreated();

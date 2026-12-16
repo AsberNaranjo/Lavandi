@@ -3,7 +3,6 @@
 namespace Tests\Feature\Avisos;
 
 use App\Avisos\CorreoDeRechazo;
-use App\Cobro\Desarrollo\CobroSimulado;
 use App\Models\EstadoPedido;
 use App\Models\Pago;
 use App\Models\Pedido;
@@ -104,7 +103,8 @@ class AvisoDelRechazoTest extends TestCase
         $this->rechazarComoLaLavanderia($pedido, self::MOTIVO);
         $correo = $this->correoDe($pedido);
 
-        foreach ([$pedido->fresh()->folio, $this->lavanderia->nombre, self::MOTIVO, '$'.CobroSimulado::MONTO_DE_PRUEBA, 'a la tarjeta con que pagaste', 'Producto de prueba'] as $dato) {
+        // Se devuelve todo lo pagado: el precio estimado del pedido, que es su cobro (pago-E14; C-296).
+        foreach ([$pedido->fresh()->folio, $this->lavanderia->nombre, self::MOTIVO, '$'.self::PRECIO_ESTIMADO_DE_PRUEBA, 'a la tarjeta con que pagaste', 'Producto de prueba'] as $dato) {
             $correo->assertSeeInHtml($dato, false);
             $correo->assertSeeInText($dato, false);
         }
