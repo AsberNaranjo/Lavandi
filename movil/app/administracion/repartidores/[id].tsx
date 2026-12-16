@@ -1,7 +1,8 @@
 // La ficha de un repartidor en la gestión de repartidores (F-D02; NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D
 // #2, "Alta, baja, suspensión y edición de socios repartidores"; :18, Módulo C #1, "El alta, validación y autorización
 // del repartidor corresponden a EL CLIENTE"): se abre al tocarlo en la lista, por su id_publico. Muestra su nombre, su
-// foto, su estado, su plaza, su teléfono, su correo y su tipo de vehículo (administracion-app-E19), y abajo solo los
+// foto, su estado, su plaza, su teléfono, su correo, su tipo de vehículo (administracion-app-E19) y su calificación
+// promedio, la que le dieron los usuarios (C-200), o "Sin calificaciones"; y abajo solo los
 // botones de las transiciones que el servidor dice que su estado permite ("transiciones"), además de "Editar":
 //
 // - pendiente: la plaza se elige en el Selector, con las plazas de GET /api/administracion/plazas; sin plaza elegida, el
@@ -40,6 +41,7 @@ import {
   type AccionDeEstado,
   type FichaDelRepartidor,
 } from '../../../src/administracion/repartidores/useFichaDelRepartidor';
+import { promedioEnTexto } from '../../../src/historial-lavanderia/textos';
 import { useRegresar } from '../../../src/navegacion/regresar';
 import { Boton } from '../../../src/piezas/Boton';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
@@ -102,7 +104,12 @@ export default function FichaDelRepartidorEnLaAdministracion() {
           <View style={estilos.tarjeta} testID="datos-del-repartidor">
             <Dato etiqueta={TEXTOS.telefono} valor={repartidor.telefono} />
             <Dato etiqueta={TEXTOS.correo} valor={repartidor.correo} />
-            <Dato etiqueta={TEXTOS.tipoDeVehiculo} valor={repartidor.tipo_vehiculo} ultimo />
+            <Dato etiqueta={TEXTOS.tipoDeVehiculo} valor={repartidor.tipo_vehiculo} />
+            <Dato
+              etiqueta={TEXTOS.calificacionPromedio}
+              valor={promedioEnTexto(repartidor.calificacion_promedio)}
+              ultimo
+            />
           </View>
           {repartidor.transiciones.includes('dar_de_alta') ? (
             <>

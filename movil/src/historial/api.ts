@@ -2,8 +2,9 @@
 // pedidos del usuario, con el token de la sesión, y, si hay filtro, solo los de un rango de días. El servidor solo
 // entrega los del usuario (historial-E02) y solo los confirmados, así que el folio siempre viene. Cada pedido trae lo que
 // pinta la lista: el folio, la fecha, la lavandería, el estado y su calificación del servicio, si ya la tiene
-// (historial-E06). Y la calificación del servicio de un pedido, de 1 a 5 estrellas con un comentario opcional
-// (historial-E06 a E08), con el "Contrato de la API: la calificación" de
+// (historial-E06), y el repartidor que lo entregó, si hay a quién calificar (historial-E11 y E16). Y las dos
+// calificaciones de un pedido, cada una de 1 a 5 estrellas con un comentario opcional: la del servicio (historial-E06 a
+// E08) y la del repartidor (historial-E14; C-200), con el "Contrato de la API: la calificación" de
 // openspec/changes/historial-y-calificacion/design.md. Como las demás consultas, nunca lanza: devuelve un Resultado.
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
@@ -22,6 +23,9 @@ export const CONTRATO_DEL_HISTORIAL = {
   hasta: 'hasta',
   // POST <ruta>/<id_publico>/<calificacion>, con { estrellas, comentario }; responde { "<calificacion>": … } con 201.
   calificacion: 'calificacion',
+  // La del repartidor que entregó el pedido: POST <ruta>/<id_publico>/<calificacionDelRepartidor>, con el mismo cuerpo y
+  // la misma respuesta (C-200; historial-E14).
+  calificacionDelRepartidor: 'calificacion-del-repartidor',
   estrellas: 'estrellas',
   comentario: 'comentario',
 } as const;
@@ -29,11 +33,22 @@ export const CONTRATO_DEL_HISTORIAL = {
 /** Las estrellas van de 1 a 5 (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #14). */
 export const ESTRELLAS_DE_LA_CALIFICACION = [1, 2, 3, 4, 5] as const;
 
-/** La calificación del servicio de un pedido: sus estrellas y su comentario, o null si no lo tiene. */
+/** Una calificación del pedido, del servicio o del repartidor: sus estrellas y su comentario, o null si no lo tiene. */
 export interface CalificacionDelPedido {
   estrellas: number;
   comentario: string | null;
 }
+
+/**
+ * A quién califica el usuario (C-200, que responde DD-052): el servicio, que el servidor guarda como calificación de la
+ * lavandería del pedido (historial-E12), y el repartidor que se lo entregó (historial-E14). En este orden los pide la
+ * pantalla.
+ */
+export const CALIFICADOS = ['servicio', 'repartidor'] as const;
+export type Calificado = (typeof CALIFICADOS)[number];
+
+// El estado en que el pedido se puede calificar, en la lectura provisional de BR-25 (design.md, decisión 6).
+const SE_CALIFICA_EN = 'entregado';
 
 /** Un rango de días de la plaza, AAAA-MM-DD, los dos incluidos (historial-E03). */
 export interface RangoDeFechas {
@@ -52,6 +67,30 @@ export interface PedidoDelHistorial {
   estado: EstadoDelPedido;
   /** null mientras no se califica (historial-E06). Un servidor que todavía no lo manda cuenta como sin calificar. */
   calificacion: CalificacionDelPedido | null;
+  /**
+   * El repartidor que entregó el pedido, con su calificación si ya la hizo (historial-E11 y E14); null si no hay
+   * repartidor que calificar (historial-E16). Del repartidor no llega ningún otro dato. Un servidor que todavía no lo
+   * manda cuenta como sin repartidor.
+   */
+  repartidor: { calificacion: CalificacionDelPedido | null } | null;
+}
+
+/**
+ * Lo que falta calificar del pedido, en el orden de la pantalla: nada si no está Entregado; el servicio, si no lo
+ * calificó; y el repartidor que lo entregó, si lo tiene y no lo calificó (historial-E11, E15 y E16).
+ */
+export function porCalificar({ estado, calificacion, repartidor }: PedidoDelHistorial): Calificado[] {
+  if (estado.codigo !== SE_CALIFICA_EN) {
+    return [];
+  }
+  const falta: Calificado[] = [];
+  if (calificacion === null) {
+    falta.push('servicio');
+  }
+  if (repartidor !== null && repartidor.calificacion === null) {
+    falta.push('repartidor');
+  }
+  return falta;
 }
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -93,7 +132,8 @@ function leerPedido(datos: unknown): PedidoDelHistorial | null {
   }
   const estado = leerEstado(datos.estado);
   const calificacion = datos.calificacion === undefined ? null : leerCalificacion(datos.calificacion);
-  if (!estado || calificacion === undefined) {
+  const repartidor = datos.repartidor === undefined ? null : leerRepartidor(datos.repartidor);
+  if (!estado || calificacion === undefined || repartidor === undefined) {
     return null;
   }
   return {
@@ -103,7 +143,17 @@ function leerPedido(datos: unknown): PedidoDelHistorial | null {
     lavanderia: { id_publico: datos.lavanderia.id_publico, nombre: datos.lavanderia.nombre },
     estado,
     calificacion,
+    repartidor,
   };
+}
+
+/** El repartidor del pedido leído campo por campo: null si no hay a quién calificar, undefined si no es del contrato. */
+function leerRepartidor(datos: unknown): PedidoDelHistorial['repartidor'] | undefined {
+  if (datos === null) {
+    return null;
+  }
+  const calificacion = esObjeto(datos) ? leerCalificacion(datos.calificacion) : undefined;
+  return calificacion === undefined ? undefined : { calificacion };
 }
 
 /** La calificación leída campo por campo: null si no la tiene, undefined si no es del contrato. */
@@ -130,22 +180,28 @@ export interface SolicitudDeCalificacion {
 /**
  * Por qué no se guardó la calificación. Además de las fallas generales (con 422, el error de cada campo): el pedido no
  * existe o es de otra cuenta (404), o el servidor no la acepta y lo dice con un mensaje para la persona (409: todavía no
- * se puede calificar o ya está calificado, la lectura provisional de BR-25).
+ * se puede calificar o ya está calificado, la lectura provisional de BR-25; y, la del repartidor, si el pedido no tiene
+ * repartidor que calificar).
  */
 export type FallaAlCalificar =
   | Falla
   | { ok: false; motivo: 'no-encontrado' }
   | { ok: false; motivo: 'no-se-puede'; mensaje: string };
 
-/** POST de la calificación del servicio de un pedido de la cuenta, con la sesión (historial-E06 a E08). */
+/**
+ * POST de una calificación de un pedido de la cuenta, con la sesión: la del servicio (historial-E06 a E08) o la del
+ * repartidor que lo entregó (historial-E14). Las dos responden igual.
+ */
 export async function calificarPedido(
   token: string,
   idPublico: string,
   solicitud: SolicitudDeCalificacion,
+  calificado: Calificado = 'servicio',
 ): Promise<{ ok: true; datos: CalificacionDelPedido } | FallaAlCalificar> {
-  const { ruta, calificacion: clave } = CONTRATO_DEL_HISTORIAL;
+  const { ruta, calificacion: clave, calificacionDelRepartidor } = CONTRATO_DEL_HISTORIAL;
+  const destino = calificado === 'servicio' ? clave : calificacionDelRepartidor;
   const { resultado, estado } = await pedirConEstado<unknown>(
-    `${ruta}/${encodeURIComponent(idPublico)}/${clave}`,
+    `${ruta}/${encodeURIComponent(idPublico)}/${destino}`,
     { metodo: 'POST', token, cuerpo: solicitud },
   );
   if (!resultado.ok) {

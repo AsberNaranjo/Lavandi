@@ -64,6 +64,8 @@ export const TEXTOS_DE_LOS_REPARTIDORES = {
   telefono: 'Teléfono',
   correo: 'Correo',
   tipoDeVehiculo: 'Tipo de vehículo',
+  // La que le dieron los usuarios (C-200), como la ve él en sus estadísticas.
+  calificacionPromedio: 'Calificación promedio',
   // El alta (imágenes 15 a 17): la plaza se elige en la hoja del Selector, con las plazas del alta.
   plazaParaElAlta: 'Plaza para el alta',
   eligeLaPlaza: 'Elige la plaza',

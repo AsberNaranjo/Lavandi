@@ -4,10 +4,12 @@
 // pantalla no tiene componente propio (design.md de historial-y-calificacion, Open Questions) y se arma con los tokens
 // (ADR-0013), como la tarjeta del mock A13 y la imagen a13-historial de la Propuesta 04.
 //
-// Abajo, la calificación del servicio (historial-E06), solo donde el contrato de la API la permite, en la lectura
-// provisional de BR-25: "Calificar" en un pedido Entregado sin calificar, que abre la calificación, y "Calificaste 4 de
-// 5" en uno ya calificado, una sola vez. Va fuera de la parte que abre el seguimiento, para que el lector de pantalla
-// llegue a ella por separado.
+// Abajo, las calificaciones (historial-E06, E11 y E14), solo donde el contrato de la API las permite, en la lectura
+// provisional de BR-25: "Calificaste 4 de 5" por el servicio ya calificado y "Al repartidor, 5 de 5" por el repartidor
+// ya calificado, una sola vez cada uno; y, si falta alguna en un pedido Entregado, el enlace que abre la calificación:
+// "Calificar" si falta el servicio, o "Calificar al repartidor" si solo falta él (C-200). El repartidor solo se ofrece si
+// lo entregó él (historial-E16). Va fuera de la parte que abre el seguimiento, para que el lector de pantalla llegue a
+// ella por separado.
 //
 // Del mock no entran: el total, que espera los precios (DD-010); los servicios, que la lista no trae; ni "Repetir"
 // (historial-E05, bloqueado por BR-25).
@@ -19,8 +21,11 @@ import { Enlace } from '../piezas/Enlace';
 import { InsigniaDeEstado } from '../piezas/InsigniaDeEstado';
 import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, grosor, radio, tipografia } from '../tema/theme';
-import type { PedidoDelHistorial } from './api';
+import { porCalificar, type PedidoDelHistorial } from './api';
 import {
+  alRepartidorALaVista,
+  alRepartidorParaLeer,
+  calificarAlRepartidorParaLeer,
   calificarParaLeer,
   calificasteALaVista,
   calificasteParaLeer,
@@ -30,9 +35,6 @@ import {
   TEXTOS_DEL_HISTORIAL,
 } from './textos';
 
-// El estado en que el pedido se puede calificar, en la lectura provisional de BR-25 (design.md, decisión 6).
-const SE_CALIFICA_EN = 'entregado';
-
 interface Propiedades {
   pedido: PedidoDelHistorial;
   alTocar: () => void;
@@ -40,8 +42,9 @@ interface Propiedades {
 }
 
 export function TarjetaDePedido({ pedido, alTocar, alCalificar }: Propiedades) {
-  const { id_publico: idPublico, folio, fecha, lavanderia, estado, calificacion } = pedido;
-  const sePuedeCalificar = estado.codigo === SE_CALIFICA_EN && calificacion === null;
+  const { id_publico: idPublico, folio, fecha, lavanderia, estado, calificacion, repartidor } = pedido;
+  const falta = porCalificar(pedido);
+  const delRepartidor = repartidor?.calificacion ?? null;
   return (
     <View style={estilos.tarjeta}>
       <Pressable
@@ -67,7 +70,7 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar }: Propiedades) {
         <Text style={[estilos.lavanderia, letra('cuerpo', 'semifuerte')]}>{lavanderia.nombre}</Text>
         <Text style={[estilos.fecha, letra('cuerpo', 'regular')]}>{fechaDelPedido(fecha)}</Text>
       </Pressable>
-      {calificacion || sePuedeCalificar ? (
+      {calificacion || delRepartidor || falta.length > 0 ? (
         <View style={estilos.pie} testID={`calificacion-${idPublico}`}>
           {calificacion ? (
             <Text
@@ -76,9 +79,24 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar }: Propiedades) {
             >
               {calificasteALaVista(calificacion.estrellas)}
             </Text>
-          ) : (
+          ) : null}
+          {delRepartidor ? (
+            <Text
+              accessibilityLabel={alRepartidorParaLeer(delRepartidor.estrellas)}
+              style={[estilos.calificada, letra('cuerpo', 'regular')]}
+            >
+              {alRepartidorALaVista(delRepartidor.estrellas)}
+            </Text>
+          ) : null}
+          {falta.includes('servicio') ? (
             <Enlace texto={TEXTOS_DEL_HISTORIAL.calificar} paraLeer={calificarParaLeer(folio)} alTocar={alCalificar} />
-          )}
+          ) : falta.includes('repartidor') ? (
+            <Enlace
+              texto={TEXTOS_DEL_HISTORIAL.calificarAlRepartidor}
+              paraLeer={calificarAlRepartidorParaLeer(folio)}
+              alTocar={alCalificar}
+            />
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -124,6 +142,7 @@ const estilos = StyleSheet.create({
   pie: {
     minHeight: accesibilidad.area_tactil_minima_dp,
     justifyContent: 'center',
+    gap: espaciado[1],
     paddingHorizontal: espaciado[4],
     borderTopWidth: grosor.control,
     borderTopColor: color.semantico.borde,

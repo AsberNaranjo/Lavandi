@@ -11,7 +11,11 @@
 //     GET repartidores/{id_publico}     { "repartidor": <la ficha> }, y lo mismo responden la edición, el alta, la
 //                                       suspensión, su levantamiento y la baja
 //     <la ficha> = { id_publico, nombre, telefono, correo, foto: { url, vence_en } | null, tipo_vehiculo, estado,
-//                    plaza: { nombre } | null, transiciones: [...] }
+//                    plaza: { nombre } | null, calificacion_promedio: number | null, numero_de_calificaciones,
+//                    transiciones: [...] }
+//                                       "calificacion_promedio": el de las que le dieron los usuarios, el mismo de sus
+//                                       estadísticas (C-200); null sin ninguna. Un servidor que todavía no lo manda
+//                                       cuenta como sin calificaciones
 //                                       "transiciones": las que su estado permite ahora, en el orden de los botones del
 //                                       panel (dar_de_alta, suspender, levantar_suspension, dar_de_baja), como la ficha
 //                                       de la lavandería
@@ -27,6 +31,7 @@
 // respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
 import { agregarFoto, type FotoDelTelefono } from '../../configuracion/foto-del-formulario';
 import { esObjeto, fotoFirmada, type FotoFirmada } from '../../configuracion/lectura';
+import { leerPromedioDeCalificaciones, type PromedioDeCalificaciones } from '../../historial-lavanderia/api';
 import type { PedirALaAdministracion, ResultadoDeLaAdministracion } from '../api';
 
 /** Las rutas y los campos de la gestión de repartidores, bajo /api/administracion, en un solo lugar para ajustarlos. */
@@ -61,8 +66,8 @@ export interface RepartidorEnLaLista {
   plaza: { nombre: string } | null;
 }
 
-/** La ficha del repartidor, como sale en todas las respuestas que la traen. */
-export interface RepartidorDeLaAdministracion extends RepartidorEnLaLista {
+/** La ficha del repartidor, como sale en todas las respuestas que la traen, con su calificación promedio (C-200). */
+export interface RepartidorDeLaAdministracion extends RepartidorEnLaLista, PromedioDeCalificaciones {
   telefono: string | null;
   correo: string;
   /** La URL firmada vence: al volver a pedir al repartidor llega otra. */
@@ -230,7 +235,8 @@ function leerLaFicha(fila: unknown): RepartidorDeLaAdministracion | null {
     return null;
   }
   const foto = fila.foto === null ? null : fotoFirmada(fila.foto);
-  if (fila.foto !== null && !foto) {
+  const promedio = leerPromedioDeLaFicha(fila);
+  if ((fila.foto !== null && !foto) || !promedio) {
     return null;
   }
   return {
@@ -239,8 +245,17 @@ function leerLaFicha(fila: unknown): RepartidorDeLaAdministracion | null {
     correo: fila.correo,
     foto,
     tipo_vehiculo: fila.tipo_vehiculo,
+    ...promedio,
     transiciones: fila.transiciones,
   };
+}
+
+/** Su calificación promedio; sin los dos campos, de un servidor que todavía no los manda, sin calificaciones. */
+function leerPromedioDeLaFicha(fila: Record<string, unknown>): PromedioDeCalificaciones | null {
+  if (fila.calificacion_promedio === undefined && fila.numero_de_calificaciones === undefined) {
+    return { calificacion_promedio: null, numero_de_calificaciones: 0 };
+  }
+  return leerPromedioDeCalificaciones(fila);
 }
 
 function esTransicion(valor: unknown): valor is TransicionDelRepartidor {

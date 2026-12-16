@@ -1,7 +1,8 @@
 // Los textos del Módulo C, del socio repartidor (openspec/changes/repartidor), juntos para revisarlos en un solo lugar.
 // Los títulos son los de las imágenes del Módulo C de la Propuesta 04 (c01-registro a c05-estadisticas). Los errores de
 // cada dato del registro, los nombres de los estados y los de los botones los da el servidor; aquí viven los mensajes que
-// pasan en el teléfono. Sin montos, ingreso ni calificación: esperan DD-019, DD-013 y DD-052 (repartidor-E26, E27 y E29).
+// pasan en el teléfono. Sin montos ni ingreso: esperan DD-019 y DD-013 (repartidor-E26 y E29). La calificación que
+// recibe es la de las estadísticas y el historial (C-200, repartidor-E27).
 import { MENSAJES } from '../acceso/mensajes';
 import type { Ventana } from '../agenda/api';
 import { eleccionEnTexto } from '../agenda/textos';
