@@ -57,7 +57,7 @@ export interface Vista {
 /**
  * Lo que dibuja el mapa:
  * - marcador: un círculo que se toca, lleno con el color de acción o hueco con su borde, con o sin letra, y con o sin
- *   título: un letrero fijo encima, como el nombre de cada lavandería del mapa de inicio (cercanas-E27);
+ *   título: un letrero fijo encima, como el nombre de la lavandería elegida en el mapa de inicio (cercanas-E27);
  * - circulo: un círculo con su radio en metros, que no se toca;
  * - poligono: una figura con sus contornos, el primero por fuera y los demás sus huecos, que no se toca;
  * - letrero: unos renglones sobre la superficie, centrados en su punto, que no se tocan;

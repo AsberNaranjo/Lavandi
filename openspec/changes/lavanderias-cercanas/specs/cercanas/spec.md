@@ -151,8 +151,9 @@ Criterio: A43-2 (tramo "elegir lavandería"), A43-6 (F-A03)
 - **ENTONCES** el mapa encuadra el punto de la persona y sus lavanderías más cercanas, por su distancia, tantas como diga
   la configuración de la app (`EXPO_PUBLIC_MAPA_LAVANDERIAS_A_ENCUADRAR`; vacía, cinco), sin que haya que alejarlo
 - **Y** vuelve a encuadrar solo si cambian las lavanderías que entran; sin lavanderías, se queda alrededor de la persona
-- **Y** cada pin dice el nombre de su lavandería: el nativo al tocarlo, el alterno en un letrero fijo encima, y la
-  lavandería elegida se distingue
+- **Y** el pin que se toca dice el nombre de su lavandería: el nativo en su globo, el alterno en un letrero encima,
+  y la lavandería elegida se distingue; los demás pines no llevan letrero, para que no se encimen, y el lector de
+  pantalla dice el nombre de cada uno
 
 D → `design.md`, decisión 11 (P11 de la auditoría del 2026-12-15; E12 de la prueba como cliente nuevo)
 

@@ -66,9 +66,12 @@ una sesión de mapa por búsqueda y distancia en línea recta. Lo que falta es d
     `EXPO_PUBLIC_MAPA_LAVANDERIAS_A_ENCUADRAR`, cinco si va vacía: es un valor técnico, de cuántos pines caben a la
     vista, no un dato del negocio. Vuelve a encuadrar solo si cambian las que entran (su firma), para no mover lo que la
     persona ya acomodó. El nativo usa `fitToCoordinates` después de `onMapReady`, como el monitoreo; el alterno, el
-    `encuadrar` de su página. El nombre: en el nativo, el `title` del `Marker`, que el mapa muestra al tocarlo; en el
-    alterno, un letrero fijo encima de cada marcador (el `titulo` de la figura, un tooltip permanente de Leaflet con el
-    texto puesto como texto), y el marcador de la lavandería elegida va hueco. No cambia la consulta.
+    `encuadrar` de su página. El nombre, solo en el pin que se toca: en el nativo, el `title` del `Marker`, que el
+    mapa muestra al tocarlo; en el alterno, un letrero encima del marcador elegido (el `titulo` de la figura, un
+    tooltip de Leaflet con el texto puesto como texto), que además va hueco. Al principio llevaban letrero todos los
+    marcadores del alterno, y en el teléfono se enciman entre sí y tapan el mapa (las cuatro de La Laguna, el
+    2026-12-15): ahora solo el elegido. El lector de pantalla sigue diciendo el nombre de cada marcador. No cambia la
+    consulta.
 
 ## Tablas y migración
 
