@@ -255,8 +255,34 @@ Criterio: A43-6
 - **DADO** cuentas de distintos segmentos con dispositivo registrado
 - **CUANDO** la administración manda un aviso a un segmento
 - **ENTONCES** solo lo reciben las cuentas de ese segmento
+- **Y** el segmento es un papel (usuarios, socios lavandería o socios repartidores), una plaza activa, o los dos; sin
+  ninguno, el aviso es global, como administracion-E23
+- **Y** la plaza del usuario es la de alguna de sus direcciones guardadas; la del socio lavandería, la de su
+  lavandería; la del repartidor, la de su alta; una dirección borrada no cuenta, y la administración no es de ninguna
+  plaza
+- **Y** un papel que no es de los tres o una plaza que no está activa se rechazan bajo su campo, y no sale nada
+- **Y** la lista de avisos dice a quién iba cada uno y a cuántas cuentas y teléfonos salió
 
-SIN RESPUESTA — bloquea: administracion-E24 (BR-32; DD-113)
+Lectura provisional de DD-113, recomendación de Claude; la DD sigue abierta: el segmento es papel × plaza
+(`App\Avisos\SegmentoDelAviso`). Por actividad reciente, la tercera recomendación de BR-32, no entra. Si EL CLIENTE
+define otros segmentos, cambia esa clase y este escenario.
+
+#### Scenario: administracion-E50 — Antes de mandarlo, a cuántos le llega
+
+- **DADO** cuentas de distintos segmentos con teléfono registrado, una de ellas con dos teléfonos
+- **CUANDO** la administración elige el papel y la plaza del aviso
+- **ENTONCES** "A quién le llega" dice a cuántas cuentas y a cuántos teléfonos saldría ahora ("Le llega a 1 cuenta.
+  Sale a 2 teléfonos registrados."), contados con la misma regla que el envío
+- **Y** la confirmación de "Mandar aviso" dice lo mismo
+
+#### Scenario: administracion-E51 — El mismo aviso no sale dos veces
+
+- **DADO** un aviso que la administración ya mandó con una clave de envío
+- **CUANDO** el mismo aviso llega otra vez con la misma clave (un doble toque, un reintento tras un corte), o el trabajo
+  de la cola que lo reparte corre dos veces
+- **ENTONCES** no se guarda otro aviso ni se pone en cola otro envío: se devuelve el que ya salió
+- **Y** la misma clave con otro título, texto o segmento se rechaza
+- **Y** los envíos salen en tandas por minuto (`avisos.masivo_por_minuto`), no todos de golpe
 
 ### Requirement: La administración en la app
 
