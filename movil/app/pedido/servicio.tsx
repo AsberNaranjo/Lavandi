@@ -5,13 +5,16 @@
 // los que entrega el servidor; uno solo mientras DD-098 siga abierta.
 //
 // - Con el servicio elegido, "¿Qué llevas?": las prendas de la libreta de su grupo (lavandería y planchaduría para el
-//   lavado estándar y con planchado; tintorería para el lavado en seco) y cuántas piezas de cada una. Las que tienen
-//   peso se cobran por kilo; las demás, por pieza.
+//   lavado estándar y con planchado; tintorería para el lavado en seco) y cuántas piezas de cada una, por categoría y
+//   con un buscador (src/pedido/ListaDePrendas.tsx). Las que tienen peso se cobran por kilo; las demás, por pieza.
 // - Si el servicio se cobra por kilo, "Otras prendas (kilos aproximados)", para lo que no está en la lista: ninguno, o
 //   entre el mínimo y el máximo que dio el servidor, en su paso.
 // - Debajo, el desglose del precio estimado, que cambia con el servicio, las prendas y los kilos, y cuándo se paga.
-// - "Continuar" guarda el servicio, las prendas y los kilos en el pedido en curso y pasa a fecha y hora. Sin tipo, o sin
-//   prendas ni kilos, no avanza y lo dice.
+// - Fija encima de "Continuar", siempre a la vista mientras se eligen las prendas, una línea con lo que lleva: "3
+//   prendas · 1.55 kg · $17.05". Sin tipo, o sin prendas ni kilos, dice qué falta y "Continuar" no se activa
+//   (perfil-lavanderia-E13, confirmacion-E16). Con un precio estimado debajo del monto mínimo del pedido, dice el mínimo y
+//   "Continuar" tampoco se activa (confirmacion-E20).
+// - "Continuar" guarda el servicio, las prendas y los kilos en el pedido en curso y pasa a fecha y hora.
 //
 // La composición es la de la imagen a06-servicio de la Propuesta 04 y el tablero "Servicio" de la Propuesta 5
 // corregida (C-233). Del mock no entran elegir varios tipos (DD-098) ni la nota del precio al pesar: lo que pasa si al
@@ -29,14 +32,13 @@ import { ajustarKilos, centavosDeTexto, pesosEnTexto } from '../../src/pedido/ki
 import { ListaDePrendas } from '../../src/pedido/ListaDePrendas';
 import { OpcionDeServicio } from '../../src/pedido/OpcionDeServicio';
 import { elegirServicio, limitesDeKilos, usePedidoEnCurso } from '../../src/pedido/pedidoEnCurso';
-import { estimar, prendasDelServicio, type PrendaElegida } from '../../src/pedido/prendas';
+import { estimar, piezasQueLleva, prendasDelServicio, type PrendaElegida } from '../../src/pedido/prendas';
 import { RUTA_DE_FECHA_Y_HORA } from '../../src/pedido/rutas';
 import { SelectorDeKilos } from '../../src/pedido/SelectorDeKilos';
-import { pasoDelPedido, TEXTOS_DE_LAS_PRENDAS, TEXTOS_DEL_PEDIDO } from '../../src/pedido/textos';
+import { lineaDeLoQueLlevas, pasoDelPedido, TEXTOS_DE_LAS_PRENDAS, TEXTOS_DEL_PEDIDO } from '../../src/pedido/textos';
 import { usePrendas } from '../../src/pedido/usePrendas';
 import type { CodigoDeServicio } from '../../src/perfil/api';
 import { Boton } from '../../src/piezas/Boton';
-import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Presentacion } from '../../src/piezas/Presentacion';
 import { TituloDeSeccion } from '../../src/piezas/TituloDeSeccion';
@@ -56,8 +58,6 @@ export default function SeleccionDeServicio() {
   const [kilos, setKilos] = useState<number>(() =>
     limites && pedido?.kilos ? ajustarKilos(pedido.kilos, limites) : 0,
   );
-  // Si la persona intentó continuar sin elegir (perfil-lavanderia-E13 y confirmacion-E16).
-  const [intento, setIntento] = useState(false);
 
   if (!pedido || !limites) {
     return <Redirect href="/inicio" />;
@@ -74,6 +74,7 @@ export default function SeleccionDeServicio() {
   // El monto mínimo del pedido (confirmacion-E20): con un precio estimado debajo, no se continúa.
   const minimo = pedido.lavanderia.monto_minimo ? centavosDeTexto(pedido.lavanderia.monto_minimo) : null;
   const noAlcanza = minimo !== null && estimado?.total != null && llevaAlgo && estimado.total < minimo;
+  const listo = elegido !== null && llevaAlgo && !noAlcanza;
   const piezas = Object.fromEntries(lleva.map(({ prenda, piezas: cuantas }) => [prenda.id_publico, cuantas]));
 
   function cambiarPiezas(prenda: PrendaElegida['prenda'], cuantas: number) {
@@ -85,21 +86,11 @@ export default function SeleccionDeServicio() {
 
   function continuar() {
     if (elegido === null || !llevaAlgo || noAlcanza) {
-      setIntento(true);
       return;
     }
     elegirServicio(elegido, kilosDeOtras, lleva);
     router.push(RUTA_DE_FECHA_Y_HORA);
   }
-
-  const falta =
-    intento && elegido === null
-      ? TEXTOS_DEL_PEDIDO.faltaElServicio
-      : intento && !llevaAlgo
-        ? TEXTOS_DE_LAS_PRENDAS.faltaQueLlevas
-        : intento && noAlcanza && minimo !== null
-          ? TEXTOS_DE_LAS_PRENDAS.pedidoMinimo(pesosEnTexto(minimo))
-          : undefined;
 
   return (
     <Pantalla
@@ -107,8 +98,25 @@ export default function SeleccionDeServicio() {
       encabezado={{ titulo: pasoDelPedido(1), alRegresar: regresar }}
       acciones={
         <>
-          <MensajeDeError texto={falta} />
-          <Boton onPress={continuar}>{TEXTOS_DEL_PEDIDO.continuar}</Boton>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[estilos.loQueLlevas, letra('cuerpo', 'semifuerte')]}
+            testID="linea-de-lo-que-llevas"
+          >
+            {lineaDeLoQueLlevas(elegido !== null, piezasQueLleva(lleva), estimado)}
+          </Text>
+          {noAlcanza && minimo !== null ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[estilos.aviso, letra('cuerpo', 'regular')]}
+              testID="pedido-minimo"
+            >
+              {TEXTOS_DE_LAS_PRENDAS.pedidoMinimo(pesosEnTexto(minimo))}
+            </Text>
+          ) : null}
+          <Boton onPress={continuar} deshabilitado={!listo}>
+            {TEXTOS_DEL_PEDIDO.continuar}
+          </Boton>
         </>
       }
     >
@@ -119,11 +127,7 @@ export default function SeleccionDeServicio() {
             key={opcion.codigo}
             servicio={opcion}
             elegida={opcion.codigo === elegido}
-            alElegir={() => {
-              setElegido(opcion.codigo);
-              // El aviso de lo que faltaba se va; si todavía falta algo, lo dice el siguiente "Continuar".
-              setIntento(false);
-            }}
+            alElegir={() => setElegido(opcion.codigo)}
           />
         ))}
       </View>
@@ -168,5 +172,11 @@ const estilos = StyleSheet.create({
   aviso: {
     color: color.estado.atencion,
     fontSize: tipografia.escala.menor,
+  },
+  loQueLlevas: {
+    color: color.semantico.texto,
+    fontSize: tipografia.escala.cuerpo,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
 });

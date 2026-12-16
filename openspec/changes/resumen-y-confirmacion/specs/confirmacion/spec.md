@@ -94,7 +94,10 @@ un hueco del contrato que resolvió Arthur (C-299): lo que trae peso se cobra po
 - **CUANDO** la persona elige lavado estándar
 - **ENTONCES** ve las prendas de lavandería y planchaduría, cada una con su peso por kilo o su precio por pieza y con
   "−" y "+" para sus piezas, y los kilos aproximados de otras prendas, que empiezan en ninguno
-- **Y** sin prendas ni kilos no puede continuar, y la app le pide que agregue alguna de las dos
+- **Y** las prendas van por su categoría de la libreta, en secciones que se abren y se cierran, abiertas al llegar solo
+  las que ya llevan piezas, con un buscador por nombre o variante que no distingue mayúsculas ni acentos
+- **Y** junto a "Continuar", siempre a la vista, una línea dice lo que lleva, sus kilos y su precio estimado ("3 prendas
+  · 0.98 kg · $44.10"); sin prendas ni kilos dice "Agrega lo que llevas" y "Continuar" no se activa
 - **Y** con ellas, el pedido en curso guarda el servicio, sus prendas con sus piezas y los kilos de otras prendas, y el
   resumen los muestra con su precio estimado
 - **Y** al aceptar el resumen, el servidor guarda en `pedido_servicios` los kilos del servicio en `cantidad_estimada`
@@ -149,9 +152,9 @@ lavandería. Un servicio que no se cobra por kilo y llega con kilos se rechaza e
 #### Scenario: confirmacion-E20 — El pedido mínimo
 
 - **DADO** un monto mínimo del pedido en la configuración, por omisión $10.00
-- **CUANDO** la persona lleva prendas o kilos cuyo precio estimado queda debajo, y toca "Continuar" en el paso del
-  servicio
-- **ENTONCES** la app dice "El pedido mínimo es de $10.00; agrega más prendas." y no avanza; con más prendas, sí
+- **CUANDO** la persona lleva prendas o kilos cuyo precio estimado queda debajo, en el paso del servicio
+- **ENTONCES** junto a "Continuar" la app dice "El pedido mínimo es de $10.00; agrega más prendas." y el botón no se
+  activa; con más prendas, sí
 - **Y** si el resumen llega al servidor con un precio estimado debajo, responde 422 en `monto` con el mismo mensaje y no
   crea nada; la app lo dice en el resumen
 - **Y** el perfil de la lavandería da el mínimo, en texto con dos decimales; sin mínimo configurado, `null`

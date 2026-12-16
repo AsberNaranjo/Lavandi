@@ -4,7 +4,8 @@
 // confirmación.
 import { MENSAJES, mensajeGeneral } from '../acceso/mensajes';
 import type { FallaAlCrear, Pedido } from './api';
-import { kilosDelServidorEnTexto } from './kilos';
+import { kilosDelServidorEnTexto, kilosEnTexto, pesosEnTexto } from './kilos';
+import type { Estimado } from './prendas';
 
 const PASOS_DEL_PEDIDO = 4;
 
@@ -48,8 +49,13 @@ export const TEXTOS_DE_LAS_PRENDAS = {
   quitar: (prenda: string) => `Quitar una pieza de ${prenda}`,
   agregar: (prenda: string) => `Agregar una pieza de ${prenda}`,
   piezas: (prenda: string) => `Piezas de ${prenda}`,
-  // Sin prendas ni kilos de otras prendas no se continúa.
-  faltaQueLlevas: 'Agrega tus prendas o los kilos aproximados de otras prendas.',
+  // El buscador y las categorías de la libreta, que se abren y se cierran.
+  buscar: 'Buscar prenda',
+  sinResultados: (busqueda: string) => `No encontramos prendas con «${busqueda}».`,
+  elegidasEnLaCategoria: (piezas: number) => (piezas === 1 ? '1 elegida' : `${piezas} elegidas`),
+  // La línea fija junto a "Continuar": lo que lleva, o que falta; sin nada, el botón no se activa.
+  agregaLoQueLlevas: 'Agrega lo que llevas',
+  prendas: (piezas: number) => (piezas === 1 ? '1 prenda' : `${piezas} prendas`),
   // Debajo del monto mínimo, el mismo que valida el servidor (confirmacion-E20), no se continúa.
   pedidoMinimo: (monto: string) => `El pedido mínimo es de ${monto}; agrega más prendas.`,
   // El desglose del precio estimado.
@@ -107,6 +113,27 @@ export const TEXTOS_DE_LA_CONFIRMACION = {
   noEncontrado: 'No encontramos este pedido.',
   volverAlInicio: 'Volver al inicio',
 } as const;
+
+/**
+ * La línea fija junto a "Continuar" en el paso del servicio, siempre a la vista mientras se eligen las prendas: "3
+ * prendas · 1.55 kg · $17.05". Sin tipo de servicio, o sin prendas ni kilos, dice qué falta.
+ */
+export function lineaDeLoQueLlevas(servicioElegido: boolean, piezas: number, estimado: Estimado | null): string {
+  if (!servicioElegido) {
+    return TEXTOS_DEL_PEDIDO.faltaElServicio;
+  }
+  const kilos = estimado?.kilos ?? 0;
+  if (piezas === 0 && kilos === 0) {
+    return TEXTOS_DE_LAS_PRENDAS.agregaLoQueLlevas;
+  }
+  return [
+    piezas > 0 ? TEXTOS_DE_LAS_PRENDAS.prendas(piezas) : null,
+    kilos > 0 ? kilosEnTexto(kilos) : null,
+    estimado?.total ? pesosEnTexto(estimado.total) : null,
+  ]
+    .filter((parte) => parte !== null)
+    .join(' · ');
+}
 
 /**
  * Debajo del monto del pedido, en la pantalla de pago y en la confirmación (pago-E32): de dónde sale, los kilos que

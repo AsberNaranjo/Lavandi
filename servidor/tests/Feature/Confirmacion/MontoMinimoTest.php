@@ -24,7 +24,7 @@ use Tests\TestCase;
  *
  * La lavandería de prueba cobra el lavado estándar a $18.00 el kilo. Los montos son de prueba.
  *
- * Escenario: confirmacion-E20 · Spec: openspec/changes/resumen-y-confirmacion/specs/confirmacion/spec.md · Tarea 3.7
+ * Escenario: confirmacion-E20 · Spec: openspec/changes/resumen-y-confirmacion/specs/confirmacion/spec.md · Tarea 3.8
  */
 class MontoMinimoTest extends TestCase
 {
