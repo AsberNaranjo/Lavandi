@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Feature\Agenda\Soporte\AgendaDePrueba;
 use Tests\Feature\Confirmacion\Soporte\PedidosDePrueba;
+use Tests\Feature\Confirmacion\Soporte\PrendasDePrueba;
 use Tests\Feature\PerfilLavanderia\Soporte\LavanderiasDePrueba;
 use Tests\Feature\Plazas\Soporte\PlazasDePrueba;
 use Tests\TestCase;
@@ -33,6 +34,7 @@ class KilosEstimadosTest extends TestCase
     use LavanderiasDePrueba;
     use PedidosDePrueba;
     use PlazasDePrueba;
+    use PrendasDePrueba;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -102,8 +104,9 @@ class KilosEstimadosTest extends TestCase
     public static function kilosQueNoSirven(): array
     {
         return [
-            'sin kilos' => [null, 'Falta cuántos kilos calculas que llevas.'],
-            'en blanco' => ['', 'Falta cuántos kilos calculas que llevas.'],
+            // Sin prendas del catálogo, los kilos de otras prendas son obligatorios (C-298).
+            'sin kilos ni prendas' => [null, 'Agrega tus prendas o los kilos aproximados de otras prendas.'],
+            'en blanco' => ['', 'Agrega tus prendas o los kilos aproximados de otras prendas.'],
             'texto' => ['cinco', 'Los kilos van en número.'],
             'una lista' => [[5], 'Los kilos van en número.'],
             'cero' => [0, 'Los kilos van de 1 a 50.'],
@@ -212,7 +215,7 @@ class KilosEstimadosTest extends TestCase
         $this->assertStringContainsString('PROVISIONALES', $archivo);
     }
 
-    #[TestDox('confirmacion-E16: un servicio que no se cobra por kilo no se pide por kilos: se rechaza en servicio, sin crear el pedido')]
+    #[TestDox('confirmacion-E19: un servicio que no se cobra por kilo, como el lavado en seco, no se pide por kilos: se rechaza en servicio; con sus prendas de tintorería por pieza, sí (C-299)')]
     public function test_confirmacion_e16_un_servicio_que_no_es_por_kilo_se_rechaza(): void
     {
         // Una unidad de prueba: el lavado en seco espera la suya (DD-010).
@@ -230,8 +233,20 @@ class KilosEstimadosTest extends TestCase
 
         $this->aceptarResumen($cuenta, $this->resumen($this->direccionDe($cuenta), datos: ['servicio' => 'seco']))
             ->assertUnprocessable()
-            ->assertJsonPath('errors.servicio', ['Ese servicio todavía no se puede pedir por kilos.']);
+            ->assertJsonPath('errors.servicio', ['Ese servicio no se cobra por kilo: agrega tus prendas por pieza.']);
 
         $this->assertSame(0, Pedido::count());
+
+        $this->cargarPrendasDePrueba();
+        $deTintoreria = $this->prenda('Prenda de tintorería D', 'Normal');
+
+        $this->aceptarResumen($cuenta, $this->resumen($this->direccionDe($cuenta), datos: [
+            'servicio' => 'seco',
+            'kilos' => null,
+            'prendas' => [['prenda' => $deTintoreria->id_publico, 'piezas' => 2]],
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('pedido.servicios.0.cantidad_estimada', null)
+            ->assertJsonPath('pedido.monto_estimado', '234.00');
     }
 }

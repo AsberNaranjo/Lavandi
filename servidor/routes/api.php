@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BorradoDeCuentaController;
 use App\Http\Controllers\Api\CalificacionesController;
 use App\Http\Controllers\Api\CancelacionesController;
 use App\Http\Controllers\Api\CatalogoDelTerritorioController;
+use App\Http\Controllers\Api\CatalogoDePrendasController;
 use App\Http\Controllers\Api\CuentaController;
 use App\Http\Controllers\Api\DireccionesController;
 use App\Http\Controllers\Api\DispositivosController;
@@ -86,6 +87,9 @@ Route::middleware(['auth:sanctum', 'autorizar:usuario,lavanderia,repartidor'])->
 });
 
 Route::middleware(['auth:sanctum', 'autorizar:usuario'])->group(function () {
+
+    // El catálogo de prendas de la libreta, para decir qué lleva el pedido (C-298 y C-299). Sin datos personales.
+    Route::get('catalogos/prendas', CatalogoDePrendasController::class)->name('catalogos.prendas');
 
     // Las lavanderías cercanas a un punto (lavanderias-cercanas).
     Route::get('lavanderias/cercanas', LavanderiasCercanasController::class)->name('lavanderias.cercanas');

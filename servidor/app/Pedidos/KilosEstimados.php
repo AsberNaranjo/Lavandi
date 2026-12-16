@@ -53,7 +53,9 @@ final class KilosEstimados
         return [
             // Solo el primer error: un texto que no es número no lleva además el del rango.
             'bail',
-            'required',
+            // Los de otras prendas (C-298): sin prendas del catálogo, son obligatorios.
+            'nullable',
+            'required_without:prendas',
             'numeric',
             'decimal:0,2',
             'min:'.$this->minimo,
@@ -72,7 +74,7 @@ final class KilosEstimados
         $rango = sprintf('Los kilos van de %s a %s.', self::enTexto($this->minimo), self::enTexto($this->maximo));
 
         return [
-            'kilos.required' => 'Falta cuántos kilos calculas que llevas.',
+            'kilos.required_without' => 'Agrega tus prendas o los kilos aproximados de otras prendas.',
             'kilos.numeric' => 'Los kilos van en número.',
             'kilos.decimal' => 'Los kilos van con hasta dos decimales.',
             'kilos.min' => $rango,

@@ -105,8 +105,11 @@ class CrearPedidoTest extends TestCase
                 'unidad' => ['codigo' => 'kg', 'nombre' => 'kilo'],
                 'precio_unitario' => '18.00',
                 'cantidad_estimada' => '5.50',
+                // Sin prendas del catálogo, todos sus kilos son de otras prendas (C-298).
+                'cantidad_otras_prendas' => '5.50',
                 'monto_estimado' => self::PRECIO_ESTIMADO_DE_PRUEBA,
             ]],
+            'prendas' => [],
             'zona_horaria' => 'America/Mexico_City',
             'ventana' => [
                 'inicio' => '2026-12-03T11:00:00-06:00',

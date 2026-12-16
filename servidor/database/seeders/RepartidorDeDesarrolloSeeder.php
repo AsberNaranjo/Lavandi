@@ -55,7 +55,7 @@ class RepartidorDeDesarrolloSeeder extends Seeder
 
     private const LAVANDERIA = 'Lavandería de prueba Durango Norte';
 
-    /** Los kilos que calcula el usuario de prueba en cada pedido: ficticios, para sembrar (C-296). */
+    /** Los kilos de otras prendas que calcula el usuario de prueba en cada pedido: ficticios, para sembrar (C-298). */
     private const KILOS = '5.00';
 
     /** Un punto de la zona de prueba Durango Centro, cerca de la lavandería de prueba Durango Norte. */
@@ -258,6 +258,7 @@ class RepartidorDeDesarrolloSeeder extends Seeder
             $usuario,
             $lavanderia,
             'estandar',
+            [],
             self::KILOS,
             ['inicio' => $datos['inicio'], 'fin' => $datos['fin']],
             $direcciones,

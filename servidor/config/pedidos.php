@@ -63,4 +63,15 @@ return [
         'paso' => env('PEDIDOS_KILOS_PASO', '0.5'),
     ],
 
+    /*
+     * Las prendas que la persona agrega de la libreta (C-298 y C-299; App\Pedidos\PrendasDelPedido): cuántas distintas en
+     * un pedido y cuántas piezas de cada una, a lo más. Son límites técnicos, PROVISIONALES, para proteger el pedido de un
+     * error de captura; no son datos del negocio. Desde C-298, "kilos" de arriba son los aproximados de otras prendas, las
+     * que no están en la libreta: con prendas, pueden faltar.
+     */
+    'prendas' => [
+        'lineas_maximas' => (int) env('PEDIDOS_PRENDAS_DISTINTAS_MAXIMAS', 100),
+        'piezas_maximas' => (int) env('PEDIDOS_PIEZAS_MAXIMAS', 99),
+    ],
+
 ];

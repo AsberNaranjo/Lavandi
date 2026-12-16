@@ -97,7 +97,8 @@ class MigracionTest extends TestCase
             [
                 'id_pedido_servicios', 'id_pedidos', 'id_plazas', 'id_tipos_servicio', 'id_unidades_medida',
                 'cantidad_estimada', 'cantidad_real', 'precio_unitario', 'monto_estimado', 'monto_real',
-                'created_at', 'updated_at',
+                // Los kilos de otras prendas, que agregó la migración de las prendas (C-298).
+                'created_at', 'updated_at', 'cantidad_otras_prendas',
             ],
             Schema::getColumnListing('pedido_servicios'),
         );

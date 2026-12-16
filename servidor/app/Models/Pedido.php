@@ -327,6 +327,16 @@ class Pedido extends Modelo
     }
 
     /**
+     * Las prendas que la persona agregó y cuántas, copiadas al crear el pedido (C-298 y C-299).
+     *
+     * @return HasMany<PedidoPrenda, $this>
+     */
+    public function prendas(): HasMany
+    {
+        return $this->hasMany(PedidoPrenda::class, 'id_pedidos');
+    }
+
+    /**
      * La recogida y la entrega, copiadas al crear el pedido.
      *
      * @return HasMany<PedidoDireccion, $this>

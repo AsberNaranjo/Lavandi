@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\EstadoPedido;
 use App\Models\Pedido;
+use App\Models\PedidoPrenda;
 use App\Models\PedidoServicio;
 use App\Pedidos\CambioDeEstado;
 use App\Pedidos\FotosDeEvidencia;
@@ -74,6 +75,7 @@ class PedidoDeLaLavanderiaResource extends JsonResource
         'estado',
         'servicios.tipo',
         'servicios.unidad',
+        'prendas',
     ];
 
     /**
@@ -104,6 +106,15 @@ class PedidoDeLaLavanderiaResource extends JsonResource
                     'codigo' => $servicio->unidad->codigo,
                     'nombre' => $servicio->unidad->nombre,
                 ],
+                // Los kilos que espera recoger y los de otras prendas, fuera del catálogo (C-298).
+                'cantidad_estimada' => $servicio->cantidad_estimada,
+                'cantidad_otras_prendas' => $servicio->cantidad_otras_prendas,
+            ])->values()->all(),
+            // Lo que la persona dijo que lleva, para saber qué recoge (C-298 y C-299): qué prenda y cuántas piezas.
+            'prendas' => $this->prendas->sortBy('id_pedido_prendas')->map(fn (PedidoPrenda $prenda): array => [
+                'nombre' => $prenda->nombre,
+                'variante' => $prenda->variante,
+                'piezas' => $prenda->piezas,
             ])->values()->all(),
             'zona_horaria' => $this->plaza->zona_horaria,
             // Como en el pedido del usuario: instantes con el desfase de la plaza, y la fecha y las horas en su hora.

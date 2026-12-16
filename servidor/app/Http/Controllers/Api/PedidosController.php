@@ -59,11 +59,24 @@ use Illuminate\Support\Str;
  *           "nombre": "Lavado estándar",
  *           "unidad": { "codigo": "kg", "nombre": "kilo" },
  *           "precio_unitario": "18.00",               texto en pesos, con dos decimales: el copiado al crear el pedido
- *           "cantidad_estimada": "5.50" | null,       los kilos que la persona calculó, en texto con dos decimales
- *                                                     (C-296); vacía en un pedido creado antes de pedirlos
+ *           "cantidad_estimada": "5.50" | null,       los kilos del servicio, en texto con dos decimales: los teóricos
+ *                                                     de las prendas por kilo más los de otras prendas (C-298); vacía
+ *                                                     sin kilos, como un pedido solo de prendas por pieza
+ *           "cantidad_otras_prendas": "2.00" | null,  los kilos aproximados de otras prendas, fuera del catálogo
  *           "monto_estimado": "99.00" | null          kilos por precio por kilo: lo calcula la base
  *         }
  *       ],                                            uno por ahora; varios, si DD-098 lo pide
+ *       "prendas": [                                  las que agregó la persona y cuántas, copiadas al crear el pedido
+ *         {                                           (C-298 y C-299)
+ *           "nombre": "Pantalones",
+ *           "variante": "Mezclilla" | "",
+ *           "forma_cobro": "kilo" | "pieza",
+ *           "piezas": 2,
+ *           "peso_kg": "0.600" | null,                el teórico de una pieza, en las que se cobran por kilo
+ *           "precio_pieza": "120.00" | null,          en las que se cobran por pieza
+ *           "monto": "240.00" | null                  piezas por precio, en las que se cobran por pieza
+ *         }
+ *       ],
  *       "zona_horaria": "America/Mexico_City",        la de la plaza de la lavandería
  *       "ventana": {
  *         "inicio": "2026-12-03T11:00:00-06:00",      ISO 8601 con el desfase de la plaza, como lo da la agenda
@@ -114,10 +127,16 @@ use Illuminate\Support\Str;
  *     {
  *       "lavanderia": "01jd8x6m3v2c9q4w5e7r8t0y1u",    obligatorio: el id_publico de la lavandería elegida
  *       "servicio": "estandar",                         obligatorio: el código del servicio, de los que da su perfil
- *       "kilos": 5.5,                                   obligatorio: los kilos que la persona calcula que lleva, número
- *                                                       o texto, con hasta dos decimales, entre el mínimo y el máximo
- *                                                       y en el paso que da el perfil de la lavandería en "kilos"
- *                                                       (config/pedidos.php; C-296; confirmacion-E17)
+ *       "prendas": [                                    opcional: sus prendas del catálogo y cuántas piezas de cada una
+ *         { "prenda": "01jd…", "piezas": 3 }             (GET /api/catalogos/prendas; C-298 y C-299), del grupo de su
+ *       ],                                              servicio, sin repetir, de 1 a 99 piezas (config/pedidos.php)
+ *       "kilos": 2.5,                                   los kilos aproximados de otras prendas que no están en el
+ *                                                       catálogo: número o texto, con hasta dos decimales, entre el
+ *                                                       mínimo y el máximo y en el paso que da el perfil de la
+ *                                                       lavandería en "kilos" (config/pedidos.php; C-296 y C-298;
+ *                                                       confirmacion-E17). Sin prendas, obligatorio
+ *     Los kilos del servicio son los teóricos de las prendas por kilo más estos; el precio estimado, esos kilos por el
+ *     precio por kilo más las prendas por pieza por su precio de la libreta (C-299).
  *       "ventana": {                                    obligatoria: tal como la dio
  *         "inicio": "2026-12-03T11:00:00-06:00",        GET /api/lavanderias/{id_publico}/ventanas
  *         "fin": "2026-12-03T12:00:00-06:00"
@@ -274,7 +293,8 @@ class PedidosController extends Controller
             $usuario,
             $lavanderia,
             $peticion->validated('servicio'),
-            KilosEstimados::normalizar($peticion->validated('kilos')),
+            array_values($peticion->validated('prendas') ?? []),
+            $peticion->validated('kilos') === null ? null : KilosEstimados::normalizar($peticion->validated('kilos')),
             $peticion->validated('ventana'),
             $direcciones,
         );

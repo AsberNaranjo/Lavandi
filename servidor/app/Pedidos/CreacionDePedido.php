@@ -14,8 +14,8 @@ use App\Models\LavanderiaServicio;
 use App\Models\Pedido;
 use App\Models\PedidoDireccion;
 use App\Models\PedidoServicio;
-use App\Models\UnidadMedida;
 use App\Models\Usuario;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -26,18 +26,21 @@ use Illuminate\Validation\ValidationException;
  * (openspec/changes/resumen-y-confirmacion/design.md, decisiones 1, 3, 4 y 5; C-188).
  *
  * El pedido nace en el estado previo al pago, sin folio y sin confirmado_en, con la plaza de su lavandería, la ventana,
- * el servicio con el precio de la lavandería en este momento y los kilos que la persona calcula que lleva, su precio
- * estimado y la copia de las dos direcciones, y con su primer evento, todo en una transacción (confirmacion-E05). La
- * copia es historial: no cambia si después cambian el precio o la dirección guardada (confirmacion-E14).
+ * el servicio con el precio de la lavandería en este momento, las prendas que la persona dice que lleva y cuántas, los
+ * kilos que suman, su precio estimado y la copia de las dos direcciones, y con su primer evento, todo en una
+ * transacción (confirmacion-E05). La copia es historial: no cambia si después cambian el precio, el catálogo de prendas
+ * o la dirección guardada (confirmacion-E14).
  *
- * El precio estimado es kilos por precio por kilo (C-296; NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y
- * #9): lo calcula la base en pedido_servicios.monto_estimado, una columna generada, y se copia a pedidos.monto_estimado,
- * que es el monto del cobro (pago-E14, App\Cobro\CheckoutDelCobro). No incluye el envío, que sigue sin precio (DD-019,
- * DD-025), ni un ajuste al pesar (pago-E15, DD-012).
+ * El precio estimado (C-296, C-298 y C-299; NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y #9) es la suma de
+ * dos partes que calcula la base: los kilos del servicio, los teóricos de las prendas por kilo más los de otras prendas,
+ * por su precio por kilo (pedido_servicios.monto_estimado), y las prendas por pieza por su precio de la libreta
+ * (pedido_prendas.monto). Se guarda en pedidos.monto_estimado, que es el monto del cobro (pago-E14,
+ * App\Cobro\CheckoutDelCobro). No incluye el envío, que sigue sin precio (DD-019, DD-025), ni un ajuste al pesar
+ * (pago-E15, DD-012).
  *
- * No sabe quién la llama: recibe la lavandería y las direcciones ya leídas como las ve la cuenta, y los kilos ya
- * validados contra la configuración (App\Pedidos\KilosEstimados). El cupo por ventana no entra: espera DD-099
- * (agenda-E05).
+ * No sabe quién la llama: recibe la lavandería y las direcciones ya leídas como las ve la cuenta, y las prendas y los
+ * kilos ya validados en su forma (CrearPedidoRequest); los valida contra el servicio App\Pedidos\PrendasDelPedido. El
+ * cupo por ventana no entra: espera DD-099 (agenda-E05).
  */
 final class CreacionDePedido
 {
@@ -66,7 +69,8 @@ final class CreacionDePedido
      * pedido (confirmacion-E08).
      *
      * @param  string  $servicio  El código del tipo de servicio, como lo da el perfil de la lavandería.
-     * @param  string  $kilos  Los kilos que la persona calcula que lleva, ya validados, en texto (KilosEstimados::normalizar()).
+     * @param  list<array{prenda: string, piezas: int|string}>  $prendas  Sus prendas del catálogo, por id_publico, y cuántas.
+     * @param  string|null  $kilosDeOtrasPrendas  Los kilos aproximados de otras prendas, en texto (KilosEstimados::normalizar()).
      * @param  array{inicio: mixed, fin: mixed}  $ventana  La ventana como la dio la agenda.
      *
      * @throws ValidationException
@@ -78,17 +82,19 @@ final class CreacionDePedido
         Usuario $usuario,
         Lavanderia $lavanderia,
         string $servicio,
-        string $kilos,
+        array $prendas,
+        ?string $kilosDeOtrasPrendas,
         array $ventana,
         DireccionesDelPedido $direcciones,
     ): Pedido {
         $ofrecido = $this->servicioOfrecido($lavanderia, $servicio);
+        $loQueLleva = PrendasDelPedido::de($ofrecido, $prendas, $kilosDeOtrasPrendas);
         // En UTC: es lo que se guarda en ventana_inicio y ventana_fin.
         $ventanaValida = $this->agenda->validar($lavanderia, $ventana['inicio'] ?? null, $ventana['fin'] ?? null);
         $this->recogidaYEntrega->validar($direcciones, $lavanderia);
         $previo = $this->estadoPrevioAlPago();
 
-        return DB::transaction(function () use ($usuario, $lavanderia, $ofrecido, $kilos, $ventanaValida, $direcciones, $previo): Pedido {
+        return DB::transaction(function () use ($usuario, $lavanderia, $ofrecido, $loQueLleva, $ventanaValida, $direcciones, $previo): Pedido {
             // La plaza guardada de la dirección puede ser vieja: se vuelve a resolver antes de copiarla.
             $this->recogidaYEntrega->alinearPlaza($direcciones, $lavanderia);
 
@@ -105,12 +111,27 @@ final class CreacionDePedido
             $copia = $pedido->servicios()->create([
                 'id_tipos_servicio' => $ofrecido->id_tipos_servicio,
                 'id_unidades_medida' => $ofrecido->id_unidades_medida,
-                'cantidad_estimada' => $kilos,
+                'cantidad_estimada' => $loQueLleva->kilos,
+                'cantidad_otras_prendas' => $loQueLleva->kilosDeOtrasPrendas,
                 'precio_unitario' => $ofrecido->precio,
             ]);
 
-            // El precio estimado del pedido: el que calculó la base, kilos por precio por kilo, sin el envío (C-296).
-            $pedido->forceFill(['monto_estimado' => $copia->refresh()->monto_estimado])->save();
+            foreach ($loQueLleva->lineas as ['prenda' => $prenda, 'piezas' => $piezas]) {
+                $pedido->prendas()->create([
+                    'id_prendas' => $prenda->getKey(),
+                    'nombre' => $prenda->nombre,
+                    'variante' => $prenda->variante,
+                    'forma_cobro' => $prenda->forma_cobro,
+                    'peso_kg' => $prenda->peso_kg,
+                    'precio_pieza' => $prenda->precio_pieza,
+                    'piezas' => $piezas,
+                ]);
+            }
+
+            // El precio estimado del pedido: las dos partes que calculó la base, sin el envío (C-296, C-298 y C-299).
+            $porKilo = BigDecimal::of((string) ($copia->refresh()->monto_estimado ?? '0'));
+            $porPieza = BigDecimal::of((string) ($pedido->prendas()->sum('monto') ?: '0'));
+            $pedido->forceFill(['monto_estimado' => (string) $porKilo->plus($porPieza)->toScale(2)])->save();
 
             $this->copiar($pedido, $direcciones->recogida, PedidoDireccion::RECOLECCION);
             $this->copiar($pedido, $direcciones->entrega, PedidoDireccion::ENTREGA);
@@ -127,26 +148,19 @@ final class CreacionDePedido
     }
 
     /**
-     * El servicio activo de la lavandería con ese tipo, si el tipo también está activo, como lo muestra su perfil. Tiene
-     * que cobrarse por kilo, porque la persona dice cuántos kilos lleva (C-296): hoy lo son los dos que se registran
-     * (App\Lavanderias\ServiciosYVentanas::UNIDAD_POR_TIPO); el lavado en seco espera su unidad (DD-010).
+     * El servicio activo de la lavandería con ese tipo, si el tipo también está activo, como lo muestra su perfil, con
+     * su tipo y su unidad, que deciden sus prendas y si se cobra por kilo (App\Pedidos\PrendasDelPedido).
      *
      * @throws ValidationException
      */
     private function servicioOfrecido(Lavanderia $lavanderia, string $servicio): LavanderiaServicio
     {
-        $ofrecido = $lavanderia->servicios()
+        return $lavanderia->servicios()
             ->where('activo', true)
             ->whereHas('tipo', fn (Builder $tipo) => $tipo->where('codigo', $servicio)->where('activo', true))
-            ->with('unidad')
+            ->with(['tipo', 'unidad'])
             ->first()
             ?? throw ValidationException::withMessages(['servicio' => 'La lavandería no ofrece ese servicio.']);
-
-        if ($ofrecido->unidad?->codigo !== UnidadMedida::KILO) {
-            throw ValidationException::withMessages(['servicio' => 'Ese servicio todavía no se puede pedir por kilos.']);
-        }
-
-        return $ofrecido;
     }
 
     /**

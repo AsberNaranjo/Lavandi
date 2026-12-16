@@ -6,6 +6,7 @@ use App\Models\EstadoPedido;
 use App\Models\Pago;
 use App\Models\Pedido;
 use App\Models\PedidoDireccion;
+use App\Models\PedidoPrenda;
 use App\Models\PedidoServicio;
 use App\Models\Reembolso;
 use App\Pedidos\CancelacionDelPedido;
@@ -42,6 +43,7 @@ class PedidoResource extends JsonResource
             'estado.paso',
             'eventos',
             'servicios' => fn ($servicios) => $servicios->with(['tipo', 'unidad'])->orderBy('id_pedido_servicios'),
+            'prendas' => fn ($prendas) => $prendas->orderBy('id_pedido_prendas'),
             'direcciones' => fn ($direcciones) => $direcciones->conCoordenadas(),
             'cobro.reembolsos',
         ]));
@@ -85,10 +87,13 @@ class PedidoResource extends JsonResource
                 ],
                 // Texto con dos decimales, en pesos: el dinero nunca viaja como flotante.
                 'precio_unitario' => $servicio->precio_unitario,
-                // Vacíos hasta DD-012.
+                // Los kilos del servicio y los de otras prendas (C-296 y C-298), y su monto, que calcula la base.
                 'cantidad_estimada' => $servicio->cantidad_estimada,
+                'cantidad_otras_prendas' => $servicio->cantidad_otras_prendas,
                 'monto_estimado' => $servicio->monto_estimado,
             ])->values()->all(),
+            // Lo que la persona dice que lleva, copiado al crear el pedido (C-298 y C-299).
+            'prendas' => self::prendas($this->prendas),
             'zona_horaria' => $zona,
             // Como la da la agenda: instantes con el desfase de la plaza, y la fecha y las horas en su hora.
             'ventana' => [
@@ -108,6 +113,31 @@ class PedidoResource extends JsonResource
             // El pago que espera, si sigue por pagar, para pagarlo desde el detalle (pago-E27).
             'por_pagar' => PagoPendiente::de($this->resource)?->paraLaApp(),
         ];
+    }
+
+    /**
+     * Las prendas del pedido como las ven su dueño y su lavandería: qué, cuántas y cómo se cobran (C-298 y C-299).
+     *
+     * @param  iterable<PedidoPrenda>  $prendas
+     * @return list<array{nombre: string, variante: string, forma_cobro: string, piezas: int, peso_kg: string|null, precio_pieza: string|null, monto: string|null}>
+     */
+    public static function prendas(iterable $prendas): array
+    {
+        $lista = [];
+
+        foreach ($prendas as $prenda) {
+            $lista[] = [
+                'nombre' => $prenda->nombre,
+                'variante' => $prenda->variante,
+                'forma_cobro' => $prenda->forma_cobro,
+                'piezas' => $prenda->piezas,
+                'peso_kg' => $prenda->peso_kg,
+                'precio_pieza' => $prenda->precio_pieza,
+                'monto' => $prenda->monto,
+            ];
+        }
+
+        return $lista;
     }
 
     /**
