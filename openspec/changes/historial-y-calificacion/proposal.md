@@ -10,7 +10,7 @@ El Módulo A pide un "Historial de pedidos" con "Lista con filtro por fecha y op
 - Califica el servicio de un pedido con 1 a 5 estrellas y un comentario opcional (F-A14). Se guarda en la tabla `calificaciones` (componente `calificaciones` de `vault/arquitectura/c3-api.md`), ligada al pedido y a la lavandería del pedido.
 - Cada calificación es de la lavandería o del repartidor del pedido, exactamente uno de los dos, y la base lo impone (ADR-0016).
 - La API solo le entrega y le deja calificar sus propios pedidos (SEG-3).
-- Si el usuario califica también al repartidor queda bloqueado (DD-052).
+- El usuario califica también al repartidor que le entregó el pedido, aparte del servicio (C-200, que responde DD-052; desde el 2026-12-15).
 
 **Qué NO cambia**
 

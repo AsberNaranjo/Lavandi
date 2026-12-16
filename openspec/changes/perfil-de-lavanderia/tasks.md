@@ -20,9 +20,9 @@ que a su vez lee las tablas de la tarea 1.1 (ver `design.md`, Open Questions).
 - [ ] 1.3 perfil-lavanderia-E06 (`servidor/`): precio y unidad del lavado en seco — test:
   `servidor/tests/Feature/PerfilLavanderia/LavadoEnSecoTest.php` — tamaño S. **No entra al sprint** mientras DD-010
   siga abierta
-- [ ] 1.4 perfil-lavanderia-E18 (`servidor/`): las calificaciones al repartidor no cuentan en el perfil de la
-  lavandería — test: `servidor/tests/Feature/PerfilLavanderia/PerfilTest.php` — tamaño S. **No entra al sprint**
-  mientras DD-052 siga abierta, ni antes de que existan `pedidos` y `repartidores`
+- [x] 1.4 perfil-lavanderia-E18 (`servidor/`): las calificaciones al repartidor no cuentan en el perfil de la
+  lavandería — test: `servidor/tests/Feature/Historial/QuienRecibeLaCalificacionTest.php` (historial-E18) — tamaño S.
+  Desbloqueada el 2026-12-15 con C-200 (DD-052)
 
 ## 2. Fotos
 

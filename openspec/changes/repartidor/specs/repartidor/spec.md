@@ -379,7 +379,8 @@ SIN RESPUESTA — bloquea: repartidor-E26 (DD-019 y DD-013: cuánto recibe el re
 - **Y** en sus estadísticas ve el promedio de las que recibió; sin ninguna, "Sin calificaciones"
 
 Desbloqueado el 2026-12-07: DD-052 se respondió con C-200, y se construye con el hallazgo M12 de la auditoría (C-263).
-Falta que la app del usuario califique al repartidor (historial-E11 y E14): mientras tanto no recibe ninguna.
+Desde el 2026-12-15 el usuario califica al repartidor que le entregó el pedido (historial-E14), y la administración ve
+el mismo promedio en su ficha y en el panel (historial-E18).
 
 ### Requirement: Estadísticas básicas del repartidor
 La app DEBE (MUST) mostrar al repartidor cuántas entregas completó en el día y en la semana, y su ingreso total acumulado, contando solo las suyas.

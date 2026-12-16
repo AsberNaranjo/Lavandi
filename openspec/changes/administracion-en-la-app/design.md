@@ -247,7 +247,11 @@ Resumen. El detalle de cada fila va después.
     qué transiciones permite en `transiciones`: la lista de las que permite, en el orden de los botones del panel
     (`dar_de_alta`, `suspender`, `levantar_suspension`, `dar_de_baja`). Es la misma forma que la ficha de F-D01: una
     lista de nombres, no un objeto de banderas, y la app muestra los botones de los nombres que trae. La edición, el
-    alta, la suspensión, su levantamiento y la baja responden `{ "repartidor": <la ficha> }`.
+    alta, la suspensión, su levantamiento y la baja responden `{ "repartidor": <la ficha> }`. Desde el 2026-12-15 la
+    ficha lleva también su calificación promedio, `calificacion_promedio` (de 1 a 5 con dos decimales, o `null` sin
+    ninguna) y `numero_de_calificaciones`, las de sus estadísticas (C-200; historial-y-calificacion, decisión 19), antes
+    de `transiciones`; la ficha de la app la muestra como "Calificación promedio", y el panel, en una columna de la
+    lista.
   - `PATCH repartidores/{repartidor}`: nombre, teléfono, correo, foto y tipo de vehículo; con foto, en multipart.
   - `POST repartidores/{repartidor}/alta` con la plaza por su nombre, que es único
     (`servidor/database/migrations/2026_11_21_100000_crear_plazas_zonas_y_parametros_plaza.php:24`): la plaza no tiene

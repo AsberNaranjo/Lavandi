@@ -16,7 +16,8 @@
 
 **Non-Goals:**
 
-- Lo que bloquean BR-25 (E05 y E10) y DD-052 (E11 y E14).
+- Lo que bloquea BR-25 (E05 y E10). DD-052 (E11 y E14) lo respondió C-200: se construyó el 2026-12-15 ("La calificación
+  del repartidor").
 - Cómo aparece en la lista un pedido cancelado o rechazado: lo resuelve `estados-del-pedido` (BR-22).
 - El promedio y las reseñas del perfil de la lavandería: `perfil-de-lavanderia`.
 
@@ -105,6 +106,59 @@ lectura provisional de la decisión 6 y la literal de la decisión 2.
 14. **Con 201, la app vuelve a "Mis pedidos",** que se pide de nuevo al verse y muestra el pedido calificado (E06). El
     409, el 404 y las fallas generales se dicen arriba del botón y la pantalla sigue. Mientras manda, un segundo toque
     no manda otra.
+
+## La calificación del repartidor (C-200, tareas 3.3 y 3.4)
+
+C-200 (Nadir, 2026-11-20) responde DD-052: el usuario califica a la lavandería y al repartidor, "Dos como P1". Falta
+asentarlo con EL CLIENTE (la fila de DD-052 sigue con esa nota). Las tomó Claude el 2026-12-15, con el encargo del
+paquete P7 de la auditoría de la noche (M12 de la del 2026-12-07, C-263). Son decisiones técnicas, grado D:
+
+15. **Una ruta por calificado:** `POST /api/pedidos/{id_publico}/calificacion-del-repartidor`, con el mismo cuerpo, las
+    mismas reglas y las mismas respuestas que la del servicio, y sus 409 propios. La del servicio no cambia: una app que
+    no conoce al repartidor sigue funcionando. Alternativa descartada: un solo POST con las dos, que obliga a decidir qué
+    pasa si una se acepta y la otra no, y rompe el contrato de la del servicio.
+16. **A quién se califica: al repartidor que marcó Entregado.** El repartidor del pedido (`pedidos.id_repartidores`)
+    solo se califica si el paso a Entregado lo marcó su cuenta (`Pedido::conLaEntregaDeSuRepartidor()`): es la entrega
+    completada de `Autorizacion::entregasDelRepartidor()`, la que cuenta su historial (repartidor-E25), así que toda
+    calificación que recibe sale en él. Hoy solo el repartidor marca Entregado; si otra cuenta lo marcara, ese pedido no
+    tiene repartidor que calificar (historial-E16) y responde 409.
+17. **El usuario no recibe ningún dato del repartidor.** Ninguna respuesta del usuario lo traía, y calificarlo no lo
+    pide: el historial dice solo si hay repartidor que calificar y la calificación que le dio
+    (`"repartidor": null | { "calificacion": … }`), y la pantalla lo llama "quien recogió y entregó tu ropa". Del mock A14
+    no entra el nombre ("Repartidor de ejemplo"). Mostrarlo sería un dato personal nuevo hacia el usuario.
+18. **La pantalla pide solo lo que falta.** La tarjeta de "Mis pedidos" lleva "Calificar" si falta el servicio (con o
+    sin el repartidor) y "Calificar al repartidor" si solo falta él; la ruta lleva `calificar=servicio,repartidor`, y sin
+    ese parámetro la pantalla pide solo el servicio, como antes. Con las dos, "Puedes calificar a uno o a los dos" y el
+    botón "Elige al menos una estrella", como la variante "Lavandería y repartidor" del mock A14. Manda primero la del
+    servicio y luego la del repartidor; si la primera se guarda y la segunda no, la pantalla sigue solo con la que falta
+    y no vuelve a mandar la guardada.
+19. **El promedio del repartidor, donde la administración ya lo ve:** en su ficha de la app
+    (`GET /api/administracion/repartidores/{id_publico}`, `calificacion_promedio` y `numero_de_calificaciones`, los de
+    `EstadisticasDelRepartidor::promedioDe()`, los mismos de sus estadísticas) y en una columna de la lista de
+    repartidores del panel. No se rehízo ninguna pantalla. El perfil, las estadísticas, el historial, la búsqueda y el
+    ranking de la lavandería cuentan solo las filas con `id_lavanderias`, como ya hacían (historial-E18).
+
+**Sin migración.** `calificaciones` ya admite la fila del repartidor: `id_repartidores` con su llave compuesta
+`(id_repartidores, id_plazas)` hacia `repartidores`, el `CHECK` de exactamente un calificado y el único
+`(id_pedidos, id_repartidores)` (historial-E15). El modelo `Calificacion` recibe `id_repartidores` como asignable.
+
+### Contrato de la API: la calificación del repartidor
+
+```
+POST /api/pedidos/{id_publico}/calificacion-del-repartidor
+Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usuario)
+
+{ "estrellas": 5, "comentario": "Puntual." }
+```
+
+- **201**, `{ "calificacion": { "estrellas": 5, "comentario": "Puntual." } }`.
+- **401**, **403**, **404** y **422**: los de la del servicio, en el mismo orden. La cuenta del repartidor, como la de la
+  lavandería, responde 403.
+- **409**, en este orden: `"Este pedido todavía no se puede calificar."` (no está Entregado); `"Este pedido no tiene
+  repartidor que calificar."` (historial-E16); `"El repartidor de este pedido ya está calificado."` (historial-E15).
+- **El historial** (`GET /api/pedidos`) trae en cada pedido, al final, `"repartidor": null` si no hay repartidor que
+  calificar, o `"repartidor": { "calificacion": null | { "estrellas", "comentario" } }`. La app que no lo lea sigue
+  funcionando, y la app trata como `null` a un servidor que no lo manda.
 
 ## Contrato de la API: la calificación
 
@@ -271,7 +325,8 @@ Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usu
 ## Open Questions
 
 - **Qué se repite y cuándo se califica es DD-107.**
-- **DD-052**, a quién califica el usuario (historial-E11 y E14).
+- **DD-052**, a quién califica el usuario (historial-E11 y E14): respondida por C-200 y construida el 2026-12-15; falta
+  asentarla con EL CLIENTE.
 - **El orden de `repartidores`** frente a esta migración (ver Risks).
 - **Pantallas sin componente.** El historial y la calificación no usan ninguno de los seis componentes de
   `vault/design-system/componentes.md`, salvo la insignia de estado del componente 3. La Definition of Ready pide que
