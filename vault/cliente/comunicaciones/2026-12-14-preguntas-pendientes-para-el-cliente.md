@@ -28,7 +28,7 @@ Para Alfredo Navarrete · 14 de diciembre de 2026
 6. **Lo que la libreta cobra por pieza.** El contrato dice que la lavandería muestra sus precios por kilo, también para
    el lavado en seco. En la app, la persona agrega sus prendas y se calculan los kilos con los pesos de la libreta. Pero
    la libreta cobra por pieza toda la tintorería y además cobertores, chamarras, tenis, frazadas, colchas y el planchado
-   suelto, sin peso. ¿Cómo los quieren cobrar en la app? Por ahora esos van como kilos aproximados.
+   suelto, sin peso. Por ahora la app los cobra por pieza, con el precio de la libreta. ¿Así los quieren cobrar?
 
 ## Para publicar la app
 
