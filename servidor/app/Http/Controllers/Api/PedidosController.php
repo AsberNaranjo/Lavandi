@@ -179,11 +179,16 @@ use Illuminate\Support\Str;
  *                                                  nuevo para usarla." La app ofrece guardarla otra vez
  *                                                  (POST /api/direcciones) y usa la nueva
  *     422  { "message": "...", "errors": { "servicio": ["La lavandería no ofrece ese servicio."] } }
- *          El servicio no lo ofrece la lavandería, o no está activo; o no se cobra por kilo: "Ese servicio todavía no
- *          se puede pedir por kilos." (el lavado en seco espera su unidad, DD-010).
+ *          El servicio no lo ofrece la lavandería, o no está activo; o lleva kilos y no se cobra por kilo: "Ese
+ *          servicio no se cobra por kilo: agrega tus prendas por pieza." (el lavado en seco espera su unidad, DD-010).
+ *     422  { "message": "...", "errors": { "prendas.0.prenda": ["Esa prenda no es de este servicio."] } }
+ *          Una prenda no sirve (confirmacion-E17): no existe, está inactiva o es de otro grupo que su servicio; falta,
+ *          se repite ("Esa prenda ya está en el pedido."), o sus piezas no van de 1 al máximo ("Las piezas de cada
+ *          prenda van de 1 a 99."); o son demasiadas prendas distintas.
  *     422  { "message": "Los kilos van de 1 a 50.", "errors": { "kilos": ["Los kilos van de 1 a 50."] } }
- *          Los kilos faltan o no sirven, con los límites de la configuración (confirmacion-E17). Los motivos:
- *            "Falta cuántos kilos calculas que llevas."
+ *          Los kilos de otras prendas faltan o no sirven, con los límites de la configuración (confirmacion-E17).
+ *          Los motivos:
+ *            "Agrega tus prendas o los kilos aproximados de otras prendas."   sin prendas ni kilos
  *            "Los kilos van en número."
  *            "Los kilos van con hasta dos decimales."
  *            "Los kilos van de <mínimo> a <máximo>."

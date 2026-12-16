@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 /**
  * Carga el catálogo de prendas desde la libreta de EL CLIENTE, en CSV (C-298 y C-299; App\Pedidos\CargaDeLasPrendas).
  *
- *     php artisan pedidos:cargar-prendas ../notas-locales/PRECIOS/precios-lavandi.csv
+ *     php artisan pedidos:cargar-prendas <la libreta en CSV, en notas-locales/PRECIOS/>
  *
  * Cargar la libreta es cargar datos, no migrar, como direcciones:cargar-catalogo. El archivo no se versiona: vive en
  * notas-locales/, y se vuelve a cargar cuando EL CLIENTE cambia un peso o un precio. Cargarlo otra vez no duplica nada.
