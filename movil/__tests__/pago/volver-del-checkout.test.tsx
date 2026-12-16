@@ -137,7 +137,7 @@ describe('pago-E28: la pantalla de pago y la confirmación dicen cuánto se paga
   });
 
   test.each(PLATAFORMAS)(
-    'pago-E28 — (%s) "Paga tu pedido" dice el total a pagar, el precio estimado por los kilos y el servicio, y que no incluye el envío',
+    'pago-E28 — (%s) "Paga tu pedido" dice el total a pagar, el precio estimado por los kilos y el servicio, que no incluye el envío y cuándo se paga (C-299)',
     async (plataforma) => {
       await abrir(plataforma, RUTA_DEL_PAGO);
 
@@ -145,6 +145,11 @@ describe('pago-E28: la pantalla de pago y la confirmación dicen cuánto se paga
       expect(total.getByText('Total a pagar')).toBeOnTheScreen();
       expect(total.getByText('$180.00')).toBeOnTheScreen();
       expect(total.getByText('Precio estimado por 10 kg de Lavado estándar. No incluye el envío.')).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          'Pagas ahora el precio estimado. Después, la lavandería acepta tu pedido y pasamos por tu ropa en el horario que elegiste. No incluye el envío.',
+        ),
+      ).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Pagar' })).toBeEnabled();
     },
   );
