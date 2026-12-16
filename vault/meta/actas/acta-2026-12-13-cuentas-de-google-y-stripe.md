@@ -112,6 +112,14 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   cobrando por kilo, como el contrato. Lo que no tiene peso (las 15 que la libreta cobra por pieza, como cobertores,
   chamarras y tenis, y toda la tintorería) va en un campo de kilos aproximados. El peso real sigue pendiente de EL
   CLIENTE (DD-012), y cómo cobrar en la app lo que la libreta da por pieza se le pregunta.
+- C-299 (Arthur Naranjo, 2026-12-15). Amplía C-298: "Dije que te apegaras al contrato, pero si hay huecos en el mismo
+  hay que resolver y ajustar cosas. De aquí yo no sé cuándo debo pagar; técnicamente solo seleccioné lo que necesito,
+  mas no lo que voy a mandar a lavar, y eso ahorita es lavandería; todavía faltan las tintorerías y sería el mismo tema."
+  - La persona agrega sus prendas también en el lavado en seco (tintorería), no solo en lavandería.
+  - Lo que la libreta cobra por pieza (toda la tintorería y las 15 de lavandería sin peso) se cobra por pieza con el
+    precio de la libreta; lo que trae peso, por kilo. Es un hueco del contrato que Arthur resuelve: el ANEXO A, A.3
+    dice "precios por kilo"; la pregunta 6 para el cliente lo confirma.
+  - La app dice cuándo se paga: al confirmar el resumen, el precio estimado, antes de que pasen por la ropa (C-188).
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
