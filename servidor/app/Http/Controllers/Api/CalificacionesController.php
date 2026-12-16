@@ -3,20 +3,25 @@
 namespace App\Http\Controllers\Api;
 
 use App\Autorizacion\Autorizacion;
+use App\Calificaciones\CalificacionDelRepartidor;
 use App\Calificaciones\CalificacionDelServicio;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CalificarPedidoRequest;
 use App\Http\Resources\CalificacionResource;
+use App\Models\Calificacion;
+use App\Models\Pedido;
 use App\Models\Usuario;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * La calificación del servicio de un pedido de la cuenta: de 1 a 5 estrellas con un comentario opcional
- * (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #14; openspec/changes/historial-y-calificacion/). Queda como
- * calificación de la lavandería del pedido (historial-E12), y el historial la muestra en el pedido
- * (App\Http\Controllers\Api\PedidosController, GET /api/pedidos).
+ * Las calificaciones de un pedido de la cuenta, cada una de 1 a 5 estrellas con un comentario opcional
+ * (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #14; openspec/changes/historial-y-calificacion/): la del
+ * servicio, que queda como calificación de la lavandería del pedido (historial-E12), y la del repartidor que lo entregó
+ * (C-200; historial-E14). El historial las muestra en el pedido (App\Http\Controllers\Api\PedidosController,
+ * GET /api/pedidos).
  *
  * Contrato para la app. La ruta lleva sesión y pasa por el componente de autorización:
  *
@@ -57,12 +62,55 @@ use Illuminate\Support\Str;
  *          estado y hasta cuándo se califica, y si una calificación se cambia, esperan historial-E10 y DD-107.
  *
  *     En ningún error se guarda la calificación.
+ *
+ * ---------------------------------------------------------------------------------------------------------------------
+ *
+ *     POST /api/pedidos/{id_publico}/calificacion-del-repartidor     Califica al repartidor que entregó el pedido
+ *                                                                    (historial-E14 a E17; C-200)
+ *
+ *     El mismo cuerpo, las mismas reglas y las mismas respuestas 201, 401, 403, 404 y 422 que la del servicio. La
+ *     calificación queda con el repartidor que entregó el pedido, sin lavandería: no cuenta para la lavandería
+ *     (historial-E18) y sí para el historial y el promedio del repartidor (repartidor-E27). La cuenta del repartidor,
+ *     como la de la lavandería, responde 403.
+ *
+ *     409  { "message": "Este pedido todavía no se puede calificar." }
+ *          No está en Entregado (la misma lectura provisional de BR-25).
+ *     409  { "message": "Este pedido no tiene repartidor que calificar." }
+ *          Entregado, pero el paso a Entregado no lo marcó su repartidor, o no tiene (historial-E16). El historial lo
+ *          dice antes: "repartidor": null en el pedido.
+ *     409  { "message": "El repartidor de este pedido ya está calificado." }
+ *          Una sola vez por pedido: no se cambia ni se agrega otra (historial-E15).
+ *
+ *     En ningún error se guarda la calificación. La del servicio y la del repartidor son independientes: se puede hacer
+ *     una, la otra o las dos, en cualquier orden.
  */
 class CalificacionesController extends Controller
 {
     public function __construct(private readonly Autorizacion $autorizacion) {}
 
-    public function __invoke(Request $peticion, CalificacionDelServicio $calificacion, string $pedido): JsonResponse
+    /**
+     * La calificación del servicio: la de la lavandería del pedido.
+     */
+    public function servicio(Request $peticion, CalificacionDelServicio $calificacion, string $pedido): JsonResponse
+    {
+        return $this->calificar($peticion, $pedido, $calificacion->calificar(...));
+    }
+
+    /**
+     * La calificación del repartidor que entregó el pedido.
+     */
+    public function repartidor(Request $peticion, CalificacionDelRepartidor $calificacion, string $pedido): JsonResponse
+    {
+        return $this->calificar($peticion, $pedido, $calificacion->calificar(...));
+    }
+
+    /**
+     * Busca el pedido propio (404), revisa el cuerpo (422) y lo califica (201); los 409 los responde
+     * App\Calificaciones\CalificacionNoPermitida.
+     *
+     * @param  Closure(Pedido, int, ?string): Calificacion  $calificar
+     */
+    private function calificar(Request $peticion, string $pedido, Closure $calificar): JsonResponse
     {
         /** @var Usuario $usuario */
         $usuario = $peticion->user();
@@ -82,7 +130,7 @@ class CalificacionesController extends Controller
         // El cuerpo se revisa ya con el pedido propio en la mano: resolver la petición validada la valida (422).
         $validada = app(CalificarPedidoRequest::class);
 
-        $guardada = $calificacion->calificar(
+        $guardada = $calificar(
             $encontrado,
             (int) $validada->validated('estrellas'),
             $validada->validated('comentario'),

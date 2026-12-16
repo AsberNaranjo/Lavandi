@@ -401,6 +401,36 @@ tablero de Filament con sus filtros, como el de indicadores (`App\Filament\Pages
   avisos, el servidor se lo manda igual, como a todo teléfono registrado, y el sistema operativo lo detiene (pregunta
   abierta 5, resuelta).
 
+### Avisos a un segmento
+
+Tareas 5.2 y 5.3 (administracion-E24, E50 y E51). Lectura provisional de DD-113, recomendación de Claude; la DD sigue
+abierta. Las decisiones técnicas de aquí son grado D.
+
+- **El segmento es papel × plaza** (`App\Avisos\SegmentoDelAviso`): el papel en `avisos_masivos.segmento`, como
+  `{"papel": "usuario"}`, y la plaza en `avisos_masivos.id_plazas`, las dos columnas que ya tenía la tabla. Sin ninguno,
+  el aviso es global. Un segmento guardado con otra forma no va a ningún teléfono. El componente de autorización sigue
+  decidiendo quién puede recibir (no bloqueada, repartidor que no está de baja) y el segmento solo acota a quién va.
+- **La plaza de cada papel:** la persona no pertenece a una plaza, su domicilio sí (`App\Models\Usuario`), así que un
+  usuario es de una plaza si tiene ahí una dirección guardada sin borrar; el socio lavandería, si su lavandería es de
+  ahí; el repartidor, si su alta es ahí. La plaza se elige entre las activas (`App\Repartidores\PlazasDelAlta`), por su
+  nombre, como el alta del repartidor.
+- **Sigue la lista de tokens**, un envío por teléfono (pregunta abierta 3): con segmentos papel × plaza, los temas de
+  FCM obligarían a la app a suscribirse y desuscribirse al cambiar de dirección o de plaza; la consulta a
+  `dispositivos` ya da el segmento exacto en el momento de mandar.
+- **Vista previa** (E50): `CreacionDeAvisoMasivo::alcance()` cuenta cuentas y teléfonos con la misma consulta que el
+  envío; la usan "A quién le llega" y la confirmación del panel, y `GET /api/administracion/avisos-masivos/alcance`.
+- **Sin doble envío** (E51), en dos lugares: (1) una clave de envío que manda el panel (una por página abierta) y la app
+  (una por pantalla), única por cuenta en `avisos_masivos.clave_de_envio`; con la misma clave y el mismo aviso se
+  devuelve el que ya salió, sin guardarlo ni ponerlo en cola otra vez, y con otro aviso se rechaza; (2) el trabajo
+  `MandarAvisoMasivo` aparta el aviso con un solo `update ... where destinatarios is null` al contarlo: si corre dos
+  veces, la segunda no pone nada en cola.
+- **Con límite** (E51): los envíos salen en tandas de `avisos.masivo_por_minuto` (`AVISOS_MASIVO_POR_MINUTO`, 600 por
+  omisión), cada tanda con un minuto más de espera en la cola. Es un límite técnico, no del negocio, y su valor es
+  provisional: la cuota de FCM del proyecto del cliente no se ha consultado (DD-072).
+- **Cuántas cuentas** (columna `cuentas`), junto a `destinatarios`, que son teléfonos: la lista del panel y la de la app
+  dicen las dos. Los avisos de antes de la columna dicen solo los teléfonos.
+- **Correo:** el Módulo D #7 pide avisos "push"; el aviso masivo no sale por correo.
+
 ## La cuenta de administración
 
 `php artisan administracion:crear-cuenta {correo}` (`App\Console\Commands\CrearCuentaDeAdministracion`; tarea 7.1,
@@ -505,7 +535,8 @@ abierta 6:
 3. **Avisos masivos: temas de FCM o lista de tokens.** Condiciona cómo se arman los segmentos. Necesita ADR, o
    ampliar el ADR-0008. **Para el aviso global, la tarea 5.1 usa la lista de tokens** de `dispositivos`, un envío por
    teléfono, con el canal de FCM HTTP v1 que ya está en la adenda de ADR-0008 (sección "El panel", "Avisos masivos").
-   Para los segmentos sigue abierta, con DD-113.
+   Para los segmentos de la lectura provisional de DD-113 también es la lista de tokens ("Avisos a un segmento"); se
+   revisa si EL CLIENTE define otros.
 4. **El porcentaje global es uno solo para todo el sistema: resuelta.** Queda global por el texto del contrato ("por
    socio o global", `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3`, Módulo D #5), decisión 39 de
    `acta-2026-11-20-modelo-y-pasarela.md` (C-236). La tarea 0.1 lo había hecho global de cada plaza, siguiendo el

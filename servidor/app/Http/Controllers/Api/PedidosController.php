@@ -256,7 +256,13 @@ use Illuminate\Support\Str;
  *                                                            (historial-E06; POST /api/pedidos/{id_publico}/calificacion)
  *                "por_pagar": null | { "monto": "99.00" | null, "se_puede": true,
  *                                      "motivo": null | "sin_precio_estimado" | "hora_de_recoleccion_pasada" }
- *              }                                             el pago que espera, igual que en el pedido (pago-E31)
+ *                                                            el pago que espera, igual que en el pedido (pago-E31)
+ *                "repartidor": null | { "calificacion": null | { "estrellas": 5, "comentario": "Puntual." | null } }
+ *              }                                             el repartidor que entregó el pedido, que se puede calificar,
+ *                                                            con su calificación si ya la hizo (historial-E11 y E14;
+ *                                                            C-200; POST …/calificacion-del-repartidor). null sin
+ *                                                            repartidor que calificar: el pedido no está Entregado, no
+ *                                                            tiene repartidor o no lo entregó él (historial-E16)
  *            ]
  *          }
  *          Solo los pedidos de la cuenta (historial-E02): los confirmados, con "confirmado_en" lleno, y los que esperan
@@ -346,11 +352,10 @@ class PedidosController extends Controller
         /** @var Usuario $usuario */
         $usuario = $peticion->user();
 
-        $pedidos = $this->autorizacion->pedidosVisibles($usuario)
+        $pedidos = PedidoDeLaListaResource::conLoQueMuestra($this->autorizacion->pedidosVisibles($usuario))
             ->confirmadosOPorPagar()
             ->recolectadosEntre($peticion->validated('desde'), $peticion->validated('hasta'))
             ->delMasRecienteAlMasAntiguo()
-            ->with(['plaza', 'lavanderia', 'estado.paso', 'calificacionDelServicio'])
             ->get();
 
         return response()->json(['pedidos' => PedidoDeLaListaResource::collection($pedidos)]);

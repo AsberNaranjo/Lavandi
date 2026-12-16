@@ -40,7 +40,8 @@ de S-006, banda media: S = 2 h, M = 5 h.
 ## 5. Avisos masivos (servidor/)
 
 - [x] 5.1 administracion-E23: aviso global por FCM, en cola, solo a cuentas con dispositivo registrado, guardado en `avisos_masivos` (FCM simulado) — test: `servidor/tests/Feature/Administracion/AvisosMasivosTest.php` — tamaño M
-- [ ] 5.2 administracion-E24: aviso a un segmento — test: `servidor/tests/Feature/Administracion/AvisosMasivosTest.php` — tamaño M — bloqueada: BR-32, DD-113
+- [x] 5.2 administracion-E24: aviso a un segmento, papel × plaza, en la lectura provisional de DD-113 (recomendación de Claude; la DD sigue abierta), con "Para quién" y "Plaza" en el formulario y "Para" y "Cuentas" en la lista — test: `servidor/tests/Feature/Administracion/AvisosMasivosPorSegmentoTest.php` — tamaño M
+- [x] 5.3 administracion-E50 y administracion-E51: a cuántas cuentas y teléfonos sale, antes de mandarlo; la clave de envío (única por cuenta, columna `clave_de_envio`), el trabajo que aparta el aviso al contarlo y las tandas por minuto; la columna `cuentas` — test: `servidor/tests/Feature/Administracion/AvisosMasivosPorSegmentoTest.php` — tamaño S
 
 ## 6. La administración en la app (movil/ y servidor/)
 

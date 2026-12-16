@@ -210,6 +210,8 @@ class ListaDePedidosTest extends TestCase
             'calificacion' => null,
             // Ya pagados: no esperan ningún pago (pago-E31).
             'por_pagar' => null,
+            // Con repartidor que calificar solo el entregado por su repartidor, y sin calificar (historial-E11 y E16).
+            'repartidor' => $estado['codigo'] === EstadoPedido::ENTREGADO ? ['calificacion' => null] : null,
         ];
     }
 

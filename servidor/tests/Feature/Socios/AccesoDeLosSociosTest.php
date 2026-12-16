@@ -281,6 +281,35 @@ class AccesoDeLosSociosTest extends TestCase
         }
     }
 
+    #[TestDox('administracion-E23 y E24: el aviso a un grupo, por papel y plaza, tampoco le llega al socio suspendido de ese grupo: la regla del acceso y la del segmento van juntas')]
+    public function test_administracion_e23_y_e24_el_aviso_a_un_grupo_no_le_llega_al_socio_suspendido(): void
+    {
+        $socio = $this->lavanderia->administrador;
+        $otroSocio = Lavanderia::factory()->en($this->plaza)->create()->administrador;
+        $repartidor = Repartidor::factory()->en($this->plaza)->create();
+        $otroRepartidor = Repartidor::factory()->en($this->plaza)->create();
+        foreach ([$socio, $otroSocio, $repartidor->cuenta, $otroRepartidor->cuenta] as $cuenta) {
+            $this->telefonoDe($cuenta);
+        }
+        $aviso = fn (string $papel): AvisoMasivo => AvisoMasivo::create([
+            'titulo' => 'Aviso',
+            'mensaje' => 'Mensaje',
+            'id_usuarios' => $this->administracion->getKey(),
+            'segmento' => ['papel' => $papel],
+            'id_plazas' => $this->plaza->getKey(),
+            'enviado_en' => now(),
+        ]);
+        $aLosSocios = $aviso(Rol::LAVANDERIA);
+        $aLosRepartidores = $aviso(Rol::REPARTIDOR);
+        $autorizacion = app(Autorizacion::class);
+
+        app(EstadoDeLaLavanderia::class)->suspender($this->lavanderia);
+        app(EstadoDelRepartidor::class)->suspender($repartidor);
+
+        $this->assertSame([$otroSocio->getKey()], $autorizacion->telefonosQueRecibenElAvisoMasivo($aLosSocios)->pluck('id_usuarios')->all());
+        $this->assertSame([$otroRepartidor->id_usuarios], $autorizacion->telefonosQueRecibenElAvisoMasivo($aLosRepartidores)->pluck('id_usuarios')->all());
+    }
+
     #[TestDox('alta-lavanderias-E36: la cuenta de socio recién invitada, sin lavandería, entra a registrar la suya; con una pendiente también')]
     public function test_alta_lavanderias_e36_el_socio_sin_lavanderia_o_con_una_pendiente_entra(): void
     {

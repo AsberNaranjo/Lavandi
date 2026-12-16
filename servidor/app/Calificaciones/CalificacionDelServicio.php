@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
  * La calificación del servicio de un pedido del usuario: de 1 a 5 estrellas con un comentario opcional
  * (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #14), guardada como calificación de la lavandería del pedido,
  * con su pedido, su plaza y la cuenta que lo hizo, y sin repartidor (historial-E12;
- * openspec/changes/historial-y-calificacion/design.md, decisión 2). Si el usuario califica también al repartidor lo
- * decide DD-052 (historial-E11 y E14): sería otra fila, sin tocar esta.
+ * openspec/changes/historial-y-calificacion/design.md, decisión 2). La del repartidor que entregó el pedido es otra fila,
+ * sin tocar esta (C-200; historial-E14; App\Calificaciones\CalificacionDelRepartidor).
  *
  * Recibe el pedido que ya dio el componente de autorización (Autorizacion::pedidosVisibles()): de quién es no se decide
  * aquí (historial-E09).

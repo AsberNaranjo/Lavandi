@@ -4,6 +4,7 @@ namespace App\Http\Resources\Administracion;
 
 use App\Http\Resources\RepartidorResource;
 use App\Models\Repartidor;
+use App\Repartidores\EstadisticasDelRepartidor;
 use App\Repartidores\EstadoDelRepartidor;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,7 +19,8 @@ use Illuminate\Support\Arr;
  *   recurso (App\Http\Resources\RepartidorResource), salvo si opera, y las transiciones de estado que permite ahora.
  *   Cuáles permite lo deciden los puede…() de App\Repartidores\EstadoDelRepartidor, los mismos que muestran u ocultan
  *   los botones del panel, no este recurso (ADR-0022, decisión 9). Van en la misma forma que las de la lavandería
- *   (openspec/changes/administracion-en-la-app/design.md, sección 4, F-D01 y F-D02).
+ *   (openspec/changes/administracion-en-la-app/design.md, sección 4, F-D01 y F-D02). Y su calificación promedio, la
+ *   misma que ve él en sus estadísticas (C-200; App\Repartidores\EstadisticasDelRepartidor::promedioDe()).
  *
  * Como el de su perfil, nunca lleva la contraseña, las llaves internas ni la ruta de su foto: la foto sale solo como
  * URL firmada que vence (ADR-0006). Tampoco su posición (DD-077).
@@ -78,6 +80,7 @@ class RepartidorDeLaAdministracionResource extends JsonResource
 
         return [
             ...Arr::except((new RepartidorResource($this->resource))->toArray($request), ['puede_operar']),
+            ...EstadisticasDelRepartidor::promedioDe($this->resource),
             'transiciones' => array_keys(array_filter([
                 self::DAR_DE_ALTA => $estado->puedeDarseDeAlta($this->resource),
                 self::SUSPENDER => $estado->puedeSuspenderse($this->resource),

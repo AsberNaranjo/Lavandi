@@ -22,6 +22,10 @@ después (ver `design.md`, Open Questions). Este cambio no crea tablas.
   zona activa lo contiene y devuelve solo sus lavanderías, con los filtros de siempre; fuera de toda zona, lista vacía y
   `en_zona_de_servicio` en `false`; el radio de `config/cercanas.php`, vacío hasta DD-083 (C-293) — test:
   `servidor/tests/Feature/Cercanas/SoloEnLaZonaTest.php` — tamaño S
+- [x] 1.7 cercanas-E19, cercanas-E18 (`servidor/`): el filtro `disponible` de la consulta, en la lectura provisional de
+  DD-083 (la agenda le ofrece una hora de recolección en el plazo de su plaza; horizonte en horas opcional en
+  `config/cercanas.php`), combinable con la distancia y la calificación; la DD sigue abierta — test:
+  `servidor/tests/Feature/Cercanas/DisponibilidadTest.php` — tamaño S
 - [x] 1.6 cercanas-E22, cercanas-E25 (`servidor/`): la plaza de prueba La Laguna con su zona y cuatro lavanderías de
   prueba en Torreón, Gómez Palacio y Matamoros, con horario, servicios y cuenta de prueba en local; nunca en producción
   (C-293) — test: `servidor/tests/Feature/Cercanas/LaLagunaDePruebaTest.php` — tamaño S
@@ -56,6 +60,10 @@ después (ver `design.md`, Open Questions). Este cambio no crea tablas.
   resultados, el aviso y quitar filtros — test: `movil/__tests__/cercanas/pantalla-de-filtros.test.tsx` — tamaño S.
   Los filtros viven en la lista "Elige tu lavandería"; los cortes, en `movil/src/configuracion/filtros.ts`, son los de
   ejemplo del mock A04 hasta que DD-083 fije los valores
+
+- [x] 4.2 cercanas-E19 (`movil/`): el filtro "Disponibilidad" con la opción "Con horario para recoger" en "Elige tu
+  lavandería", que pide `disponible=1`, se combina con los otros dos y se quita con "Quitar filtros"; el mapa de la
+  pantalla principal no cambia — test: `movil/__tests__/cercanas/pantalla-de-filtros.test.tsx` — tamaño S
 
 ## 5. Pulido del 2026-12-15
 

@@ -25,4 +25,16 @@ return [
      */
     'radio_maximo_metros' => env('CERCANAS_RADIO_MAXIMO_METROS'),
 
+    /*
+     * El horizonte del filtro de disponibilidad (cercanas-E19), en horas desde ahora: una lavandería está disponible si
+     * la agenda le ofrece una hora de recolección que empiece dentro de él. Es la lectura provisional de DD-083,
+     * recomendación de Claude; la DD sigue abierta.
+     *
+     * Vacío, sin horizonte propio: rige el plazo de la agenda de la plaza (la anticipación mínima y los días hacia
+     * adelante de parametros_plaza), es decir, cualquier hora que la persona podría agendar ahora. Con 24, solo cuenta
+     * una hora en las próximas 24. El valor lo fija EL CLIENTE vía Nadir (DD-083); no se inventa aquí. Un valor que no sea
+     * un entero de 1 en adelante no se aplica, y se anota en el registro.
+     */
+    'disponibilidad_horas' => env('CERCANAS_DISPONIBILIDAD_HORAS'),
+
 ];

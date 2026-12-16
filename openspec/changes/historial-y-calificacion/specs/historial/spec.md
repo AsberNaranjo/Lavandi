@@ -91,20 +91,20 @@ Criterio: SEG-3
 SIN RESPUESTA — bloquea: historial-E10 (BR-25: desde qué estado y hasta cuándo se puede calificar, y si una calificación enviada se puede cambiar; DD-107)
 
 ### Requirement: La calificación llega a quien la recibe
-La calificación DEBE (MUST) quedar ligada al pedido de modo que la lavandería y el repartidor de ese pedido puedan mostrarla como "calificación recibida".
+La calificación DEBE (MUST) quedar ligada al pedido de modo que la lavandería y el repartidor de ese pedido puedan mostrarla como "calificación recibida". El usuario DEBE (MUST) poder calificar a los dos, cada uno aparte: el servicio, que es la calificación de la lavandería, y el repartidor que le entregó el pedido.
 
-Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #14 y Módulo B #4) y `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #4)
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #14 y Módulo B #4) y `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #4); C → C-200 (`vault/meta/actas/acta-2026-11-20-decisiones-de-maquetas.md`), que responde DD-052: "Dos como P1", la lavandería y el repartidor
 
 #### Scenario: historial-E11 — A quién califica el usuario
-- **DADO** un pedido Entregado que atendieron una lavandería y un repartidor
-- **CUANDO** el usuario lo califica
-- **ENTONCES** la calificación llega a la lavandería, al repartidor o a los dos, según fije la respuesta pendiente
-- **Y** la pantalla de calificación pide una o dos calificaciones, según esa misma respuesta
+- **DADO** un pedido Entregado que atendieron una lavandería y un repartidor, y que entregó ese repartidor
+- **CUANDO** el usuario abre su calificación
+- **ENTONCES** la pantalla pide dos calificaciones, la del servicio y la de quien recogió y entregó su ropa, cada una opcional y con al menos una
+- **Y** cada una llega a quien la recibe: la del servicio a la lavandería y la otra al repartidor; calificar una no califica la otra
 
-SIN RESPUESTA — bloquea: historial-E11 (DD-052)
+Desbloqueado el 2026-12-15 con C-200. Falta asentar DD-052 con EL CLIENTE (`vault/meta/deuda-de-decision.md`).
 
 ### Requirement: Cada calificación es de la lavandería o del repartidor del pedido
-Cada calificación DEBE (MUST) quedar ligada a su pedido y a exactamente uno de los dos que lo atendieron: la lavandería o el repartidor de ese pedido. La base DEBE (MUST) rechazar una calificación con los dos o con ninguno, y un pedido DEBE (MUST) tener a lo más una calificación por cada calificado. La calificación del servicio del Módulo A #14 se guarda como calificación de la lavandería del pedido; si el usuario califica también al repartidor lo decide DD-052.
+Cada calificación DEBE (MUST) quedar ligada a su pedido y a exactamente uno de los dos que lo atendieron: la lavandería o el repartidor de ese pedido. La base DEBE (MUST) rechazar una calificación con los dos o con ninguno, y un pedido DEBE (MUST) tener a lo más una calificación por cada calificado. La calificación del servicio del Módulo A #14 se guarda como calificación de la lavandería del pedido; la del repartidor, como calificación del repartidor que lo entregó (C-200).
 
 Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #5, calificación y reseñas de la lavandería), `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #14 y Módulo B #4) y `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #4); D → ADR-0016 (tabla `calificaciones`)
 
@@ -122,9 +122,39 @@ Criterio: A43-6
 - **ENTONCES** la base de datos rechaza la fila, aunque el código no lo haya validado
 
 #### Scenario: historial-E14 — El usuario califica también al repartidor
-- **DADO** un pedido Entregado que atendió un repartidor
-- **CUANDO** el usuario califica al repartidor
-- **ENTONCES** la calificación queda como otra fila, con el pedido y el repartidor, sin lavandería
-- **Y** el repartidor la puede mostrar como calificación recibida (Módulo C #4)
+- **DADO** un pedido Entregado que entregó su repartidor
+- **CUANDO** el usuario califica al repartidor con 1 a 5 estrellas y un comentario opcional
+- **ENTONCES** la calificación queda como otra fila, con el pedido, su plaza, la cuenta del usuario y el repartidor, sin lavandería
+- **Y** el repartidor la ve en su historial como calificación recibida (Módulo C #4), sin quién la dio
 
-SIN RESPUESTA — bloquea: historial-E14 (DD-052)
+Criterio: A43-6
+
+Desbloqueado el 2026-12-15 con C-200.
+
+#### Scenario: historial-E15 — Al repartidor se le califica una sola vez por pedido
+- **DADO** un pedido cuyo repartidor ya calificó el usuario
+- **CUANDO** intenta calificarlo otra vez, con las mismas estrellas o con otras
+- **ENTONCES** la API lo rechaza y no se guarda nada
+- **Y** la primera calificación queda como estaba, y la base rechaza una segunda fila del mismo repartidor para el mismo pedido
+
+Es la lectura provisional de BR-25 de la del servicio (design.md, decisión 6): si una calificación se cambia lo fija DD-107.
+
+#### Scenario: historial-E16 — Sin repartidor que lo entregara, no se ofrece
+- **DADO** un pedido que todavía no está Entregado, o uno Entregado sin repartidor, o cuyo paso a Entregado no marcó su repartidor
+- **CUANDO** el usuario ve su historial o intenta calificar al repartidor
+- **ENTONCES** la app no le ofrece calificar al repartidor de ese pedido
+- **Y** la API lo rechaza sin guardar nada; la calificación del servicio sigue igual
+
+#### Scenario: historial-E17 — Solo el dueño del pedido califica a su repartidor
+- **DADO** un pedido Entregado de otro usuario, o una cuenta que no es de usuario, como la de la lavandería del pedido o la del propio repartidor
+- **CUANDO** intenta calificar al repartidor de ese pedido
+- **ENTONCES** la API lo rechaza: el pedido ajeno responde igual que uno que no existe, y la otra cuenta no tiene acceso
+- **Y** no se guarda ninguna calificación
+
+Criterio: SEG-3
+
+#### Scenario: historial-E18 — La calificación del repartidor no cuenta para la lavandería
+- **DADO** un pedido en que el usuario calificó el servicio con 5 estrellas y al repartidor con 1
+- **CUANDO** la lavandería ve su perfil, sus estadísticas y su historial
+- **ENTONCES** su promedio, su número de calificaciones, sus reseñas y la calificación del pedido cuentan solo la del servicio
+- **Y** el promedio del repartidor cuenta solo las suyas: lo ve él en sus estadísticas y la administración en su ficha y en el panel

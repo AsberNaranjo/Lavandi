@@ -7,7 +7,6 @@ use App\Filament\Widgets\Indicadores\UsuariosActivosGrafica;
 use App\Models\Rol;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Feature\AltaLavanderias\Soporte\PanelDePrueba;
 use Tests\Feature\Indicadores\Soporte\IndicadoresDePrueba;

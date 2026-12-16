@@ -55,6 +55,9 @@ use Illuminate\Support\Str;
  *                                                     hasta aquí, lo mismo que ve él en su perfil, con el mismo
  *                                                     significado: el contrato de
  *                                                     App\Http\Controllers\Api\RepartidorController
+ *       "calificacion_promedio": 4.25 | null,         el promedio de las que le dieron los usuarios, de 1 a 5 con dos
+ *       "numero_de_calificaciones": 4,                decimales; null sin ninguna, nunca 0. El mismo de sus
+ *                                                     estadísticas (C-200; repartidor-E27)
  *       "transiciones": ["suspender", "dar_de_baja"]  las que su estado permite ahora, en este orden, y solo esas; la
  *     }                                               app muestra solo esos botones:
  *                                                       "dar_de_alta"         POST …/alta

@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * quién lo envió y a cuántos teléfonos salió (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #7;
  * openspec/changes/administracion/design.md, "Tablas y migración").
  *
- * Sin plaza, el aviso es para todas las plazas; sin segmento, para todas las cuentas. Los criterios del segmento son
- * DD-113 (administracion-E24). El envío por FCM es la tarea 5.1 de administracion (administracion-E23).
+ * Sin plaza, el aviso es para todas las plazas; sin segmento, para todas las cuentas. El segmento es papel × plaza, en
+ * la lectura provisional de DD-113 (App\Avisos\SegmentoDelAviso; administracion-E24). El envío por FCM es la tarea 5.1
+ * de administracion (administracion-E23). clave_de_envio evita que el mismo aviso se mande dos veces
+ * (administracion-E51); cuentas y destinatarios dicen a cuántas cuentas y teléfonos salió.
  */
 class AvisoMasivo extends Modelo
 {
@@ -18,7 +20,17 @@ class AvisoMasivo extends Modelo
 
     protected $primaryKey = 'id_avisos_masivos';
 
-    protected $fillable = ['id_plazas', 'segmento', 'titulo', 'mensaje', 'id_usuarios', 'enviado_en', 'destinatarios'];
+    protected $fillable = [
+        'id_plazas',
+        'segmento',
+        'titulo',
+        'mensaje',
+        'id_usuarios',
+        'enviado_en',
+        'destinatarios',
+        'cuentas',
+        'clave_de_envio',
+    ];
 
     /**
      * @return array<string, string>
@@ -29,6 +41,7 @@ class AvisoMasivo extends Modelo
             'segmento' => 'array',
             'enviado_en' => 'immutable_datetime',
             'destinatarios' => 'integer',
+            'cuentas' => 'integer',
         ];
     }
 

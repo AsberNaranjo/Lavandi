@@ -151,8 +151,9 @@ Criterio: A43-2 (tramo "elegir lavandería"), A43-6 (F-A03)
 - **ENTONCES** el mapa encuadra el punto de la persona y sus lavanderías más cercanas, por su distancia, tantas como diga
   la configuración de la app (`EXPO_PUBLIC_MAPA_LAVANDERIAS_A_ENCUADRAR`; vacía, cinco), sin que haya que alejarlo
 - **Y** vuelve a encuadrar solo si cambian las lavanderías que entran; sin lavanderías, se queda alrededor de la persona
-- **Y** cada pin dice el nombre de su lavandería: el nativo al tocarlo, el alterno en un letrero fijo encima, y la
-  lavandería elegida se distingue
+- **Y** el pin que se toca dice el nombre de su lavandería: el nativo en su globo, el alterno en un letrero encima,
+  y la lavandería elegida se distingue; los demás pines no llevan letrero, para que no se encimen, y el lector de
+  pantalla dice el nombre de cada uno
 
 D → `design.md`, decisión 11 (P11 de la auditoría del 2026-12-15; E12 de la prueba como cliente nuevo)
 
@@ -228,11 +229,18 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #4`; D → 
 #### Scenario: cercanas-E19 — Filtro por disponibilidad
 
 - **DADO** lavanderías de prueba activas, unas disponibles y otras no según la definición de DD-083
-- **CUANDO** la app consulta con el filtro de disponibilidad
+- **CUANDO** la app consulta con el filtro de disponibilidad (`disponible=1`)
 - **ENTONCES** el servidor devuelve solo las disponibles
+- **Y** se combina con la distancia y la calificación, como cercanas-E18
+- **Y** en "Elige tu lavandería" la app lo ofrece como "Disponibilidad", con la opción "Con horario para recoger", que se
+  quita al volver a tocarla y con "Quitar filtros"
 
-SIN RESPUESTA — bloquea: cercanas-E19 (DD-083, DD-078). El control de este filtro en la app se especifica cuando haya
-respuesta.
+Lectura provisional de DD-083, recomendación de Claude; la DD sigue abierta: una lavandería está disponible si la
+agenda le ofrece al menos una hora de recolección que la persona podría elegir ahora, en el plazo de su plaza
+(anticipación mínima y días hacia adelante de `parametros_plaza`) y, si `servidor/config/cercanas.php` trae un
+horizonte en horas (`CERCANAS_DISPONIBILIDAD_HORAS`, vacío), que empiece dentro de él. Una plaza sin su agenda
+configurada no tiene ninguna disponible. El cupo por hora (DD-099) y los festivos y el horario de noche (DD-078) no
+entran todavía: si cambian la agenda, cambian este filtro sin tocarlo.
 
 #### Scenario: cercanas-E20 — El orden por defecto
 

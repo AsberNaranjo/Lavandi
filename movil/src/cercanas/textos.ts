@@ -25,6 +25,10 @@ export const TEXTOS = {
   // Los filtros de la búsqueda (cercanas-E21), con los textos del mock A04.
   filtroDeDistancia: 'Distancia',
   filtroDeCalificacion: 'Calificación',
+  // El filtro de disponibilidad (cercanas-E19): sin "ventana", que es jerga (B11 de la auditoría del 2026-12-07; C-263).
+  // Qué cuenta como disponible lo decide el servidor (lectura provisional de DD-083).
+  filtroDeDisponibilidad: 'Disponibilidad',
+  soloDisponibles: 'Con horario para recoger',
   sinCoincidencias: 'Ninguna lavandería coincide con estos filtros.',
   quitarFiltros: 'Quitar filtros',
 } as const;

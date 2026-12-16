@@ -47,6 +47,7 @@ export function useLavanderiasCercanas(
   const longitudDada = puntoDado?.longitud;
   const distanciaMaximaMetros = filtros.distanciaMaximaMetros ?? null;
   const calificacionMinima = filtros.calificacionMinima ?? null;
+  const soloDisponibles = filtros.soloDisponibles ?? false;
 
   useEffect(() => {
     // Las pantallas que lo usan solo se ven con sesión (app/_layout.tsx); mientras se lee, se espera.
@@ -74,7 +75,11 @@ export function useLavanderiasCercanas(
         punto = await ubicacionActual();
       }
       poner({ fase: 'consultando', punto });
-      const resultado = await consultarCercanas(conToken, punto, { distanciaMaximaMetros, calificacionMinima });
+      const resultado = await consultarCercanas(conToken, punto, {
+        distanciaMaximaMetros,
+        calificacionMinima,
+        soloDisponibles,
+      });
       poner(resultado.ok ? { fase: 'lista', punto, ...resultado.datos } : { fase: 'error', punto, falla: resultado });
     }
 
@@ -83,7 +88,7 @@ export function useLavanderiasCercanas(
     return () => {
       vigente = false;
     };
-  }, [token, pedirElPermiso, latitudDada, longitudDada, distanciaMaximaMetros, calificacionMinima, intento]);
+  }, [token, pedirElPermiso, latitudDada, longitudDada, distanciaMaximaMetros, calificacionMinima, soloDisponibles, intento]);
 
   const permitir = useCallback(() => setPedirElPermiso(true), []);
   const reintentar = useCallback(() => {

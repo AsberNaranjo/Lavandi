@@ -4,12 +4,14 @@
 // consulta; cuando llegan las lavanderías, encuadra a la persona y a sus lavanderías más cercanas (src/cercanas/
 // encuadre.ts), para que no haya que alejar el mapa para verlas.
 // Si la compilación de Android no trae la llave de Google Maps, el mapa es el alterno, con un marcador por lavandería
-// que lleva su nombre en un letrero y que al tocarse la elige igual (src/cercanas/mapa.ts; ADR-0009, adenda del
+// que al tocarse la elige igual y muestra su nombre en un letrero (src/cercanas/mapa.ts; ADR-0009, adenda del
 // 2026-12-14). En lugar de showsUserLocation lleva el punto de la persona en el centro, que es su ubicación
 // (cercanas-E04); no la sigue si se mueve.
 //
-// El nombre de la lavandería: en el nativo, el title del Marker, que el mapa muestra al tocar el pin; en el alterno, un
-// letrero fijo encima de cada marcador. La lavandería elegida se distingue: en el alterno, su marcador va hueco.
+// El nombre de la lavandería, solo en el pin que se toca: en el nativo, el title del Marker, que el mapa muestra al
+// tocarlo; en el alterno, un letrero encima del marcador elegido, que además va hueco. Los demás no llevan letrero: con
+// varias lavanderías cerca, los letreros de todas se enciman entre sí y tapan el mapa (visto en el teléfono el
+// 2026-12-15). El lector de pantalla dice el nombre de cada marcador, elegido o no (su etiqueta).
 // El encuadre del nativo espera a que el mapa esté listo (onMapReady), como el del monitoreo: en Android, la librería
 // descarta la orden si el mapa de Google todavía no existe.
 import { useEffect, useRef, useState } from 'react';
@@ -28,8 +30,8 @@ import { mapaDeLaApp } from './mapa';
 // muestra no cambia la consulta, que hace el servidor.
 const ABARCA_EN_GRADOS = 0.05;
 
-// El margen entre los puntos de las orillas y el borde del mapa al encuadrar. Arriba, más: ahí va el letrero con el
-// nombre de cada lavandería.
+// El margen entre los puntos de las orillas y el borde del mapa al encuadrar. Arriba, más: ahí va el letrero de la
+// lavandería elegida.
 const MARGEN = espaciado[6];
 const MARGEN_ARRIBA = espaciado[7];
 
@@ -58,14 +60,18 @@ function ElMapaAlterno({ centro, lavanderias, alElegir, elegida = null }: Propie
   const marcadores: FiguraDelMapa[] = [
     { tipo: 'ubicacion', punto: [centro.latitud, centro.longitud], etiqueta: TEXTOS_DEL_MAPA_ALTERNO.estasAqui },
     ...lavanderias.map(
-      (lavanderia): FiguraDelMapa => ({
-        tipo: 'marcador',
-        id: lavanderia.id_publico,
-        punto: [lavanderia.latitud, lavanderia.longitud],
-        etiqueta: lavanderia.nombre,
-        titulo: lavanderia.nombre,
-        relleno: lavanderia.id_publico === elegida ? 'hueco' : 'lleno',
-      }),
+      (lavanderia): FiguraDelMapa => {
+        const esLaElegida = lavanderia.id_publico === elegida;
+        return {
+          tipo: 'marcador',
+          id: lavanderia.id_publico,
+          punto: [lavanderia.latitud, lavanderia.longitud],
+          etiqueta: lavanderia.nombre,
+          // El letrero, solo en la elegida: los de todas se enciman.
+          ...(esLaElegida ? { titulo: lavanderia.nombre } : {}),
+          relleno: esLaElegida ? 'hueco' : 'lleno',
+        };
+      },
     ),
   ];
   return (

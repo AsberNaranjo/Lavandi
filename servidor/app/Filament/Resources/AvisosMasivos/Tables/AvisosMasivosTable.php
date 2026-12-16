@@ -2,13 +2,15 @@
 
 namespace App\Filament\Resources\AvisosMasivos\Tables;
 
+use App\Avisos\SegmentoDelAviso;
+use App\Models\AvisoMasivo;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 /**
- * La lista de los avisos masivos enviados, del más reciente al más antiguo, de solo lectura: su título, su texto,
- * cuándo y quién lo mandó, y a cuántos teléfonos salió (administracion-E23). Mientras el trabajo de la cola no los
- * cuenta, dice que el aviso está en cola.
+ * La lista de los avisos masivos enviados, del más reciente al más antiguo, de solo lectura: el registro de envíos. Su
+ * título, su texto, cuándo y quién lo mandó, a quién iba (papel y plaza; administracion-E24) y a cuántas cuentas y
+ * teléfonos salió (administracion-E23). Mientras el trabajo de la cola no los cuenta, dice que el aviso está en cola.
  */
 class AvisosMasivosTable
 {
@@ -23,6 +25,13 @@ class AvisosMasivosTable
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
                 TextColumn::make('usuario.correo')->label('Enviado por'),
+                TextColumn::make('para')
+                    ->label('Para')
+                    ->state(fn (AvisoMasivo $record): string => SegmentoDelAviso::delAviso($record)?->descripcion() ?? 'Grupo no reconocido'),
+                TextColumn::make('cuentas')
+                    ->label('Cuentas')
+                    ->numeric()
+                    ->placeholder('En cola'),
                 TextColumn::make('destinatarios')
                     ->label('Teléfonos')
                     ->numeric()

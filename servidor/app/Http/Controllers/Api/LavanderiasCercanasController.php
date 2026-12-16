@@ -14,14 +14,15 @@ use Illuminate\Http\JsonResponse;
  *
  * Contrato para la app:
  *
- *     GET /api/lavanderias/cercanas?latitud=10.5&longitud=-119.5&distancia_maxima_metros=3000&calificacion_minima=4
+ *     GET /api/lavanderias/cercanas?latitud=10.5&longitud=-119.5&distancia_maxima_metros=3000&calificacion_minima=4&disponible=1
  *     Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usuario)
  *
  *     latitud                  obligatorio, número de -90 a 90, en grados decimales (WGS 84)
  *     longitud                 obligatorio, número de -180 a 180
  *     distancia_maxima_metros  opcional, entero de 1 en adelante; la distancia se compara redondeada al metro
  *     calificacion_minima      opcional, número de 1 a 5; una lavandería sin calificaciones no lo pasa
- *     Los dos filtros se combinan: con los dos, salen solo las que cumplen los dos (cercanas-E18).
+ *     disponible               opcional, 1 o true: solo las disponibles (cercanas-E19); 0, false o sin él: todas
+ *     Los filtros se combinan: con varios, salen solo las que cumplen todos (cercanas-E18).
  *
  *     200
  *     {
@@ -46,9 +47,11 @@ use Illuminate\Http\JsonResponse;
  * Solo aparecen las activas de la plaza activa cuya zona activa contiene el punto (cercanas-E07 y E08, en su forma
  * provisional de C-293). "en_zona_de_servicio" es un campo nuevo: una app que no lo lee sigue funcionando, y deja a la
  * que lo lee decir "no hay servicio" en lugar de "no hay lavanderías". Mientras DD-083 no responda (tarea 1.4), no hay
- * radio de cercanía (config/cercanas.php), no hay filtro de disponibilidad, y el orden es provisional: de la más
- * cercana a la más lejana. La app no debe depender del orden. Si una lavandería sin calificaciones debe pasar el filtro
- * de calificación también es pregunta de DD-083; hoy no lo pasa.
+ * radio de cercanía (config/cercanas.php) y el orden es provisional: de la más cercana a la más lejana. La app no debe
+ * depender del orden. Si una lavandería sin calificaciones debe pasar el filtro de calificación también es pregunta de
+ * DD-083; hoy no lo pasa. "disponible" es la lectura provisional de DD-083, que sigue abierta: la agenda le ofrece al
+ * menos una hora de recolección en el plazo de su plaza y, con horizonte en config/cercanas.php, dentro de él
+ * (App\Agenda\Disponibilidad).
  */
 class LavanderiasCercanasController extends Controller
 {
@@ -62,6 +65,7 @@ class LavanderiasCercanasController extends Controller
             longitud: (float) $peticion->validated('longitud'),
             distanciaMaximaMetros: $distancia === null ? null : (int) $distancia,
             calificacionMinima: $calificacion === null ? null : (float) $calificacion,
+            soloDisponibles: $peticion->boolean('disponible'),
         );
 
         return response()->json($cercanas->toArray());

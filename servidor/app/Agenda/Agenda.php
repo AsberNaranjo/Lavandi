@@ -86,12 +86,43 @@ final class Agenda
     }
 
     /**
-     * Las franjas del horario de la lavandería en ese día de la semana.
+     * La primera ventana que la lavandería ofrece en el plazo de su plaza, la misma que daría dia() en alguno de sus días,
+     * o null si no ofrece ninguna. Con $antesDe, solo cuenta una que empiece antes de ese instante. La usa el filtro de
+     * disponibilidad de la búsqueda (App\Agenda\Disponibilidad; cercanas-E19), que pasa el plazo de la plaza calculado
+     * una vez para todas sus lavanderías.
+     */
+    public function primeraVentana(Lavanderia $lavanderia, Plazo $plazo, ?CarbonImmutable $antesDe = null): ?Ventana
+    {
+        $zona = $lavanderia->plaza->zona_horaria;
+
+        for (
+            $dia = CarbonImmutable::createFromFormat('!Y-m-d', $plazo->primerDia, $zona);
+            $dia->toDateString() <= $plazo->ultimoDia && ($antesDe === null || $dia->lt($antesDe));
+            $dia = $dia->addDay()
+        ) {
+            $primera = $this->ofrecidas($dia, $this->franjas($lavanderia, $dia), $zona, $plazo)
+                ->first(fn (Ventana $ventana): bool => $antesDe === null || $ventana->inicio->lt($antesDe));
+
+            if ($primera !== null) {
+                return $primera;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Las franjas del horario de la lavandería en ese día de la semana. Si su horario ya viene cargado, como lo carga la
+     * disponibilidad para todas las lavanderías de una consulta, lo usa sin volver a la base.
      *
      * @return Collection<int, LavanderiaHorario>
      */
     private function franjas(Lavanderia $lavanderia, CarbonImmutable $dia): Collection
     {
+        if ($lavanderia->relationLoaded('horarios')) {
+            return $lavanderia->horarios->where('dia_semana', $dia->isoWeekday())->values();
+        }
+
         return $lavanderia->horarios()->where('dia_semana', $dia->isoWeekday())->get();
     }
 

@@ -247,7 +247,11 @@ Resumen. El detalle de cada fila va después.
     qué transiciones permite en `transiciones`: la lista de las que permite, en el orden de los botones del panel
     (`dar_de_alta`, `suspender`, `levantar_suspension`, `dar_de_baja`). Es la misma forma que la ficha de F-D01: una
     lista de nombres, no un objeto de banderas, y la app muestra los botones de los nombres que trae. La edición, el
-    alta, la suspensión, su levantamiento y la baja responden `{ "repartidor": <la ficha> }`.
+    alta, la suspensión, su levantamiento y la baja responden `{ "repartidor": <la ficha> }`. Desde el 2026-12-15 la
+    ficha lleva también su calificación promedio, `calificacion_promedio` (de 1 a 5 con dos decimales, o `null` sin
+    ninguna) y `numero_de_calificaciones`, las de sus estadísticas (C-200; historial-y-calificacion, decisión 19), antes
+    de `transiciones`; la ficha de la app la muestra como "Calificación promedio", y el panel, en una columna de la
+    lista.
   - `PATCH repartidores/{repartidor}`: nombre, teléfono, correo, foto y tipo de vehículo; con foto, en multipart.
   - `POST repartidores/{repartidor}/alta` con la plaza por su nombre, que es único
     (`servidor/database/migrations/2026_11_21_100000_crear_plazas_zonas_y_parametros_plaza.php:24`): la plaza no tiene
@@ -412,7 +416,13 @@ Resumen. El detalle de cada fila va después.
   (`servidor/app/Filament/Resources/AvisosMasivos/Schemas/AvisoMasivoForm.php:51`), y el aviso a un segmento va en
   ámbar con "Por confirmar · DD-113", sin ofrecerlo.
 - **Reglas:** administracion-E23.
-- **Bloqueado:** el aviso a un segmento, E24 (BR-32, DD-113). La pantalla no ofrece segmentos.
+- **El aviso a un grupo** (tareas 21.7 y 22.8; administracion-app-E44, E95 y E96; lectura provisional de DD-113,
+  recomendación de Claude, la DD sigue abierta): `POST avisos-masivos` acepta `papel`, `plaza` (por su nombre, como el
+  alta del repartidor) y `clave_de_envio`; `GET avisos-masivos/alcance` da `cuentas` y `telefonos`; cada aviso de la
+  lista trae `segmento` y `cuentas`. "Escribir aviso" cambia la tarjeta en ámbar por dos selectores (la pieza
+  `Selector`), "Para quién" y "Plaza", y "A quién le llega" cuenta con el alcance cada vez que cambia el grupo. La
+  clave de envío se genera una vez por pantalla y se repite en cada intento. Las reglas son las del panel
+  (administracion-E24, E50 y E51; `openspec/changes/administracion/design.md`, "Avisos a un segmento").
 
 #### Indicadores del A.5
 

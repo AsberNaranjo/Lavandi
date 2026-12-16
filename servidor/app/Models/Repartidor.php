@@ -118,4 +118,14 @@ class Repartidor extends Modelo
     {
         return $this->hasMany(Pedido::class, 'id_repartidores');
     }
+
+    /**
+     * Las calificaciones que le dieron los usuarios, una por pedido que entregó y calificaron (C-200; historial-E14).
+     *
+     * @return HasMany<Calificacion, $this>
+     */
+    public function calificaciones(): HasMany
+    {
+        return $this->hasMany(Calificacion::class, 'id_repartidores');
+    }
 }

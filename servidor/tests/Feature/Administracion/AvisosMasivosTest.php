@@ -176,7 +176,7 @@ class AvisosMasivosTest extends TestCase
             ->fillForm(['titulo' => self::TITULO, 'mensaje' => self::MENSAJE])
             ->mountAction(self::mandar())
             ->assertActionMounted(self::mandar())
-            ->assertMountedActionModalSee(['¿Mandar el aviso?', 'Sale a 3 teléfonos registrados.', 'Mandar']);
+            ->assertMountedActionModalSee(['¿Mandar el aviso?', 'Le llega a 3 cuentas. Sale a 3 teléfonos registrados.', 'Mandar']);
 
         $this->assertSame(0, AvisoMasivo::count());
         Queue::assertNothingPushed();
@@ -203,12 +203,13 @@ class AvisosMasivosTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    #[TestDox('M3: con un solo teléfono, la confirmación lo dice en singular')]
+    #[TestDox('M3: con una sola cuenta y un solo teléfono, la confirmación lo dice en singular')]
     public function test_m3_con_un_solo_telefono_lo_dice_en_singular(): void
     {
         $this->telefonoDe(Usuario::factory()->conRol(Rol::USUARIO)->create());
+        $this->comoAdministracion();
 
-        $this->assertSame('Sale a 1 teléfono registrado.', CreateAvisoMasivo::aCuantosSale());
+        $this->assertSame('Le llega a 1 cuenta. Sale a 1 teléfono registrado.', CreateAvisoMasivo::aCuantosSale());
     }
 
     #[TestDox('administracion-E23: la lista de avisos muestra los enviados con su título y a cuántos teléfonos salieron, y es de solo lectura')]
@@ -267,8 +268,8 @@ class AvisosMasivosTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    #[TestDox('administracion-E23: un aviso con segmento o con plaza no sale a ningún teléfono mientras DD-113 no defina los segmentos')]
-    public function test_administracion_e23_un_aviso_con_segmento_no_sale_mientras_no_haya_segmentos(): void
+    #[TestDox('administracion-E24: un aviso con un segmento guardado que no se reconoce no sale a ningún teléfono; el global sale a todos')]
+    public function test_administracion_e24_un_segmento_que_no_se_reconoce_no_sale_a_ningun_telefono(): void
     {
         $this->tresCuentasConTelefono();
         $autorizacion = app(Autorizacion::class);

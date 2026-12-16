@@ -99,7 +99,7 @@ class MigracionTest extends TestCase
         $this->assertSame(
             [
                 'id_avisos_masivos', 'id_plazas', 'segmento', 'titulo', 'mensaje', 'id_usuarios', 'enviado_en',
-                'destinatarios', 'created_at', 'updated_at',
+                'destinatarios', 'created_at', 'updated_at', 'clave_de_envio', 'cuentas',
             ],
             Schema::getColumnListing('avisos_masivos'),
         );

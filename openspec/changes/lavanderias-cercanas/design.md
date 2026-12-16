@@ -66,9 +66,12 @@ una sesión de mapa por búsqueda y distancia en línea recta. Lo que falta es d
     `EXPO_PUBLIC_MAPA_LAVANDERIAS_A_ENCUADRAR`, cinco si va vacía: es un valor técnico, de cuántos pines caben a la
     vista, no un dato del negocio. Vuelve a encuadrar solo si cambian las que entran (su firma), para no mover lo que la
     persona ya acomodó. El nativo usa `fitToCoordinates` después de `onMapReady`, como el monitoreo; el alterno, el
-    `encuadrar` de su página. El nombre: en el nativo, el `title` del `Marker`, que el mapa muestra al tocarlo; en el
-    alterno, un letrero fijo encima de cada marcador (el `titulo` de la figura, un tooltip permanente de Leaflet con el
-    texto puesto como texto), y el marcador de la lavandería elegida va hueco. No cambia la consulta.
+    `encuadrar` de su página. El nombre, solo en el pin que se toca: en el nativo, el `title` del `Marker`, que el
+    mapa muestra al tocarlo; en el alterno, un letrero encima del marcador elegido (el `titulo` de la figura, un
+    tooltip de Leaflet con el texto puesto como texto), que además va hueco. Al principio llevaban letrero todos los
+    marcadores del alterno, y en el teléfono se enciman entre sí y tapan el mapa (las cuatro de La Laguna, el
+    2026-12-15): ahora solo el elegido. El lector de pantalla sigue diciendo el nombre de cada marcador. No cambia la
+    consulta.
 
 ## Tablas y migración
 
@@ -88,6 +91,15 @@ revisar. Usa tablas de otros cambios (`vault/arquitectura/modelo-de-datos.md`, c
   tablas, de `perfil-de-lavanderia`.
 - **Sin trigger:** este cambio no crea tablas.
 - **El orden con `perfil-de-lavanderia`:** ver Open Questions.
+
+11. **"Disponible", en su lectura provisional** (cercanas-E19; DD-083, recomendación de Claude, la DD sigue abierta;
+    grado D): disponible es que la agenda le ofrezca a la lavandería al menos una hora de recolección que la persona
+    podría elegir ahora, con la misma regla con que la agenda ofrece y valida las ventanas (`Agenda::primeraVentana()`,
+    sobre su plazo de `parametros_plaza`). Así lo que el filtro deja ver es lo que el pedido puede agendar. Encima del
+    plazo puede ir un horizonte en horas (`CERCANAS_DISPONIBILIDAD_HORAS`), vacío: su valor es de DD-083. La consulta
+    la aplica después de la distancia y la calificación, con el horario de todas en una sola lectura
+    (`App\Agenda\Disponibilidad`). La respuesta no cambia de forma: el filtro solo quita lavanderías. "Libre" es
+    "ofrecida" mientras no exista el cupo por hora (DD-099).
 
 ## Risks / Trade-offs
 

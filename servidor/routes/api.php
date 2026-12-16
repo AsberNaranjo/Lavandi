@@ -146,9 +146,12 @@ Route::middleware(['auth:sanctum', 'autorizar:usuario'])->group(function () {
     // Un pedido de la cuenta, por su ULID. Sin whereUlid a propósito: un valor que no es ULID, como un folio, responde
     // el mismo 404 que un pedido ajeno o que no existe (confirmacion-E12).
     Route::get('pedidos/{pedido}', [PedidosController::class, 'mostrar'])->name('pedidos.mostrar');
-    // La calificación del servicio de un pedido de la cuenta (historial-y-calificacion). El contrato está en el
-    // controlador. Sin whereUlid por lo mismo: uno ajeno, uno que no existe y un folio responden el mismo 404.
-    Route::post('pedidos/{pedido}/calificacion', CalificacionesController::class)->name('pedidos.calificacion');
+    // La calificación del servicio de un pedido de la cuenta, y la del repartidor que lo entregó (historial-y-calificacion;
+    // C-200). El contrato está en el controlador. Sin whereUlid por lo mismo: uno ajeno, uno que no existe y un folio
+    // responden el mismo 404.
+    Route::post('pedidos/{pedido}/calificacion', [CalificacionesController::class, 'servicio'])->name('pedidos.calificacion');
+    Route::post('pedidos/{pedido}/calificacion-del-repartidor', [CalificacionesController::class, 'repartidor'])
+        ->name('pedidos.calificacion-del-repartidor');
     // Su dueño cancela el pedido pagado hasta 30 minutos antes de su ventana, con el reembolso (C-259 y C-289; estados-E28
     // a E30). El contrato está en el controlador. Sin whereUlid por lo mismo: uno ajeno y un folio responden el mismo 404.
     Route::post('pedidos/{pedido}/cancelar', CancelacionesController::class)->name('pedidos.cancelar');
