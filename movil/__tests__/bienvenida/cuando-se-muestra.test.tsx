@@ -7,7 +7,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { leerBienvenidaVista, marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { contenidoDeBienvenida } from '../../src/contenido/bienvenida';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
-import { guardarToken } from '../../src/sesion/almacen';
+import { guardarToken, marcarQueHuboSesion } from '../../src/sesion/almacen';
 
 const APP = path.resolve(__dirname, '..', '..', 'app');
 
@@ -77,9 +77,22 @@ describe('bienvenida: a dónde llega la persona al abrir la app', () => {
 
   test('bienvenida-E02 — si ya vio la bienvenida y no tiene sesión, llega directo al inicio de sesión', async () => {
     await marcarBienvenidaVista();
+    await marcarQueHuboSesion();
 
     await abrirLaApp('/inicio-de-sesion');
     expect(await screen.findByRole('link', { name: '¿No tienes cuenta? Regístrate' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Hola de nuevo' })).toBeOnTheScreen();
+  });
+
+  // P11 de la auditoría del 2026-12-15: quien vio la bienvenida pero nunca abrió una sesión en este teléfono no tiene
+  // cuenta todavía, o no aquí; no se le dice "Hola de nuevo".
+  test('bienvenida-E02 y E08 — si ya vio la bienvenida pero nunca tuvo sesión en el teléfono, el inicio de sesión le ofrece primero crear su cuenta', async () => {
+    await marcarBienvenidaVista();
+
+    await abrirLaApp('/inicio-de-sesion');
+    expect(await screen.findByRole('header', { name: 'Te damos la bienvenida' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeOnTheScreen();
+    expect(screen.queryByText('Hola de nuevo')).not.toBeOnTheScreen();
   });
 
   test('bienvenida-E02 — con la sesión abierta entra directo, sin la bienvenida ni el inicio de sesión', async () => {

@@ -67,6 +67,10 @@ todavía no la asienta como complemento de la 56.
 
 ## 7. La cuenta de administración (servidor/)
 
+- [x] 7.2 administracion-E42 y administracion-E43: el panel con el nombre de APP_NAME, el logotipo, el ícono y el color
+  de la marca desde `config/panel.php`, y sus horas en la zona de lo que no tiene plaza, no en UTC (decisión del
+  2026-12-15) — test: `servidor/tests/Feature/Administracion/AspectoDelPanelTest.php` y
+  `servidor/tests/Feature/Landing/EnviosEnElPanelTest.php` — tamaño S
 - [x] 7.1 administracion-E26: `php artisan administracion:crear-cuenta {correo}`, que pide la contraseña dos veces con la entrada oculta, la guarda con hash y crea la cuenta con solo el rol de administración en cualquier entorno, también en producción; rechaza sin cambiar nada un correo no válido, una contraseña corta o que no coincide y un correo que ya tiene cuenta, de cualquier rol o borrada (decisión 68 de `acta-2026-11-20-modelo-y-pasarela.md`, C-245; design.md, Open Questions 6) — test: `servidor/tests/Feature/Administracion/CuentaDeAdministracionTest.php` — tamaño S
 
 Correr el comando en el entorno de prueba y en producción no es tarea de código: espera el alojamiento (DD-070) y el

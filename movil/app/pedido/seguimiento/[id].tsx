@@ -7,7 +7,8 @@
 //
 // La composición es la de la imagen a12-seguimiento de la Propuesta 04 y el mock A12: el encabezado "Tu pedido" con
 // "Regresar" y el seguimiento en una tarjeta. Sin mapa (ADR-0009). Si el pedido no llega (sin conexión, o 404 porque
-// no es de la cuenta, estados-E10), sin escenario propio: los mensajes generales de la app, como la agenda y el perfil.
+// no es de la cuenta, estados-E10): los mensajes generales de la app, con "Intentar de nuevo", que lo consulta en ese
+// momento (base-E13).
 //
 // Debajo del seguimiento, el lugar que el mock A12 reservaba para "Cancelar pedido", con la regla de C-259 y C-289
 // (src/estados/CancelacionDelPedido.tsx): el botón con su confirmación si el servidor dice que se puede, por qué ya no
@@ -23,7 +24,7 @@ import { CancelacionDelPedido } from '../../../src/estados/CancelacionDelPedido'
 import { PedidoRechazado } from '../../../src/estados/PedidoRechazado';
 import { useSeguimiento } from '../../../src/estados/useSeguimiento';
 import { useRegresar } from '../../../src/navegacion/regresar';
-import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { SeguimientoDelPedido } from '../../../src/piezas/SeguimientoDelPedido';
 import { letra } from '../../../src/tema/letra';
@@ -49,7 +50,7 @@ export default function Seguimiento() {
           <CancelacionDelPedido pedido={pedido} alCancelar={ponerAlDia} alNoPoder={consultarDeNuevo} />
         </View>
       ) : null}
-      <MensajeDeError texto={falla ? mensajeDeLaFalla(falla) : undefined} />
+      {falla ? <FallaConReintento texto={mensajeDeLaFalla(falla)} alReintentar={consultarDeNuevo} /> : null}
     </Pantalla>
   );
 }

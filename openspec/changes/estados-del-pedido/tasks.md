@@ -45,6 +45,10 @@
 - [x] 7.1 estados-E28, estados-E29 y estados-E30: `POST /api/pedidos/{id_publico}/cancelar`, solo de su dueño, que revisa en el servidor, con el pedido bloqueado y su propia hora, el estado (`confirmado` o `aceptado`) y el límite (30 minutos antes de `ventana_inicio`, de `config/pedidos.php`); el estado `cancelado` sembrado, `cancelado_en` y su evento en una transacción, con el reembolso pendiente de pago-E16; la consulta del pedido dice si se puede cancelar y hasta qué hora de la plaza (`App\Pedidos\CancelacionDelPedido`; adenda del 2026-12-14 de ADR-0021) — test: `servidor/tests/Feature/Estados/CancelacionTest.php` — tamaño M
 - [x] 7.2 estados-E20, estados-E31 y estados-E32: en el detalle del pedido, "Cancelar pedido" con su confirmación y la regla en palabras llanas; pasada la hora, sin botón, por qué ya no y el camino a Ayuda (lectura de Claude de C-259, por confirmar con Arthur); el pedido cancelado con cómo va su devolución, también como "Cancelado" en "Mis pedidos" (`movil/src/estados/CancelacionDelPedido.tsx`) — test: `movil/__tests__/estados/cancelacion.test.tsx` — tamaño M
 
+## 8. Pulido del 2026-12-15
+
+- [x] 8.1 estados-E24 y estados-E20: la hora del seguimiento lleva su día cuando no es de hoy en la plaza, y el pedido cancelado muestra lo que ocurrió y "Cancelado" al final, sin "Pendiente" (decisión del 2026-12-15) — test: `movil/__tests__/estados/seguimiento.test.tsx` y `cancelacion.test.tsx` — tamaño S
+
 Cada tarea va en rojo, verde y refactor: primero el test que falla, con el identificador del escenario en su nombre; luego el código mínimo; luego la limpieza. Tamaños de S-006: S = 2 h, M = 5 h, L = 12 h.
 
 ## Horas

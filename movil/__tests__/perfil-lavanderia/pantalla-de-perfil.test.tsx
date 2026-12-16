@@ -388,6 +388,28 @@ describe('perfil-lavanderia-E09: la pantalla muestra el perfil', () => {
     expect(await screen.findByText(mensaje)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Pedir aquí' })).not.toBeOnTheScreen();
   });
+
+  // UX-02 de la reauditoría del 2026-12-08: la falla tiene salida.
+  test('base-E13 — si el perfil no llega, "Intentar de nuevo" lo vuelve a pedir y lo muestra', async () => {
+    let falla = true;
+    servidor();
+    const normal = fetchFalso.getMockImplementation()!;
+    fetchFalso.mockImplementation(async (url: string, opciones?: RequestInit) => {
+      if (falla && url.slice(BASE.length) !== '/cuenta') {
+        throw new TypeError('Network request failed');
+      }
+      return normal(url, opciones);
+    });
+    await conSesion('android');
+    await renderRouter(APP, { initialUrl: `/lavanderias/${ID}` });
+    await screen.findByText(MENSAJES.sinConexion);
+
+    falla = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(await screen.findByRole('header', { name: PERFIL.nombre })).toBeOnTheScreen();
+    expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
+  });
 });
 
 describe('perfil-lavanderia-E10: sin calificaciones, sin número', () => {

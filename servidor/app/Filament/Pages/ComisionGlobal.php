@@ -12,6 +12,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
@@ -113,10 +114,10 @@ class ComisionGlobal extends Page
                     : "{$vigente->porcentaje} %"),
             TextEntry::make('vigente_desde')
                 ->label('Vigente desde')
-                // En UTC: el global no es de una plaza, así que no tiene la hora de ninguna.
+                // El global no es de una plaza: va en la zona del panel, la de lo que no tiene plaza (UX-05).
                 ->state(fn (): ?string => ($vigente = self::porcentajes()->globalVigente()) === null
                     ? null
-                    : $vigente->vigente_desde->utc()->format('d/m/Y H:i').' UTC')
+                    : $vigente->vigente_desde->setTimezone(FilamentTimezone::get())->format('d/m/Y H:i'))
                 ->placeholder('—'),
         ]);
     }

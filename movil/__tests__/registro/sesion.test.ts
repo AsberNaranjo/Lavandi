@@ -96,10 +96,11 @@ async function abrirLaApp() {
   await renderRouter(APP, { initialUrl: '/' });
 }
 
-// Sin sesión, la persona llega al inicio de sesión, con su enlace a registrarse (bienvenida-E04, C-237).
+// Sin sesión, la persona llega al inicio de sesión, que ofrece registrarse o iniciar sesión (bienvenida-E04, C-237). Cómo
+// saluda, según haya habido o no una sesión en el teléfono, lo prueban los de __tests__/bienvenida/.
 async function esperarElInicioDeSesion() {
   await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
-  expect(await screen.findByRole('link', { name: '¿No tienes cuenta? Regístrate' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeOnTheScreen();
 }
 
 beforeEach(() => {
@@ -353,6 +354,30 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     await waitFor(() => expect(router.canGoBack()).toBe(false));
     expect(screen).toHavePathname('/inicio');
     await expect(leerToken()).resolves.toBe('token-nuevo');
+  });
+
+  // D2 de la prueba como cliente nuevo del 2026-12-15: al crear la cuenta salía el aviso de desarrollo "The action
+  // 'POP_TO_TOP' was not handled by any navigator".
+  test('registro-E04 — al crear la cuenta desde el inicio de sesión, entra al inicio sin el aviso de POP_TO_TOP y "atrás" no regresa al registro', async () => {
+    const avisos = jest.spyOn(console, 'error');
+    const advertencias = jest.spyOn(console, 'warn');
+    await sinSesionYaVioLaBienvenida();
+    servidor({ 'POST /registro': respuesta(201, { token: 'token-nuevo', usuario: USUARIO }) });
+    await abrirLaApp();
+    const usuario = userEvent.setup();
+    await usuario.press(await screen.findByRole('button', { name: 'Crear cuenta' }));
+    await waitFor(() => expect(screen).toHavePathname('/registro'));
+
+    await usuario.type(await screen.findByLabelText('Tu nombre'), 'Rosa Prueba');
+    await usuario.type(screen.getByLabelText('Correo electrónico'), 'persona@ejemplo.com');
+    await usuario.type(screen.getByLabelText('Contraseña'), 'secreta123');
+    await usuario.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(screen).toHavePathname('/inicio');
+    await waitFor(() => expect(router.canGoBack()).toBe(false));
+    const dichos = [...avisos.mock.calls, ...advertencias.mock.calls].map((llamada) => llamada.map(String).join(' '));
+    expect(dichos.filter((dicho) => dicho.includes('POP_TO_TOP'))).toEqual([]);
   });
 
   test('registro-E13 — después de entrar y cerrar la sesión, el inicio de sesión queda como primera pantalla: sin "Regresar" y "atrás" no regresa al inicio', async () => {

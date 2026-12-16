@@ -30,6 +30,20 @@ No hay una decisión técnica nueva que no esté en un ADR. Este cambio aplica:
 - **ADR-0016:** el historial es `pedido_eventos` y el estado actual vive también en `pedidos` (sección siguiente).
 - **C-188:** un pedido sin pago acreditado no llega a la lavandería (estados-E23). La regla mira `pedidos.confirmado_en`, no el nombre del estado interno, que sigue en DD-123.
 
+**Decisión del 2026-12-15, grado D (estados-E20 y estados-E24).** La tomó Claude por encargo, con el paquete P11 de
+la auditoría de esa noche y los hallazgos D3 y D4 de la prueba como cliente nuevo; la revisa Arthur. Solo cambia la app
+(`movil/src/estados/seguimiento.ts`); la api no cambia.
+
+1. **La hora con su día.** "Confirmado 01:45" de ayer parecía una hora futura. La hora de hoy en la plaza va sola; la de
+   ayer, "Ayer, 01:45"; la de antes, "3 de diciembre, 09:30". Hoy es el día del reloj con el desfase del mismo instante,
+   que el servidor ya da en la hora de la plaza: la app no pasa nada a la hora del teléfono.
+2. **El seguimiento del pedido cancelado.** Antes, sin estado actual, los cinco decían "Pendiente", también Confirmado,
+   que sí ocurrió, y la insignia desaparecía. Ahora muestra solo los que ocurrieron, cumplidos y con su hora, y al final
+   "Cancelado" como el actual, con la hora de `cancelado_en` (que llega en UTC) en el desfase de la plaza, tomado de los
+   que ocurrieron. Los que ya no van a ocurrir no aparecen. Es la única excepción a "no se agrega un sexto" (estados-E02),
+   que sigue valiendo para los pedidos que avanzan por los cinco. Además, en cualquier pedido, un estado con
+   `ocurrido_en` nunca dice "Pendiente".
+
 ## Tablas y migración
 
 Fuente: `vault/arquitectura/modelo-de-datos.md` ("Nace en") y ADR-0016. Este cambio **no crea tablas ni migraciones.** Usa `pedido_eventos`, que nace en `resumen-y-confirmacion` con sus triggers: cada trigger va en la migración de su tabla (diseño de `modelo-de-datos`, decisión 4).

@@ -131,7 +131,8 @@ async function abrirElSeguimiento(plataforma: Plataforma) {
 }
 
 beforeEach(() => {
-  jest.useFakeTimers();
+  // El mismo día de las horas de prueba en la plaza: las horas de hoy no llevan fecha (estados-E24).
+  jest.useFakeTimers({ now: new Date('2026-12-03T20:00:00-06:00') });
   almacen.__vaciar();
   process.env.EXPO_PUBLIC_API_URL = BASE;
   process.env.EXPO_PUBLIC_NOMBRE_APP = 'Nombre de prueba estados-consulta';

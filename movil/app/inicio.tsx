@@ -32,7 +32,7 @@ import { RUTA_DE_AYUDA, RUTA_DEL_PERFIL_DE_USUARIO } from '../src/perfil-usuario
 import { TEXTOS_DEL_PERFIL_DE_USUARIO } from '../src/perfil-usuario/textos';
 import { Boton } from '../src/piezas/Boton';
 import { Enlace } from '../src/piezas/Enlace';
-import { MensajeDeError } from '../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../src/piezas/FallaConReintento';
 import { Pantalla } from '../src/piezas/Pantalla';
 import { TarjetaDeLavanderia } from '../src/piezas/TarjetaDeLavanderia';
 import { Titulo } from '../src/piezas/Titulo';
@@ -41,7 +41,7 @@ import { color, espaciado, radio, tipografia } from '../src/tema/theme';
 
 export default function Inicio() {
   const router = useRouter();
-  const { estado, permitir } = useLavanderiasCercanas();
+  const { estado, permitir, reintentar } = useLavanderiasCercanas();
   // La lavandería del pin que se tocó, por su id_publico.
   const [elegida, setElegida] = useState<string | null>(null);
 
@@ -69,15 +69,17 @@ export default function Inicio() {
       </View>
       <View style={estilos.tarjetaDelMapa}>
         {punto ? (
-          <MapaDeLavanderias centro={punto} lavanderias={lavanderias} alElegir={setElegida} />
+          <MapaDeLavanderias centro={punto} lavanderias={lavanderias} alElegir={setElegida} elegida={elegida} />
         ) : (
-          <AvisoDeLaBusqueda estado={estado} permitir={permitir} />
+          <AvisoDeLaBusqueda estado={estado} permitir={permitir} reintentar={reintentar} />
         )}
         {estado.fase === 'lista' ? (
           <Text style={estilos.resumen}>{resumenDeLasCercanas(lavanderias.length, estado.enZonaDeServicio)}</Text>
         ) : null}
       </View>
-      {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
+      {estado.fase === 'error' ? (
+        <FallaConReintento texto={mensajeDeLaFalla(estado.falla)} alReintentar={reintentar} />
+      ) : null}
       {lavanderiaElegida ? (
         <TarjetaDeLavanderia
           testID={`tarjeta-${lavanderiaElegida.id_publico}`}

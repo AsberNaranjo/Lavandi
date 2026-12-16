@@ -12,6 +12,7 @@ import { tema } from '../tema/theme';
 
 export type TipoDeCampo =
   | 'texto'
+  | 'nombre'
   | 'correo'
   | 'contrasena'
   | 'contrasena-nueva'
@@ -37,6 +38,13 @@ interface Propiedades {
 // Lo que cada tipo le pide al teclado y al autocompletado del sistema.
 const POR_TIPO: Record<TipoDeCampo, TextInputProps> = {
   texto: {},
+  // El nombre de una persona, como el del registro (registro-E36): cada palabra con mayúscula y el autocompletado del
+  // sistema con el nombre de la persona.
+  nombre: {
+    autoCapitalize: 'words',
+    autoComplete: 'name',
+    textContentType: 'name',
+  },
   correo: {
     keyboardType: 'email-address',
     autoCapitalize: 'none',

@@ -17,6 +17,7 @@ import { Platform } from 'react-native';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
+import { cuandoEnLaPlaza } from '../../src/estados/seguimiento';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken } from '../../src/sesion/almacen';
 
@@ -141,7 +142,12 @@ function textosDe(elemento: Elemento): string[] {
     .map((texto) => [texto.props.children].flat().join(''));
 }
 
+// Hoy en la plaza es el día de las horas de prueba: las de hoy van sin fecha (estados-E24). renderRouter conserva la
+// hora del reloj falso.
+const HOY_EN_LA_PLAZA = new Date(`2026-12-03T20:00:00${DESFASE}`);
+
 beforeEach(() => {
+  jest.useFakeTimers({ now: HOY_EN_LA_PLAZA });
   almacen.__vaciar();
   process.env.EXPO_PUBLIC_API_URL = BASE;
   // El inicio de sesión lleva el nombre de la app en su logotipo.
@@ -288,6 +294,75 @@ describe('estados-E24: cada estado cumplido lleva su hora', () => {
   });
 });
 
+// D3 de la prueba como cliente nuevo del 2026-12-15: "Confirmado 01:45" de ayer parecía una hora futura.
+describe('estados-E24: la hora lleva su día cuando no es de hoy en la plaza', () => {
+  test.each([
+    ['hoy', `2026-12-03T23:59:00${DESFASE}`, '09:30'],
+    ['ayer', `2026-12-04T01:44:00${DESFASE}`, 'Ayer, 09:30'],
+    ['hace días', `2026-12-10T08:00:00${DESFASE}`, '3 de diciembre, 09:30'],
+  ])('estados-E24 — si el pedido llegó al estado %s, dice "%s"', (_cuando, ahora, esperado) => {
+    expect(cuandoEnLaPlaza(`2026-12-03T09:30:00${DESFASE}`, new Date(ahora))).toBe(esperado);
+  });
+
+  test('estados-E24 — hoy es el de la plaza y no el del teléfono: a la 01:00 de la plaza, las 23:00 de ayer dicen "Ayer"', () => {
+    // 2026-12-04T01:00 en la plaza (-06:00) es 2026-12-04T07:00Z: en UTC ya también es 4, pero el instante es del 3.
+    expect(cuandoEnLaPlaza('2026-12-03T23:00:00-06:00', new Date('2026-12-04T07:00:00Z'))).toBe('Ayer, 23:00');
+    // Y a las 23:30 de la plaza del día 3, que en UTC ya es el 4, la hora de las 23:00 es de hoy.
+    expect(cuandoEnLaPlaza('2026-12-03T23:00:00-06:00', new Date('2026-12-04T05:30:00Z'))).toBe('23:00');
+  });
+
+  test('estados-E24 — en la pantalla, el pedido de ayer dice el día de cada estado cumplido', async () => {
+    jest.setSystemTime(new Date(`2026-12-04T01:44:00${DESFASE}`));
+    conElPedido(pedidoEn('recolectado'));
+
+    await abrirElSeguimiento('android');
+
+    expect(paso('confirmado')).toHaveAccessibleName('Confirmado, cumplido, Ayer, 09:30');
+    expect(within(paso('recolectado')).getByText('Ayer, 10:05')).toBeOnTheScreen();
+  });
+});
+
+// D4 de la prueba como cliente nuevo del 2026-12-15: después de cancelar, la línea de tiempo decía "Confirmado:
+// Pendiente" y la insignia desaparecía.
+describe('estados-E20: el seguimiento del pedido cancelado', () => {
+  function cancelado(despuesDe: string) {
+    const pedido = pedidoEn(despuesDe);
+    return {
+      ...pedido,
+      estado: { codigo: 'cancelado', nombre: 'Cancelado', visible_usuario: false },
+      // 01:00 en UTC son las 10:00 en la plaza de prueba (+09:00).
+      cancelado_en: '2026-12-03T01:00:00Z',
+      cancelacion: null,
+      reembolso: null,
+    };
+  }
+
+  test.each(PLATAFORMAS)(
+    'estados-E20 — (%s) muestra los estados que ocurrieron como cumplidos y al final "Cancelado" con su hora, sin "Pendiente"',
+    async (plataforma) => {
+      conElPedido(cancelado('confirmado'));
+
+      const seguimiento = await abrirElSeguimiento(plataforma);
+
+      expect(paso('confirmado')).toHaveAccessibleName('Confirmado, cumplido, 09:30');
+      expect(paso('cancelado')).toHaveAccessibleName('Cancelado, estado actual, 10:00');
+      expect(screen.getByTestId('estado-actual')).toHaveTextContent('Cancelado');
+      expect(within(seguimiento).queryByText('Pendiente')).not.toBeOnTheScreen();
+      for (const noOcurrio of ['recolectado', 'en_proceso', 'listo', 'entregado']) {
+        expect(screen.queryByTestId(`paso-${noOcurrio}`)).not.toBeOnTheScreen();
+      }
+    },
+  );
+
+  test('estados-E20 — sin la hora de la cancelación, dice "Cancelado" sin hora', async () => {
+    conElPedido({ ...cancelado('confirmado'), cancelado_en: null });
+
+    await abrirElSeguimiento('ios');
+
+    expect(paso('cancelado')).toHaveAccessibleName('Cancelado, estado actual');
+  });
+});
+
 describe('estados-E02: el encabezado y lo que no llega', () => {
   test('el seguimiento lleva el encabezado "Tu pedido" con "Regresar"; abierto sin pantalla anterior, regresa al inicio', async () => {
     await abrirElSeguimiento('android');
@@ -317,6 +392,23 @@ describe('estados-E02: el encabezado y lo que no llega', () => {
     expect(await screen.findByText(mensaje)).toBeOnTheScreen();
     expect(screen.queryByTestId('seguimiento')).not.toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Tu pedido' })).toBeOnTheScreen();
+  });
+
+  // UX-02 de la reauditoría del 2026-12-08: la falla tiene salida, sin esperar la consulta de los 30 segundos.
+  test('base-E13 — si el pedido no llega, "Intentar de nuevo" lo consulta en ese momento y pinta el seguimiento', async () => {
+    let falla = true;
+    servidor(async () => (falla ? Promise.reject(new TypeError('Network request failed')) : respuesta(200, { pedido: pedidoEn('confirmado') })));
+    await conSesion('android');
+    await renderRouter(APP, { initialUrl: `/pedido/seguimiento/${ID}` });
+    await screen.findByText(MENSAJES.sinConexion);
+    const antes = consultasDelPedido();
+
+    falla = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(await screen.findByTestId('seguimiento')).toBeOnTheScreen();
+    expect(consultasDelPedido()).toBe(antes + 1);
+    expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
   });
 
   test('registro-E11 — sin sesión, abrir el seguimiento lleva al inicio de sesión sin consultar el pedido', async () => {

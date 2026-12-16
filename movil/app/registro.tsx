@@ -1,4 +1,4 @@
-// Pantalla de registro (registro-E04, E19, E20 y E28): solo el correo y la contraseña (C-225), "Continuar con
+// Pantalla de registro (registro-E04, E19, E20, E28 y E36): el nombre, el correo y la contraseña, "Continuar con
 // Google" si el entorno trae el cliente de Google y la app no corre en Expo Go (base-E11), y los enlaces a los
 // documentos legales que dé la configuración, que se abren dentro de la app (src/textos-legales/EnlacesLegales.tsx,
 // registro-E28 y textos-legales-E05).
@@ -14,15 +14,17 @@
 //
 // El aspecto es el de la imagen a02-registro de la Propuesta 04 de los mocks (tarea 2.3, C-230): encabezado con
 // regreso, título grande, subtítulo, Google arriba con la "G" de Google en lugar de la de relleno del mock (DD-133, punto
-// 3), "o con tu correo", los campos y el botón a todo lo ancho. Del mock no entran el campo "Nombre" (C-225: va en el
-// perfil), la casilla "Acepto…" (registro-E29, bloqueado por DD-080), el botón para ver la contraseña ni el texto de
-// ayuda bajo ella: no tienen escenario.
+// 3), "o con tu correo", los campos y el botón a todo lo ancho. El campo "Nombre" del mock entra el 2026-12-15, primero
+// y obligatorio (registro-E36; grado D, design.md, decisión del 2026-12-15): la lavandería y el repartidor necesitan saber a quién
+// recogen. Del mock no entran la casilla "Acepto…" (registro-E29, bloqueado por DD-080), el botón para ver la contraseña
+// ni el texto de ayuda bajo ella: no tienen escenario.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { registrar } from '../src/acceso/api';
 import { EleccionDeRegistro } from '../src/acceso/EleccionDeRegistro';
 import { googleDisponible } from '../src/acceso/google';
+import { TEXTOS_DE_LA_ENTRADA } from '../src/acceso/textos';
 import { useEntrada } from '../src/acceso/useEntrada';
 import { useRegresar } from '../src/navegacion/regresar';
 import { Boton } from '../src/piezas/Boton';
@@ -36,11 +38,16 @@ import { Separador } from '../src/piezas/Separador';
 import { espaciado } from '../src/tema/theme';
 import { EnlacesLegales } from '../src/textos-legales/EnlacesLegales';
 
+// Los campos del registro, cada uno con su error junto a él: el nombre (registro-E36), el correo, la contraseña y el
+// idToken de Google, bajo su botón.
+const CAMPOS_DEL_REGISTRO = ['nombre', 'correo', 'password', 'id_token'] as const;
+
 export default function Registro() {
   // "Regresar" y "¿Ya tienes cuenta? Inicia sesión" hacen lo mismo (C-236): vuelven al inicio de sesión que abrió el
   // registro y, si se abrió sin pantalla anterior, lo ponen en su lugar. Así la pila no crece al ir y venir.
   const regresar = useRegresar('/inicio-de-sesion');
-  const { enviando, errorGeneral, errorDe, entrarCon, entrarConGoogle } = useEntrada();
+  const { enviando, errorGeneral, errorDe, entrarCon, entrarConGoogle } = useEntrada(CAMPOS_DEL_REGISTRO);
+  const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
 
@@ -64,6 +71,14 @@ export default function Registro() {
         </>
       ) : null}
       <CampoDeTexto
+        nombre="nombre"
+        etiqueta={TEXTOS_DE_LA_ENTRADA.nombre}
+        tipo="nombre"
+        valor={nombre}
+        alCambiar={setNombre}
+        error={errorDe('nombre')}
+      />
+      <CampoDeTexto
         nombre="correo"
         etiqueta="Correo electrónico"
         tipo="correo"
@@ -82,7 +97,7 @@ export default function Registro() {
       {/* Los dos enlaces legales en una línea, donde el mock pone la casilla. */}
       <EnlacesLegales enLinea />
       <MensajeDeError texto={errorGeneral} />
-      <Boton ocupado={enviando} onPress={() => entrarCon(() => registrar({ correo, password }))}>
+      <Boton ocupado={enviando} onPress={() => entrarCon(() => registrar({ nombre, correo, password }))}>
         Crear cuenta
       </Boton>
       <Enlace

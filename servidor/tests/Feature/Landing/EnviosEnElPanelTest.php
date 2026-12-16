@@ -73,10 +73,11 @@ class EnviosEnElPanelTest extends TestCase
             ->assertTableColumnExists('atendido_en')
             ->assertTableColumnFormattedStateSet('formulario', 'Formulario de interés de lavanderías', $antiguo)
             ->assertTableColumnFormattedStateSet('formulario', 'Formulario de contacto', $reciente)
-            ->assertTableColumnFormattedStateSet('created_at', '09/12/2026 10:00', $reciente)
+            // Guardado en UTC, se muestra en la hora del panel, la de México (UX-05): las 10:00 en UTC son las 04:00.
+            ->assertTableColumnFormattedStateSet('created_at', '09/12/2026 04:00', $reciente)
             ->assertSeeHtmlInOrder(['Persona reciente', 'reciente@ejemplo.test', 'Persona intermedia', 'intermedia@ejemplo.test', 'Persona antigua', 'antigua@ejemplo.test'])
             ->assertSee('Sin atender')
-            ->assertSee('06/12/2026 12:30');
+            ->assertSee('06/12/2026 06:30');
     }
 
     #[TestDox('landing-E31: al abrir un envío se ve cada campo con su etiqueta, como en su formulario, y solo los de ese formulario')]

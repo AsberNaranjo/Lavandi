@@ -85,25 +85,55 @@ async function llenar(correo: string, password: string) {
   return usuario;
 }
 
+// El registro pide además el nombre, antes del correo (registro-E36).
+async function llenarElRegistro(nombre: string, correo: string, password: string) {
+  const usuario = userEvent.setup();
+  await usuario.type(await screen.findByLabelText('Tu nombre'), nombre);
+  await usuario.type(screen.getByLabelText('Correo electrónico'), correo);
+  await usuario.type(screen.getByLabelText('Contraseña'), password);
+  return usuario;
+}
+
 function llamada(indice = 0): { url: string; cuerpo: unknown } {
   const [url, opciones] = fetchFalso.mock.calls[indice] as [string, RequestInit];
   return { url, cuerpo: JSON.parse(opciones.body as string) };
 }
 
 describe('registro-E04: la pantalla de registro crea la cuenta y muestra los errores', () => {
-  test('registro-E04 — pide solo el correo y la contraseña (C-225)', async () => {
+  // El nombre entra el 2026-12-15 (registro-E36; grado D): la lavandería y el repartidor necesitan saber a quién recogen.
+  test('registro-E04 y registro-E36 — pide el nombre, el correo y la contraseña, en ese orden', async () => {
     await abrir('/registro');
 
-    expect(await screen.findByLabelText('Correo electrónico')).toBeOnTheScreen();
+    const nombre = await screen.findByLabelText('Tu nombre');
+    expect(nombre).toHaveProp('autoComplete', 'name');
+    expect(nombre).toHaveProp('autoCapitalize', 'words');
+    expect(screen.getByLabelText('Correo electrónico')).toBeOnTheScreen();
     expect(screen.getByLabelText('Contraseña')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Nombre')).not.toBeOnTheScreen();
+    const etiquetas = screen.getAllByText(/^(Tu nombre|Correo electrónico|Contraseña)$/).map((texto) => texto.props.children);
+    expect(etiquetas).toEqual(['Tu nombre', 'Correo electrónico', 'Contraseña']);
+  });
+
+  test('registro-E36 — si falta el nombre, el error del servidor va junto al campo del nombre y no entra', async () => {
+    fetchFalso.mockResolvedValue(
+      respuesta(422, { message: 'Escribe tu nombre.', errors: { nombre: ['Escribe tu nombre.'] } }),
+    );
+    await abrir('/registro');
+
+    const usuario = await llenar('persona@ejemplo.com', 'secreta123');
+    await usuario.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+    expect(await within(screen.getByTestId('campo-nombre')).findByText('Escribe tu nombre.')).toBeOnTheScreen();
+    // Una sola vez: junto al campo y no repetido arriba del botón.
+    expect(screen.getAllByText('Escribe tu nombre.')).toHaveLength(1);
+    expect(screen).toHavePathname('/registro');
+    await expect(leerToken()).resolves.toBeNull();
   });
 
   test('registro-E04 — con la cuenta creada, guarda la sesión y entra al inicio', async () => {
     fetchFalso.mockResolvedValue(respuesta(201, { token: 'token-registro', usuario: USUARIO }));
     await abrir('/registro');
 
-    const usuario = await llenar('persona@ejemplo.com', 'secreta123');
+    const usuario = await llenarElRegistro('Rosa Prueba', 'persona@ejemplo.com', 'secreta123');
     await usuario.press(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
@@ -111,7 +141,7 @@ describe('registro-E04: la pantalla de registro crea la cuenta y muestra los err
     await expect(leerToken()).resolves.toBe('token-registro');
     expect(llamada()).toEqual({
       url: `${BASE}/registro`,
-      cuerpo: { correo: 'persona@ejemplo.com', password: 'secreta123' },
+      cuerpo: { nombre: 'Rosa Prueba', correo: 'persona@ejemplo.com', password: 'secreta123' },
     });
   });
 

@@ -208,4 +208,23 @@ describe('perfil-usuario-E10: sin número configurado', () => {
     ).toBeOnTheScreen();
     expect(abrirEnlace).not.toHaveBeenCalled();
   });
+
+  // UX-02 de la reauditoría del 2026-12-08: la falla tiene salida.
+  test('base-E13 — si el número no llega, "Intentar de nuevo" lo vuelve a pedir y, si llega, ofrece abrir WhatsApp', async () => {
+    let falla = true;
+    servidor(() => {
+      if (falla) {
+        throw new TypeError('Network request failed');
+      }
+      return respuesta(200, { whatsapp: NUMERO });
+    });
+    await abrirAyuda('android');
+
+    falla = false;
+    await fireEvent.press(whatsapp().getByRole('button', { name: 'Intentar de nuevo' }));
+
+    expect(await whatsapp().findByRole('button', { name: 'Abrir WhatsApp' })).toBeOnTheScreen();
+    expect(consultasDelSoporte()).toHaveLength(2);
+    expect(whatsapp().queryByRole('button', { name: 'Intentar de nuevo' })).not.toBeOnTheScreen();
+  });
 });

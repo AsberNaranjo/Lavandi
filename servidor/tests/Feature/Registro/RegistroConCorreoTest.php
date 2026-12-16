@@ -29,6 +29,9 @@ class RegistroConCorreoTest extends TestCase
 
     private const CONTRASENA = 'una-clave-larga';
 
+    /** El nombre de quien se registra, obligatorio desde el 2026-12-15 (registro-E36). */
+    private const NOMBRE = 'Persona de Prueba';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -40,6 +43,7 @@ class RegistroConCorreoTest extends TestCase
     public function test_registro_e01_una_cuenta_nueva_queda_con_el_rol_de_usuario_y_la_respuesta_trae_un_token_de_sesion(): void
     {
         $respuesta = $this->postJson('/api/registro', [
+            'nombre' => self::NOMBRE,
             'correo' => 'persona@ejemplo.com',
             'password' => self::CONTRASENA,
         ]);
@@ -68,6 +72,7 @@ class RegistroConCorreoTest extends TestCase
         $idAdministracion = Rol::where('codigo', Rol::ADMINISTRACION)->value('id_roles');
 
         $respuesta = $this->postJson('/api/registro', [
+            'nombre' => self::NOMBRE,
             'correo' => 'persona@ejemplo.com',
             'password' => self::CONTRASENA,
             'rol' => Rol::ADMINISTRACION,
@@ -91,6 +96,7 @@ class RegistroConCorreoTest extends TestCase
         Usuario::factory()->conRol(Rol::USUARIO)->create(['correo' => 'persona@ejemplo.com']);
 
         $respuesta = $this->postJson('/api/registro', [
+            'nombre' => self::NOMBRE,
             'correo' => 'persona@ejemplo.com',
             'password' => self::CONTRASENA,
         ]);
@@ -107,7 +113,7 @@ class RegistroConCorreoTest extends TestCase
     {
         Usuario::factory()->conRol(Rol::USUARIO)->create(['correo' => 'persona@ejemplo.com']);
 
-        $this->postJson('/api/registro', ['correo' => 'Persona@Ejemplo.COM', 'password' => self::CONTRASENA])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'Persona@Ejemplo.COM', 'password' => self::CONTRASENA])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['correo' => 'Ese correo ya tiene una cuenta.']);
 
@@ -119,7 +125,7 @@ class RegistroConCorreoTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->postJson('/api/registro', ['correo' => 'otra@ejemplo.com', 'password' => self::CONTRASENA])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'otra@ejemplo.com', 'password' => self::CONTRASENA])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['correo' => 'Ese correo ya tiene una cuenta.']);
 
@@ -131,7 +137,7 @@ class RegistroConCorreoTest extends TestCase
     {
         Usuario::factory()->conRol(Rol::USUARIO)->create(['correo' => 'persona@ejemplo.com'])->delete();
 
-        $this->postJson('/api/registro', ['correo' => 'persona@ejemplo.com', 'password' => self::CONTRASENA])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com', 'password' => self::CONTRASENA])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['correo' => 'Ese correo ya tiene una cuenta.']);
 
@@ -141,7 +147,7 @@ class RegistroConCorreoTest extends TestCase
     #[TestDox('registro-E02: el correo se guarda en minúsculas')]
     public function test_registro_e02_el_correo_se_guarda_en_minusculas(): void
     {
-        $this->postJson('/api/registro', ['correo' => 'Persona@Ejemplo.COM', 'password' => self::CONTRASENA])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'Persona@Ejemplo.COM', 'password' => self::CONTRASENA])
             ->assertCreated()
             ->assertJsonPath('usuario.correo', 'persona@ejemplo.com');
 
@@ -155,31 +161,43 @@ class RegistroConCorreoTest extends TestCase
     {
         return [
             'correo mal formado' => [
-                ['correo' => 'persona-arroba-ejemplo', 'password' => self::CONTRASENA],
+                ['nombre' => self::NOMBRE, 'correo' => 'persona-arroba-ejemplo', 'password' => self::CONTRASENA],
                 ['correo' => 'El correo no es válido.'],
             ],
             'sin correo' => [
-                ['password' => self::CONTRASENA],
+                ['nombre' => self::NOMBRE, 'password' => self::CONTRASENA],
                 ['correo' => 'Escribe tu correo.'],
             ],
             'correo que no es texto' => [
-                ['correo' => ['persona@ejemplo.com'], 'password' => self::CONTRASENA],
+                ['nombre' => self::NOMBRE, 'correo' => ['persona@ejemplo.com'], 'password' => self::CONTRASENA],
                 ['correo' => 'El correo no es válido.'],
             ],
             'contraseña vacía' => [
-                ['correo' => 'persona@ejemplo.com', 'password' => ''],
+                ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com', 'password' => ''],
                 ['password' => 'Escribe una contraseña.'],
             ],
             'sin contraseña' => [
-                ['correo' => 'persona@ejemplo.com'],
+                ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com'],
                 ['password' => 'Escribe una contraseña.'],
             ],
             'contraseña de 7 caracteres' => [
-                ['correo' => 'persona@ejemplo.com', 'password' => '1234567'],
+                ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com', 'password' => '1234567'],
                 ['password' => 'La contraseña debe tener al menos 8 caracteres.'],
             ],
+            'sin nombre' => [
+                ['correo' => 'persona@ejemplo.com', 'password' => self::CONTRASENA],
+                ['nombre' => 'Escribe tu nombre.'],
+            ],
+            'nombre solo con espacios' => [
+                ['nombre' => '   ', 'correo' => 'persona@ejemplo.com', 'password' => self::CONTRASENA],
+                ['nombre' => 'Escribe tu nombre.'],
+            ],
+            'nombre demasiado largo' => [
+                ['nombre' => str_repeat('a', 256), 'correo' => 'persona@ejemplo.com', 'password' => self::CONTRASENA],
+                ['nombre' => 'El nombre es demasiado largo.'],
+            ],
             'los dos campos mal' => [
-                ['correo' => 'persona', 'password' => 'corta'],
+                ['nombre' => self::NOMBRE, 'correo' => 'persona', 'password' => 'corta'],
                 [
                     'correo' => 'El correo no es válido.',
                     'password' => 'La contraseña debe tener al menos 8 caracteres.',
@@ -209,7 +227,7 @@ class RegistroConCorreoTest extends TestCase
     #[TestDox('registro-E03: una contraseña con el mínimo exacto de caracteres se acepta')]
     public function test_registro_e03_una_contrasena_con_el_minimo_exacto_de_caracteres_se_acepta(): void
     {
-        $this->postJson('/api/registro', ['correo' => 'persona@ejemplo.com', 'password' => '12345678'])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com', 'password' => '12345678'])
             ->assertCreated();
     }
 
@@ -218,18 +236,18 @@ class RegistroConCorreoTest extends TestCase
     {
         config(['acceso.contrasena_minima' => 12]);
 
-        $this->postJson('/api/registro', ['correo' => 'persona@ejemplo.com', 'password' => '12345678901'])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com', 'password' => '12345678901'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['password' => 'La contraseña debe tener al menos 12 caracteres.']);
 
-        $this->postJson('/api/registro', ['correo' => 'persona@ejemplo.com', 'password' => '123456789012'])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com', 'password' => '123456789012'])
             ->assertCreated();
     }
 
     #[TestDox('registro-E05: la contraseña se guarda con un hash con el que se valida, nunca en texto legible')]
     public function test_registro_e05_la_contrasena_se_guarda_con_un_hash_con_el_que_se_valida_nunca_en_texto_legible(): void
     {
-        $this->postJson('/api/registro', ['correo' => 'persona@ejemplo.com', 'password' => self::CONTRASENA])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com', 'password' => self::CONTRASENA])
             ->assertCreated();
 
         $guardada = DB::table('usuarios')->value('password');
@@ -261,7 +279,7 @@ class RegistroConCorreoTest extends TestCase
         // P parece un hash de bcrypt de la contraseña "x", que no cumple la regla (registro-E03).
         $contrasena = Hash::make('x', ['rounds' => $costo]);
 
-        $this->postJson('/api/registro', ['correo' => 'persona@ejemplo.com', 'password' => $contrasena])
+        $this->postJson('/api/registro', ['nombre' => self::NOMBRE, 'correo' => 'persona@ejemplo.com', 'password' => $contrasena])
             ->assertCreated();
 
         $guardada = (string) DB::table('usuarios')->value('password');
@@ -276,10 +294,33 @@ class RegistroConCorreoTest extends TestCase
         $this->postJson('/api/sesion', ['correo' => 'persona@ejemplo.com', 'password' => $contrasena])->assertOk();
     }
 
+    #[TestDox('registro-E36: la cuenta nueva guarda el nombre de quien se registra, sin los espacios de los lados')]
+    public function test_registro_e36_la_cuenta_nueva_guarda_el_nombre_de_quien_se_registra(): void
+    {
+        $this->postJson('/api/registro', [
+            'nombre' => '  Rosa Prueba Laguna  ',
+            'correo' => 'persona@ejemplo.com',
+            'password' => self::CONTRASENA,
+        ])->assertCreated();
+
+        $this->assertSame('Rosa Prueba Laguna', Usuario::sole()->nombre);
+    }
+
+    #[TestDox('registro-E36: sin nombre no se crea la cuenta, y el error va en el campo del nombre')]
+    public function test_registro_e36_sin_nombre_no_se_crea_la_cuenta(): void
+    {
+        $this->postJson('/api/registro', ['correo' => 'persona@ejemplo.com', 'password' => self::CONTRASENA])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['nombre' => 'Escribe tu nombre.']);
+
+        $this->assertSame(0, Usuario::withTrashed()->count());
+    }
+
     #[TestDox('registro-E06: la respuesta del registro no incluye la contraseña ni su hash')]
     public function test_registro_e06_la_respuesta_del_registro_no_incluye_la_contrasena_ni_su_hash(): void
     {
         $respuesta = $this->postJson('/api/registro', [
+            'nombre' => self::NOMBRE,
             'correo' => 'persona@ejemplo.com',
             'password' => self::CONTRASENA,
         ]);

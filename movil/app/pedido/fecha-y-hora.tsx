@@ -33,6 +33,7 @@ import { elegirVentana, usePedidoEnCurso } from '../../src/pedido/pedidoEnCurso'
 import { RUTA_DE_LA_DIRECCION, RUTA_DEL_SERVICIO } from '../../src/pedido/rutas';
 import { pasoDelPedido, TEXTOS_DEL_PEDIDO } from '../../src/pedido/textos';
 import { Boton } from '../../src/piezas/Boton';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Presentacion } from '../../src/piezas/Presentacion';
@@ -113,7 +114,13 @@ function PasoDeFechaYHora() {
           <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DE_LA_AGENDA.cargando}</Text>
         </View>
       ) : null}
-      {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
+      {/* Si las horas del día no llegan, se vuelven a pedir las del mismo día (base-E13). */}
+      {estado.fase === 'error' ? (
+        <FallaConReintento
+          texto={mensajeDeLaFalla(estado.falla)}
+          alReintentar={() => agenda.elegirDia(agenda.fecha)}
+        />
+      ) : null}
     </Pantalla>
   );
 }

@@ -89,6 +89,8 @@ export interface PedidoEnSeguimiento {
   reembolso: ReembolsoDelPedido | null;
   /** Si la lavandería lo rechazó, su motivo y la hora; null si no. */
   rechazo: RechazoDelPedido | null;
+  /** El instante en que su dueño lo canceló, ISO 8601 en UTC; null si no está cancelado (estados-E20). */
+  cancelado_en: string | null;
 }
 
 // La fecha y la hora al principio de un instante ISO 8601: "2026-12-03T10:05".
@@ -140,6 +142,8 @@ function leerPedido(datos: unknown): PedidoEnSeguimiento | null {
     cancelacion,
     reembolso,
     rechazo,
+    // Sin él, o fuera de forma, el seguimiento dice "Cancelado" sin hora: no deja de pintar el pedido.
+    cancelado_en: typeof datos.cancelado_en === 'string' && INSTANTE.test(datos.cancelado_en) ? datos.cancelado_en : null,
   };
 }
 

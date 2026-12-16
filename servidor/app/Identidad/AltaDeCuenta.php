@@ -21,11 +21,15 @@ use Illuminate\Support\Facades\Hash;
  */
 final class AltaDeCuenta
 {
-    public function deUsuario(string $correo, ?string $password): Usuario
+    /**
+     * El nombre lo pide el registro con correo (registro-E36) y lo da Google si la cuenta lo trae; sin él, la persona lo
+     * escribe en su perfil (perfil-usuario-E02).
+     */
+    public function deUsuario(string $correo, ?string $password, ?string $nombre = null): Usuario
     {
         $hash = $password === null ? null : Hash::make($password);
 
-        return $this->conRol(Rol::USUARIO, $correo, $hash);
+        return $this->conRol(Rol::USUARIO, $correo, $hash, $nombre);
     }
 
     /**

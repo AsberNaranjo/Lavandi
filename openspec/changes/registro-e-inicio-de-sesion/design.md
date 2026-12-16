@@ -51,6 +51,15 @@ No hay decisión técnica nueva en este cambio. Lo sostienen:
 - **ADR-0018:** el token en el almacenamiento cifrado del teléfono, la regla de la contraseña, el límite de intentos
   y la recuperación en una página web del servidor (C-223).
 
+**Decisión del 2026-12-15, grado D (registro-E36).** El registro con correo pide el nombre, obligatorio, primero y con
+el autocompletado de nombre del teléfono. La tomó Claude por encargo, con el paquete P11 de la auditoría de esa noche y
+el hallazgo E15 de la prueba como cliente nuevo: la lavandería y el repartidor necesitan saber a quién recogen. Revisa
+la lectura de Claude de C-225 ("el nombre se pide en el perfil"), que el acta deja a corrección de Arthur; la revisa
+Arthur. Las reglas y los mensajes son los del perfil (`CambiarPerfilRequest`). La cuenta que nace con Google toma el
+reclamo `name` del idToken si lo trae, sin los espacios de los lados y hasta 255 caracteres; sin él queda sin nombre,
+como antes. El registro del repartidor no cambia: ya pedía el nombre (repartidor-E01). El teléfono no se pide: no lo
+pidió el encargo.
+
 ## Tablas y migración
 
 Este cambio crea las cuatro primeras tablas del negocio, tal como las fija `vault/arquitectura/modelo-de-datos.md`
@@ -111,7 +120,8 @@ Este cambio crea las cuatro primeras tablas del negocio, tal como las fija `vaul
 - 1, 2, 4, 5 y 6: ADR-0018 (C-223). La 5 agrega registro-E30 y E31.
 - 3: se liga si Google verificó el correo; si no, se rechaza (C-224, DD-091 cerrada). Es registro-E18.
 - 7, 8 y 9 (C-225): el registro no pide el nombre, que va en el perfil; al entrar, la persona llega a un inicio
-  provisional que tiene "Cerrar sesión", hasta que existan el mapa (H2) y el perfil (H7).
+  provisional que tiene "Cerrar sesión", hasta que existan el mapa (H2) y el perfil (H7). La 7 cambia el 2026-12-15:
+  el registro pide el nombre (decisión del 2026-12-15, registro-E36).
 - 10: el script de tokens de ADR-0013 lo hace la app antes de la tarea 2.1.
 
 Las preguntas, como se plantearon:

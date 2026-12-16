@@ -3,9 +3,11 @@
 // que la pantalla diga si no hay servicio ahí o si no hay lavanderías todavía (cercanas-E14, E23 y E26). Con un punto
 // dado, como el que la pantalla principal le pasa a la lista de "Pedido nuevo" (cercanas-E15), consulta con él sin
 // volver a leer la ubicación. Con filtros (cercanas-E21), la consulta los lleva, y al cambiarlos se vuelve a consultar.
+// Si la consulta falla o el teléfono no da su ubicación, reintentar vuelve a empezar (UX-02).
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Falla } from '../configuracion/api';
+import { useReintento } from '../configuracion/reintento';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 import { consultarCercanas, type FiltrosDeCercanas, type LavanderiaCercana, type Punto } from './api';
 import { leerPermiso, pedirPermiso, ubicacionActual } from './ubicacion';
@@ -28,6 +30,8 @@ export interface BusquedaDeCercanas {
   estado: EstadoDeCercanas;
   /** Pide el permiso de ubicación: lo que hace "Continuar" (cercanas-E03). */
   permitir: () => void;
+  /** Vuelve a buscar: lo que hace "Intentar de nuevo" si la consulta falló o no llegó la ubicación (UX-02). */
+  reintentar: () => void;
 }
 
 export function useLavanderiasCercanas(
@@ -37,6 +41,7 @@ export function useLavanderiasCercanas(
   const { token } = useSesion();
   const [estado, setEstado] = useState<EstadoDeCercanas>({ fase: 'cargando' });
   const [pedirElPermiso, setPedirElPermiso] = useState(false);
+  const { intento, reintentar: otraVez } = useReintento();
   // Por sus números y no por el objeto, que cambia en cada render.
   const latitudDada = puntoDado?.latitud;
   const longitudDada = puntoDado?.longitud;
@@ -78,9 +83,13 @@ export function useLavanderiasCercanas(
     return () => {
       vigente = false;
     };
-  }, [token, pedirElPermiso, latitudDada, longitudDada, distanciaMaximaMetros, calificacionMinima]);
+  }, [token, pedirElPermiso, latitudDada, longitudDada, distanciaMaximaMetros, calificacionMinima, intento]);
 
   const permitir = useCallback(() => setPedirElPermiso(true), []);
+  const reintentar = useCallback(() => {
+    setEstado({ fase: 'cargando' });
+    otraVez();
+  }, [otraVez]);
 
-  return { estado, permitir };
+  return { estado, permitir, reintentar };
 }

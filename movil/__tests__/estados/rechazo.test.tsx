@@ -158,8 +158,11 @@ describe('estados-E19: lo que ve el usuario de su pedido rechazado', () => {
       expect(within(tarjeta).queryByText('Ir a Ayuda')).not.toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).not.toBeOnTheScreen();
       expect(screen.queryByTestId('pedido-cancelado')).not.toBeOnTheScreen();
-      // Fuera de los cinco, ningún paso es el actual (estados-E02), como en el cancelado.
-      CINCO.forEach(([codigo, nombre]) =>
+      // Fuera de los cinco, ningún paso es el actual (estados-E02). Lo que ya ocurrió nunca dice "Pendiente"
+      // (src/estados/seguimiento.ts): Confirmado queda cumplido, con su hora y, si no es de hoy, su día; los otros
+      // cuatro, que no llegaron, siguen pendientes.
+      expect(screen.getByTestId('paso-confirmado')).toHaveAccessibleName(/^Confirmado, cumplido, (.+, )?09:00$/);
+      CINCO.slice(1).forEach(([codigo, nombre]) =>
         expect(screen.getByTestId(`paso-${codigo}`)).toHaveAccessibleName(`${nombre}, pendiente`),
       );
     },

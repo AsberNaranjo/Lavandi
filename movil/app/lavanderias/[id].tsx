@@ -26,7 +26,7 @@ import { ServiciosYPrecios } from '../../src/perfil/ServiciosYPrecios';
 import { calificacionDelPerfil, TEXTOS_DEL_PERFIL } from '../../src/perfil/textos';
 import { usePerfilDeLavanderia } from '../../src/perfil/usePerfilDeLavanderia';
 import { Boton } from '../../src/piezas/Boton';
-import { MensajeDeError } from '../../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { Titulo } from '../../src/piezas/Titulo';
@@ -57,7 +57,9 @@ export default function PerfilDeLavanderia() {
           <Text style={estilos.suave}>{TEXTOS_DEL_PERFIL.cargando}</Text>
         </View>
       ) : null}
-      {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
+      {estado.fase === 'error' ? (
+        <FallaConReintento texto={mensajeDeLaFalla(estado.falla)} alReintentar={estado.reintentar} />
+      ) : null}
       {perfil ? (
         <>
           <FotosDeLaLavanderia fotos={perfil.fotos} />

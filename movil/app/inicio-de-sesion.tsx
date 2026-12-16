@@ -7,6 +7,10 @@
 // sesión. Abierto como primera pantalla es la raíz sin sesión y no tiene "Regresar"; si se llegó desde otra, vuelve a
 // ella. "Regístrate" abre el registro encima, para que el regreso de Android y el gesto de iPhone vuelvan aquí (C-236).
 //
+// A quien llega sin que en el teléfono haya habido nunca una sesión (?nueva=si, src/bienvenida/vista.ts) no le dice
+// "Hola de nuevo": lo recibe, le ofrece primero "Crear cuenta" con el botón principal y deja la entrada con su cuenta
+// debajo, con el botón secundario (P11 de la auditoría del 2026-12-15; E15 de la prueba como cliente nuevo).
+//
 // El aspecto es el de la imagen a02-inicio-sesion de la Propuesta 04 de los mocks (tarea 2.3, C-230): encabezado
 // con regreso, el logotipo arriba y al centro (su archivo es de nombre neutro: C-237), el saludo con el nombre de la
 // configuración, los campos, "¿Olvidaste tu contraseña?" a la derecha, el botón, "o" y Google abajo, con la "G" de Google
@@ -16,13 +20,15 @@
 // La cuenta de administración inicia sesión aquí, como los otros roles, y entra a su módulo (administracion-app-E02); con
 // Google no entra, y el mensaje del servidor va bajo el botón de Google, como en la imagen 02-inicio-de-sesion-google de
 // la Propuesta 06 de los mocks (administracion-app-E08). Nada de esta pantalla lleva al panel web (administracion-app-E09).
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { iniciarSesion } from '../src/acceso/api';
 import { googleDisponible } from '../src/acceso/google';
+import { TEXTOS_DE_LA_ENTRADA } from '../src/acceso/textos';
 import { useEntrada } from '../src/acceso/useEntrada';
+import { PARAMETRO_DE_QUIEN_LLEGA } from '../src/bienvenida/vista';
 import { nombreDeLaApp } from '../src/configuracion/entorno';
 import { useRegresarSiHayAnterior } from '../src/navegacion/regresar';
 import { Boton } from '../src/piezas/Boton';
@@ -42,11 +48,23 @@ export default function InicioDeSesion() {
   const { enviando, errorGeneral, errorDe, entrarCon, entrarConGoogle } = useEntrada();
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
+  const { nueva } = useLocalSearchParams<{ nueva?: string }>();
+  const quienLlega = nueva === PARAMETRO_DE_QUIEN_LLEGA.nueva;
+  const textos = TEXTOS_DE_LA_ENTRADA;
+  const registrarse = () => router.push('/registro');
 
   return (
     <Pantalla desplazable encabezado={{ titulo: 'Iniciar sesión', alRegresar: regresar }}>
       <Logotipo />
-      <Presentacion titulo="Hola de nuevo" texto={`Entra a ${nombreDeLaApp()}.`} />
+      {quienLlega ? (
+        <>
+          <Presentacion titulo={textos.bienvenida} texto={textos.paraQuienLlega(nombreDeLaApp())} />
+          <Boton onPress={registrarse}>{textos.crearCuenta}</Boton>
+          <Separador texto={textos.oEntra} />
+        </>
+      ) : (
+        <Presentacion titulo={textos.holaDeNuevo} texto={textos.paraQuienVuelve(nombreDeLaApp())} />
+      )}
       <CampoDeTexto
         nombre="correo"
         etiqueta="Correo electrónico"
@@ -65,7 +83,11 @@ export default function InicioDeSesion() {
       />
       <Enlace texto="¿Olvidaste tu contraseña?" alinear="fin" alTocar={() => router.push('/recuperar-contrasena')} />
       <MensajeDeError texto={errorGeneral} />
-      <Boton ocupado={enviando} onPress={() => entrarCon(() => iniciarSesion({ correo, password }))}>
+      <Boton
+        variante={quienLlega ? 'secundario' : 'primario'}
+        ocupado={enviando}
+        onPress={() => entrarCon(() => iniciarSesion({ correo, password }))}
+      >
         Iniciar sesión
       </Boton>
       {googleDisponible() ? (
@@ -77,12 +99,9 @@ export default function InicioDeSesion() {
           </View>
         </>
       ) : null}
-      <Enlace
-        pregunta="¿No tienes cuenta?"
-        texto="Regístrate"
-        alinear="centro"
-        alTocar={() => router.push('/registro')}
-      />
+      {quienLlega ? null : (
+        <Enlace pregunta="¿No tienes cuenta?" texto="Regístrate" alinear="centro" alTocar={registrarse} />
+      )}
     </Pantalla>
   );
 }

@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
 import type { ContenidoDeBienvenida } from '../../src/contenido/bienvenida';
+import { marcarQueHuboSesion } from '../../src/sesion/almacen';
 
 const APP = path.resolve(__dirname, '..', '..', 'app');
 
@@ -110,8 +111,33 @@ describe('bienvenida: la bienvenida y las tres informativas', () => {
 
     await avanzar('Continuar de prueba', '/inicio-de-sesion');
 
-    expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Crear cuenta' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeOnTheScreen();
+  });
+
+  // P11 de la auditoría del 2026-12-15 (E15 de la prueba como cliente nuevo): a quien nunca tuvo sesión en el teléfono no
+  // se le dice "Hola de nuevo".
+  test('bienvenida-E08 — a quien llega por primera vez no le dice "Hola de nuevo": lo recibe y le ofrece primero crear su cuenta', async () => {
+    await renderRouter(APP, { initialUrl: '/informativa/3' });
+
+    await avanzar('Continuar de prueba', '/inicio-de-sesion');
+
+    expect(await screen.findByRole('header', { name: 'Te damos la bienvenida' })).toBeOnTheScreen();
+    expect(screen.queryByText('Hola de nuevo')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('link', { name: '¿No tienes cuenta? Regístrate' })).not.toBeOnTheScreen();
+
+    await avanzar('Crear cuenta', '/registro');
+  });
+
+  test('bienvenida-E08 — si en el teléfono ya hubo una sesión, al terminar las informativas saluda "Hola de nuevo"', async () => {
+    await marcarQueHuboSesion();
+    await renderRouter(APP, { initialUrl: '/informativa/3' });
+
+    await avanzar('Continuar de prueba', '/inicio-de-sesion');
+
+    expect(await screen.findByRole('header', { name: 'Hola de nuevo' })).toBeOnTheScreen();
     expect(screen.getByRole('link', { name: '¿No tienes cuenta? Regístrate' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Crear cuenta' })).not.toBeOnTheScreen();
   });
 
   // DD-131, punto 3, por delegación (C-236): el inicio de sesión queda como primera pantalla.

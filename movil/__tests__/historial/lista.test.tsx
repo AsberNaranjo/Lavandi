@@ -335,6 +335,21 @@ describe('historial-E01: la pantalla, sin pedidos y cuando algo falla', () => {
     expect(screen.getByRole('header', { name: 'Mis pedidos' })).toBeOnTheScreen();
   });
 
+  // UX-02 de la reauditoría del 2026-12-08: la falla tiene salida.
+  test('base-E13 — si la lista no llega, "Intentar de nuevo" la vuelve a pedir y pinta los pedidos', async () => {
+    const lista = contestarLaLista;
+    contestarLaLista = () => Promise.reject(new TypeError('Network request failed'));
+    await abrirMisPedidos('ios');
+    await screen.findByText(MENSAJES.sinConexion);
+
+    contestarLaLista = lista;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+    await waitFor(() => expect(consultasDeLaLista()).toBe(2));
+    expect(await screen.findByTestId(`pedido-${EN_PROCESO.id_publico}`)).toBeOnTheScreen();
+    expect(screen.queryByText(MENSAJES.sinConexion)).not.toBeOnTheScreen();
+  });
+
   test('registro-E11 — sin sesión, abrir "Mis pedidos" lleva al inicio de sesión sin consultar la lista', async () => {
     await comprobarInstalacion();
     await marcarBienvenidaVista();
