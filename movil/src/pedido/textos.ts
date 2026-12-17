@@ -5,7 +5,8 @@
 import { MENSAJES, mensajeGeneral } from '../acceso/mensajes';
 import type { FallaAlCrear, Pedido } from './api';
 import { kilosDelServidorEnTexto, kilosEnTexto, pesosEnTexto } from './kilos';
-import type { Estimado } from './prendas';
+import { nombreDeLaPrenda, type Estimado } from './prendas';
+import type { PorQueYaNoSirve, PrendaQueYaNoEsta } from './repeticion';
 
 const PASOS_DEL_PEDIDO = 4;
 
@@ -165,4 +166,53 @@ export function mensajeAlCrear(falla: FallaAlCrear): string | undefined {
     default:
       return MENSAJES.servidor;
   }
+}
+
+// Repetir un pedido de "Mis pedidos" (historial-E05 e historial-E19 a E23): la pantalla que lo arma y los avisos de lo que
+// ya no se pudo copiar, en el paso donde se elige otra vez. El precio no se repite: es el de hoy (historial-E22).
+export const TEXTOS_DE_LA_REPETICION = {
+  encabezado: 'Repetir pedido',
+  armando: 'Armando tu pedido…',
+  // La lavandería ya no recibe pedidos (historial-E21): se ofrece elegir otra, en la pantalla principal.
+  elegirOtraLavanderia: 'Elegir otra lavandería',
+  // En el paso de la dirección, si la de antes ya no sirve (historial-E20).
+  buscarOtraLavanderia: 'Buscar otra lavandería',
+  // El pedido no existe o es de otra cuenta: el servidor responde igual (historial-E23).
+  noEncontrado: 'No encontramos este pedido.',
+} as const;
+
+/** "Repetimos tu pedido 3HT8W2QZ…": lo primero que dice el paso del servicio de un pedido que se repite. */
+export function repetimosTuPedido(folio: string | null): string {
+  const cual = folio ? `tu pedido ${folio}` : 'tu pedido';
+  return `Repetimos ${cual}. Revisa lo que llevas y elige una fecha y una hora nuevas; el precio es el de hoy.`;
+}
+
+/** La lavandería del pedido ya no recibe pedidos (historial-E21). */
+export function yaNoRecibePedidos(lavanderia: string): string {
+  return `${lavanderia} ya no recibe pedidos. Elige otra lavandería para tu pedido.`;
+}
+
+/** La lavandería ya no ofrece el servicio del pedido (historial-E19). */
+export function servicioQueYaNoSeOfrece(lavanderia: string, servicio: string): string {
+  return `${lavanderia} ya no ofrece ${servicio}. Elige otro servicio.`;
+}
+
+/** Las prendas que salieron de la lista y no se copiaron (historial-E19), cada una con sus piezas. */
+export function prendasQueYaNoEstan(prendas: PrendaQueYaNoEsta[]): string {
+  const cuales = prendas.map((prenda) => `${nombreDeLaPrenda(prenda)} (${prenda.piezas})`).join(', ');
+  return prendas.length === 1
+    ? `Ya no está en la lista de prendas y no la agregamos: ${cuales}.`
+    : `Ya no están en la lista de prendas y no las agregamos: ${cuales}.`;
+}
+
+const POR_QUE_YA_NO_SIRVE: Record<string, string> = {
+  direccion_borrada: 'ya no está entre tus direcciones',
+  fuera_de_la_zona_de_servicio: 'ya no está en la zona de servicio de esta lavandería',
+  fuera_de_la_plaza_de_la_lavanderia: 'está en una zona que esta lavandería no atiende',
+};
+
+/** La recogida o la entrega del pedido que ya no sirve para la lavandería (historial-E20). */
+export function direccionQueYaNoSirve(para: 'recogida' | 'entrega', motivo: PorQueYaNoSirve): string {
+  const por = POR_QUE_YA_NO_SIRVE[motivo] ?? 'ya no sirve para esta lavandería';
+  return `La dirección de ${para} de tu pedido anterior ${por}. Elige otra, o busca otra lavandería.`;
 }

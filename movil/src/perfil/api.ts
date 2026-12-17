@@ -2,7 +2,7 @@
 // id_publico, con el token de la sesión (sin sesión el servidor no contesta, perfil-lavanderia-E02). Como las demás
 // consultas, nunca lanza: devuelve un Resultado.
 import { pedir, type Resultado } from '../configuracion/api';
-import { esObjeto, fotoFirmada, numero, numeroOVacio, type FotoFirmada } from '../configuracion/lectura';
+import { esObjeto, fotoFirmada, numero, numeroOVacio, todas, type FotoFirmada } from '../configuracion/lectura';
 import { centavosDeTexto, leerLimitesDeKilos, type LimitesDeKilos } from '../pedido/kilos';
 
 /**
@@ -155,13 +155,4 @@ function leerResena(fila: unknown): Resena | null {
 
 function esCodigoDeServicio(valor: unknown): valor is CodigoDeServicio {
   return CODIGOS_DE_SERVICIO.some((codigo) => codigo === valor);
-}
-
-// Una lista donde cada fila se lee bien; si una no, la lista entera no sirve.
-function todas<T>(lista: unknown, leer: (fila: unknown) => T | null): T[] | null {
-  if (!Array.isArray(lista)) {
-    return null;
-  }
-  const leidas = lista.map(leer);
-  return leidas.every((fila) => fila !== null) ? (leidas as T[]) : null;
 }

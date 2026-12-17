@@ -15,6 +15,15 @@ export function numero(valor: unknown): number | null {
   return typeof convertido === 'number' && Number.isFinite(convertido) ? convertido : null;
 }
 
+/** Una lista donde cada fila se lee bien; si una no, la lista entera no sirve (null). */
+export function todas<T>(lista: unknown, leer: (fila: unknown) => T | null): T[] | null {
+  if (!Array.isArray(lista)) {
+    return null;
+  }
+  const leidas = lista.map(leer);
+  return leidas.every((fila) => fila !== null) ? (leidas as T[]) : null;
+}
+
 /** Un número que puede faltar: null es null; cualquier otra cosa tiene que ser un número (undefined si no lo es). */
 export function numeroOVacio(valor: unknown): number | null | undefined {
   if (valor === null) {
