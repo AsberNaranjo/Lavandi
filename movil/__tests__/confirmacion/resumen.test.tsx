@@ -29,11 +29,13 @@ import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import type { Direccion } from '../../src/direcciones/api';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import {
+  claveDelEnvio,
   elegirDirecciones,
   elegirServicio,
   elegirVentana,
   empezarPedido,
   leerPedidoEnCurso,
+  solicitudDelPedido,
   vaciarPedidoEnCurso,
   type LavanderiaDelPedido,
 } from '../../src/pedido/pedidoEnCurso';
@@ -534,10 +536,21 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
           ventana: { inicio: ONCE.inicio, fin: ONCE.fin },
           recogida: CASA.id_publico,
           entrega: null,
+          // La clave de envío del resumen (confirmacion-E21).
+          clave_de_envio: expect.any(String),
         },
       ]);
       // Ni folio, ni estado, ni que ya pagó, ni un monto: la app no tiene cómo confirmar el pedido ni fijar su precio.
-      expect(Object.keys(peticiones[0]).sort()).toEqual(['entrega', 'kilos', 'lavanderia', 'prendas', 'recogida', 'servicio', 'ventana']);
+      expect(Object.keys(peticiones[0]).sort()).toEqual([
+        'clave_de_envio',
+        'entrega',
+        'kilos',
+        'lavanderia',
+        'prendas',
+        'recogida',
+        'servicio',
+        'ventana',
+      ]);
       expect(leerPedidoEnCurso()?.creado).toBe(ID_DEL_PEDIDO);
       expect(await screen.findByRole('header', { name: 'Pago' })).toBeOnTheScreen();
       expect(screen.queryByText(/confirmado/i)).not.toBeOnTheScreen();
@@ -679,6 +692,65 @@ describe('confirmacion-E07: el botón del resumen lleva al pago y no confirma el
   });
 });
 
+describe('confirmacion-E21 e I2: el envío del resumen, una sola vez y sin escribir sobre otro resumen', () => {
+  test('confirmacion-E21 (I4) — si la respuesta no llega y la persona vuelve a tocar, el reintento lleva la misma clave de envío; con otra ventana, otra', async () => {
+    let falla = true;
+    servidor({
+      crear: (cuerpo) =>
+        falla ? Promise.reject(new TypeError('Network request failed')) : respuesta(201, pedidoCreado(cuerpo)),
+    });
+    await abrirElResumen('ios');
+
+    await aceptarElResumen();
+    expect(await within(screen.getByTestId('acciones')).findByRole('alert')).toHaveTextContent(MENSAJES.sinConexion);
+    falla = false;
+    await aceptarElResumen();
+    await waitFor(() => expect(screen).toHavePathname(`/pedido/pago/${ID_DEL_PEDIDO}`));
+
+    const [primero, reintento] = peticionesA('/pedidos');
+    expect(typeof primero.clave_de_envio).toBe('string');
+    expect(reintento.clave_de_envio).toBe(primero.clave_de_envio);
+
+    // Otro resumen, otra clave: el servidor crea otro pedido para él.
+    await act(async () => elegirVentana(DOCE));
+    const enCurso = leerPedidoEnCurso();
+    const otra = enCurso ? claveDelEnvio(solicitudDelPedido(enCurso)!) : null;
+    expect(otra).not.toBe(primero.clave_de_envio);
+  });
+
+  test.each(PLATAFORMAS)(
+    'I2 — (%s) si la persona cambia la ventana mientras el servidor contesta, la respuesta tardía no se guarda en el resumen nuevo ni abre el pago',
+    async (plataforma) => {
+      let contestar: (valor: Respuesta) => void = () => undefined;
+      servidor({ crear: () => new Promise<Respuesta>((resolver) => (contestar = resolver)) });
+      await abrirElResumen(plataforma);
+
+      await aceptarElResumen();
+      // Mientras tanto, la persona elige otra ventana: el resumen ya no es el que se mandó.
+      await act(async () => elegirVentana(DOCE));
+      await act(async () => contestar(respuesta(201, pedidoCreado(peticionesA('/pedidos')[0] as unknown as Cuerpo))));
+
+      expect(leerPedidoEnCurso()?.creado).toBeUndefined();
+      expect(leerPedidoEnCurso()?.ventana?.inicio).toBe(DOCE.inicio);
+      expect(screen).toHavePathname('/pedido/resumen');
+      expect(screen.queryByRole('header', { name: 'Pago' })).not.toBeOnTheScreen();
+    },
+  );
+
+  test('I2 — si el pedido en curso se vacía mientras el servidor contesta, la respuesta no crea nada en la app ni abre el pago', async () => {
+    let contestar: (valor: Respuesta) => void = () => undefined;
+    servidor({ crear: () => new Promise<Respuesta>((resolver) => (contestar = resolver)) });
+    await abrirElResumen('android');
+
+    await aceptarElResumen();
+    await act(async () => vaciarPedidoEnCurso());
+    await act(async () => contestar(respuesta(201, pedidoCreado(peticionesA('/pedidos')[0] as unknown as Cuerpo))));
+
+    expect(leerPedidoEnCurso()).toBeNull();
+    expect(screen).not.toHavePathname(`/pedido/pago/${ID_DEL_PEDIDO}`);
+  });
+});
+
 describe('confirmacion-E08: la ventana dejó de estar disponible', () => {
   const YA_EMPEZO = 'Esa hora de recolección ya empezó. Elige otra.';
 
@@ -731,6 +803,7 @@ describe('confirmacion-E08: la ventana dejó de estar disponible', () => {
         ventana: { inicio: DOCE.inicio, fin: DOCE.fin },
         recogida: CASA.id_publico,
         entrega: null,
+        clave_de_envio: expect.any(String),
       });
     },
   );

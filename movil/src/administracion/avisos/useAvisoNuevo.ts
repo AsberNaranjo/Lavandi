@@ -17,7 +17,8 @@ import { useCallback, useRef, useState } from 'react';
 
 import { useApiDeLaAdministracion, type FallaDeLaAdministracion } from '../api';
 import { confirmar } from '../confirmar';
-import { claveDeEnvioNueva, CONTRATO_DE_LOS_AVISOS, mandarAviso, type AvisoNuevo } from './api';
+import { claveDeEnvioNueva } from '../../configuracion/claveDeEnvio';
+import { CONTRATO_DE_LOS_AVISOS, mandarAviso, type AvisoNuevo } from './api';
 import { errorDelCampo, mensajeDeLosAvisos, TEXTOS_DE_LOS_AVISOS as TEXTOS } from './textos';
 
 /** Los campos que la pantalla muestra, cada uno con su error junto a él. */

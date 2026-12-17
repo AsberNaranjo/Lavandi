@@ -10,11 +10,14 @@
 //   cierran DD-016). El envío no lleva renglón: el contrato enumera servicio, fecha, dirección, precio estimado y
 //   política de cancelación (NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #9), y si el envío es un cargo
 //   aparte, y cuánto, lo dicen DD-019 y DD-025 (confirmacion-E03).
-// - "Confirmar y pagar" manda POST /api/pedidos solo con lo que pide CrearPedidoRequest. Con 201, el pedido nació en el
-//   estado previo al pago (C-188, ADR-0021): la app guarda su id_publico y abre el pago. El botón no confirma nada: lo
-//   confirma el cobro (confirmacion-E07). Mientras el servidor contesta, el botón no se puede volver a tocar, y si la
-//   persona regresa del pago sin cambiar nada, el botón abre el pago del mismo pedido: nunca dos pedidos por un toque
-//   de más.
+// - "Confirmar y pagar" manda POST /api/pedidos solo con lo que pide CrearPedidoRequest y la clave de envío del resumen
+//   (confirmacion-E21). Con 201, el pedido nació en el estado previo al pago (C-188, ADR-0021): la app guarda su
+//   id_publico y abre el pago; con 200, es el que ya creó un envío anterior con la misma clave, cuya respuesta se perdió.
+//   El botón no confirma nada: lo confirma el cobro (confirmacion-E07). Mientras el servidor contesta, el botón no se
+//   puede volver a tocar, y si la persona regresa del pago sin cambiar nada, el botón abre el pago del mismo pedido:
+//   nunca dos pedidos por un toque de más ni por un reintento.
+// - La respuesta que llega tarde no se escribe sobre un resumen que ya cambió, ni abre el pago o regresa a un paso si
+//   la pantalla ya no está a la vista (hallazgo I2 de la auditoría del 2026-12-09).
 // - Si el servidor ya no acepta la ventana, la app regresa a fecha y hora con su motivo; si no acepta la recogida o la
 //   entrega, al paso de la dirección, con el aviso bajo la que rechazó. Lo demás del pedido queda como estaba
 //   (confirmacion-E08). Si la dirección quedó con la plaza de antes de un cambio de zonas, el aviso pide guardarla de
@@ -27,15 +30,18 @@
 //
 // Sin pedido en curso, por ejemplo con un enlace directo, lleva a la pantalla principal; si le falta algo, al paso que
 // lo pide.
-import { Redirect, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 import { useRegresar } from '../../src/navegacion/regresar';
 import { crearPedido, type SolicitudDePedido } from '../../src/pedido/api';
 import {
+  claveDelEnvio,
   guardarPedidoCreado,
   rechazarDirecciones,
   rechazarVentana,
+  sigueSiendoElEnviado,
+  solicitudDelPedido,
   usePedidoEnCurso,
 } from '../../src/pedido/pedidoEnCurso';
 import { horaLimiteDeCancelacion, politicaDeCancelacion } from '../../src/pedido/cancelacion';
@@ -60,6 +66,17 @@ export default function Resumen() {
   const enviando = useRef(false);
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState<string | undefined>();
+  // Si la pantalla sigue a la vista: deja de estarlo al regresar o al ir a otro paso, aunque la petición siga en camino.
+  const aLaVista = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      aLaVista.current = true;
+      return () => {
+        aLaVista.current = false;
+      };
+    }, []),
+  );
 
   if (!pedido) {
     return <Redirect href="/inicio" />;
@@ -80,6 +97,8 @@ export default function Resumen() {
     return <Redirect href={RUTA_DE_LA_DIRECCION} />;
   }
   const mismaDireccion = entrega.id_publico === recogida.id_publico;
+  // Con ventana, recogida y entrega, la solicitud siempre sale.
+  const solicitud = solicitudDelPedido(pedido) as SolicitudDePedido;
 
   async function aceptar(creado: string | undefined, solicitud: SolicitudDePedido) {
     if (enviando.current || !token) {
@@ -90,15 +109,32 @@ export default function Resumen() {
       router.push(rutaDelPago(creado));
       return;
     }
+    const clave = claveDelEnvio(solicitud);
     enviando.current = true;
     setOcupado(true);
     setMensaje(undefined);
-    const resultado = await crearPedido(token, solicitud);
+    const resultado = await crearPedido(token, solicitud, clave);
     enviando.current = false;
     setOcupado(false);
+    // Mientras el servidor contestaba, la persona cambió el resumen o empezó otro pedido: esta respuesta ya no es suya
+    // (hallazgo I2). El pedido que se haya creado queda por pagar en "Mis pedidos".
+    if (!sigueSiendoElEnviado(clave)) {
+      return;
+    }
     if (resultado.ok) {
-      guardarPedidoCreado(resultado.datos.id_publico);
-      router.push(rutaDelPago(resultado.datos.id_publico));
+      guardarPedidoCreado(resultado.datos.id_publico, clave);
+      if (aLaVista.current) {
+        router.push(rutaDelPago(resultado.datos.id_publico));
+      }
+      return;
+    }
+    if (!aLaVista.current && (resultado.motivo === 'ventana' || resultado.motivo === 'rechazadas')) {
+      // Fuera de la pantalla, el rechazo se guarda para que lo diga su paso, sin llevar a la persona a ningún lado.
+      if (resultado.motivo === 'ventana') {
+        rechazarVentana(resultado.mensaje);
+      } else {
+        rechazarDirecciones(resultado.rechazos);
+      }
       return;
     }
     switch (resultado.motivo) {
@@ -114,16 +150,6 @@ export default function Resumen() {
         setMensaje(mensajeAlCrear(resultado));
     }
   }
-
-  const solicitud: SolicitudDePedido = {
-    lavanderia: pedido.lavanderia.id_publico,
-    servicio: servicio.codigo,
-    prendas: prendas.map(({ prenda, piezas }) => ({ prenda: prenda.id_publico, piezas })),
-    kilos: kilos > 0 ? kilos : null,
-    ventana: { inicio: ventana.inicio, fin: ventana.fin },
-    recogida: recogida.id_publico,
-    entrega: mismaDireccion ? null : entrega.id_publico,
-  };
 
   return (
     <Pantalla
