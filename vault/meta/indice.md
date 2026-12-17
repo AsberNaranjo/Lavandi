@@ -90,6 +90,7 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 - [[c3-api]] — componentes de `api`, el contenedor crítico e incierto; `autorizacion` y la prueba anti-fuga
 - [[modelo-multi-plaza]] — **criterio de aceptación propuesto para O-26**, la única obligación que no tenía
 - [[presupuesto-de-mapas]] — cinco decisiones que bajan el consumo de 6 eventos por pedido a 1 o 2
+- [[llaves-y-cuentas-de-terceros]] — lo que hace falta para el SDK de Google Maps, Firebase, las tiendas, Stripe y lo demás; la cuenta del proyecto (C-300)
 - [[pasarelas-candidatas]] — ocho pasarelas distintas de Conekta contra seis requisitos; grado E, sin verificar; insumo de `ADR-0010`
 - [[cobertura-de-la-brecha]] — dónde quedó cada una de las 25 filas BR de esta fase
 - ADRs: [[ADR-0001-formato-de-diagramas]]

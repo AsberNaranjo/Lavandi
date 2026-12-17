@@ -120,6 +120,10 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
     precio de la libreta; lo que trae peso, por kilo. Es un hueco del contrato que Arthur resuelve: el ANEXO A, A.3
     dice "precios por kilo"; la pregunta 6 para el cliente lo confirma.
   - La app dice cuándo se paga: al confirmar el resumen, el precio estimado, antes de que pasen por la ropa (C-188).
+- C-300 (Arthur Naranjo, 2026-12-16). Al revisar lo que pide Nadir para el SDK de Google Maps y las demás llaves:
+  "lavandidurango@gmail.com, ese es el correo que usaremos". Es la cuenta del proyecto para dar de alta los servicios de
+  terceros de la lista (Google Cloud con el SDK de Maps, Firebase, Google Play y lo demás). Qué servicio queda a nombre
+  de EL CLIENTE en producción sigue como lo pide el ANEXO B y DD-017.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
