@@ -82,7 +82,7 @@ class LlavesPorEntornoTest extends TestCase
         config(['pasarela.simulada.llave' => self::OTRA_LLAVE]);
         $cobro = $this->cobroPendiente($this->pedidoPorPagar());
 
-        $orden = app(Pasarelas::class)->configurada()->crearOrden($cobro);
+        $orden = app(Pasarelas::class)->configurada()->crearOrden($cobro, 'cliente-de-prueba');
 
         $this->assertInstanceOf(OrdenDePasarela::class, $orden);
         $this->assertNotSame('', $orden->id);
@@ -100,7 +100,7 @@ class LlavesPorEntornoTest extends TestCase
         $cobro = $this->cobroPendiente($this->pedidoPorPagar());
 
         try {
-            app(Pasarelas::class)->configurada()->crearOrden($cobro);
+            app(Pasarelas::class)->configurada()->crearOrden($cobro, 'cliente-de-prueba');
             $this->fail('Sin llave, la pasarela no debió crear la orden.');
         } catch (PasarelaNoDisponible $error) {
             $this->assertSame(503, $error->render()->getStatusCode());

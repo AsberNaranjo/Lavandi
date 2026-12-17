@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Autorizacion\Autorizacion;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\PedidoEntregadoResource;
+use App\Http\Resources\PedidoEntregadoDeLaLavanderiaResource;
 use App\Models\Usuario;
 use App\Pedidos\EstadisticasDeLaLavanderia;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,9 +35,18 @@ use Illuminate\Http\Request;
  *                "folio": "7KQ2M9XA",                          siempre lleno: solo hay pedidos pagados
  *                "entregado_en": "2026-12-04T01:30:00Z",       el instante del paso a Entregado, en UTC
  *                "fecha": "2026-12-03",                        ese instante, en la fecha de la plaza
- *                "calificacion": null | { "estrellas": 4, "comentario": "La ropa llegó limpia." | null }
- *              }                                             la que el usuario le dio a la lavandería por ese pedido
- *            ]                                               (historial-lavanderia-E04), sin quién la dio
+ *                "calificacion": null | { "estrellas": 4, "comentario": "La ropa llegó limpia." | null },
+ *                                                            la que el usuario le dio a la lavandería por ese pedido
+ *                                                            (historial-lavanderia-E04), sin quién la dio
+ *                "monto": {                                  el del pedido (historial-lavanderia-E03), en pesos con
+ *                  "lavado": "99.00",                        dos decimales: lo cobrado del lavado, sin el envío;
+ *                  "porcentaje": "20.00" | null,             el porcentaje de comisión congelado al pagarse (null si no
+ *                                                            regía ninguno: entonces la comisión es 0);
+ *                  "comision": "19.80",                      la comisión de la plataforma;
+ *                  "neto": "79.20"                           lo que le queda a la lavandería
+ *                }
+ *              }
+ *            ]
  *          }
  *          Completado es Entregado (design.md, decisión 1): ni uno en curso, ni uno rechazado, ni uno sin pago
  *          acreditado. Solo los de las lavanderías de la cuenta y de su misma plaza; uno ajeno no aparece, y pedirlo por
@@ -45,8 +54,9 @@ use Illuminate\Http\Request;
  *          De la entrega más reciente a la más antigua; con la misma, del más nuevo al más viejo. Sin paginación. Sin
  *          entregados, "pedidos" llega vacía.
  *
- *          Todavía no lleva el monto: espera DD-013, DD-020 y DD-012 (historial-lavanderia-E03). La calificación
- *          recibida va desde que DD-052 se respondió (C-200; M12 de la auditoría del 2026-12-07, C-263).
+ *          El monto sigue la regla de App\Comisiones\ComisionesDeLosPedidos, con las lecturas provisionales de DD-020 y
+ *          DD-013 (historial-lavanderia-E03); el ajuste al pesar (DD-012) no se construye. La calificación recibida va
+ *          desde que DD-052 se respondió (C-200; M12 de la auditoría del 2026-12-07, C-263).
  *
  * ---------------------------------------------------------------------------------------------------------------------
  *
@@ -54,7 +64,8 @@ use Illuminate\Http\Request;
  *                                                    (historial-lavanderia-E05 y E06)
  *
  *     200  { "pedidos_del_dia": 2, "pedidos_de_la_semana": 5, "calificacion_promedio": 4.25 | null,
- *            "numero_de_calificaciones": 4 }
+ *            "numero_de_calificaciones": 4, "ingreso_total": "1250.00", "comision_total": "250.00",
+ *            "ingreso_neto": "1000.00" }
  *          Cuenta los mismos pedidos del historial, por el instante de su paso a Entregado. "Del día" es el día de hoy
  *          y "de la semana", de lunes a domingo, los dos en la zona horaria de la plaza de cada pedido: una entrega a las
  *          19:30 del jueves en la plaza es del jueves, aunque en UTC ya sea el viernes (design.md, decisión 3). La semana
@@ -63,7 +74,12 @@ use Illuminate\Http\Request;
  *
  *          La calificación promedio es la de todas las calificaciones de sus lavanderías, de 1 a 5 con dos
  *          decimales, como la de su perfil; null sin ninguna, nunca 0 (historial-lavanderia-E08; C-200; M12 de la
- *          auditoría). Todavía no lleva el ingreso total: espera DD-013, DD-020 y DD-012 (historial-lavanderia-E07).
+ *          auditoría).
+ *
+ *          El ingreso total es el de todos los pedidos del historial, sin periodo, en pesos con dos decimales: lo cobrado
+ *          del lavado (ingreso_total, el bruto), la comisión de la plataforma (comision_total) y lo que le queda a la
+ *          lavandería (ingreso_neto), con la regla de App\Comisiones\ComisionesDeLosPedidos (historial-lavanderia-E07;
+ *          lecturas provisionales de DD-020 y DD-013). Sin entregados, "0.00".
  */
 class HistorialDeLaLavanderiaController extends Controller
 {
@@ -79,10 +95,12 @@ class HistorialDeLaLavanderiaController extends Controller
             ->entregados()
             ->deLaEntregaMasReciente()
             // La calificación de la lavandería, la del servicio; la del repartidor no lleva lavandería.
+            // Su lavado, su comisión y lo que le queda, con la regla de App\Comisiones\ComisionesDeLosPedidos.
+            ->conSuComision()
             ->with(['plaza', 'calificaciones' => fn (HasMany $calificaciones) => $calificaciones->whereNotNull('id_lavanderias')])
             ->get();
 
-        return response()->json(['pedidos' => PedidoEntregadoResource::collection($pedidos)]);
+        return response()->json(['pedidos' => PedidoEntregadoDeLaLavanderiaResource::collection($pedidos)]);
     }
 
     /**

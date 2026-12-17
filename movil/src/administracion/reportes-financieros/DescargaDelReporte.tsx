@@ -20,7 +20,7 @@ import { PedirDescarga } from '../descargas/PedirDescarga';
 import { TEXTOS_DE_LAS_DESCARGAS } from '../descargas/textos';
 
 interface Propiedades {
-  /** El reporte de la pantalla: uno de los trece códigos de la descarga. */
+  /** El reporte de la pantalla: uno de los catorce códigos de la descarga. */
   reporte: CodigoDelReporte;
   /** El rango de la pantalla, AAAA-MM-DD, los dos días incluidos, como lo usó el servidor: el de la pieza. */
   desde: string;
@@ -29,15 +29,30 @@ interface Propiedades {
   granularidad?: Granularidad;
   /** El botón que va en el mismo renglón que "Descargar", como "Otro periodo" en la conciliación (imagen 33). */
   junto?: ReactNode;
+  /**
+   * Lo que lee el lector de pantalla en "Descargar" cuando la pantalla tiene dos, como Ingresos con las comisiones del
+   * periodo: "Descargar las comisiones del periodo". Sin él, "Descargar".
+   */
+  paraLeer?: string;
+  /** El de la tarjeta abierta; con dos en la pantalla, uno distinto para cada una. */
+  testID?: string;
 }
 
-export function DescargaDelReporte({ reporte, desde, hasta, granularidad, junto }: Propiedades) {
+export function DescargaDelReporte({
+  reporte,
+  desde,
+  hasta,
+  granularidad,
+  junto,
+  paraLeer,
+  testID = 'descarga-del-reporte',
+}: Propiedades) {
   const [descargando, setDescargando] = useState(false);
 
   if (descargando) {
     return (
       <>
-        <View style={estilos.tarjeta} testID="descarga-del-reporte">
+        <View style={estilos.tarjeta} testID={testID}>
           <PedirDescarga
             reporte={reporte}
             desde={desde}
@@ -52,7 +67,7 @@ export function DescargaDelReporte({ reporte, desde, hasta, granularidad, junto 
   }
 
   const descargar = (
-    <Boton variante="secundario" onPress={() => setDescargando(true)}>
+    <Boton variante="secundario" onPress={() => setDescargando(true)} paraLeer={paraLeer}>
       {TEXTOS_DE_LAS_DESCARGAS.descargar}
     </Boton>
   );

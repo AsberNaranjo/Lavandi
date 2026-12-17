@@ -26,7 +26,10 @@ Criterio: SEG-3
 - **CUANDO** abre su historial
 - **ENTONCES** ve el monto que fije la respuesta pendiente, bruto o neto de comisión, sobre el precio estimado o el final
 
-SIN RESPUESTA — bloquea: historial-lavanderia-E03 (DD-013, DD-020 y DD-012)
+Implementación provisional del 2026-12-16, recomendación de Claude; DD-020 y DD-013 siguen abiertas (`design.md`, "El
+monto y el ingreso"): cada pedido trae lo cobrado del lavado sin el envío, el porcentaje congelado al pagarse, la
+comisión y lo que le queda a la lavandería; la app muestra lo cobrado y, debajo, la comisión y lo que le queda. Tests:
+`servidor/tests/Feature/HistorialLavanderia/HistorialTest.php` y `movil/__tests__/historial-lavanderia/historial.test.tsx`.
 
 #### Scenario: historial-lavanderia-E04 — La calificación que recibió
 - **DADO** un pedido Entregado y calificado por el usuario
@@ -62,7 +65,10 @@ Criterio: SEG-3
 - **CUANDO** abre sus estadísticas
 - **ENTONCES** ve el ingreso total que fije la respuesta pendiente, bruto o neto de comisión, y del periodo que fije esa misma respuesta
 
-SIN RESPUESTA — bloquea: historial-lavanderia-E07 (DD-013, DD-020 y DD-012)
+Implementación provisional del 2026-12-16, recomendación de Claude; DD-020 y DD-013 siguen abiertas (`design.md`, "El
+monto y el ingreso"): el ingreso total es el de todos sus pedidos entregados, sin periodo, en tres cifras: lo cobrado
+(bruto), la comisión de la plataforma y lo que le queda (neto). Tests:
+`servidor/tests/Feature/HistorialLavanderia/EstadisticasTest.php` y `movil/__tests__/historial-lavanderia/estadisticas.test.tsx`.
 
 #### Scenario: historial-lavanderia-E08 — La calificación promedio
 - **DADO** una lavandería con pedidos calificados

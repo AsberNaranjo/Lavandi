@@ -28,8 +28,6 @@ export const TEXTOS_DE_LOS_INDICADORES = {
   valeParaLasCinco: 'Vale para las cinco categorías.',
   esteMes: 'Este mes',
   mesAnterior: 'Mes anterior',
-  // Lo que espera una respuesta, sin cifra (administracion-app-E53; imágenes 46 y 48).
-  sinCifra: 'Sin cifra mientras espera una respuesta.',
   // Operaciones (imágenes 41 y 43).
   pedidosTotales: 'Pedidos totales',
   pedidosTotalesJuntoAlAnterior: 'Pedidos totales, cada periodo junto al anterior',
@@ -79,6 +77,9 @@ export const TEXTOS_DE_LOS_INDICADORES = {
     'Lo cobrado con pago confirmado por la pasarela, en pesos. Cada cifra es la misma de la pantalla Ingresos para el mismo rango.',
   comoSeAgrupanLasBarras: 'Cómo se agrupan las barras',
   comisiones: 'Comisiones por socio y en total',
+  // Lo que todavía decide EL CLIENTE de la regla de las comisiones (lecturas provisionales de DD-020; DD-013).
+  comoSeCalculaLaComision: 'Base de la comisión y desde cuándo aplica un cambio',
+  comisionDeLaPasarela: 'Comisión que cobra la pasarela',
   // Geográfico (imágenes 49, 50 y 69).
   verElMapaPor: 'Ver el mapa por',
   agrupaciones: { colonia: 'Colonia', zona: 'Zona de servicio' } satisfies Record<Agrupacion, string>,
@@ -96,8 +97,7 @@ export const TEXTOS_DE_LOS_INDICADORES = {
 
 /**
  * Las DD que esperan las reglas de los indicadores que ya tienen cifra (administracion-app-E55): su lugar va en ámbar
- * bajo la gráfica, sin cambiar la cifra (imágenes 43 a 48). Las de los indicadores sin cifra (F-I06 y F-I10) las da el
- * servidor en "en_espera".
+ * bajo la gráfica, sin cambiar la cifra (imágenes 43 a 48).
  */
 export const DD_DE_LOS_INDICADORES = {
   rechazadosComoCancelados: ['DD-103'],
@@ -106,6 +106,8 @@ export const DD_DE_LOS_INDICADORES = {
   queMontoCuenta: ['DD-012'],
   cortesDelSemaforo: ['DD-114'],
   comoSeAgrupanLasBarras: ['DD-115'],
+  comoSeCalculaLaComision: ['DD-020'],
+  comisionDeLaPasarela: ['DD-013'],
 } as const;
 
 /**

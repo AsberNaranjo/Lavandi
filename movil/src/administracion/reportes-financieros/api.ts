@@ -10,6 +10,7 @@
 //         dado y un rango al revés se voltea: nunca responde 422.
 //         200 { rango: { desde, hasta, granularidad, descripcion },          el rango que se usó, ajustado
 //               total: { pagos, ingresos: "350.00", ingresos_texto: "$350.00" },
+//               comisiones: { total, lavanderias: [...] },     las del periodo, por socio y en total (comisiones.ts)
 //               periodos: [ { inicio, periodo: "Semana del 01/03/2027", pagos, ingresos, ingresos_texto } ] }
 //
 //     POST /api/administracion/conciliaciones   { desde: AAAA-MM-DD, hasta: AAAA-MM-DD }, los dos días incluidos; los
@@ -31,8 +32,8 @@
 //
 // Las cifras, el rango ajustado, los textos de cada monto y de cada resultado y la regla del rango los da el servidor,
 // con las mismas clases que el panel (ADR-0022, decisión 9): la app no calcula ni valida ninguno. Las comisiones del
-// periodo (administracion-app-E40, DD-020), los reembolsos y ajustes (E39, DD-012 y DD-016) y la comisión de la
-// pasarela (E41, DD-013) no vienen en la respuesta.
+// periodo (administracion-app-E40) llegan con su regla provisional de DD-020; los reembolsos y ajustes (E39, DD-012 y
+// DD-016) y la comisión de la pasarela (E41, DD-013) no vienen en la respuesta.
 //
 // Va sobre el cliente de la administración (src/administracion/api.ts), que pone el token y borra la sesión con un 401.
 // Como las demás consultas, nunca lanza: devuelve un Resultado. Una respuesta fuera del contrato no se pinta a medias:
@@ -40,6 +41,7 @@
 import { esObjeto } from '../../configuracion/lectura';
 import type { FallaDeLaAdministracion, PedirALaAdministracion, ResultadoDeLaAdministracion } from '../api';
 import { GRANULARIDADES, type Granularidad, type RangoAjustado } from '../rango/rango';
+import { leerComisionesDelPeriodo, type ComisionesDelPeriodo } from './comisiones';
 
 /** Las rutas y los campos de los reportes financieros, bajo /api/administracion, en un solo lugar para ajustarlos. */
 export const CONTRATO_DE_LOS_REPORTES_FINANCIEROS = {
@@ -69,6 +71,8 @@ export interface PeriodoDeLosIngresos extends CifrasDeLosIngresos {
 export interface IngresosDelPeriodo {
   rango: RangoAjustado;
   total: CifrasDeLosIngresos;
+  /** Las comisiones de los mismos pagos, por socio lavandería y en total (administracion-app-E40). */
+  comisiones: ComisionesDelPeriodo;
   periodos: PeriodoDeLosIngresos[];
 }
 
@@ -219,13 +223,15 @@ function leerIngresos(valor: unknown): IngresosDelPeriodo | null {
     return null;
   }
   const total = leerCifras(valor.total);
+  const comisiones = leerComisionesDelPeriodo(valor.comisiones);
   const periodos = valor.periodos.map(leerPeriodo);
-  if (!total || !periodos.every((periodo): periodo is PeriodoDeLosIngresos => periodo !== null)) {
+  if (!total || !comisiones || !periodos.every((periodo): periodo is PeriodoDeLosIngresos => periodo !== null)) {
     return null;
   }
   return {
     rango: { desde: rango.desde, hasta: rango.hasta, granularidad: rango.granularidad, descripcion: rango.descripcion },
     total,
+    comisiones,
     periodos,
   };
 }

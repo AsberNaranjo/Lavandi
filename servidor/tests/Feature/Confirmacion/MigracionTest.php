@@ -89,7 +89,8 @@ class MigracionTest extends TestCase
             [
                 'id_pedidos', 'id_publico', 'id_plazas', 'folio', 'id_usuarios', 'id_lavanderias', 'id_repartidores',
                 'id_estados_pedido', 'ventana_inicio', 'ventana_fin', 'monto_estimado', 'monto_final', 'envio',
-                'comision_porcentaje', 'confirmado_en', 'cancelado_en', 'created_at', 'updated_at',
+                'comision_porcentaje', 'confirmado_en', 'cancelado_en', 'created_at', 'updated_at', 'clave_de_envio',
+                'huella_de_envio',
             ],
             Schema::getColumnListing('pedidos'),
         );
@@ -215,7 +216,8 @@ class MigracionTest extends TestCase
     {
         $this->assertEqualsCanonicalizing([['codigo']], $this->unicos('estados_pedido'));
         $this->assertEqualsCanonicalizing(
-            [['id_publico'], ['id_plazas', 'folio'], ['id_pedidos', 'id_plazas']],
+            // La clave de envío, por cuenta (confirmacion-E21; hallazgo I4 de la auditoría del 2026-12-09).
+            [['id_publico'], ['id_plazas', 'folio'], ['id_pedidos', 'id_plazas'], ['id_usuarios', 'clave_de_envio']],
             $this->unicos('pedidos'),
         );
         $this->assertSame([], $this->unicos('pedido_servicios'));

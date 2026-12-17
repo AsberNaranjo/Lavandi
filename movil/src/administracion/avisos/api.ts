@@ -150,15 +150,6 @@ export async function mandarAviso(pedir: PedirALaAdministracion, aviso: AvisoNue
   return esAviso(guardado) ? { ok: true, datos: guardado } : FUERA_DEL_CONTRATO;
 }
 
-/**
- * Una clave de envío nueva, para un aviso: única para la cuenta en la práctica, sin depender de la criptografía del
- * motor de JavaScript. No es un secreto: solo evita que el mismo aviso salga dos veces.
- */
-export function claveDeEnvioNueva(): string {
-  const azar = () => Math.random().toString(36).slice(2, 10);
-  return `${Date.now().toString(36)}-${azar()}-${azar()}`;
-}
-
 // Un aviso leído campo por campo; null si no es del contrato.
 function leerAviso(valor: unknown): AvisoMasivo | null {
   if (

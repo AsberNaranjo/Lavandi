@@ -50,6 +50,9 @@ class SandboxPasarelaTest extends TestCase
     /** Las sesiones que creó la prueba, para vencerlas al terminar. */
     private array $sesiones = [];
 
+    /** Los clientes que creó la prueba, para borrarlos al terminar. */
+    private array $clientes = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -75,6 +78,10 @@ class SandboxPasarelaTest extends TestCase
             $this->sandbox()->post('/v1/checkout/sessions/'.rawurlencode($id).'/expire');
         }
 
+        foreach ($this->clientes as $id) {
+            $this->sandbox()->delete('/v1/customers/'.rawurlencode($id));
+        }
+
         parent::tearDown();
     }
 
@@ -86,7 +93,9 @@ class SandboxPasarelaTest extends TestCase
         $this->travelBack();
         $this->freezeTime();
 
-        $orden = $this->stripe()->crearOrden($cobro);
+        $cliente = $this->stripe()->crearCliente($cobro->pedido->usuario);
+        $this->clientes[] = $cliente;
+        $orden = $this->stripe()->crearOrden($cobro, $cliente);
         $this->sesiones[] = $orden->id;
 
         $this->assertStringStartsWith('cs_test_', $orden->id);
@@ -102,10 +111,11 @@ class SandboxPasarelaTest extends TestCase
         // OXXO activado en la cuenta: allowed_payment_method_types solo deja pasar los métodos activos.
         $this->assertSame(['card', 'oxxo'], $sesion['payment_method_types']);
         $this->assertSame(['pago' => $cobro->id_publico], $sesion['metadata']);
-        $this->assertSame($cobro->pedido->usuario->correo, $sesion['customer_email']);
+        // La sesión es del cliente de Stripe de la cuenta (adenda del 2026-12-15 de ADR-0024, la de los métodos de pago).
+        $this->assertSame($cliente, $sesion['customer']);
 
         // El reintento del mismo cobro en el mismo bloque lleva la misma llave de idempotencia: la misma sesión.
-        $this->assertSame($orden->id, $this->stripe()->crearOrden($cobro)->id);
+        $this->assertSame($orden->id, $this->stripe()->crearOrden($cobro, $cliente)->id);
 
         $this->assertSame($orden->urlDelCheckout, $this->stripe()->checkoutVigente($orden->id));
 
@@ -192,6 +202,61 @@ class SandboxPasarelaTest extends TestCase
         $this->assertSame($hecho->id_pasarela_reembolso, $this->stripe()->reembolsar($reembolso->fresh())->id);
         $this->assertSame(18000, $this->sandbox()->get('/v1/payment_intents/'.rawurlencode($intento['id']), ['expand' => ['latest_charge']])
             ->throw()->json('latest_charge.amount_refunded'));
+    }
+
+    #[TestDox('perfil-usuario-E07, E18 y E19, y pago-E06, en el sandbox: Stripe crea el cliente de la cuenta, el mismo si se pide otra vez; lista su tarjeta guardada con su marca, sus últimos cuatro y su vencimiento; acepta la sesión del cobro con el cliente y la casilla para guardar, y la sesión en modo setup para agregar una; y quitarla la desliga')]
+    public function test_tarjetas_guardadas_contra_el_sandbox_de_stripe(): void
+    {
+        $cobro = $this->cobroPendiente($this->pedidoPorPagar());
+        $cuenta = $cobro->pedido->usuario;
+        // prepararPedido deja el reloj en el jueves de prueba; Stripe pide que la sesión venza en el futuro de verdad.
+        $this->travelBack();
+        $this->freezeTime();
+        // La llave de idempotencia del cliente es por cuenta: una cuenta nueva en cada corrida, para no recibir el cliente
+        // de una corrida anterior que ya se borró.
+        $cliente = $this->stripe()->crearCliente($cuenta);
+        $this->clientes[] = $cliente;
+
+        $this->assertStringStartsWith('cus_', $cliente);
+        $this->assertSame($cliente, $this->stripe()->crearCliente($cuenta));
+        $enStripe = $this->sandbox()->get('/v1/customers/'.rawurlencode($cliente))->throw()->json();
+        $this->assertSame($cuenta->correo, $enStripe['email']);
+        $this->assertSame(['cuenta' => $cuenta->id_publico], $enStripe['metadata']);
+        $this->assertSame([], $this->stripe()->tarjetasGuardadas($cliente));
+
+        // Una tarjeta guardada como la deja el checkout con la casilla: la de prueba de Stripe, ligada al cliente, con
+        // allow_redisplay=always. Una sesión de Checkout solo se completa en su página, no por la API.
+        $metodo = $this->sandbox()->post('/v1/payment_methods/pm_card_visa/attach', ['customer' => $cliente])->throw()->json();
+        $this->sandbox()->post('/v1/payment_methods/'.rawurlencode($metodo['id']), ['allow_redisplay' => 'always'])->throw();
+
+        $tarjetas = $this->stripe()->tarjetasGuardadas($cliente);
+        $this->assertCount(1, $tarjetas);
+        $this->assertSame($metodo['id'], $tarjetas[0]->id);
+        $this->assertSame('visa', $tarjetas[0]->marca);
+        $this->assertSame('4242', $tarjetas[0]->ultimos4);
+        $this->assertGreaterThanOrEqual(1, $tarjetas[0]->mesDeVencimiento);
+        $this->assertGreaterThanOrEqual((int) now()->format('Y'), $tarjetas[0]->anioDeVencimiento);
+
+        // La sesión del cobro, con el cliente y la casilla para guardar (pago-E06).
+        $orden = $this->stripe()->crearOrden($cobro, $cliente);
+        $this->sesiones[] = $orden->id;
+        $sesion = $this->sandbox()->get('/v1/checkout/sessions/'.rawurlencode($orden->id))->throw()->json();
+        $this->assertSame($cliente, $sesion['customer']);
+        $this->assertSame('enabled', $sesion['saved_payment_method_options']['payment_method_save']);
+        $this->assertSame(['card', 'oxxo'], $sesion['payment_method_types']);
+
+        // La sesión para agregar una tarjeta, en modo setup (perfil-usuario-E19).
+        $url = $this->stripe()->checkoutParaGuardarTarjeta($cliente);
+        $this->assertStringStartsWith('https://checkout.stripe.com/', $url);
+        $guardado = $this->sandbox()->get('/v1/checkout/sessions', ['customer' => $cliente, 'limit' => 1])->throw()->json('data.0');
+        $this->sesiones[] = $guardado['id'];
+        $this->assertSame('setup', $guardado['mode']);
+        $this->assertSame('open', $guardado['status']);
+        $this->assertSame(['card'], $guardado['payment_method_types']);
+
+        // Quitarla la desliga del cliente (perfil-usuario-E18).
+        $this->stripe()->quitarTarjeta($metodo['id']);
+        $this->assertSame([], $this->stripe()->tarjetasGuardadas($cliente));
     }
 
     private function stripe(): PasarelaStripe

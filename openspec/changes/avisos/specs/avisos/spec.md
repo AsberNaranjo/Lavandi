@@ -20,6 +20,11 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Servicios externos, 
 - **ENTONCES** el cambio de estado se guarda igual
 - **Y** el fallo del aviso queda registrado en la bitácora del servidor
 
+Desde el 2026-12-16 vale también cuando falla el oyente mismo, no solo el envío, como con la cola de trabajos caída: la
+respuesta es la del cambio, las fotos de Recolectado no se borran, el aviso de la pasarela que confirmó el pago queda
+procesado sin error y el rechazo igual pide su reembolso (hallazgos I3 e I7 de la auditoría con ub-mode del 2026-12-09;
+`App\Providers\AppServiceProvider::sinTumbarLaPeticion()`). Test: `servidor/tests/Feature/Avisos/OyentesDespuesDelCommitTest.php`.
+
 ### Requirement: El teléfono del usuario queda registrado
 
 La app DEBE (MUST) registrar en la api el token de Firebase del teléfono al iniciar sesión, y actualizarlo cuando Firebase lo renueve. La api DEBE (MUST) ligar el token a la cuenta y borrarlo al cerrar la sesión o cuando el servicio avise que ya no sirve, para que los avisos de una cuenta no lleguen a un teléfono que ya no es suyo.

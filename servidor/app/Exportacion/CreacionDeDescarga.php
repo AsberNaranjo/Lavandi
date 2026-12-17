@@ -2,6 +2,7 @@
 
 namespace App\Exportacion;
 
+use App\Exportacion\Exportadores\ComisionesExportador;
 use App\Exportacion\Exportadores\ConciliacionExportador;
 use App\Exportacion\Exportadores\EntregasPorRepartidorExportador;
 use App\Exportacion\Exportadores\IngresosBrutosExportador;
@@ -49,13 +50,13 @@ final class CreacionDeDescarga
     public const GRANULARIDAD = 'granularidad';
 
     /**
-     * Los trece reportes que se descargan, uno por exportador de App\Exportacion\Exportadores\: los indicadores del A.5
+     * Los catorce reportes que se descargan, uno por exportador de App\Exportacion\Exportadores\: los indicadores del A.5
      * en el orden de la página de indicadores, y los dos reportes financieros. Su código en la API es el NOMBRE del
      * exportador, el mismo con el que empieza el nombre de su archivo.
      *
      * Las lavanderías activas frente a registradas (F-I06) entraron el 2026-12-15, con la lectura provisional de DD-083.
-     * No están las comisiones (F-I10 y las del periodo, DD-020 y DD-013): el panel todavía no tiene su cifra
-     * (administracion-app-E63).
+     * Las comisiones por socio (F-I10, las mismas del reporte financiero de ingresos) entraron el 2026-12-16, con las
+     * lecturas provisionales de DD-020 (App\Comisiones\ComisionesDeLosPedidos).
      *
      * @var list<class-string<ExportadorDeIndicador>>
      */
@@ -69,6 +70,7 @@ final class CreacionDeDescarga
         RankingDeLavanderiasExportador::class,
         EntregasPorRepartidorExportador::class,
         IngresosBrutosExportador::class,
+        ComisionesExportador::class,
         PedidosPorColoniaExportador::class,
         PedidosPorZonaExportador::class,
         IngresosExportador::class,
@@ -143,7 +145,7 @@ final class CreacionDeDescarga
     }
 
     /**
-     * Las reglas de la petición de una descarga en la API: uno de los trece reportes; el rango, con la regla de dominio
+     * Las reglas de la petición de una descarga en la API: uno de los catorce reportes; el rango, con la regla de dominio
      * del rango (App\Validacion\RangoDeFechas; exportacion-E04 a E06); y la granularidad, una de las opciones del formulario
      * del panel (día, semana o mes). La conciliación no la lleva, como en el panel: si llega, no cuenta.
      *
@@ -180,7 +182,7 @@ final class CreacionDeDescarga
     }
 
     /**
-     * Los códigos de los trece reportes, en el orden de REPORTES.
+     * Los códigos de los catorce reportes, en el orden de REPORTES.
      *
      * @return list<string>
      */

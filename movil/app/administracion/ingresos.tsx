@@ -13,14 +13,17 @@
 // - "Ingresos del periodo", con el total en grande y cuántos pagos confirmó la pasarela (total.ingresos_texto y
 //   total.pagos);
 // - "Lo que todavía no entra en estas cifras": el lugar de los reembolsos y ajustes (administracion-app-E39; DD-012 y
-//   DD-016) y el de las comisiones del periodo (administracion-app-E40; DD-020), con su marca, sin cifra ni descarga;
+//   DD-016), con su marca, sin cifra ni descarga;
 // - "Cada día" ("Cada semana", "Cada mes"): cada periodo de la respuesta, también los que no tienen pagos, del más
 //   reciente al más antiguo, con su barra, sus pagos y su ingreso, en las barras horizontales de cuatro columnas
 //   (src/piezas/BarrasHorizontales.tsx). Toman el lugar de la tabla de la imagen 31 de la Propuesta 06; no van en
 //   GraficaDeBarras, que con un mes por día se desplaza de lado y esconde la mayoría de los días. El periodo que contiene
 //   el día del teléfono va con la barra sin relleno y "hoy, en curso" (por semana o por mes, "en curso");
-// - y "Descargar", el reporte de los ingresos con el rango y la granularidad de la pantalla por omisión
-//   (administracion-app-E56, E57 y E60; tarea 20.1; src/administracion/reportes-financieros/DescargaDelReporte.tsx).
+// - "Descargar", el reporte de los ingresos con el rango y la granularidad de la pantalla por omisión
+//   (administracion-app-E56, E57 y E60; tarea 20.1; src/administracion/reportes-financieros/DescargaDelReporte.tsx);
+// - y "Comisiones del periodo", las de los mismos pagos, por socio lavandería y en total, en la tabla comparativa con
+//   el total al final, su regla por confirmar (lectura provisional de DD-020) y su "Descargar" (administracion-app-E40;
+//   src/administracion/reportes-financieros/comisiones.ts).
 //
 // La app no calcula ninguna cifra: elige un campo de la respuesta o lo escribe tal cual. El largo de cada barra es el
 // `ingresos` de su periodo, en pesos, frente al mayor del rango; el periodo en curso, el último que empieza el día del
@@ -43,6 +46,12 @@ import type {
   IngresosDelPeriodo,
   PeriodoDeLosIngresos,
 } from '../../src/administracion/reportes-financieros/api';
+import {
+  COLUMNAS_DE_LAS_COMISIONES,
+  type ComisionesDelPeriodo,
+  filasDeLasComisiones,
+  TEXTOS_DE_LAS_COMISIONES,
+} from '../../src/administracion/reportes-financieros/comisiones';
 import { DescargaDelReporte } from '../../src/administracion/reportes-financieros/DescargaDelReporte';
 import {
   DD_DE_LOS_REPORTES,
@@ -57,6 +66,7 @@ import { BarrasHorizontales, type RenglonConCuenta } from '../../src/piezas/Barr
 import { Boton } from '../../src/piezas/Boton';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
+import { TablaComparativa } from '../../src/piezas/TablaComparativa';
 import { escalaDeTitular, letra } from '../../src/tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../../src/tema/theme';
 
@@ -97,11 +107,15 @@ export default function Ingresos() {
             hasta={cifras.ingresos.rango.hasta}
             granularidad={cifras.ingresos.rango.granularidad}
           />
-          {/*
-            Aquí, debajo de los ingresos y con el mismo rango, van las comisiones del periodo, por socio y en total, cuando
-            DD-020 fije su regla (administracion-app-E40; tarea 22.6). Mientras tanto, solo su lugar en "Lo que todavía no
-            entra en estas cifras".
-          */}
+          <ComisionesDelPeriodoEnLaPantalla comisiones={cifras.ingresos.comisiones} />
+          <DescargaDelReporte
+            reporte="comisiones-por-socio"
+            desde={cifras.ingresos.rango.desde}
+            hasta={cifras.ingresos.rango.hasta}
+            granularidad={cifras.ingresos.rango.granularidad}
+            paraLeer={TEXTOS.descargarLasComisiones}
+            testID="descarga-de-las-comisiones"
+          />
           <HojaDelRango
             abierta={hojaAbierta}
             // Sin rango elegido, la hoja se abre con el que usó el servidor.
@@ -161,16 +175,11 @@ interface LugarEnEspera {
 
 const LUGARES_EN_ESPERA: readonly LugarEnEspera[] = [
   { clave: 'reembolsos-y-ajustes', etiqueta: TEXTOS.reembolsosYAjustes, dds: DD_DE_LOS_REPORTES.reembolsosYAjustes },
-  {
-    clave: 'comisiones-del-periodo',
-    etiqueta: TEXTOS.comisionesDelPeriodo,
-    dds: DD_DE_LOS_REPORTES.comisionesDelPeriodo,
-  },
 ];
 
-// "Lo que todavía no entra en estas cifras": los dos lugares que esperan su DD, con su marca, sin cifra ni descarga
-// (administracion-app-E39 y E40). Cada renglón se lee en un solo anuncio: "Comisiones del periodo: Por confirmar ·
-// DD-020".
+// "Lo que todavía no entra en estas cifras": el lugar que espera su DD, con su marca, sin cifra ni descarga
+// (administracion-app-E39). Cada renglón se lee en un solo anuncio: "Reembolsos y ajustes: Por confirmar · DD-012 ·
+// DD-016". Las comisiones del periodo ya tienen cifra (administracion-app-E40).
 function LoQueTodaviaNoEntra() {
   return (
     <View style={[estilos.tarjeta, estilos.enEspera]} testID="lo-que-todavia-no-entra">
@@ -187,6 +196,41 @@ function LoQueTodaviaNoEntra() {
           <MarcaPorConfirmar dds={dds} />
         </View>
       ))}
+    </View>
+  );
+}
+
+// "Comisiones del periodo": las de los pagos del rango, por socio lavandería y en total al final, como las da el
+// servidor, con cómo se calculan y su regla por confirmar (lectura provisional de DD-020). Sin pedidos pagados, lo dice.
+function ComisionesDelPeriodoEnLaPantalla({ comisiones }: { comisiones: ComisionesDelPeriodo }) {
+  const regla = TEXTOS.reglaDeLaComision;
+  return (
+    <View style={[estilos.tarjeta, estilos.cadaPeriodo]} testID="comisiones-del-periodo">
+      <View>
+        <Text accessibilityRole="header" style={[estilos.tituloDeLaTarjeta, letra('titulares', 'fuerte')]}>
+          {TEXTOS.comisionesDelPeriodo}
+        </Text>
+        <Text style={[estilos.explicacion, letra('cuerpo', 'regular')]}>{TEXTOS_DE_LAS_COMISIONES.comoSeCalcula}</Text>
+      </View>
+      {comisiones.lavanderias.length === 0 ? (
+        <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DE_LAS_COMISIONES.sinPedidos}</Text>
+      ) : (
+        <TablaComparativa
+          primeraColumna={TEXTOS_DE_LAS_COMISIONES.lavanderia}
+          columnas={COLUMNAS_DE_LAS_COMISIONES}
+          filas={filasDeLasComisiones(comisiones)}
+          testID="tabla-de-comisiones"
+        />
+      )}
+      <View
+        accessible
+        accessibilityLabel={`${regla}: ${porConfirmar(DD_DE_LOS_REPORTES.comisionesDelPeriodo)}`}
+        style={[estilos.renglon, estilos.conLinea]}
+        testID="renglon-regla-de-la-comision"
+      >
+        <Text style={[estilos.etiquetaEnEspera, letra('cuerpo', 'regular')]}>{regla}</Text>
+        <MarcaPorConfirmar dds={DD_DE_LOS_REPORTES.comisionesDelPeriodo} />
+      </View>
     </View>
   );
 }

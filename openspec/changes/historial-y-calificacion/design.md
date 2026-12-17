@@ -16,8 +16,9 @@
 
 **Non-Goals:**
 
-- Lo que bloquea BR-25 (E05 y E10). DD-052 (E11 y E14) lo respondió C-200: se construyó el 2026-12-15 ("La calificación
-  del repartidor").
+- Lo que bloquea BR-25 en E10 (cuándo se califica). E05 se construyó el 2026-12-15 con la lectura provisional de DD-107
+  ("Repetir un pedido"). DD-052 (E11 y E14) lo respondió C-200: se construyó el 2026-12-15 ("La calificación del
+  repartidor").
 - Cómo aparece en la lista un pedido cancelado o rechazado: lo resuelve `estados-del-pedido` (BR-22).
 - El promedio y las reseñas del perfil de la lavandería: `perfil-de-lavanderia`.
 
@@ -164,6 +165,71 @@ Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usu
   calificar, o `"repartidor": { "calificacion": null | { "estrellas", "comentario" } }`. La app que no lo lea sigue
   funcionando, y la app trata como `null` a un servidor que no lo manda.
 
+## Repetir un pedido (tarea 3.1): lectura provisional de DD-107
+
+BR-25 y DD-107 siguen sin respuesta de EL CLIENTE: qué se copia al repetir y desde qué estados. Esta es la
+**implementación provisional del 2026-12-15, recomendación de Claude; la DD sigue abierta.** La tomó Claude con el
+encargo del paquete P8 a) de la auditoría de la noche. Son decisiones técnicas, grado D; si EL CLIENTE responde otra
+cosa, historial-E05 y E19 a E23 entran como `MODIFIED`:
+
+20. **Qué se copia:** la lavandería, el servicio, las prendas de la libreta con sus piezas, los kilos de otras prendas,
+    la recogida y la entrega. **No se copia:** la ventana (la persona elige una nueva), los precios (el pedido nuevo los
+    toma de hoy, historial-E22), el folio ni el pago. Es lo que la persona eligió en el recorrido del Módulo A, menos lo
+    que depende del día. Alternativa descartada: copiar también la hora de la ventana en otro día, que obliga a suponer
+    qué día quiere.
+21. **Desde qué estados:** los que ya terminaron, Entregado, Cancelado y Rechazado (`config/pedidos.php`,
+    `se_repite_en`). Uno que espera su pago se paga desde la lista (pago-E31) y uno en curso se sigue; repetirlos no
+    tiene sentido mientras no terminan. Cancelado y Rechazado entran porque son, justamente, los pedidos que la persona
+    no recibió y puede querer pedir otra vez. El servidor lo decide y lo dice en el historial (`se_puede_repetir`); la
+    app solo lo muestra, como la cancelación.
+22. **Una consulta que arma, no un pedido nuevo:** `GET /api/pedidos/{id_publico}/repeticion` devuelve lo que se copia,
+    revisado contra hoy, y no crea nada. El pedido nuevo nace en `POST /api/pedidos` como cualquier otro, que vuelve a
+    validar el servicio, las prendas, los kilos, la ventana y las direcciones (confirmacion-E08 y E17). Así no hay un
+    recorrido paralelo ni un borrador en el servidor (design.md de `perfil-de-lavanderia`, decisión 5). Alternativa
+    descartada: que la app lea `GET /api/pedidos/{id_publico}`, que trae la copia del pedido (precios de entonces y la
+    dirección copiada, sin su `id_publico`) y no dice qué ya no vale.
+23. **Lo que ya no vale se dice, no se rellena:** una prenda inactiva o de otro grupo no se copia y vuelve aparte, con el
+    nombre y las piezas del pedido (C-298 y C-299); un servicio que la lavandería ya no ofrece vuelve con
+    `se_ofrece: false` y la persona elige otro; una dirección borrada o fuera de la zona de servicio de la plaza de la
+    lavandería (la misma regla de `App\Direcciones\ZonaDeServicio`) vuelve vacía con su motivo; una lavandería que el
+    usuario ya no ve (suspendida, de baja o de una plaza inactiva) vuelve con `recibe_pedidos: false`.
+24. **La app entra por el paso del servicio,** con todo lo copiado ya elegido y los avisos arriba, y no por fecha y hora
+    como el botón "Repetir" del mock A13: es el paso donde se ve el precio estimado de hoy y donde se corrige lo que ya no
+    se pudo copiar. Cuesta un "Continuar" más. La pantalla `/pedido/repetir/[id]` solo arma el pedido en curso
+    (`repetirPedido()` en `movil/src/pedido/pedidoEnCurso.ts`) y se reemplaza por el paso del servicio.
+25. **La dirección copiada se vuelve a mandar:** viene elegida en el paso de la dirección y "Continuar" la manda a
+    `POST /api/direcciones/recogida-y-entrega`, como cualquier otra. Si se entregó en otra dirección, el interruptor de la
+    misma dirección viene apagado (`entrega_en_la_recogida`), también cuando la entrega ya no sirve.
+26. **Con otra lavandería el pedido empieza de cero.** "Elegir otra lavandería" (historial-E21) y "Buscar otra
+    lavandería" (historial-E20) llevan a la pantalla principal; "Pedir aquí" empieza un pedido nuevo sin lo copiado,
+    porque los servicios, los precios y la zona son de la otra lavandería. Si EL CLIENTE quiere llevar las prendas a otra
+    lavandería, entra con la respuesta de DD-107.
+
+### Contrato de la API: repetir un pedido
+
+La forma exacta vive en `servidor/app/Http/Controllers/Api/RepeticionesController.php`.
+
+```
+GET /api/pedidos/{id_publico}/repeticion
+Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usuario)
+```
+
+- **200**, `{ "repeticion": { "lavanderia": { "id_publico", "nombre", "recibe_pedidos" }, "servicio": { "codigo",
+  "nombre", "se_ofrece" }, "kilos": "2.00" | null, "prendas": [ { "prenda": { …como GET /api/catalogos/prendas… },
+  "piezas" } ], "prendas_que_ya_no_estan": [ { "nombre", "variante", "piezas" } ], "recogida": { …como
+  GET /api/direcciones/{id_publico}… } | null, "entrega": … | null, "entrega_en_la_recogida": true,
+  "direcciones_que_ya_no_sirven": { "recogida": null | "direccion_borrada" | "fuera_de_la_zona_de_servicio" |
+  "fuera_de_la_plaza_de_la_lavanderia", "entrega": … } } }`.
+- **401** sin sesión; **403** sin el rol de usuario; **404** `{ "message": "No existe el pedido." }` si no existe, es de
+  otra cuenta o no es un ULID (historial-E23).
+- **409** `{ "message": "Este pedido todavía no termina: se repite cuando se entrega, se cancela o lo rechaza la
+  lavandería.", "motivo": "pedido_sin_terminar" }`.
+- **El historial** (`GET /api/pedidos`) trae en cada pedido, al final, `"se_puede_repetir": true | false`. La app trata
+  como `false` a un servidor que no lo manda.
+
+**Sin migración.** Lee `pedido_servicios.cantidad_otras_prendas`, `pedido_prendas.id_prendas` y
+`pedido_direcciones.id_direcciones`, que ya guardan de dónde salió cada copia.
+
 ## Contrato de la API: la calificación
 
 Lo implementa la tarea 1.3. La forma exacta vive también en
@@ -251,7 +317,7 @@ Fuente: `vault/arquitectura/modelo-de-datos.md` ("Nace en") y ADR-0016. Este cam
 | `estados_pedido` | El `nombre_usuario` del estado de cada pedido | `resumen-y-confirmacion` |
 | `lavanderias` | El nombre en la lista y la lavandería calificada | `perfil-de-lavanderia`; `alta-de-lavanderias` |
 | `plazas` | La `zona_horaria` con que se cuentan los días del filtro (decisión 1) | `plazas-y-zonas` |
-| `pedido_servicios`, `pedido_direcciones` | Solo para repetir un pedido, cuando responda BR-25 (historial-E05) | `resumen-y-confirmacion` |
+| `pedido_servicios`, `pedido_prendas`, `pedido_direcciones` | Para repetir un pedido (historial-E05): de qué servicio, prendas y direcciones salió cada copia (decisión 22) | `resumen-y-confirmacion` |
 | `repartidores` | Ninguna todavía: la llave de `id_repartidores` la agrega `repartidor`, que va después en el plan | `repartidor` |
 
 ## Contrato de la API: la lista y el filtro
@@ -324,12 +390,15 @@ Authorization: Bearer <token de la sesión>        (auth:sanctum y autorizar:usu
   sin llave; con `repartidor`, la base además exige que el repartidor exista.
 - [`perfil-de-lavanderia` crea `calificaciones` por su lado] → Si al implementarse ya trae alguna de las piezas de esta
   migración, esta no la repite; lo que vale es la tabla final de `modelo-de-datos.md`.
-- [BR-25 sigue sin respuesta] → "repetir pedido" no se acredita y F-A13 queda a medias para A43-6. La lista y el
-  filtro sí se acreditan.
+- [BR-25 sigue sin respuesta] → "repetir pedido" se construyó con la lectura provisional de DD-107 (decisiones 20 a
+  26). Si EL CLIENTE responde otra cosa (por ejemplo, que se copie la hora o que se repita en otra lavandería), cambian
+  `config/pedidos.php` y `App\Pedidos\RepeticionDelPedido`, y los escenarios entran como `MODIFIED`; la ruta y la
+  pantalla siguen.
 
 ## Open Questions
 
-- **Qué se repite y cuándo se califica es DD-107.**
+- **Qué se repite y cuándo se califica es DD-107.** Lo que se repite tiene implementación provisional (decisiones 20 a
+  26); cuándo se califica sigue en la lectura provisional de la decisión 6.
 - **DD-052**, a quién califica el usuario (historial-E11 y E14): respondida por C-200 y construida el 2026-12-15; falta
   asentarla con EL CLIENTE.
 - **El orden de `repartidores`** frente a esta migración (ver Risks).

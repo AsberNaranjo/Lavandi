@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets\Finanzas;
 
+use App\Comisiones\ComisionesDeLosPedidos;
 use App\Filament\Widgets\Finanzas\Concerns\EsDeReportesFinancieros;
 use App\Finanzas\Ingresos;
 use App\Finanzas\Pesos;
@@ -11,8 +12,8 @@ use Illuminate\Support\Number;
 
 /**
  * Los ingresos de todo el periodo que eligió la administración: cuánto suman los pagos que confirmó la pasarela y
- * cuántos son (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #6; administracion-E17). La cifra sale de
- * App\Finanzas\Ingresos.
+ * cuántos son (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #6; administracion-E17), y las comisiones de esos
+ * pagos (administracion-E19). Las cifras salen de App\Finanzas\Ingresos y de App\Comisiones\ComisionesDeLosPedidos.
  */
 class IngresosDelPeriodo extends StatsOverviewWidget
 {
@@ -34,10 +35,13 @@ class IngresosDelPeriodo extends StatsOverviewWidget
     protected function getStats(): array
     {
         $cifras = app(Ingresos::class)->delRango($this->rango());
+        $comisiones = app(ComisionesDeLosPedidos::class)->delRango($this->rango());
 
         return [
             Stat::make('Ingresos', Pesos::texto($cifras['ingresos']))
                 ->description($cifras['pagos'] === 1 ? '1 pago confirmado' : Number::format($cifras['pagos']).' pagos confirmados'),
+            Stat::make('Comisiones', Pesos::texto($comisiones['comisiones']))
+                ->description('De '.($comisiones['pedidos'] === 1 ? '1 pedido pagado' : Number::format($comisiones['pedidos']).' pedidos pagados').', sin cancelados ni rechazados'),
         ];
     }
 }

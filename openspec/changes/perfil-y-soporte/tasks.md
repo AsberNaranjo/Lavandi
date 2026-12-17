@@ -26,9 +26,12 @@ S = 2 h, M = 5 h, L = 12 h.
 
 ## 3. Bloqueadas: no entran al sprint hasta cerrar su fila
 
-- [ ] 3.0 perfil-usuario-E07 (bloqueada: DD-055 y DD-079, como pago-E06: C-198 dijo que sí; falta si el checkout permite reutilizar la tarjeta): migración de `metodos_pago_guardados` con las columnas de C-192 (`pasarela`, `id_pasarela_cliente`, `id_pasarela_fuente`) y su modelo de Eloquent — test: `servidor/tests/Feature/PerfilUsuario/MigracionTest.php` y la prueba de esquema de `modelo-de-datos` (modelo-E01 a modelo-E17) — tamaño S
-- [ ] 3.1 perfil-usuario-E07 (bloqueada: DD-055 y DD-079): guardar y eliminar la referencia de la tarjeta que da la pasarela — test: `servidor/tests/Feature/PerfilUsuario/TarjetaGuardadaTest.php` — tamaño S
-- [ ] 3.2 perfil-usuario-E07 (bloqueada: DD-055): métodos de pago en el perfil — test: `movil/__tests__/perfil-usuario/metodos-de-pago.test.tsx` — tamaño S
+3.0 a 3.2 salieron de aquí el 2026-12-15 con la lectura provisional de DD-055 (design.md, decisión 6); la DD sigue
+abierta y, si Nadir o EL CLIENTE responden otra cosa, se ajustan.
+
+- [x] 3.0 perfil-usuario-E07 (lectura provisional de DD-055, que sigue abierta; design.md, decisión 6): migración de `clientes_pasarela`, solo con el cliente de la pasarela de cada cuenta, en lugar de `metodos_pago_guardados`, y su modelo `ClientePasarela` — test: `servidor/tests/Feature/PerfilUsuario/TarjetaGuardadaTest.php` (modelo-E01 a E17, E06 y E14 sobre la tabla) — tamaño S
+- [x] 3.1 perfil-usuario-E07, E18, E19 y E20: el cliente de la pasarela por cuenta, la lista de tarjetas leída de la pasarela, quitar una y el checkout para agregar otra, con Stripe y con la simulada — test: `servidor/tests/Feature/PerfilUsuario/TarjetaGuardadaTest.php`, `servidor/tests/Feature/Pago/TarjetasConStripeTest.php`, `servidor/tests/Feature/Pago/TarjetaGuardadaAlPagarTest.php` y el barrido contra fugas con `{tarjeta}` — tamaño M
+- [x] 3.2 perfil-usuario-E07, E18 y E19: "Métodos de pago" en el perfil, con el estado vacío, "Quitar" con confirmación, "Agregar tarjeta" y el aviso de que OXXO no se guarda — test: `movil/__tests__/perfil-usuario/metodos-de-pago.test.tsx` — tamaño S
 - [ ] 3.3 perfil-usuario-E14 (bloqueada: BR-25, DD-108): entregar el reporte a quien lo reciba y responder a la persona — test: `servidor/tests/Feature/PerfilUsuario/DestinoDelReporteTest.php` — tamaño S
 - [ ] 3.4 perfil-usuario-E16 (bloqueada: BR-09, DD-109): borrar o conservar los datos de la cuenta y resolver el pedido en curso — test: `servidor/tests/Feature/PerfilUsuario/DatosDeCuentaBorradaTest.php` — tamaño S
 

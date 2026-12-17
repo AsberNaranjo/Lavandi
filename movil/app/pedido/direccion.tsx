@@ -18,6 +18,11 @@
 //   quedó con la plaza de antes de un cambio de zonas, el aviso pide guardarla de nuevo, y "Agregar otra dirección" lo
 //   hace (confirmacion-E15).
 //
+// - Un pedido que se repite desde "Mis pedidos" (historial-E05) llega con la recogida y la entrega del pedido anterior
+//   elegidas, si siguen sirviendo para la lavandería; "Continuar" las vuelve a mandar al servidor, como cualquier otra.
+//   La que ya no sirve no viene elegida: arriba se dice por qué, con "Buscar otra lavandería", y el interruptor de la
+//   misma dirección queda como en el pedido anterior (historial-E20).
+//
 // La composición es la del tablero "Dirección (3 de 4)" de la Propuesta 5 corregida (C-233) y la imagen a08-direccion
 // de la Propuesta 04. Del mock no entran la estrella de las favoritas (van bajo su título) ni el radio de servicio de la
 // lavandería (direcciones-E13, DD-083). Ninguna viene elegida: la persona elige, como en la selección de servicio.
@@ -35,7 +40,8 @@ import { OpcionDeDireccion } from '../../src/direcciones/OpcionDeDireccion';
 import { avisoDeRechazo, porQueNoSirve, TEXTOS_DE_DIRECCIONES } from '../../src/direcciones/textos';
 import { useFavoritas } from '../../src/direcciones/useFavoritas';
 import { useUsadasAntes } from '../../src/direcciones/useUsadasAntes';
-import { useRegresar } from '../../src/navegacion/regresar';
+import { useAbrirComoPrimera, useRegresar } from '../../src/navegacion/regresar';
+import { AvisosDeLaRepeticion } from '../../src/pedido/AvisosDeLaRepeticion';
 import {
   elegirDirecciones,
   usePedidoEnCurso,
@@ -45,7 +51,12 @@ import {
   type PedidoEnCurso,
 } from '../../src/pedido/pedidoEnCurso';
 import { RUTA_DE_FECHA_Y_HORA, RUTA_DEL_RESUMEN, rutaDeLaDireccionNueva } from '../../src/pedido/rutas';
-import { pasoDelPedido, TEXTOS_DEL_PEDIDO } from '../../src/pedido/textos';
+import {
+  direccionQueYaNoSirve,
+  pasoDelPedido,
+  TEXTOS_DE_LA_REPETICION,
+  TEXTOS_DEL_PEDIDO,
+} from '../../src/pedido/textos';
 import { Boton } from '../../src/piezas/Boton';
 import { Enlace } from '../../src/piezas/Enlace';
 import { Interruptor } from '../../src/piezas/Interruptor';
@@ -73,6 +84,7 @@ type EstadoDeLasListas = { fase: 'cargando' } | { fase: 'listas' } | { fase: 'er
 
 export default function PasoDeLaDireccion() {
   const router = useRouter();
+  const abrirComoPrimera = useAbrirComoPrimera();
   const regresar = useRegresar(RUTA_DE_FECHA_Y_HORA);
   const { token } = useSesion();
   const pedido = usePedidoEnCurso();
@@ -95,6 +107,7 @@ export default function PasoDeLaDireccion() {
   const listaDeFavoritas = sinRepetir([...delServidor, ...nuevas.filter((direccion) => direccion.es_favorita)]);
   const listaDeUsadas = usadasConLasNuevas(usadas.fase === 'listas' ? usadas.usadas : [], nuevas);
   const estadoDeLasListas = juntar([favoritas, usadas]);
+  const avisosDeAntes = avisosDeLaRepeticion(pedido);
 
   const elegidas: Record<ParaQueEsLaDireccion, string | null> = {
     recogida: elegidaPara('recogida', elecciones, agregadas),
@@ -181,6 +194,11 @@ export default function PasoDeLaDireccion() {
       }
     >
       <Titulo alineacion="inicio">{TEXTOS_DE_DIRECCIONES.tituloDeLaRecogida}</Titulo>
+      {avisosDeAntes.length > 0 ? (
+        <AvisosDeLaRepeticion avisos={avisosDeAntes}>
+          <Enlace texto={TEXTOS_DE_LA_REPETICION.buscarOtraLavanderia} alTocar={() => abrirComoPrimera('/inicio')} />
+        </AvisosDeLaRepeticion>
+      ) : null}
       {lista('recogida')}
       <View style={estilos.division} />
       <TituloDeSeccion>{TEXTOS_DE_DIRECCIONES.entrega}</TituloDeSeccion>
@@ -206,9 +224,24 @@ function eleccionesIniciales(pedido: PedidoEnCurso | null): Elecciones {
   };
 }
 
-// Sin entrega aceptada todavía, la misma dirección, como viene el interruptor (direcciones-E09).
+// Sin entrega aceptada todavía, la misma dirección, como viene el interruptor (direcciones-E09); en un pedido que se
+// repite, como en el pedido anterior (historial-E20).
 function entregaEnLaMisma(pedido: PedidoEnCurso | null): boolean {
-  return !pedido?.entrega || pedido.entrega.id_publico === pedido.recogida?.id_publico;
+  if (!pedido?.entrega) {
+    return pedido?.repeticion?.entregaEnLaRecogida ?? true;
+  }
+  return pedido.entrega.id_publico === pedido.recogida?.id_publico;
+}
+
+// En un pedido que se repite, por qué la recogida o la entrega del pedido anterior ya no sirve, mientras no se elija y se
+// acepte otra (historial-E20). Si se entregó en la recogida, basta el de la recogida.
+function avisosDeLaRepeticion(pedido: PedidoEnCurso): string[] {
+  const yaNoSirven = pedido.repeticion?.direccionesQueYaNoSirven ?? {};
+  const paraQue: ParaQueEsLaDireccion[] = pedido.repeticion?.entregaEnLaRecogida ? ['recogida'] : ['recogida', 'entrega'];
+  return paraQue.flatMap((para) => {
+    const motivo = yaNoSirven[para];
+    return motivo && !pedido[para] ? [direccionQueYaNoSirve(para, motivo)] : [];
+  });
 }
 
 // La elegida para la recogida o la entrega: la última que se agregó para eso después de tocar una opción, o la tocada.

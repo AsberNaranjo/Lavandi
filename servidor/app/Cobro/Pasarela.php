@@ -4,6 +4,7 @@ namespace App\Cobro;
 
 use App\Models\Pago;
 use App\Models\Reembolso;
+use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 
 /**
@@ -16,7 +17,9 @@ use Carbon\CarbonImmutable;
  * cobra en cada entorno lo dice App\Cobro\Pasarelas.
  *
  * Ninguna implementación recibe ni devuelve datos de tarjeta: la tarjeta la captura y la resguarda la pasarela
- * (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3).
+ * (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3). De una tarjeta guardada solo devuelven su referencia, su marca, sus
+ * últimos cuatro dígitos y su vencimiento, para el perfil (App\Cobro\TarjetaGuardada; adenda del 2026-12-15 de ADR-0024,
+ * la de los métodos de pago).
  */
 interface Pasarela
 {
@@ -27,11 +30,48 @@ interface Pasarela
 
     /**
      * Crea en la pasarela la orden del cobro, por el monto del cobro, con su checkout, autenticada con la llave de la
-     * configuración del entorno (pago-E01 y pago-E17).
+     * configuración del entorno (pago-E01 y pago-E17). La orden es del cliente de la pasarela de la cuenta que paga: su
+     * checkout le muestra las tarjetas que ya guardó y le ofrece guardar la que escriba (pago-E06 y perfil-usuario-E07).
      *
      * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
      */
-    public function crearOrden(Pago $cobro): OrdenDePasarela;
+    public function crearOrden(Pago $cobro, string $idCliente): OrdenDePasarela;
+
+    /**
+     * Crea en la pasarela el cliente de la cuenta, con su correo, y devuelve su referencia (perfil-usuario-E07). Pedirlo
+     * otra vez para la misma cuenta devuelve el mismo cliente, no otro: la petición lleva una llave de idempotencia de la
+     * cuenta. No guarda nada: quien llama (App\Cobro\ClienteDeLaCuenta) guarda la referencia.
+     *
+     * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
+     */
+    public function crearCliente(Usuario $cuenta): string;
+
+    /**
+     * Crea en la pasarela un checkout sin cobro donde la persona escribe una tarjeta para guardarla en su cliente, y
+     * devuelve su URL (perfil-usuario-E19). La tarjeta se escribe en la página de la pasarela, nunca en la app. Al
+     * terminar o al cancelar, regresa a la app por la página de regreso del servidor (App\Cobro\DireccionDeRegreso).
+     *
+     * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
+     */
+    public function checkoutParaGuardarTarjeta(string $idCliente): string;
+
+    /**
+     * Las tarjetas que el cliente tiene guardadas en la pasarela, como las da su API (perfil-usuario-E07). Un cliente que
+     * la pasarela ya no tiene no tiene ninguna.
+     *
+     * @return list<TarjetaGuardada>
+     *
+     * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
+     */
+    public function tarjetasGuardadas(string $idCliente): array;
+
+    /**
+     * Quita la tarjeta de su cliente en la pasarela: ya no se puede usar (perfil-usuario-E18). Qué tarjeta puede quitar
+     * cada cuenta lo decide antes App\Cobro\TarjetasDeLaCuenta.
+     *
+     * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
+     */
+    public function quitarTarjeta(string $idTarjeta): void;
 
     /**
      * La URL que la persona puede volver a abrir para pagar esa orden, o null si ya no se puede pagar en ella y hace falta

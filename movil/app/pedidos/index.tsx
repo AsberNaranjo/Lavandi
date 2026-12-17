@@ -5,7 +5,9 @@
 // seguimiento (estados-E02). Un pedido Entregado sin calificar ofrece "Calificar", que abre su calificación, y uno ya
 // calificado dice sus estrellas (historial-E06). Al volver de calificar, la lista se pide de nuevo y lo muestra. Un
 // pedido que espera su pago sale sin folio, "Por pagar", con "Pagar" y su monto, que abre la pantalla de pago del
-// pedido, la misma del resumen (pago-E31; C-296): así se vuelve a pagar después de cerrar el checkout o la app. Sin ningún pedido, un mensaje neutro. Si la lista no llega, sin escenario propio: los mensajes generales
+// pedido, la misma del resumen (pago-E31; C-296): así se vuelve a pagar después de cerrar el checkout o la app. Uno
+// que ya terminó, si el servidor lo permite, lleva "Repetir pedido", que arma un pedido nuevo con lo de ese y sigue el
+// recorrido del pedido nuevo (historial-E05). Sin ningún pedido, un mensaje neutro. Si la lista no llega, sin escenario propio: los mensajes generales
 // de la app, como el seguimiento, la agenda y el perfil.
 //
 // Arriba, el filtro por fecha (historial-E03): con un rango, la lista muestra lo que el servidor devuelve para esos días,
@@ -27,7 +29,7 @@ import { TarjetaDePedido } from '../../src/historial/TarjetaDePedido';
 import { TEXTOS_DEL_HISTORIAL } from '../../src/historial/textos';
 import { useHistorial } from '../../src/historial/useHistorial';
 import { useRegresar } from '../../src/navegacion/regresar';
-import { rutaDelPago } from '../../src/pedido/rutas';
+import { rutaDeLaRepeticion, rutaDelPago } from '../../src/pedido/rutas';
 import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
@@ -68,6 +70,7 @@ export default function MisPedidos() {
               alTocar={() => router.push(rutaDelSeguimiento(pedido.id_publico))}
               alCalificar={() => router.push(rutaDeLaCalificacion(pedido))}
               alPagar={() => router.push(rutaDelPago(pedido.id_publico))}
+              alRepetir={() => router.push(rutaDeLaRepeticion(pedido))}
             />
           ))
         : null}

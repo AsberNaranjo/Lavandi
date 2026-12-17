@@ -13,6 +13,31 @@
             "ingresos": "350.00",
             "ingresos_texto": "$350.00"
         },
+        "comisiones": {
+            "total": {
+                "pedidos": 2,
+                "lavado": "198.00",
+                "lavado_texto": "$198.00",
+                "comisiones": "39.60",
+                "comisiones_texto": "$39.60",
+                "neto": "158.40",
+                "neto_texto": "$158.40"
+            },
+            "lavanderias": [
+                {
+                    "id_publico": "01ma0yqncnfdcz4fvd09ymt6d7",
+                    "lavanderia": "Lavandería de prueba 186334",
+                    "plaza": "Plaza de prueba 1",
+                    "pedidos": 2,
+                    "lavado": "198.00",
+                    "lavado_texto": "$198.00",
+                    "comisiones": "39.60",
+                    "comisiones_texto": "$39.60",
+                    "neto": "158.40",
+                    "neto_texto": "$158.40"
+                }
+            ]
+        },
         "periodos": [
             {
                 "inicio": "2027-03-01",

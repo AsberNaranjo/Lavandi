@@ -9,6 +9,9 @@
 // - El correo solo se ve: el numeral 15 no lo lista y no se cambia desde el perfil.
 // - Las direcciones guardadas son las favoritas de la cuenta y, debajo, las usadas antes (perfil-usuario-E05; C-297,
 //   direcciones-E30).
+// - "Métodos de pago": las tarjetas guardadas en la pasarela, con "Quitar" (con confirmación) y "Agregar tarjeta", que
+//   abre la página de la pasarela; OXXO no se guarda (perfil-usuario-E07, E18 y E19; C-198; DD-055, lectura provisional;
+//   src/perfil-usuario/MetodosDePago.tsx). No depende del perfil: se ve aunque no llegue.
 // - "Notificaciones" dice si los avisos están activos en el teléfono y, si no, ofrece pedir el permiso o abrir los
 //   ajustes (perfil-usuario-E08; src/perfil-usuario/Notificaciones.tsx). Sin avisos en la compilación no aparece. No
 //   depende del perfil: se ve aunque no llegue.
@@ -17,9 +20,8 @@
 // - "Eliminar mi cuenta", al final, borra la cuenta después de confirmarlo y vuelve a la bienvenida (perfil-usuario-E15).
 //
 // La composición sigue las imágenes a15-perfil y a15-perfil-foto de la Propuesta 04 en lo que tiene escenario. Del mock
-// no entran todavía: los métodos de pago (perfil-usuario-E07, bloqueado por DD-055), los interruptores por tipo de aviso
-// (sin cita), la barra inferior y el lápiz de cada dirección (su edición no existe todavía). "Cerrar sesión" sigue en la
-// pantalla principal (registro-E13).
+// no entran todavía: los interruptores por tipo de aviso (sin cita), la barra inferior y el lápiz de cada dirección (su
+// edición no existe todavía). "Cerrar sesión" sigue en la pantalla principal (registro-E13).
 //
 // Si el perfil no llega, sin escenario propio: los mensajes generales de la app, como el perfil de la lavandería, y sin
 // la foto ni el formulario del nombre.
@@ -36,6 +38,7 @@ import { cambiarNombre, type PerfilDeUsuario } from '../../src/perfil-usuario/ap
 import { BorrarCuenta } from '../../src/perfil-usuario/BorrarCuenta';
 import { DireccionesGuardadas } from '../../src/perfil-usuario/DireccionesGuardadas';
 import { FotoDePerfil } from '../../src/perfil-usuario/FotoDePerfil';
+import { MetodosDePago } from '../../src/perfil-usuario/MetodosDePago';
 import { Notificaciones } from '../../src/perfil-usuario/Notificaciones';
 import { mensajeDelNombre, TEXTOS_DEL_PERFIL_DE_USUARIO as TEXTOS } from '../../src/perfil-usuario/textos';
 import { usePerfilDeUsuario } from '../../src/perfil-usuario/usePerfilDeUsuario';
@@ -74,6 +77,7 @@ export default function MiPerfil() {
           <DireccionesGuardadas favoritas={favoritas} usadas={usadas} />
         </>
       ) : null}
+      <MetodosDePago />
       <Notificaciones />
       <EnlacesLegales titulo={TEXTOS_LEGALES.legal} />
       <BorrarCuenta />

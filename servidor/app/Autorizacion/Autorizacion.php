@@ -96,7 +96,7 @@ final class Autorizacion
             // El aviso (webhook) de la pasarela de pago: lo manda la pasarela, no una cuenta (pago; ADR-0024).
             'POST api/pasarela/avisos' => 'El aviso de la pasarela de pago: sin cuenta detrás; solo uno que la pasarela autentica cambia algo (pago-E07).',
             // La página a la que regresa el checkout de la pasarela: la abre el navegador del checkout (pago; ADR-0024).
-            'GET pasarela/regreso' => 'La página a la que regresa el checkout de la pasarela: solo redirige a la app con el resultado y el cobro, sin leer ni cambiar nada (pago-E07).',
+            'GET pasarela/regreso' => 'La página a la que regresa el checkout de la pasarela: solo redirige a la app con el resultado y el cobro, o la tarjeta nueva, sin leer ni cambiar nada (pago-E07; perfil-usuario-E19).',
 
             // La portada y sus formularios, que son públicos (ADR-0011; openspec/changes/landing/).
             'GET /' => 'La portada pública de la landing.',
@@ -156,9 +156,13 @@ final class Autorizacion
 
         $simulada = 'La página de checkout de la pasarela simulada, solo en local y en las pruebas: la llave es la orden de la pasarela simulada, que el servidor da al dueño del pedido (openspec/changes/pago/design.md).';
 
+        $tarjeta = 'La página para guardar una tarjeta de prueba en la pasarela simulada, solo en local y en las pruebas: la llave es el cliente de la pasarela simulada, que el servidor da a la cuenta de la sesión (perfil-usuario-E19).';
+
         return [
             'GET desarrollo/pasarela/checkout/{orden}' => $simulada,
             'POST desarrollo/pasarela/checkout/{orden}' => $simulada,
+            'GET desarrollo/pasarela/tarjeta/{cliente}' => $tarjeta,
+            'POST desarrollo/pasarela/tarjeta/{cliente}' => $tarjeta,
         ];
     }
 

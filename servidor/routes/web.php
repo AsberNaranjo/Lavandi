@@ -3,6 +3,7 @@
 use App\Http\Controllers\BorradoDeCuentaController;
 use App\Http\Controllers\BuscadoresController;
 use App\Http\Controllers\Desarrollo\CheckoutDeDesarrolloController;
+use App\Http\Controllers\Desarrollo\TarjetaDeDesarrolloController;
 use App\Http\Controllers\FormularioDeLaPortadaController;
 use App\Http\Controllers\ImagenDePrensaController;
 use App\Http\Controllers\PortadaController;
@@ -95,4 +96,9 @@ if (app()->environment(['local', 'testing'])) {
         ->name('desarrollo.pasarela.checkout');
     Route::post('/desarrollo/pasarela/checkout/{orden}', [CheckoutDeDesarrolloController::class, 'resultado'])
         ->name('desarrollo.pasarela.resultado');
+    // La de guardar una tarjeta de prueba, como el checkout de Stripe en modo setup (perfil-usuario-E19).
+    Route::get('/desarrollo/pasarela/tarjeta/{cliente}', [TarjetaDeDesarrolloController::class, 'mostrar'])
+        ->name('desarrollo.pasarela.tarjeta');
+    Route::post('/desarrollo/pasarela/tarjeta/{cliente}', [TarjetaDeDesarrolloController::class, 'resultado'])
+        ->name('desarrollo.pasarela.tarjeta.resultado');
 }

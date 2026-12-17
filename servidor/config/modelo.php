@@ -63,7 +63,9 @@ return [
         'dispositivos',
         'actividad_usuarios',
         'eventos_pasarela',
-        'metodos_pago_guardados',
+        // El cliente de la pasarela de cada cuenta, para sus tarjetas guardadas: la cuenta no es de una plaza (adenda del
+        // 2026-12-15 de ADR-0024, la de los métodos de pago). Reemplaza a metodos_pago_guardados, que no nació.
+        'clientes_pasarela',
         // Los pagos que acreditó la pasarela, para conciliar: la cuenta de la pasarela es una para todas las plazas, y
         // la plaza de un movimiento es la del pedido con el que cuadra; uno sin pedido es justo una diferencia (segunda
         // adenda del 2026-11-22 de ADR-0010, decisión 7; administracion-E20 y E21).

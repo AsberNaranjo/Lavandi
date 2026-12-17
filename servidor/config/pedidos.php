@@ -45,6 +45,16 @@ return [
     'minutos_para_cancelar' => 30,
 
     /*
+     * Los estados, por su código en estados_pedido, desde los que su dueño repite un pedido del historial
+     * (NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #13, "opción de repetir pedido"; historial-E23): los que ya
+     * terminaron, entregado, cancelado y rechazado. Uno que espera su pago se paga; uno en curso, se sigue. El contrato
+     * no dice desde qué estados se repite: es la lectura provisional de DD-107 (BR-25), recomendación de Claude, y la DD
+     * sigue abierta (openspec/changes/historial-y-calificacion/design.md, "Repetir un pedido"). La app no lo repite:
+     * lee "se_puede_repetir" del historial (App\Pedidos\RepeticionDelPedido).
+     */
+    'se_repite_en' => ['entregado', 'cancelado', 'rechazado'],
+
+    /*
      * Los kilos que la persona calcula que lleva, al elegir el servicio del pedido (C-296). El contrato cobra por kilo
      * ("precios por kilo", NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5) y pide un "precio estimado" en el
      * resumen (Módulo A #9): el precio estimado es esos kilos por el precio por kilo del servicio en la lavandería, y es

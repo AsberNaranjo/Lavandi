@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Comisiones\ComisionesDeLosPedidos;
 use App\Models\Concerns\TieneIdPublico;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -72,6 +73,8 @@ class Pedido extends Modelo
         'ventana_inicio',
         'ventana_fin',
         'confirmado_en',
+        'clave_de_envio',
+        'huella_de_envio',
     ];
 
     /**
@@ -252,6 +255,24 @@ class Pedido extends Modelo
                     ->whereColumn('pedido_eventos.id_pedidos', $consulta->qualifyColumn('id_pedidos'))
                     ->whereHas('estado', fn (Builder $estado) => $estado->where('codigo', EstadoPedido::ENTREGADO)),
             ]);
+    }
+
+    /**
+     * Agrega a cada pedido su lavado, su comisión y lo que le queda a su lavandería, en pesos con dos decimales, con la
+     * regla única de App\Comisiones\ComisionesDeLosPedidos: el lavado sin el envío por el porcentaje congelado al
+     * confirmar el pago. Los leen el historial y las estadísticas de la lavandería (historial-lavanderia-E03 y E07).
+     *
+     * @param  Builder<Pedido>  $consulta
+     */
+    public function scopeConSuComision(Builder $consulta): void
+    {
+        if ($consulta->getQuery()->columns === null) {
+            $consulta->select($consulta->qualifyColumn('*'));
+        }
+
+        $consulta->selectRaw(ComisionesDeLosPedidos::LAVADO.' as lavado')
+            ->selectRaw(ComisionesDeLosPedidos::COMISION.' as comision')
+            ->selectRaw(ComisionesDeLosPedidos::NETO.' as neto');
     }
 
     /**

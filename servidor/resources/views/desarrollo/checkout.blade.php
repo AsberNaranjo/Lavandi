@@ -25,8 +25,17 @@
         @error('resultado')
             <p class="error">{{ $message }}</p>
         @enderror
+        @if ($tarjetas !== [])
+            <p>Tarjetas guardadas:</p>
+            <ul>
+                @foreach ($tarjetas as $tarjeta)
+                    <li>{{ $tarjeta->marca }} terminación {{ $tarjeta->ultimos4 }}</li>
+                @endforeach
+            </ul>
+        @endif
         <form method="post" action="{{ route('desarrollo.pasarela.resultado', $cobro->id_pasarela_orden) }}">
             @csrf
+            <label><input type="checkbox" name="guardar_tarjeta" value="1"> Guardar la tarjeta de prueba para la próxima vez</label>
             <button type="submit" name="resultado" value="aprobado">Aprobar</button>
             <button type="submit" name="resultado" value="rechazado">Rechazar</button>
         </form>

@@ -28,6 +28,7 @@
 // /administracion/ingresos, /administracion/lavanderias y /administracion/comisiones. Los manejadores de la prueba van
 // antes: con ellos, la respuesta es la suya.
 import { ESTADOS_DEL_MONITOREO } from './administracion/monitoreo';
+import { SIN_COMISIONES } from './administracion/reportes-financieros';
 import {
   abrirLaAppConSesion,
   copia,
@@ -222,6 +223,7 @@ function respuestaSinDatos(ruta: string) {
       return respuesta(200, {
         rango: rangoComoSale(rango),
         total: SIN_INGRESOS,
+        comisiones: SIN_COMISIONES,
         periodos: periodosDe(rango).map((inicio) => ({
           inicio: diaComoSale(inicio),
           periodo: etiquetaDe(rango.granularidad, inicio),

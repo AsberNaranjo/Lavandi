@@ -242,6 +242,96 @@ final class CargasDeStripe
         ];
     }
 
+    /** El cliente de los ejemplos de la documentación (docs.stripe.com/api/customers/object). */
+    public const CLIENTE = 'cus_9s6XKzkNRiz8i3';
+
+    /** La tarjeta de los ejemplos de la documentación (docs.stripe.com/api/payment_methods/customer_list). */
+    public const TARJETA = 'pm_1NVChw2eZvKYlo2CHxiM5E2E';
+
+    /** La URL de una sesión de Checkout en modo setup, recortada como la del cobro. */
+    public const URL_DEL_GUARDADO = 'https://checkout.stripe.com/c/setup/cs_test_c1Setup0Guardado0De0Tarjeta';
+
+    /**
+     * El cliente que responde POST /v1/customers, recortado a lo que lee el servidor.
+     *
+     * Grado E, SIN VERIFICAR: docs.stripe.com/api/customers/create y /api/customers/object, consultadas el 2026-12-15.
+     *
+     * @param  array<string, string>  $metadata
+     * @return array<string, mixed>
+     */
+    public static function cliente(string $id = self::CLIENTE, string $correo = 'persona@ejemplo.com', array $metadata = []): array
+    {
+        return ['id' => $id, 'object' => 'customer', 'email' => $correo, 'metadata' => $metadata, 'livemode' => false];
+    }
+
+    /**
+     * Un método de pago con tarjeta, como sale en GET /v1/customers/{id}/payment_methods y en la respuesta de
+     * POST /v1/payment_methods/{id}/detach (con customer en null).
+     *
+     * Grado E, SIN VERIFICAR: docs.stripe.com/api/payment_methods/customer_list y /api/payment_methods/detach,
+     * consultadas el 2026-12-15. card trae brand, last4, exp_month y exp_year; nunca el número ni el código de seguridad.
+     *
+     * @return array<string, mixed>
+     */
+    public static function tarjeta(
+        string $id = self::TARJETA,
+        string $marca = 'visa',
+        string $ultimos4 = '4242',
+        int $mes = 12,
+        int $anio = 2034,
+        ?string $cliente = self::CLIENTE,
+    ): array {
+        return [
+            'id' => $id,
+            'object' => 'payment_method',
+            'allow_redisplay' => 'always',
+            'card' => [
+                'brand' => $marca,
+                'country' => 'US',
+                'exp_month' => $mes,
+                'exp_year' => $anio,
+                'fingerprint' => 'Xt5EWLLDS7FJjR1c',
+                'funding' => 'credit',
+                'last4' => $ultimos4,
+            ],
+            'created' => 1689682128,
+            'customer' => $cliente,
+            'livemode' => false,
+            'type' => 'card',
+        ];
+    }
+
+    /**
+     * La lista de GET /v1/customers/{id}/payment_methods.
+     *
+     * @param  list<array<string, mixed>>  $tarjetas
+     * @return array<string, mixed>
+     */
+    public static function tarjetas(array $tarjetas, string $cliente = self::CLIENTE): array
+    {
+        return ['object' => 'list', 'url' => "/v1/customers/{$cliente}/payment_methods", 'has_more' => false, 'data' => $tarjetas];
+    }
+
+    /**
+     * La sesión de Checkout en modo setup que responde POST /v1/checkout/sessions, recortada.
+     *
+     * Grado E, SIN VERIFICAR: docs.stripe.com/payments/checkout/save-and-reuse, consultada el 2026-12-15.
+     *
+     * @return array<string, mixed>
+     */
+    public static function sesionDeGuardado(string $url = self::URL_DEL_GUARDADO): array
+    {
+        return [
+            'id' => 'cs_test_c1Setup0Guardado0De0Tarjeta',
+            'object' => 'checkout.session',
+            'customer' => self::CLIENTE,
+            'mode' => 'setup',
+            'setup_intent' => null,
+            'status' => 'open',
+            'url' => $url,
+        ];
+    }
+
     /**
      * El cuerpo de un error de la API: { "error": { "type": …, "code": …, "message": … } }.
      *

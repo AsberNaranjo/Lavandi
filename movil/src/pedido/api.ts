@@ -101,9 +101,13 @@ const NO_SE_PUEDE = [404, 503];
 export async function crearPedido(
   token: string,
   solicitud: SolicitudDePedido,
+  claveDeEnvio?: string,
 ): Promise<{ ok: true; datos: Pedido } | FallaAlCrear> {
   const { ruta, clave } = CONTRATO_DEL_PEDIDO;
-  const { resultado, estado } = await pedirConEstado<unknown>(ruta, { metodo: 'POST', token, cuerpo: solicitud });
+  // Con la clave de envío, el reintento de un envío cuya respuesta se perdió recibe 200 con el mismo pedido, en lugar de
+  // crear otro (confirmacion-E21; hallazgo I4 de la auditoría del 2026-12-09).
+  const cuerpo = claveDeEnvio ? { ...solicitud, clave_de_envio: claveDeEnvio } : solicitud;
+  const { resultado, estado } = await pedirConEstado<unknown>(ruta, { metodo: 'POST', token, cuerpo });
   if (resultado.ok) {
     const pedido = esObjeto(resultado.datos) ? leerPedido(resultado.datos[clave]) : null;
     // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.

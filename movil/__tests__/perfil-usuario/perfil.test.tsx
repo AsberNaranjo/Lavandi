@@ -132,6 +132,10 @@ function servidor({
       nombreGuardado = limpio;
       return respuesta(200, { perfil: perfil() });
     }
+    // "Métodos de pago" del perfil (perfil-usuario-E07), sin tarjetas guardadas.
+    if (ruta === '/perfil/tarjetas' && (opciones?.method ?? 'GET') === 'GET') {
+      return respuesta(200, { tarjetas: [] });
+    }
     if (ruta === '/direcciones/favoritas' && metodo === 'GET') {
       return favoritas ? favoritas() : respuesta(200, { direcciones: FAVORITAS_POR_TOKEN[tokenDe(opciones)] ?? [] });
     }
@@ -265,6 +269,10 @@ describe('perfil-usuario-E01: el usuario cambia su nombre', () => {
       const ruta = url.slice(BASE.length);
       if (ruta === '/cuenta') {
         return respuesta(200, { usuario: USUARIO });
+      }
+      // "Métodos de pago" del perfil (perfil-usuario-E07), sin tarjetas guardadas.
+      if (ruta === '/perfil/tarjetas') {
+        return respuesta(200, { tarjetas: [] });
       }
       if (ruta === '/direcciones/favoritas' || ruta === '/direcciones/usadas-antes') {
         return respuesta(200, { direcciones: [] });

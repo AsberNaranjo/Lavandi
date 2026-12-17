@@ -6,8 +6,8 @@
 // { "pedidos": [ { id_publico, folio, fecha, lavanderia: { id_publico, nombre }, estado: { codigo, nombre,
 // visible_usuario } } ] }, del más reciente al más antiguo, con la fecha de la recolección en la hora de la plaza.
 //
-// No entran: el filtro por fecha (tarea 2.2, filtro-por-fecha.test.tsx), repetir un pedido (historial-E05, bloqueado por
-// BR-25) ni calificarlo (tarea 2.3, calificacion.test.tsx, y el grupo 3).
+// No entran: el filtro por fecha (tarea 2.2, filtro-por-fecha.test.tsx), repetir un pedido (tarea 3.1, repetir.test.tsx)
+// ni calificarlo (tarea 2.3, calificacion.test.tsx, y el grupo 3).
 import path from 'node:path';
 
 import * as Location from 'expo-location';

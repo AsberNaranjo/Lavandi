@@ -23,12 +23,18 @@ use Illuminate\Support\Facades\DB;
  * (C-296; pedidos.monto_estimado, que guardó App\Pedidos\CreacionDePedido). Un pedido sin precio estimado, como uno
  * creado antes de pedir los kilos, no se cobra.
  *
+ * La orden nueva es del cliente de la pasarela de la cuenta, que se crea la primera vez (App\Cobro\ClienteDeLaCuenta;
+ * adenda del 2026-12-15 de ADR-0024, la de los métodos de pago).
+ *
  * Bloquea el pedido y su cobro mientras decide, así que dos peticiones a la vez del mismo pedido no crean dos cobros ni
  * dos órdenes. Quién puede pedirlo lo decide antes el componente de autorización: aquí llega el pedido de la cuenta.
  */
 final class CheckoutDelCobro
 {
-    public function __construct(private readonly Pasarelas $pasarelas) {}
+    public function __construct(
+        private readonly Pasarelas $pasarelas,
+        private readonly ClienteDeLaCuenta $clientes,
+    ) {}
 
     /**
      * @throws CobroQueNoSePaga si el pedido no tiene precio estimado, ya está pagado, la pasarela ya lo cobró o ya no se
@@ -58,7 +64,9 @@ final class CheckoutDelCobro
             $url = $this->checkoutVigente($pasarela, $cobro);
 
             if ($url === null) {
-                $orden = $pasarela->crearOrden($cobro);
+                // La orden es del cliente de la pasarela de la cuenta: su checkout le muestra sus tarjetas guardadas y le
+                // ofrece guardar la que escriba (perfil-usuario-E07; pago-E06).
+                $orden = $pasarela->crearOrden($cobro, $this->clientes->obtener($bloqueado->usuario, $pasarela));
                 $cobro->forceFill(['pasarela' => $pasarela->codigo(), 'id_pasarela_orden' => $orden->id]);
                 $url = $orden->urlDelCheckout;
             }

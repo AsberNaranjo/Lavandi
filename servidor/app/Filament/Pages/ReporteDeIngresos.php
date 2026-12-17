@@ -3,14 +3,17 @@
 namespace App\Filament\Pages;
 
 use App\Autorizacion\Autorizacion;
+use App\Exportacion\Exportadores\ComisionesExportador;
 use App\Exportacion\Exportadores\IngresosExportador;
 use App\Filament\Actions\DescargarReporte;
+use App\Filament\Widgets\Finanzas\ComisionesPorLavanderiaTabla;
 use App\Filament\Widgets\Finanzas\IngresosDelPeriodo;
 use App\Filament\Widgets\Finanzas\IngresosPorPeriodoTabla;
 use App\Indicadores\Granularidad;
 use App\Indicadores\Rango;
 use App\Models\Usuario;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -31,8 +34,9 @@ use UnitEnum;
  *   indicadores (App\Indicadores\Rango).
  * - Ingresos son los pagos que confirmó la pasarela, por el día de la confirmación en la hora de la plaza
  *   (App\Finanzas\Ingresos).
- * - Las comisiones del periodo esperan la base que fije EL CLIENTE (administracion-E19, DD-020) y la conciliación vive
- *   en su propia página.
+ * - Las comisiones del periodo, por socio lavandería y en total, de los mismos pagos confirmados
+ *   (App\Comisiones\ComisionesDeLosPedidos; administracion-E19, con las lecturas provisionales de DD-020). La
+ *   conciliación vive en su propia página.
  * - Solo la ve el rol de administración, según el componente único de autorización (ADR-0019).
  *
  * Es otro tablero de Filament, en /admin/ingresos, con sus filtros: el de inicio del panel no cambia.
@@ -81,18 +85,22 @@ class ReporteDeIngresos extends Dashboard
     }
 
     /**
-     * El botón "Descargar", con el reporte de ingresos en CSV y en Excel, con las cifras de la página para el rango que
-     * se elija (NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5; openspec/changes/exportacion/).
+     * El botón "Descargar", con los dos reportes de la página, los ingresos y las comisiones, en CSV y en Excel, con
+     * sus cifras para el rango que se elija (NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5; openspec/changes/exportacion/).
      *
-     * @return array<DescargarReporte>
+     * @return array<ActionGroup>
      */
     protected function getHeaderActions(): array
     {
         return [
-            DescargarReporte::de(IngresosExportador::class)
+            ActionGroup::make([
+                DescargarReporte::de(IngresosExportador::class),
+                DescargarReporte::de(ComisionesExportador::class),
+            ])
                 ->label('Descargar')
                 ->icon(Heroicon::OutlinedArrowDownTray)
-                ->color('gray'),
+                ->color('gray')
+                ->button(),
         ];
     }
 
@@ -104,6 +112,7 @@ class ReporteDeIngresos extends Dashboard
         return [
             IngresosDelPeriodo::class,
             IngresosPorPeriodoTabla::class,
+            ComisionesPorLavanderiaTabla::class,
         ];
     }
 }

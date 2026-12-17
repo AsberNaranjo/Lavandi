@@ -32,6 +32,17 @@ Tres lecturas que fijan los escenarios, ratificadas por el concilio del 2026-11-
    (`openspec/changes/repartidor/design.md`, Decisions), para que las dos estadísticas, la de la lavandería y la del
    repartidor, cuenten igual.
 
+### El monto y el ingreso (2026-12-16)
+
+Decisión técnica de Claude, grado D, con las lecturas provisionales de DD-020 y DD-013 (las DD siguen abiertas):
+
+4. **El monto de cada pedido** es el de `App\Comisiones\ComisionesDeLosPedidos` (`openspec/changes/administracion/
+   design.md`, "La comisión de cada pedido"): lo cobrado del lavado sin el envío, el porcentaje congelado al pagarse,
+   la comisión y lo que le queda. Se dan las cuatro cifras para que la lavandería vea de dónde sale lo suyo.
+5. **El ingreso total es de todos sus pedidos entregados, sin periodo:** el contrato dice "ingreso total" junto a los
+   pedidos del día y de la semana (Módulo B #5), y no le pone periodo. Se dan el bruto, la comisión y el neto. Cuenta
+   los mismos pedidos del historial, los Entregados; un cancelado o un rechazado no llega a Entregado.
+
 ## Tablas y migración
 
 No crea tablas ni migración. Lee, sin escribir, tablas que crean otros cambios (`vault/arquitectura/modelo-de-datos.md`,

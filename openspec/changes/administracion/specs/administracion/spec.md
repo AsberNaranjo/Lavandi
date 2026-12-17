@@ -170,7 +170,12 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #5 y #6); 
 - **CUANDO** se calcula la comisión del pedido
 - **ENTONCES** la comisión es ese porcentaje aplicado a la base del pedido
 
-SIN RESPUESTA — bloquea: administracion-E15 (DD-020: la base, subtotal del lavado o total con envío; DD-013)
+Implementación provisional del 2026-12-16, recomendación de Claude; DD-020 sigue abierta (`design.md`, "La comisión de cada pedido"): la base es el lavado, lo que se cobró sin el envío
+(`pedidos.monto_final` si un ajuste al pesar lo fija, si no `pedidos.monto_estimado`; C-296); el porcentaje es el que le
+aplicaba a la lavandería cuando la pasarela confirmó el pago, el propio o el global de 20 % (C-258), congelado en
+`pedidos.comision_porcentaje`; la comisión se redondea a centavos; un pedido cancelado o rechazado, que se reembolsa, no
+causa comisión. Quién absorbe la comisión de la pasarela sigue en DD-013 (administracion-E22). Test:
+`servidor/tests/Feature/Administracion/ComisionDeCadaPedidoTest.php`.
 
 #### Scenario: administracion-E16 — Un cambio de porcentaje y los pedidos anteriores
 
@@ -178,7 +183,10 @@ SIN RESPUESTA — bloquea: administracion-E15 (DD-020: la base, subtotal del lav
 - **CUANDO** la administración cambia ese porcentaje
 - **ENTONCES** la comisión de los pedidos anteriores se conserva o se recalcula según decida EL CLIENTE
 
-SIN RESPUESTA — bloquea: administracion-E16 (DD-020, por ampliar: desde cuándo aplica un cambio de porcentaje)
+Implementación provisional del 2026-12-16, recomendación de Claude; DD-020 sigue abierta (`design.md`, "La comisión de cada pedido"): se conserva. El cambio rige para los pedidos que se
+confirman después; los anteriores llevan el porcentaje congelado al confirmarse. Los pedidos confirmados antes de
+congelarlo lo reciben del historial de `comisiones` en su `confirmado_en` (migración
+`2026_12_16_100000_congelar_la_comision_de_los_pedidos`). Test: `ComisionDeCadaPedidoTest.php`.
 
 ### Requirement: Ingresos y comisiones por periodo
 
@@ -209,7 +217,11 @@ SIN RESPUESTA — bloquea: administracion-E18 (DD-012, DD-016)
 - **CUANDO** la administración pide las comisiones del periodo
 - **ENTONCES** ve la comisión de cada lavandería y la suma de las dos
 
-SIN RESPUESTA — bloquea: administracion-E19 (DD-020; depende de administracion-E15)
+Implementación provisional del 2026-12-16, recomendación de Claude; DD-020 sigue abierta (`design.md`, "La comisión de cada pedido"): las comisiones del periodo son las de los cobros que la
+pasarela confirmó en él, por el día de la confirmación en la hora de la plaza, como los ingresos
+(`App\Comisiones\ComisionesDeLosPedidos`). La página de ingresos del panel las muestra por lavandería con el lavado,
+la comisión y lo que le queda a cada una, con el total al final, y se descargan en CSV y XLSX (`comisiones-por-socio`).
+Tests: `ComisionDeCadaPedidoTest.php`, `servidor/tests/Feature/Exportacion/TodosLosReportesTest.php`.
 
 ### Requirement: Conciliación con la pasarela
 

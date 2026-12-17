@@ -172,6 +172,9 @@ class RepartidorAsignadoTest extends TestCase
         // Las rutas de las descargas son del Módulo D: la de una cuenta de administración (administracion-app-E62).
         $descarga = $this->descargaDeLaAdministracion(Usuario::factory()->conRol(Rol::ADMINISTRACION)->create());
         $datosAjenos[$descarga->id_publico] = 'el id_publico de la descarga de la administración';
+        // Las rutas de los métodos de pago son del Módulo A: una tarjeta guardada del usuario del pedido sin asignar.
+        $tarjeta = $this->tarjetaGuardadaDe($this->sinAsignar->usuario);
+        $datosAjenos[$tarjeta] = 'la tarjeta guardada del usuario sin asignar';
 
         return $this->fugasDe(
             $this->primero->cuenta,
@@ -194,6 +197,7 @@ class RepartidorAsignadoTest extends TestCase
                 'reporte' => [ReporteSoporte::create(['id_usuarios' => $this->sinAsignar->id_usuarios, 'mensaje' => 'Reporte de prueba.'])->id_publico => 'un reporte de un usuario'],
                 // Las rutas de un reembolso son del Módulo D (pago-E27): al repartidor le responden 403 con cualquier valor.
                 'reembolso' => [Reembolso::create(['id_pagos' => $this->sinAsignar->cobro->getKey(), 'monto' => '10.00', 'estado' => Reembolso::PENDIENTE])->id_publico => 'un reembolso'],
+                'tarjeta' => [$tarjeta => 'la tarjeta guardada del usuario sin asignar'],
             ],
             // El formato de una descarga y una categoría del A.5, de las rutas de la administración que llegan con la
             // tarea 17.1 de administracion-en-la-app, son públicos, como el catálogo.

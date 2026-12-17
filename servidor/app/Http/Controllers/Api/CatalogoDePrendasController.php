@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\PrendaDelCatalogoResource;
 use App\Models\Prenda;
 use Illuminate\Http\JsonResponse;
 
@@ -41,16 +42,8 @@ class CatalogoDePrendasController extends Controller
 {
     public function __invoke(): JsonResponse
     {
-        $prendas = Prenda::query()->delCatalogo()->get()->map(fn (Prenda $prenda): array => [
-            'id_publico' => $prenda->id_publico,
-            'grupo' => $prenda->grupo,
-            'nombre' => $prenda->nombre,
-            'variante' => $prenda->variante,
-            'forma_cobro' => $prenda->forma_cobro,
-            'peso_kg' => $prenda->peso_kg,
-            'precio_pieza' => $prenda->precio_pieza,
-        ]);
+        $prendas = PrendaDelCatalogoResource::collection(Prenda::query()->delCatalogo()->get());
 
-        return response()->json(['prendas' => $prendas->values()->all()]);
+        return response()->json(['prendas' => $prendas]);
     }
 }

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\HistorialLavanderia;
 
+use App\Comisiones\PorcentajesDeComision;
 use App\Models\EstadoPedido;
 use App\Models\Pedido;
 use App\Models\Plaza;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\Feature\Agenda\Soporte\AgendaDePrueba;
 use Tests\Feature\Confirmacion\Soporte\PedidosDePrueba;
@@ -65,14 +67,39 @@ class HistorialTest extends TestCase
         $respuesta = $this->historialDeLaLavanderia($this->lavanderia->administrador)->assertOk();
 
         // 12:45 y 13:00 en la hora de la plaza (UTC-6) son 18:45 y 19:00 en UTC.
+        // Cada uno con su monto: $99.00 de lavado, con el 20 % de fábrica (C-258).
+        $monto = ['lavado' => '99.00', 'porcentaje' => '20.00', 'comision' => '19.80', 'neto' => '79.20'];
         $respuesta->assertExactJson(['pedidos' => [
-            ['id_publico' => $segundo->id_publico, 'folio' => $segundo->folio, 'entregado_en' => '2026-12-02T18:45:00Z', 'fecha' => '2026-12-02', 'calificacion' => null],
-            ['id_publico' => $primero->id_publico, 'folio' => $primero->folio, 'entregado_en' => '2026-12-01T19:00:00Z', 'fecha' => '2026-12-01', 'calificacion' => null],
+            ['id_publico' => $segundo->id_publico, 'folio' => $segundo->folio, 'entregado_en' => '2026-12-02T18:45:00Z', 'fecha' => '2026-12-02', 'calificacion' => null, 'monto' => $monto],
+            ['id_publico' => $primero->id_publico, 'folio' => $primero->folio, 'entregado_en' => '2026-12-01T19:00:00Z', 'fecha' => '2026-12-01', 'calificacion' => null, 'monto' => $monto],
         ]]);
 
         $this->assertNotNull($primero->folio);
         $this->assertStringNotContainsStringIgnoringCase($enProceso->id_publico, $respuesta->getContent());
         $this->assertStringNotContainsStringIgnoringCase($enProceso->folio, $respuesta->getContent());
+    }
+
+    #[TestDox('historial-lavanderia-E03: cada pedido trae su monto con el porcentaje que le aplicaba al pagarse: lo cobrado del lavado sin el envío, la comisión y lo que le queda; un cambio de porcentaje después no lo altera')]
+    public function test_historial_lavanderia_e03_el_monto_de_cada_pedido(): void
+    {
+        $cuenta = $this->cuentaDeUsuario();
+
+        $conElDeFabrica = $this->pedidoConfirmadoEl($cuenta, '2026-12-01');
+        $this->elRelojEn('2026-12-01 18:00');
+        app(PorcentajesDeComision::class)->fijarPropio($this->lavanderia, '12.5');
+        $conElPropio = $this->pedidoConfirmadoEl($cuenta, '2026-12-02');
+        // Un envío en el pedido no entra en la base.
+        DB::table('pedidos')->where('id_pedidos', $conElPropio->getKey())->update(['envio' => '35.00']);
+        $this->entregarEl($conElDeFabrica, '2026-12-02 12:00');
+        $this->entregarEl($conElPropio, '2026-12-02 12:30');
+        // Después, otro cambio: no altera los ya pagados.
+        app(PorcentajesDeComision::class)->fijarGlobal('30');
+
+        $montos = array_column($this->historialDeLaLavanderia($this->lavanderia->administrador)->assertOk()->json('pedidos'), 'monto', 'id_publico');
+
+        $this->assertSame(['lavado' => '99.00', 'porcentaje' => '20.00', 'comision' => '19.80', 'neto' => '79.20'], $montos[$conElDeFabrica->id_publico]);
+        // 12.5 % de $99.00 son $12.375: a centavos, $12.38.
+        $this->assertSame(['lavado' => '99.00', 'porcentaje' => '12.50', 'comision' => '12.38', 'neto' => '86.62'], $montos[$conElPropio->id_publico]);
     }
 
     #[TestDox('historial-lavanderia-E01: la fecha es la de la entrega en la hora de la plaza, aunque en UTC ya sea el día siguiente, y no la de la recolección')]

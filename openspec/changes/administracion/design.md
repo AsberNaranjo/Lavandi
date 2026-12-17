@@ -81,6 +81,30 @@ paquete P11 de la auditoría de esa noche (UX-05 y UX-25 de la reauditoría del 
   global de comisión, que decía la hora "UTC", va en la misma zona. Las pantallas que ya daban la hora de la plaza de
   cada pedido (el monitoreo, el historial del usuario) no cambian.
 
+## La comisión de cada pedido (2026-12-16)
+
+Decisión técnica de Claude, grado D, con las lecturas provisionales de DD-020 (la DD sigue abierta; auditoría de la
+noche del 2026-12-15, P6). C-258 fija el 20 % global; falta sobre qué se calcula y desde cuándo aplica un cambio.
+
+1. **Una sola regla,** `App\Comisiones\ComisionesDeLosPedidos`: el reporte financiero, F-I10, sus descargas y el
+   historial y las estadísticas de la lavandería leen de ella.
+2. **La base es el lavado:** lo que se le cobra al usuario sin el envío. Hoy el envío no entra en el cobro (C-296), así
+   que el lavado es `pedidos.monto_estimado`; si DD-012 llega a fijar un ajuste al pesar, `pedidos.monto_final`. El
+   envío, cuando lo haya, vive en `pedidos.envio` y no entra.
+3. **El porcentaje se congela al confirmar el pago,** en `pedidos.comision_porcentaje`
+   (`App\Pedidos\ConfirmacionDePedido`, con `PorcentajesDeComision::queAplica()`). Un cambio posterior no altera los
+   pedidos ya confirmados. Sin porcentaje vigente, queda vacío y la comisión es 0.
+4. **Cancelados y rechazados no causan comisión:** en los dos se le devuelve al usuario todo lo que pagó (C-259, C-289;
+   lectura provisional de DD-103).
+5. **El periodo de las comisiones es el de los ingresos:** los cobros confirmados en él, por el día en la hora de la
+   plaza (`App\Finanzas\Ingresos::FECHA_DEL_INGRESO`). Así las dos cifras del reporte se leen juntas.
+6. **La comisión de la pasarela no se descuenta** (DD-013, administracion-E22).
+
+Las lavanderías fundadoras con 10 % durante tres años: lo declaró Nadir en C-272 (`vault/meta/actas/acta-2026-12-04-presentaciones-por-pieza.md`, rama `cliente/reunion-2026-12-03` de Nadir, todavía sin unir),
+junto con el 20 % de cada pedido para Lavandi (C-270, misma acta), y sigue en DD-122 (contractual). El porcentaje
+propio por lavandería ya permite que la administración le fije a mano el 10 % a cada fundadora; que vuelva sola al
+20 % a los tres años no lo dice el contrato y no se construyó, ni la insignia que también pide C-272.
+
 ## Tablas y migración
 
 Una sola migración, hacia adelante (ADR-0016, regla 9), en la tarea 0.1. Pasa la prueba de esquema de

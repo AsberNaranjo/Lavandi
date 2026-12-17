@@ -118,7 +118,16 @@ class LavanderiaAisladaTest extends TestCase
         $historial = $this->withToken($token)->getJson('/api/lavanderia/historial')->assertOk()->assertExactJson(['pedidos' => []]);
         $estadisticas = $this->withToken($token)->getJson('/api/lavanderia/estadisticas')
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson([
+                'pedidos_del_dia' => 0,
+                'pedidos_de_la_semana' => 0,
+                'calificacion_promedio' => null,
+                'numero_de_calificaciones' => 0,
+                // Tampoco suma el ingreso de la segunda (historial-lavanderia-E07).
+                'ingreso_total' => '0.00',
+                'comision_total' => '0.00',
+                'ingreso_neto' => '0.00',
+            ]);
 
         $this->assertSinDatosDeLaSegunda($historial->getContent());
         $this->assertSinDatosDeLaSegunda($estadisticas->getContent());
@@ -129,7 +138,14 @@ class LavanderiaAisladaTest extends TestCase
         $this->assertCount(2, $this->withToken($deLaSegunda)->getJson('/api/lavanderia/historial')->assertOk()->json('pedidos'));
         $this->withToken($deLaSegunda)->getJson('/api/lavanderia/estadisticas')
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0])
+            // Su ingreso es lo cobrado de sus dos pedidos.
+            ->assertJsonPath('ingreso_total', number_format(
+                array_sum(array_map(fn ($pedido): float => (float) $pedido->fresh()->monto_estimado, $this->deLaSegunda)),
+                2,
+                '.',
+                '',
+            ));
     }
 
     #[TestDox('autorizacion-E09: la primera lavandería no pide el perfil ni las ventanas de la segunda por las rutas del Módulo A: responden 403 sin datos')]

@@ -180,6 +180,21 @@ pasarela, que entonces no da el checkout y la persona se queda sin poder pagar. 
    se activa con un precio estimado debajo, y junto a él se dice el mínimo. En el resumen, el 422 del servidor se
    muestra con su mensaje.
 
+## El envío del resumen una sola vez (2026-12-16)
+
+Decisión técnica de Claude, grado D (auditoría de la noche del 2026-12-15, P5; hallazgos I2 e I4 de la auditoría con
+ub-mode del 2026-12-09):
+
+1. **La clave de envío** la genera la app por resumen: una semilla por pedido en curso más la huella de lo que se manda
+   (`movil/src/pedido/pedidoEnCurso.ts`, `claveDelEnvio()`). Es la misma mientras el resumen no cambie y otra si
+   cambia o si empieza otro pedido.
+2. **El servidor la guarda en el pedido,** `pedidos.clave_de_envio`, única por cuenta, con `huella_de_envio`, el SHA-256
+   del resumen validado (`CrearPedidoRequest::huella()`). Con la misma clave y la misma huella devuelve el pedido que ya
+   creó (200), antes de revalidar la ventana; con otra huella, 422 en `clave_de_envio`. El único de la base decide entre
+   dos envíos a la vez.
+3. **La respuesta tardía** solo se guarda si el pedido en curso sigue dando la misma clave (`guardarPedidoCreado()`), y
+   la app solo navega con la pantalla a la vista, como el aviso masivo (`useAvisoNuevo`).
+
 ## Tablas y migración
 
 **Crea** cinco tablas, en una migración que pasa la prueba de esquema de `modelo-de-datos` (modelo-E01 a modelo-E17).

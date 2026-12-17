@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: C-254 (acta-2026-12-07-stripe-y-papeles.md, en la rama reporte-cliente/lavandi) y C-277 (acta de la sesión del 2026-12-12) (C); NSV-2026-001-v8.pdf:8:Cláusula IV, :16, :19, :20 y :21:ANEXO A (A); restricciones-no-negociables.md RN-10 y RN-28 (A); auditoria-ub-mode-2026-12-09.md, hallazgos I1, I15, L3 y P2, en la rama reporte-cliente/lavandi (B); documentación pública de Stripe consultada el 2026-12-12 (E, SIN VERIFICAR); ADR-0010 (D)
+fuente: C-254 (acta-2026-12-07-stripe-y-papeles.md, en la rama reporte-cliente/lavandi) y C-277 (acta de la sesión del 2026-12-12) (C); NSV-2026-001-v8.pdf:8:Cláusula IV, :16, :19, :20 y :21:ANEXO A (A); restricciones-no-negociables.md RN-10 y RN-28 (A); auditoria-ub-mode-2026-12-09.md, hallazgos I1, I15, L3 y P2, en la rama reporte-cliente/lavandi (B); documentación pública de Stripe consultada el 2026-12-12 (E, SIN VERIFICAR); ADR-0010 (D); C-198 (acta-2026-11-20-decisiones-de-maquetas.md) (C) y documentación pública de Stripe consultada el 2026-12-15 (E, SIN VERIFICAR), para la adenda de los métodos de pago
 fecha: 2026-12-12
 dueño: Arthur Naranjo
 adr: ADR-0024
@@ -227,3 +227,69 @@ están en `openspec/changes/pago/design.md`, decisiones 57 a 62.
 **Pendiente de comprobar en el sandbox** (como la tarea 3.3): que los tres avisos llegan con la `metadata` del reembolso
 y que el estado de `refund.updated` es el del reembolso. Hasta entonces, sus cargas son las de la documentación
 (`servidor/tests/Feature/Pago/Soporte/CargasDeStripe.php`).
+
+## Adenda del 2026-12-15: los métodos de pago (tarjetas guardadas)
+
+Asentada el 2026-12-15 por Claude, con el paquete P8 d) de la auditoría de esa noche. El perfil de usuario lleva
+"métodos de pago" (`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo A #15) y los números de tarjeta nunca se guardan
+en la plataforma (`NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3`; RN-10). Nadir dijo que sí a guardar solo la referencia
+de la pasarela (C-198). **Es una implementación provisional, recomendación de Claude: DD-055 sigue abierta** y no es
+decisión de Nadir ni de EL CLIENTE. Lo que sigue es grado D; lo que se sabe de Stripe es grado E, SIN VERIFICAR, salvo lo
+que dice "comprobado en el sandbox".
+
+### Lo que dice Stripe (grado E, SIN VERIFICAR, consultado el 2026-12-15)
+
+| Qué | Fuente |
+|---|---|
+| Con `saved_payment_method_options.payment_method_save=enabled`, Checkout muestra una casilla para guardar el método de pago; el que se guarda queda con `allow_redisplay=always`, y Checkout solo vuelve a mostrar a un cliente los que tienen `always` (`allow_redisplay_filters`). Requiere un objeto cliente (`customer`) | docs.stripe.com/payments/checkout/save-during-payment y /api/checkout/sessions/create |
+| Con `customer` y un correo válido en el cliente, Checkout muestra ese correo sin dejar cambiarlo | docs.stripe.com/api/checkout/sessions/create, `customer` |
+| Checkout en modo `setup` guarda un método de pago en el cliente sin cobrar; pide `currency` cuando no van `allowed_payment_method_types`; `payment_method_data.allow_redisplay` fija si se vuelve a mostrar | docs.stripe.com/payments/checkout/save-and-reuse y /api/checkout/sessions/create |
+| `GET /v1/customers/{id}/payment_methods` con `type=card`: cada uno trae `card.brand`, `card.last4`, `card.exp_month` y `card.exp_year`, nunca el número | docs.stripe.com/api/payment_methods/customer_list |
+| `POST /v1/payment_methods/{id}/detach` lo desliga del cliente para siempre: ya no se usa ni se vuelve a ligar | docs.stripe.com/api/payment_methods/detach |
+| `POST /v1/customers` admite `email` y `metadata`; con `Idempotency-Key`, repetirla devuelve el mismo | docs.stripe.com/api/customers/create y /api/idempotent_requests |
+
+### Decisión
+
+1. **La plataforma guarda solo el cliente de Stripe de cada cuenta,** en `clientes_pasarela` (`id_usuarios`, `pasarela`,
+   `id_pasarela_cliente`), nunca una tarjeta ni su marca. Las tarjetas viven en Stripe y el servidor se las pide cada vez
+   que el perfil las muestra. `metodos_pago_guardados`, con una fila por tarjeta, no nace: sería una copia que se
+   desfasa en cuanto la persona guarda o quita una en la página de Stripe.
+2. **El cliente se crea al primer pago o al agregar la primera tarjeta** (`App\Cobro\ClienteDeLaCuenta`): uno por cuenta
+   y pasarela; la fila de la cuenta se bloquea mientras se decide, `POST /v1/customers` lleva la llave de idempotencia
+   `cliente:<id_publico de la cuenta>` y la base no admite dos.
+3. **La sesión del cobro es del cliente** (`customer`, en lugar de `customer_email`) **y ofrece guardar la tarjeta**
+   (`saved_payment_method_options.payment_method_save=enabled`). El siguiente checkout del mismo cliente muestra las que
+   guardó. OXXO sigue en la sesión y no se guarda: es efectivo, con su referencia en cada pedido.
+4. **"Agregar tarjeta" del perfil abre un Checkout en modo `setup`,** solo con tarjeta, en pesos, con
+   `payment_method_data.allow_redisplay=always`, la misma vigencia que la del cobro y el regreso
+   `/pasarela/regreso?resultado=…&tarjeta=nueva`. Se eligió frente al Customer Portal de Stripe porque reusa la misma
+   vista de navegador, el mismo regreso y la misma API de Checkout; el portal pide configurarlo en el Dashboard de cada
+   cuenta y muestra más de lo que el perfil necesita. Es igual de seguro: en los dos, la tarjeta se escribe en una página
+   de Stripe. Sin llave de idempotencia: no cobra, y con ella el segundo intento en el mismo bloque recibiría la sesión
+   ya completada.
+5. **La lista** sale de `GET /v1/customers/{id}/payment_methods?type=card&limit=100`; a la app llegan solo `id`,
+   `marca`, `ultimos_4`, `vence_mes` y `vence_anio` (`GET /api/perfil/tarjetas`). Un cliente que Stripe ya no tiene no
+   tiene tarjetas.
+6. **Quitar** (`DELETE /api/perfil/tarjetas/{id}`) comprueba primero que la tarjeta está en la lista del cliente de la
+   cuenta; si no, 404, igual que una que no existe (ADR-0019, decisión 3), y no se le pide nada a Stripe. Si está, `detach`.
+7. **La pasarela simulada hace lo mismo** para que las pruebas no dependan de Stripe: un cliente por cuenta, sus tarjetas
+   en la caché, una página de desarrollo para guardar una de prueba (`/desarrollo/pasarela/tarjeta/{cliente}`) y la
+   casilla de guardar en su checkout de desarrollo.
+8. **Lo que no cambia:** la tarjeta se sigue escribiendo en la página de Stripe, no en un formulario de la app. Lo segundo
+   de C-198 ("la tarjeta se captura dentro de la app") sigue en el criterio de reversión de este ADR (opción C). Al
+   borrar la cuenta, su cliente de Stripe no se borra: es parte de DD-109 (perfil-usuario-E16).
+
+**Comprobado en el sandbox el 2026-12-16** (grado B: `servidor/tests/Integracion/Pago/SandboxPasarelaTest.php`,
+`test_tarjetas_guardadas_contra_el_sandbox_de_stripe`, corrida a mano con la llave de prueba del `.env`, 4 pruebas en
+verde, sin imprimir la llave): Stripe crea el cliente con el correo y la metadata de la cuenta y, con la misma llave de
+idempotencia, devuelve el mismo; acepta la sesión del cobro con `customer`, `payment_method_save=enabled` y tarjeta y
+OXXO; acepta la sesión en modo `setup` con `currency=mxn` y `allowed_payment_method_types=card` juntos; lista la tarjeta
+de prueba ligada al cliente con `visa`, `4242` y su vencimiento; y el `detach` la quita de la lista. Lo que no se pudo
+probar por la API, porque una sesión de Checkout solo se completa en su página: que la casilla guarde la tarjeta y que
+el siguiente checkout la muestre. Eso queda para la prueba en el teléfono con el sandbox.
+
+**Código:** `servidor/app/Cobro/ClienteDeLaCuenta.php`, `TarjetasDeLaCuenta.php`, `PasarelaStripe.php` y
+`PasarelaSimulada.php`; `servidor/app/Http/Controllers/Api/MetodosDePagoController.php`;
+`movil/src/perfil-usuario/MetodosDePago.tsx`. **Pruebas:** `servidor/tests/Feature/PerfilUsuario/TarjetaGuardadaTest.php`,
+`servidor/tests/Feature/Pago/TarjetasConStripeTest.php`, `servidor/tests/Feature/Pago/TarjetaGuardadaAlPagarTest.php`,
+el barrido contra fugas con `{tarjeta}` y `movil/__tests__/perfil-usuario/metodos-de-pago.test.tsx`.

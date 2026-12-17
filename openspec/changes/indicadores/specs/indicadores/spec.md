@@ -219,7 +219,10 @@ SIN RESPUESTA — bloquea: indicadores-E17 (BR-31; DD-115)
 - **CUANDO** la administración abre el indicador
 - **ENTONCES** la tabla da la comisión de cada lavandería y el total, iguales a las del reporte financiero
 
-SIN RESPUESTA — bloquea: indicadores-E18 (DD-020, DD-013; depende de administracion-E15)
+Implementación provisional del 2026-12-16, recomendación de Claude; DD-020 y DD-013 siguen abiertas: la tabla
+`ComisionesPorSocioTabla` del panel de indicadores es la misma de la página de ingresos (`TablaDeComisiones`), con la
+regla de administracion-E15, y se descarga (`comisiones-por-socio`). Tests:
+`servidor/tests/Feature/Exportacion/TodosLosReportesTest.php` y `servidor/tests/Feature/AdministracionEnLaApp/IndicadoresTest.php`.
 
 ### Requirement: Mapa de calor por colonia o por zona
 

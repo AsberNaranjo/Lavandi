@@ -26,3 +26,8 @@ export function rutaDelPago(idPublico: string): Href {
 export function rutaDeLaConfirmacion(idPublico: string): Href {
   return { pathname: '/pedido/confirmacion/[id]', params: { id: idPublico } };
 }
+
+/** Repetir un pedido de "Mis pedidos" por su id_publico, con su folio para decir cuál (historial-E05). */
+export function rutaDeLaRepeticion({ id_publico, folio }: { id_publico: string; folio: string | null }): Href {
+  return { pathname: '/pedido/repetir/[id]', params: folio ? { id: id_publico, folio } : { id: id_publico } };
+}

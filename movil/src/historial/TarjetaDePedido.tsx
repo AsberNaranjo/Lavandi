@@ -15,8 +15,10 @@
 // en el color de atención y, abajo, "Pagar $99.00", que abre la pantalla de pago del pedido; si ya no se puede pagar,
 // dice por qué en lugar del botón.
 //
-// Del mock no entran: el total de un pedido pagado; los servicios, que la lista no trae; ni "Repetir" (historial-E05,
-// bloqueado por BR-25).
+// Un pedido que ya terminó, si el servidor dice que se puede repetir (historial-E05 y E23), lleva abajo "Repetir pedido",
+// como el botón "Repetir" del mock A13: arma un pedido nuevo con lo del pedido (app/pedido/repetir/[id].tsx).
+//
+// Del mock no entran: el total de un pedido pagado ni los servicios, que la lista no trae.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { pedidoConFolio } from '../estados/textos';
@@ -36,6 +38,7 @@ import {
   calificasteParaLeer,
   fechaDelPedido,
   pedidoParaLeer,
+  repetirParaLeer,
   seNombra,
   terminoSinServicio,
   TEXTOS_DEL_HISTORIAL,
@@ -56,9 +59,11 @@ interface Propiedades {
   alCalificar: () => void;
   /** Abre la pantalla de pago de un pedido que espera su pago (pago-E31). */
   alPagar: () => void;
+  /** Arma un pedido nuevo con lo de este, que ya terminó (historial-E05). */
+  alRepetir: () => void;
 }
 
-export function TarjetaDePedido({ pedido, alTocar, alCalificar, alPagar }: Propiedades) {
+export function TarjetaDePedido({ pedido, alTocar, alCalificar, alPagar, alRepetir }: Propiedades) {
   const { id_publico: idPublico, folio, fecha, lavanderia, estado, calificacion, repartidor, por_pagar: porPagar } = pedido;
   const falta = porCalificar(pedido);
   const delRepartidor = repartidor?.calificacion ?? null;
@@ -132,6 +137,15 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar, alPagar }: Propi
               alTocar={alCalificar}
             />
           ) : null}
+        </View>
+      ) : null}
+      {folio !== null && pedido.se_puede_repetir ? (
+        <View style={estilos.pie} testID={`repetir-${idPublico}`}>
+          <View style={estilos.pagar}>
+            <Boton variante="secundario" onPress={alRepetir} paraLeer={repetirParaLeer(folio)}>
+              {TEXTOS_DEL_HISTORIAL.repetir}
+            </Boton>
+          </View>
         </View>
       ) : null}
     </View>
