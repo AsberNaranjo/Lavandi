@@ -13,6 +13,7 @@ use App\Models\Lavanderia;
 use App\Models\Usuario;
 use App\Pedidos\CreacionDePedido;
 use App\Pedidos\KilosEstimados;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -146,11 +147,18 @@ use Illuminate\Support\Str;
  *         "fin": "2026-12-03T12:00:00-06:00"
  *       },
  *       "recogida": "01jd8x6m3v2c9q4w5e7r8t0y1v",      obligatorio: el id_publico de una dirección de la cuenta
- *       "entrega": "01jd8x6m3v2c9q4w5e7r8t0y1w"        opcional: sin entrega, o null, se entrega en la recogida
+ *       "entrega": "01jd8x6m3v2c9q4w5e7r8t0y1w",       opcional: sin entrega, o null, se entrega en la recogida
+ *       "clave_de_envio": "mj8x2k-4f9a1b-77c0de"        opcional, texto de hasta 100 caracteres: la que la app genera
+ *                                                       para este resumen y repite mientras no cambie. Con ella, el
+ *                                                       reintento de un envío cuya respuesta se perdió no crea otro
+ *                                                       pedido (confirmacion-E21; hallazgo I4)
  *     }
  *     Cualquier otro campo se ignora: ni un folio, ni un estado, ni que ya pagó confirman el pedido (confirmacion-E07).
  *
  *     201  { "pedido": { ...el pedido... } }
+ *     200  { "pedido": { ...el pedido... } }
+ *          La cuenta ya creó un pedido con esa clave de envío y el mismo resumen: es ese, como está ahora, aunque su
+ *          ventana ya haya empezado o ya esté pagado. No se crea otro.
  *          El pedido nace en el estado previo al pago: "folio" y "confirmado_en" vacíos y "estado.visible_usuario"
  *          false, con sus kilos y su precio estimado. Pasa a Confirmado solo cuando la pasarela confirma el pago
  *          (C-188); la app sigue al pago, que crea el cobro por ese precio estimado (pago-E14).
@@ -200,6 +208,9 @@ use Illuminate\Support\Str;
  *            "Los kilos van con hasta dos decimales."
  *            "Los kilos van de <mínimo> a <máximo>."
  *            "Los kilos van de <paso> en <paso>."
+ *     422  { "message": "...", "errors": { "clave_de_envio": ["Esta clave de envío ya se usó con otro pedido."] } }
+ *          La clave de envío ya la usó la cuenta con otro resumen; o no es texto, o pasa de 100 caracteres. No se crea
+ *          nada.
  *     422  { "message": "...", "errors": { "recogida": ["Falta la dirección de recogida."] } }
  *          Falta un campo o no es válido.
  *     404  { "message": "No existe la lavandería." }
@@ -289,6 +300,13 @@ class PedidosController extends Controller
     ): JsonResponse {
         /** @var Usuario $usuario */
         $usuario = $peticion->user();
+        $clave = $peticion->validated('clave_de_envio');
+        $huella = $peticion->huella();
+
+        // El reintento de un envío que ya creó su pedido lo recibe, sin volver a validar ni crear nada (confirmacion-E21).
+        if ($clave !== null && ($previo = $creacion->yaCreado($usuario, $clave, $huella)) !== null) {
+            return response()->json(['pedido' => PedidoResource::delPedido($previo)]);
+        }
 
         $lavanderia = Lavanderia::query()
             ->visiblesParaElUsuario()
@@ -307,15 +325,24 @@ class PedidosController extends Controller
             $peticion->validated('entrega'),
         );
 
-        $pedido = $creacion->crear(
-            $usuario,
-            $lavanderia,
-            $peticion->validated('servicio'),
-            array_values($peticion->validated('prendas') ?? []),
-            $peticion->validated('kilos') === null ? null : KilosEstimados::normalizar($peticion->validated('kilos')),
-            $peticion->validated('ventana'),
-            $direcciones,
-        );
+        try {
+            $pedido = $creacion->crear(
+                $usuario,
+                $lavanderia,
+                $peticion->validated('servicio'),
+                array_values($peticion->validated('prendas') ?? []),
+                $peticion->validated('kilos') === null ? null : KilosEstimados::normalizar($peticion->validated('kilos')),
+                $peticion->validated('ventana'),
+                $direcciones,
+                $clave,
+                $huella,
+            );
+        } catch (UniqueConstraintViolationException $error) {
+            // Otro envío con la misma clave lo creó al mismo tiempo: es ese.
+            $previo = $clave === null ? null : $creacion->yaCreado($usuario, $clave, $huella);
+
+            return $previo === null ? throw $error : response()->json(['pedido' => PedidoResource::delPedido($previo)]);
+        }
 
         return response()->json(['pedido' => PedidoResource::delPedido($pedido)], 201);
     }

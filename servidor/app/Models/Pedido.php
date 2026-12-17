@@ -73,6 +73,8 @@ class Pedido extends Modelo
         'ventana_inicio',
         'ventana_fin',
         'confirmado_en',
+        'clave_de_envio',
+        'huella_de_envio',
     ];
 
     /**
