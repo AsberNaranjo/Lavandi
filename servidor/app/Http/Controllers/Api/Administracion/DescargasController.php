@@ -37,7 +37,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  *     {
  *       "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1z",       el ULID con el que se nombra en las rutas de abajo
- *       "reporte": "pedidos-totales",                     su código: uno de los trece de POST, abajo
+ *       "reporte": "pedidos-totales",                     su código: uno de los catorce de POST, abajo
  *       "titulo": "Pedidos totales",                      su nombre, como en el botón del panel
  *       "desde": "2026-11-30",                            los dos días del rango que cubre su archivo, AAAA-MM-DD, ya
  *       "hasta": "2026-12-06",                            ajustado a periodos completos: los de su nombre, en "archivos"
@@ -63,7 +63,7 @@ use Symfony\Component\HttpFoundation\Response;
  *     POST /api/administracion/descargas                      (administracion-app-E56 y E60)
  *
  *     {
- *       "reporte": "pedidos-totales",                     uno de los trece códigos, uno por exportador del panel:
+ *       "reporte": "pedidos-totales",                     uno de los catorce códigos, uno por exportador del panel:
  *                                                           pedidos-totales               (F-I01)
  *                                                           pedidos-por-estado            (F-I02)
  *                                                           usuarios-activos              (F-I03)
@@ -73,12 +73,12 @@ use Symfony\Component\HttpFoundation\Response;
  *                                                           calificacion-por-lavanderia   (F-I07)
  *                                                           entregas-por-repartidor       (F-I08)
  *                                                           ingresos-brutos               (F-I09)
+ *                                                           comisiones-por-socio          (F-I10 y F-D06, las
+ *                                                                                          comisiones del periodo)
  *                                                           pedidos-por-colonia           (F-I11, por colonia)
  *                                                           pedidos-por-zona              (F-I11, por zona)
  *                                                           ingresos-por-periodo          (F-D06, los ingresos)
  *                                                           conciliacion-con-la-pasarela  (F-D06, la conciliación)
- *                                                         F-I10 y las comisiones del periodo no tienen descarga
- *                                                         mientras su regla no exista (administracion-app-E63)
  *       "desde": "2026-11-30",                            los dos días incluidos, AAAA-MM-DD; los dos obligatorios;
  *       "hasta": "2026-12-06",                            sin tope de duración (exportacion-E04 y E05)
  *       "granularidad": "dia" | "semana" | "mes"          obligatoria, salvo en la conciliación, que no la lleva y la

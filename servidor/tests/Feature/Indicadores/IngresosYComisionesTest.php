@@ -6,6 +6,7 @@ use App\Cobro\CheckoutDelCobro;
 use App\Cobro\Desarrollo\CobroSimulado;
 use App\Filament\Pages\Indicadores;
 use App\Filament\Widgets\Finanzas\IngresosPorPeriodoTabla;
+use App\Filament\Widgets\Indicadores\ComisionesPorSocioTabla;
 use App\Filament\Widgets\Indicadores\EntregasPorRepartidorTabla;
 use App\Filament\Widgets\Indicadores\IngresosBrutosGrafica;
 use App\Filament\Widgets\Indicadores\MapaDeCalor;
@@ -83,7 +84,7 @@ class IngresosYComisionesTest extends TestCase
         $this->assertSame([200.0, 0.0], $porDia['datasets'][0]['data']);
     }
 
-    #[TestDox('indicadores-E16: el indicador está en la página de indicadores, en el orden del A.5: después de los de socios y antes del mapa; sus barras son de una sola serie mientras DD-115 no diga cómo se agrupan')]
+    #[TestDox('indicadores-E16: el indicador está en la página de indicadores, en el orden del A.5: después de los de socios, y le siguen las comisiones por socio (F-I10) y el mapa; sus barras son de una sola serie mientras DD-115 no diga cómo se agrupan')]
     public function test_indicadores_e16_el_indicador_esta_en_la_pagina(): void
     {
         $this->comoAdministracion();
@@ -91,7 +92,8 @@ class IngresosYComisionesTest extends TestCase
         $widgets = (new Indicadores)->getWidgets();
         $posicion = array_search(IngresosBrutosGrafica::class, $widgets, true);
         $this->assertSame(array_search(EntregasPorRepartidorTabla::class, $widgets, true) + 1, $posicion);
-        $this->assertSame(array_search(MapaDeCalor::class, $widgets, true) - 1, $posicion);
+        $this->assertSame(array_search(ComisionesPorSocioTabla::class, $widgets, true) - 1, $posicion);
+        $this->assertSame(array_search(MapaDeCalor::class, $widgets, true) - 2, $posicion);
         $this->get('/admin/indicadores')->assertOk()->assertSeeLivewire(IngresosBrutosGrafica::class);
 
         $grafica = $this->datosDeLaGrafica($this->widget(IngresosBrutosGrafica::class, $this->filtros('2027-01-01', '2027-02-28', 'mes')));

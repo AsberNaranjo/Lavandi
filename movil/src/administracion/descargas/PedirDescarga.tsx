@@ -57,7 +57,7 @@ import { useEsperaDeLaDescarga } from './useEsperaDeLaDescarga';
 import { useGuardarElArchivo } from './useGuardarElArchivo';
 
 interface Propiedades {
-  /** El reporte que se descarga: uno de los trece códigos del contrato. */
+  /** El reporte que se descarga: uno de los catorce códigos del contrato. */
   reporte: CodigoDelReporte;
   /**
    * El rango de la pantalla, AAAA-MM-DD, los dos días incluidos: el que se ofrece por omisión. Con null no hay rango que

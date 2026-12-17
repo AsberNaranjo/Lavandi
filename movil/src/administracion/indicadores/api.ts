@@ -35,7 +35,11 @@
 //                                     provisionales mientras EL CLIENTE no da los suyos (DD-114)
 //                  entregas_por_repartidor: { repartidores: [ { id_publico, repartidor, plaza, entregas } ] }
 //     financiero   ingresos_brutos: { periodos: [ { inicio, periodo, pagos, ingresos, ingresos_texto } ] }
-//                  comisiones: { en_espera: ["DD-020", "DD-013"] }
+//                  comisiones: { total: { pedidos, lavado, comisiones, neto, …_texto },
+//                                lavanderias: [ { id_publico, lavanderia, plaza, pedidos, lavado, comisiones, neto,
+//                                                 …_texto } ] }   F-I10, de src/administracion/reportes-financieros/
+//                                comisiones.ts, las mismas de GET /api/administracion/ingresos (lecturas provisionales
+//                                de DD-020)
 //     geografico   mapa_de_calor: { agrupacion: "colonia", colonias: [ { colonia, municipio, plaza, pedidos,
 //                                                                         intensidad, color, latitud, longitud } ] }
 //                  mapa_de_calor: { agrupacion: "zona", zonas: [ { zona, plaza, pedidos, intensidad, color,
@@ -45,8 +49,8 @@
 //
 // Cada cifra, el rango ajustado, los textos de cada periodo, de cada monto y del semáforo, el color de cada colonia y de
 // cada zona y el intervalo los da el servidor, con las mismas clases que el panel (ADR-0022, decisión 9): la app no
-// calcula ni ajusta ninguno. Un indicador que espera una respuesta llega con sus DD en "en_espera" y sin cifra
-// (administracion-app-E53).
+// calcula ni ajusta ninguno. Hoy ningún indicador llega en espera: F-I06 y F-I10 ya traen su cifra, con lecturas
+// provisionales (DD-083 y DD-020) que la app marca por confirmar.
 //
 // Va sobre el cliente de la administración (src/administracion/api.ts), que pone el token y borra la sesión con un 401.
 // Como las demás consultas, nunca lanza: devuelve un Resultado. Una respuesta fuera del contrato no se pinta a medias:
@@ -55,6 +59,7 @@ import { esObjeto, numero } from '../../configuracion/lectura';
 import type { ColorDelSemaforo } from '../../piezas/RankingConSemaforo';
 import type { SentidoDeLaTendencia } from '../../piezas/IndicadorDestacado';
 import type { PedirALaAdministracion, ResultadoDeLaAdministracion } from '../api';
+import { leerComisionesDelPeriodo, type ComisionesDelPeriodo } from '../reportes-financieros/comisiones';
 import { GRANULARIDADES, type Granularidad, type RangoAjustado } from '../rango/rango';
 
 /** Las cinco categorías del A.5, en su orden, con el nombre que lleva cada una en la ruta. */
@@ -73,11 +78,6 @@ export const CONTRATO_DE_LOS_INDICADORES = {
   granularidad: 'granularidad',
   agrupacion: 'agrupacion',
 } as const;
-
-/** Un indicador cuya cifra espera una respuesta: solo sus DD (administracion-app-E53). */
-export interface EnEspera {
-  en_espera: string[];
-}
 
 /** F-I01: un periodo del rango con sus pedidos, junto al periodo anterior y los suyos. */
 export interface PeriodoDePedidos {
@@ -183,7 +183,7 @@ export interface PeriodoDeIngresos {
 
 export interface IndicadoresFinancieros {
   ingresos_brutos: { periodos: PeriodoDeIngresos[] };
-  comisiones: EnEspera;
+  comisiones: ComisionesDelPeriodo;
 }
 
 /** Un punto del mapa, como lo usa la app. */
@@ -343,11 +343,6 @@ function lista<T>(valor: unknown, leerUno: (uno: unknown) => T | null): T[] | nu
 /** El campo de un objeto que es un objeto con una lista: { periodos: [...] }. */
 function listaDentro<T>(valor: unknown, campo: string, leerUno: (uno: unknown) => T | null): T[] | null {
   return esObjeto(valor) ? lista(valor[campo], leerUno) : null;
-}
-
-function leerEnEspera(valor: unknown): EnEspera | null {
-  const dds = esObjeto(valor) ? lista(valor.en_espera, (dd) => (esTexto(dd) ? dd : null)) : null;
-  return dds && dds.length > 0 ? { en_espera: dds } : null;
 }
 
 function leerPeriodoDePedidos(valor: unknown): PeriodoDePedidos | null {
@@ -552,7 +547,7 @@ function leerPeriodoDeIngresos(valor: unknown): PeriodoDeIngresos | null {
 
 function leerFinanciero(valor: Record<string, unknown>): IndicadoresFinancieros | null {
   const periodos = listaDentro(valor.ingresos_brutos, 'periodos', leerPeriodoDeIngresos);
-  const comisiones = leerEnEspera(valor.comisiones);
+  const comisiones = leerComisionesDelPeriodo(valor.comisiones);
   if (!periodos || !comisiones) {
     return null;
   }

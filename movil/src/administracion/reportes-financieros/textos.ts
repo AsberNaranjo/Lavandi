@@ -26,10 +26,14 @@ export const TEXTOS_DE_LOS_INGRESOS = {
   ingresosDelPeriodo: 'Ingresos del periodo',
   pagosConfirmados: (pagos: number) =>
     pagos === 1 ? '1 pago confirmado por la pasarela' : `${pagos} pagos confirmados por la pasarela`,
-  // Lo que espera una DD: su lugar, sin cifra (administracion-app-E39 y E40).
+  // Lo que espera una DD: su lugar, sin cifra (administracion-app-E39).
   loQueTodaviaNoEntra: 'Lo que todavía no entra en estas cifras',
   reembolsosYAjustes: 'Reembolsos y ajustes',
+  // Las comisiones del periodo, por socio y en total (administracion-app-E40), con su regla por confirmar (DD-020).
   comisionesDelPeriodo: 'Comisiones del periodo',
+  reglaDeLaComision: 'Base de la comisión y desde cuándo aplica un cambio',
+  // Lo que lee el lector de pantalla en su "Descargar", distinto del de los ingresos.
+  descargarLasComisiones: 'Descargar las comisiones del periodo',
   // Cada periodo, con el nombre de su granularidad.
   cadaPeriodo: {
     dia: 'Cada día',

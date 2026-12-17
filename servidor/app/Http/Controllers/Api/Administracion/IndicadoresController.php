@@ -6,6 +6,7 @@ use App\Autorizacion\Autorizacion;
 use App\Finanzas\Ingresos;
 use App\Finanzas\Pesos;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ComisionesDelPeriodo;
 use App\Indicadores\AgrupacionDelMapa;
 use App\Indicadores\CortesDelSemaforo;
 use App\Indicadores\EntregasPorRepartidor;
@@ -170,7 +171,10 @@ use Illuminate\Http\Request;
  *           }
  *         ]
  *       },
- *       "comisiones": { "en_espera": ["DD-020", "DD-013"] }          F-I10, sin cifra (administracion-app-E54)
+ *       "comisiones": {                                     F-I10, las comisiones por socio y en total del rango, con
+ *         "total": { ... },                                 la forma de App\Http\Resources\ComisionesDelPeriodo: las
+ *         "lavanderias": [ { ... } ]                        mismas cifras de GET /api/administracion/ingresos
+ *       }                                                   (administracion-app-E54; lecturas provisionales de DD-020)
  *
  *     geografico (administracion-app-E50)
  *       "mapa_de_calor": {                                  F-I11, por colonia, de PedidosPorColonia::delRango()
@@ -318,7 +322,7 @@ class IndicadoresController extends Controller
     }
 
     /**
-     * F-I09 y F-I10, en espera.
+     * F-I09 y F-I10.
      *
      * @return array<string, mixed>
      */
@@ -332,8 +336,9 @@ class IndicadoresController extends Controller
 
         return [
             'ingresos_brutos' => ['periodos' => $periodos],
-            // La base de la comisión espera DD-020, y la comisión de la pasarela, DD-013 (indicadores-E18).
-            'comisiones' => ['en_espera' => ['DD-020', 'DD-013']],
+            // Las lecturas provisionales de DD-020 están en App\Comisiones\ComisionesDeLosPedidos; la comisión de la
+            // pasarela, DD-013, no se descuenta (indicadores-E18).
+            'comisiones' => ComisionesDelPeriodo::delRango($rango),
         ];
     }
 

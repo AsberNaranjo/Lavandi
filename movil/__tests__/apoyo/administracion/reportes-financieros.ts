@@ -42,12 +42,70 @@ interface Cifras {
   ingresos_texto: string;
 }
 
+/** Los pedidos que causan comisión y sus tres montos (servidor/app/Http/Resources/ComisionesDelPeriodo.php). */
+interface CifrasDeLasComisiones {
+  pedidos: number;
+  lavado: string;
+  lavado_texto: string;
+  comisiones: string;
+  comisiones_texto: string;
+  neto: string;
+  neto_texto: string;
+}
+
+/** Las comisiones del periodo, por socio lavandería y en total, como las dan los ingresos y la pestaña Financiero. */
+export interface ComisionesDeLaRespuesta {
+  total: CifrasDeLasComisiones;
+  lavanderias: (CifrasDeLasComisiones & { id_publico: string; lavanderia: string; plaza: string })[];
+}
+
 /** La respuesta de GET /api/administracion/ingresos. */
 export interface IngresosDeLaRespuesta {
   rango: { desde: string; hasta: string; granularidad: Granularidad; descripcion: string };
   total: Cifras;
+  comisiones: ComisionesDeLaRespuesta;
   periodos: (Cifras & { inicio: string; periodo: string })[];
 }
+
+function cifrasDeComision(pedidos: number, lavado: string, comisiones: string, neto: string): CifrasDeLasComisiones {
+  return {
+    pedidos,
+    lavado,
+    lavado_texto: `$${lavado}`,
+    comisiones,
+    comisiones_texto: `$${comisiones}`,
+    neto,
+    neto_texto: `$${neto}`,
+  };
+}
+
+/** Sin pedidos pagados en el periodo: todo en 0 y ninguna lavandería, como el servidor sin datos. */
+export const SIN_COMISIONES: ComisionesDeLaRespuesta = {
+  total: cifrasDeComision(0, '0.00', '0.00', '0.00'),
+  lavanderias: [],
+};
+
+/**
+ * Dos lavanderías con pedidos pagados en el periodo: 20 % de la primera, la de fábrica (C-258), y 10 % de la segunda,
+ * con su propio. Ficticias: las cifras las calcula el servidor real.
+ */
+export const COMISIONES_DE_DOS_LAVANDERIAS: ComisionesDeLaRespuesta = {
+  total: cifrasDeComision(3, '297.00', '49.50', '247.50'),
+  lavanderias: [
+    {
+      id_publico: '01jd8x6m3v2c9q4w5e7r8t0ya1',
+      lavanderia: 'Lavandería de prueba A',
+      plaza: 'Plaza de prueba Durango',
+      ...cifrasDeComision(2, '198.00', '39.60', '158.40'),
+    },
+    {
+      id_publico: '01jd8x6m3v2c9q4w5e7r8t0yb2',
+      lavanderia: 'Lavandería de prueba B',
+      plaza: 'Plaza de prueba Durango',
+      ...cifrasDeComision(1, '99.00', '9.90', '89.10'),
+    },
+  ],
+};
 
 function cifras(pagos: number, ingresos: string): Cifras {
   return { pagos, ingresos, ingresos_texto: `$${ingresos}` };
@@ -65,6 +123,7 @@ export const INGRESOS_DEL_MES_EN_CURSO: IngresosDeLaRespuesta = {
     descripcion: 'Del 01/03/2027 al 05/03/2027, por día',
   },
   total: cifras(1, '150.00'),
+  comisiones: SIN_COMISIONES,
   periodos: [
     { inicio: '2027-03-01', periodo: 'lun. 01/03/2027', ...cifras(0, '0.00') },
     { inicio: '2027-03-02', periodo: 'mar. 02/03/2027', ...cifras(0, '0.00') },
@@ -89,6 +148,7 @@ export const INGRESOS_DE_MARZO_POR_SEMANA: IngresosDeLaRespuesta = {
     descripcion: 'Del 01/03/2027 al 04/04/2027, por semana',
   },
   total: cifras(2, '350.00'),
+  comisiones: COMISIONES_DE_DOS_LAVANDERIAS,
   periodos: [
     { inicio: '2027-03-01', periodo: 'Semana del 01/03/2027', ...cifras(1, '150.00') },
     { inicio: '2027-03-08', periodo: 'Semana del 08/03/2027', ...cifras(0, '0.00') },
@@ -127,6 +187,7 @@ export const INGRESOS_DE_NOVIEMBRE: IngresosDeLaRespuesta = {
     descripcion: 'Del 01/11/2026 al 26/11/2026, por día',
   },
   total: { pagos: 31, ingresos: '7750.00', ingresos_texto: '$7,750.00' },
+  comisiones: SIN_COMISIONES,
   periodos: PAGOS_DE_CADA_DIA_DE_NOVIEMBRE.map((pagos, indice) => {
     const dia = String(indice + 1).padStart(2, '0');
     const ingresos = `${pagos * 250}.00`;
@@ -149,6 +210,7 @@ export const INGRESOS_DE_NOVIEMBRE_ANTES_DEL_PRIMER_PAGO: IngresosDeLaRespuesta 
     descripcion: 'Del 01/11/2026 al 27/11/2026, por día',
   },
   total: INGRESOS_DE_NOVIEMBRE.total,
+  comisiones: SIN_COMISIONES,
   periodos: [...INGRESOS_DE_NOVIEMBRE.periodos, periodo('2026-11-27', 'vie. 27/11/2026', 0, '0.00', '$0.00')],
 };
 
@@ -167,6 +229,7 @@ export const INGRESOS_DE_NOVIEMBRE_POR_SEMANA: IngresosDeLaRespuesta = {
     descripcion: 'Del 26/10/2026 al 29/11/2026, por semana',
   },
   total: { pagos: 31, ingresos: '7750.00', ingresos_texto: '$7,750.00' },
+  comisiones: SIN_COMISIONES,
   periodos: [
     periodo('2026-10-26', 'Semana del 26/10/2026', 0, '0.00', '$0.00'),
     periodo('2026-11-02', 'Semana del 02/11/2026', 8, '2000.00', '$2,000.00'),
@@ -188,6 +251,7 @@ export const INGRESOS_DE_OCTUBRE_Y_NOVIEMBRE: IngresosDeLaRespuesta = {
     descripcion: 'Del 01/10/2026 al 30/11/2026, por mes',
   },
   total: { pagos: 55, ingresos: '13750.00', ingresos_texto: '$13,750.00' },
+  comisiones: SIN_COMISIONES,
   periodos: [
     periodo('2026-10-01', 'octubre 2026', 24, '6000.00', '$6,000.00'),
     periodo('2026-11-01', 'noviembre 2026', 31, '7750.00', '$7,750.00'),

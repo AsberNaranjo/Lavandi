@@ -14,6 +14,7 @@
 // nombres de los seeders (servidor/database/seeders/), los de las imágenes 41 a 50 y 69 de la Propuesta 06 y cifras que
 // cuadran entre sí (los pedidos de cada día suman los de la dona; cada colonia, sus pedidos).
 import { respuesta, type Peticion, type ServidorDeLaAdministracion } from '../administracion';
+import { COMISIONES_DE_DOS_LAVANDERIAS, SIN_COMISIONES } from './reportes-financieros';
 
 export const RUTA_DE_LOS_INDICADORES = '/administracion/indicadores';
 
@@ -253,12 +254,12 @@ export const FINANCIERO_DEL_MES_EN_CURSO: IndicadoresDeLaRespuesta = {
       ][indice],
     })),
   },
-  comisiones: { en_espera: ['DD-020', 'DD-013'] },
+  comisiones: COMISIONES_DE_DOS_LAVANDERIAS,
 };
 
 export const FINANCIERO_DE_OCTUBRE: IndicadoresDeLaRespuesta = {
   ingresos_brutos: { periodos: INGRESOS_DE_OCTUBRE },
-  comisiones: { en_espera: ['DD-020', 'DD-013'] },
+  comisiones: SIN_COMISIONES,
 };
 
 // --- Geográfico (F-I11) ----------------------------------------------------------------------------------------------

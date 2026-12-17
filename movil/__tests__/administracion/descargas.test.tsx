@@ -13,8 +13,8 @@
 // - sola, en una pantalla de prueba con su "Descargar", dentro del proveedor de sesión de la app, con el inicio de sesión
 //   real a un lado: lo que hace la pieza con cualquier reporte;
 // - en la app real, desde las tres pantallas que la ponen (tarea 20.1): Indicadores, un reporte por indicador con cifra;
-//   Ingresos; y Conciliación, después de conciliar. Cada una con su rango por omisión (E56, E57 y E60), y sin "Descargar"
-//   en lo que espera una respuesta (E53 y la parte vigente de E63: F-I06, F-I10 y las comisiones del periodo).
+//   Ingresos, con el de los ingresos y el de las comisiones del periodo; y Conciliación, después de conciliar. Cada una
+//   con su rango por omisión (E56, E57 y E60). F-I06, F-I10 y las comisiones del periodo ya se descargan (E63).
 // Todo en iPhone y en Android, con el servidor simulado de la administración (__tests__/apoyo/administracion.ts), sus
 // descargas (__tests__/apoyo/administracion/descargas.ts), sus indicadores (indicadores.ts) y sus reportes financieros
 // (reportes-financieros.ts). Guardar el archivo en el teléfono (E58) está en guardar-archivo.test.tsx.
@@ -1462,9 +1462,9 @@ describe('administracion-app-E60: el rango de la descarga en Indicadores, Ingres
   );
 });
 
-describe('administracion-app-E53 y administracion-app-E63: lo que espera una respuesta no ofrece "Descargar"', () => {
+describe('administracion-app-E63: las comisiones (F-I10 y las del periodo) ya se descargan', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E53 y administracion-app-E63 — (%s) en Indicadores, las comisiones (F-I10) no ofrecen "Descargar"; los indicadores con cifra de su pestaña, sí, también las lavanderías activas frente a registradas (F-I06)',
+    'administracion-app-E63 — (%s) en Indicadores, cada indicador con cifra ofrece "Descargar": en Socios, también las lavanderías activas frente a registradas (F-I06), y en Financiero, las comisiones por socio (F-I10), que piden su reporte',
     async (plataforma) => {
       await abrirLosIndicadores(plataforma);
 
@@ -1475,23 +1475,22 @@ describe('administracion-app-E53 y administracion-app-E63: lo que espera una res
         'Descargar Entregas por repartidor',
       ]);
 
-      const comisiones = await elegirLaCategoria('Financiero', 'indicador-comisiones');
-      expect(comisiones.queryByText('Descargar')).not.toBeOnTheScreen();
-      expect(comisiones.queryByRole('link')).not.toBeOnTheScreen();
-      expect(descargasDeLosIndicadores()).toEqual(['Descargar Ingresos brutos']);
+      await elegirLaCategoria('Financiero', 'indicador-comisiones');
+      expect(descargasDeLosIndicadores()).toEqual(['Descargar Ingresos brutos', 'Descargar Comisiones por socio y en total']);
     },
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E63 — (%s) en Ingresos, las comisiones del periodo no ofrecen "Descargar": el único de la pantalla es el de los ingresos',
+    'administracion-app-E63 — (%s) en Ingresos, las comisiones del periodo ofrecen su "Descargar", distinto del de los ingresos, y abre la pieza con el reporte de las comisiones y el rango de la pantalla',
     async (plataforma) => {
       await abrirLosIngresos(plataforma);
 
-      const comisiones = within(screen.getByTestId('renglon-comisiones-del-periodo'));
-      expect(comisiones.getByText('Todavía no está definido')).toBeOnTheScreen();
-      expect(comisiones.queryByText('Descargar')).not.toBeOnTheScreen();
-      expect(screen.getAllByText('Descargar')).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: 'Descargar' })).toHaveLength(1);
       expect(within(screen.getByTestId('lo-que-todavia-no-entra')).queryByText('Descargar')).not.toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Descargar las comisiones del periodo' }));
+
+      expect(within(screen.getByTestId('descarga-de-las-comisiones')).getByTestId('pedir-descarga')).toBeOnTheScreen();
+      expect(screen.queryByTestId('descarga-del-reporte')).not.toBeOnTheScreen();
     },
   );
 });

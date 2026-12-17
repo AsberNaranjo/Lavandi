@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Autorizacion\Autorizacion;
+use App\Exportacion\Exportadores\ComisionesExportador;
 use App\Exportacion\Exportadores\EntregasPorRepartidorExportador;
 use App\Exportacion\Exportadores\IngresosBrutosExportador;
 use App\Exportacion\Exportadores\LavanderiasActivasExportador;
@@ -15,6 +16,7 @@ use App\Exportacion\Exportadores\RankingDeLavanderiasExportador;
 use App\Exportacion\Exportadores\RetencionExportador;
 use App\Exportacion\Exportadores\UsuariosActivosExportador;
 use App\Filament\Actions\DescargarReporte;
+use App\Filament\Widgets\Indicadores\ComisionesPorSocioTabla;
 use App\Filament\Widgets\Indicadores\EntregasPorRepartidorTabla;
 use App\Filament\Widgets\Indicadores\IngresosBrutosGrafica;
 use App\Filament\Widgets\Indicadores\LavanderiasActivasIndicador;
@@ -124,6 +126,7 @@ class Indicadores extends Dashboard
                 DescargarReporte::de(RankingDeLavanderiasExportador::class),
                 DescargarReporte::de(EntregasPorRepartidorExportador::class),
                 DescargarReporte::de(IngresosBrutosExportador::class),
+                DescargarReporte::de(ComisionesExportador::class),
                 DescargarReporte::de(PedidosPorColoniaExportador::class),
                 DescargarReporte::de(PedidosPorZonaExportador::class),
             ])
@@ -152,6 +155,7 @@ class Indicadores extends Dashboard
             RankingDeLavanderiasTabla::class,
             EntregasPorRepartidorTabla::class,
             IngresosBrutosGrafica::class,
+            ComisionesPorSocioTabla::class,
             MapaDeCalor::class,
         ];
     }

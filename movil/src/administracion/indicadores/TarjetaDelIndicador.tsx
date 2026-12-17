@@ -11,9 +11,8 @@
 // seguida de su número, sin cifra (design.md, sección 5):
 //
 // - RenglonQueEspera: bajo la gráfica de un indicador que ya tiene cifra, lo que todavía no decide su regla
-//   ("Cancelados", "Cortes del semáforo"…), con su marca a la derecha (administracion-app-E55);
-// - IndicadorEnEspera: la tarjeta de un indicador sin cifra (F-I06 y F-I10), con su nombre, que espera una respuesta y
-//   su marca; sin gráfica, sin cifra y sin descarga (administracion-app-E53).
+//   ("Cancelados", "Cortes del semáforo"…), con su marca a la derecha (administracion-app-E55). Desde el 2026-12-16
+//   ningún indicador va sin cifra: F-I06 y F-I10 traen la suya, con su regla por confirmar.
 //
 // No son de los seis componentes del design system: se arman con los tokens (ADR-0013), como las tarjetas de las
 // demás pantallas del módulo.
@@ -28,11 +27,11 @@ import { PedirDescarga } from '../descargas/PedirDescarga';
 import { TEXTOS_DE_LAS_DESCARGAS } from '../descargas/textos';
 import { MarcaPorConfirmar, porConfirmar } from '../MarcaPorConfirmar';
 import type { RangoAjustado } from '../rango/rango';
-import { descargarElIndicador, TEXTOS_DE_LOS_INDICADORES as TEXTOS } from './textos';
+import { descargarElIndicador } from './textos';
 
 /** Lo que descarga el "Descargar" de un indicador con cifra: su reporte, con el rango que usó la pantalla. */
 export interface DescargaDelIndicador {
-  /** El reporte del indicador: uno de los trece códigos de la descarga. */
+  /** El reporte del indicador: uno de los catorce códigos de la descarga. */
   reporte: CodigoDelReporte;
   /** El rango y la granularidad de la pantalla, ya ajustados por el servidor: los de la pieza por omisión. */
   rango: RangoAjustado;
@@ -94,18 +93,6 @@ export function RenglonQueEspera({ etiqueta, dds, testID }: { etiqueta: string; 
   );
 }
 
-/** Un indicador cuya cifra espera una respuesta: su nombre, que la espera y su marca, sin cifra (administracion-app-E53). */
-export function IndicadorEnEspera({ titulo, dds, testID }: { titulo: string; dds: readonly string[]; testID: string }) {
-  return (
-    <TarjetaDelIndicador titulo={titulo} testID={testID}>
-      <NotaDelIndicador>{TEXTOS.sinCifra}</NotaDelIndicador>
-      <View style={estilos.sola}>
-        <MarcaPorConfirmar dds={dds} />
-      </View>
-    </TarjetaDelIndicador>
-  );
-}
-
 // Las medidas de las maquetas (.tarj, .cab, .tcard, .linea, .par y .renglon).
 const estilos = StyleSheet.create({
   tarjeta: {
@@ -150,9 +137,5 @@ const estilos = StyleSheet.create({
     flex: 1,
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.cuerpo,
-  },
-  // La marca sola, al principio de su renglón y de su ancho (imágenes 46 y 48).
-  sola: {
-    flexDirection: 'row',
   },
 });

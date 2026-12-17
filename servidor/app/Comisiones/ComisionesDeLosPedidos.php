@@ -49,6 +49,9 @@ final class ComisionesDeLosPedidos
     /** Lo que le queda a la lavandería de un pedido: su lavado menos la comisión. */
     public const NETO = '('.self::LAVADO.' - '.self::COMISION.')';
 
+    /** La clave del renglón del total en tabla(). */
+    public const TOTAL = 'total';
+
     /** Los estados en que el pedido no causa comisión: se le devolvió al usuario lo que pagó. */
     public const SIN_COMISION = [EstadoPedido::CANCELADO, EstadoPedido::RECHAZADO];
 
@@ -104,6 +107,22 @@ final class ComisionesDeLosPedidos
         }
 
         return $porLavanderia;
+    }
+
+    /**
+     * La tabla de las comisiones del rango, como la muestran el panel y su descarga: una fila por lavandería, de
+     * porLavanderia(), y al final el total, de delRango(), con la clave TOTAL. Sin pedidos que causen comisión, vacía.
+     *
+     * @return array<string, array{lavanderia: string, plaza: string|null, pedidos: int, lavado: string, comisiones: string, neto: string}>
+     */
+    public function tabla(Rango $rango): array
+    {
+        $lavanderias = $this->porLavanderia($rango);
+
+        return $lavanderias === [] ? [] : [
+            ...$lavanderias,
+            self::TOTAL => ['lavanderia' => 'Total', 'plaza' => null, ...$this->delRango($rango)],
+        ];
     }
 
     /**
