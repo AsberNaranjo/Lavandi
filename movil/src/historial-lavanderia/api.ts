@@ -5,8 +5,10 @@
 // E06). Como las demás consultas, nunca lanza: devuelve un Resultado.
 //
 // Con la calificación que recibió cada pedido y el promedio (historial-lavanderia-E04 y E08): el usuario califica a la
-// lavandería y al repartidor (C-200, que respondió DD-052; M12 de la auditoría del 2026-12-07, C-263). Todavía sin monto
-// ni ingreso (historial-lavanderia-E03 y E07): esperan DD-013, DD-020 y DD-012.
+// lavandería y al repartidor (C-200, que respondió DD-052; M12 de la auditoría del 2026-12-07, C-263). Con el monto de
+// cada pedido y el ingreso total (historial-lavanderia-E03 y E07): lo cobrado del lavado sin el envío, la comisión de la
+// plataforma con el porcentaje congelado al pagarse y lo que le queda a la lavandería, con la regla de
+// servidor/app/Comisiones/ComisionesDeLosPedidos.php (lecturas provisionales de DD-020 y DD-013).
 import { pedir, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
 
@@ -15,7 +17,10 @@ export const CONTRATO_DEL_HISTORIAL_DE_LA_LAVANDERIA = {
   /** GET: { "<lista>": PedidoEntregado[] }, de la entrega más reciente a la más antigua, sin paginación. */
   historial: 'lavanderia/historial',
   lista: 'pedidos',
-  /** GET: { "pedidos_del_dia": n, "pedidos_de_la_semana": n, "calificacion_promedio", "numero_de_calificaciones" }. */
+  /**
+   * GET: { "pedidos_del_dia": n, "pedidos_de_la_semana": n, "calificacion_promedio", "numero_de_calificaciones",
+   * "ingreso_total": "1250.00", "comision_total": "250.00", "ingreso_neto": "1000.00" }.
+   */
   estadisticas: 'lavanderia/estadisticas',
 } as const;
 
@@ -29,6 +34,20 @@ export interface PedidoEntregado {
   fecha: string;
   /** La que le dio el usuario por ese pedido, a quien ve el historial; null si no lo calificó. */
   calificacion: CalificacionRecibida | null;
+  /** El monto, solo en el historial de la lavandería (historial-lavanderia-E03); el del repartidor espera DD-019. */
+  monto?: MontoDelPedido;
+}
+
+/** El monto de un pedido, en pesos con dos decimales, como lo da el servidor. */
+export interface MontoDelPedido {
+  /** Lo cobrado del lavado, sin el envío. */
+  lavado: string;
+  /** El porcentaje de comisión congelado al pagarse ("20.00"); null si no regía ninguno. */
+  porcentaje: string | null;
+  /** La comisión de la plataforma. */
+  comision: string;
+  /** Lo que le queda a la lavandería. */
+  neto: string;
 }
 
 /** Una calificación recibida: de 1 a 5 estrellas, con el comentario, si lo dejó; sin quién la dio. */
@@ -47,9 +66,16 @@ export interface PromedioDeCalificaciones {
 export interface EstadisticasDeLaLavanderia extends PromedioDeCalificaciones {
   pedidos_del_dia: number;
   pedidos_de_la_semana: number;
+  /** De todos sus pedidos completados, en pesos: lo cobrado del lavado, la comisión y lo que le queda. */
+  ingreso_total: string;
+  comision_total: string;
+  ingreso_neto: string;
 }
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+// Un monto del servidor: pesos con dos decimales, en texto ("19.80").
+const MONTO = /^\d+\.\d{2}$/;
 
 /** GET del historial de la lavandería, con la sesión (historial-lavanderia-E01). */
 export async function consultarHistorialDeLaLavanderia(token: string): Promise<Resultado<PedidoEntregado[]>> {
@@ -59,7 +85,10 @@ export async function consultarHistorialDeLaLavanderia(token: string): Promise<R
     return resultado;
   }
   const filas = esObjeto(resultado.datos) ? resultado.datos[lista] : null;
-  const pedidos = Array.isArray(filas) ? filas.map(leerPedidoEntregado) : null;
+  // En el historial de la lavandería, cada pedido trae su monto (historial-lavanderia-E03).
+  const pedidos = Array.isArray(filas)
+    ? filas.map(leerPedidoEntregado).map((pedido) => (pedido?.monto ? pedido : null))
+    : null;
   // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
   if (pedidos === null || !pedidos.every((pedido) => pedido !== null)) {
     return { ok: false, motivo: 'servidor' };
@@ -80,12 +109,27 @@ export async function consultarEstadisticasDeLaLavanderia(
   }
   const datos = resultado.datos;
   const promedio = leerPromedioDeCalificaciones(datos);
-  if (!esObjeto(datos) || !esConteo(datos.pedidos_del_dia) || !esConteo(datos.pedidos_de_la_semana) || !promedio) {
+  if (
+    !esObjeto(datos) ||
+    !esConteo(datos.pedidos_del_dia) ||
+    !esConteo(datos.pedidos_de_la_semana) ||
+    !promedio ||
+    !esMonto(datos.ingreso_total) ||
+    !esMonto(datos.comision_total) ||
+    !esMonto(datos.ingreso_neto)
+  ) {
     return { ok: false, motivo: 'servidor' };
   }
   return {
     ok: true,
-    datos: { pedidos_del_dia: datos.pedidos_del_dia, pedidos_de_la_semana: datos.pedidos_de_la_semana, ...promedio },
+    datos: {
+      pedidos_del_dia: datos.pedidos_del_dia,
+      pedidos_de_la_semana: datos.pedidos_de_la_semana,
+      ...promedio,
+      ingreso_total: datos.ingreso_total,
+      comision_total: datos.comision_total,
+      ingreso_neto: datos.ingreso_neto,
+    },
   };
 }
 
@@ -120,7 +164,9 @@ export function leerPedidoEntregado(datos: unknown): PedidoEntregado | null {
     return null;
   }
   const calificacion = datos.calificacion === null ? null : leerCalificacionRecibida(datos.calificacion);
-  if (calificacion === undefined) {
+  // Sin monto, como el del repartidor; con él, tiene que ser del contrato.
+  const monto = datos.monto === undefined ? undefined : leerMonto(datos.monto);
+  if (calificacion === undefined || monto === null) {
     return null;
   }
   return {
@@ -129,7 +175,26 @@ export function leerPedidoEntregado(datos: unknown): PedidoEntregado | null {
     entregado_en: datos.entregado_en,
     fecha: datos.fecha,
     calificacion,
+    ...(monto ? { monto } : {}),
   };
+}
+
+// El monto de un pedido, o null si no es del contrato.
+function leerMonto(datos: unknown): MontoDelPedido | null {
+  if (
+    !esObjeto(datos) ||
+    !esMonto(datos.lavado) ||
+    (datos.porcentaje !== null && !esMonto(datos.porcentaje)) ||
+    !esMonto(datos.comision) ||
+    !esMonto(datos.neto)
+  ) {
+    return null;
+  }
+  return { lavado: datos.lavado, porcentaje: datos.porcentaje as string | null, comision: datos.comision, neto: datos.neto };
+}
+
+function esMonto(valor: unknown): valor is string {
+  return typeof valor === 'string' && MONTO.test(valor);
 }
 
 // La calificación de un pedido, o undefined si no es del contrato.

@@ -250,7 +250,12 @@ export interface Entrega {
   fecha: string;
   /** La que le dio el usuario a la lavandería por ese pedido (historial-lavanderia-E04); sin ella, null. */
   calificacion?: { estrellas: number; comentario: string | null } | null;
+  /** Su monto (historial-lavanderia-E03); sin él, el de MONTO_DE_PRUEBA. */
+  monto?: { lavado: string; porcentaje: string | null; comision: string; neto: string };
 }
+
+/** El monto de un pedido del historial de prueba: $99.00 de lavado con el 20 % de fábrica (C-258). Ficticio. */
+export const MONTO_DE_PRUEBA = { lavado: '99.00', porcentaje: '20.00', comision: '19.80', neto: '79.20' };
 
 /** Las estadísticas como las da GET /api/lavanderia/estadisticas; sin calificaciones, el promedio en null y 0. */
 export interface EstadisticasDePrueba {
@@ -258,6 +263,9 @@ export interface EstadisticasDePrueba {
   pedidos_de_la_semana: number;
   calificacion_promedio?: number | null;
   numero_de_calificaciones?: number;
+  ingreso_total?: string;
+  comision_total?: string;
+  ingreso_neto?: string;
 }
 
 /** Los municipios del territorio como los da GET /api/catalogos/municipios (direcciones-E17). Códigos de prueba. */
@@ -492,7 +500,14 @@ export class ServidorDeLaLavanderia {
       return respuesta(200, { pedidos: this.historial() });
     }
     if (metodo === 'GET' && ruta === '/lavanderia/estadisticas') {
-      return respuesta(200, { calificacion_promedio: null, numero_de_calificaciones: 0, ...this.estadisticas });
+      return respuesta(200, {
+        calificacion_promedio: null,
+        numero_de_calificaciones: 0,
+        ingreso_total: '0.00',
+        comision_total: '0.00',
+        ingreso_neto: '0.00',
+        ...this.estadisticas,
+      });
     }
     const partes = /^\/lavanderia\/pedidos\/([^/]+)(?:\/(aceptar|rechazar|estado|repartidores|asignacion))?$/.exec(ruta);
     const guardado = partes ? this.estados.get(partes[1]) : undefined;
@@ -556,6 +571,7 @@ export class ServidorDeLaLavanderia {
         id_publico: datos.id_publico,
         folio: datos.folio,
         calificacion: null,
+        monto: MONTO_DE_PRUEBA,
         ...this.entregas.get(datos.id_publico)!,
       }))
       .sort((una, otra) => otra.entregado_en.localeCompare(una.entregado_en));

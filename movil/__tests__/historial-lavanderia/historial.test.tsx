@@ -75,7 +75,7 @@ describe('historial-lavanderia-E04: la calificación que recibió cada pedido', 
       expect(nuevo.getByText('La ropa llegó limpia.')).toBeOnTheScreen();
       expect(screen.getByTestId(`entregado-${NUEVO.id_publico}`)).toHaveProp(
         'accessibilityLabel',
-        'Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre. Calificación: 4 de 5. La ropa llegó limpia.',
+        'Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre. Cobrado: $99.00. Comisión de 20 %: $19.80. Te quedan $79.20. Calificación: 4 de 5. La ropa llegó limpia.',
       );
       const otro = within(screen.getByTestId(`entregado-${OTRO.id_publico}`));
       expect(otro.getByText('Sin calificar')).toBeOnTheScreen();
@@ -123,13 +123,49 @@ describe('historial-lavanderia-E01: la lavandería ve sus pedidos completados', 
   });
 
   // Lo que todavía no hay: el monto (DD-013, DD-020 y DD-012). La calificación recibida ya va (historial-lavanderia-E04).
-  test('historial-lavanderia-E01 — el pedido no muestra monto, que espera su respuesta', async () => {
-    dosEntregadosYUnoEnProceso();
+  test.each(PLATAFORMAS)(
+    'historial-lavanderia-E03 — (%s) cada pedido muestra lo cobrado del lavado y, debajo, la comisión con su porcentaje y lo que le queda, como los da el servidor',
+    async (plataforma) => {
+      servidor().entregar(NUEVO, {
+        entregado_en: '2026-12-04T01:30:00Z',
+        fecha: '2026-12-03',
+        monto: { lavado: '1250.00', porcentaje: '10.00', comision: '125.00', neto: '1125.00' },
+      });
+      servidor().entregar(OTRO, {
+        entregado_en: '2026-12-02T17:00:00Z',
+        fecha: '2026-12-02',
+        monto: { lavado: '99.00', porcentaje: null, comision: '0.00', neto: '99.00' },
+      });
+
+      await abrirElHistorial(plataforma);
+
+      const nuevo = within(await screen.findByTestId(`entregado-${NUEVO.id_publico}`));
+      expect(nuevo.getByTestId('monto-cobrado')).toHaveTextContent('Cobrado: $1,250.00');
+      expect(nuevo.getByTestId('monto-comision')).toHaveTextContent('Comisión de 10 %: $125.00. Te quedan $1,125.00');
+      // Sin porcentaje congelado no hay comisión (administracion-E11).
+      const otro = within(screen.getByTestId(`entregado-${OTRO.id_publico}`));
+      expect(otro.getByTestId('monto-comision')).toHaveTextContent('Sin comisión. Te quedan $99.00');
+    },
+  );
+
+  test('historial-lavanderia-E03 — un historial cuyo pedido no trae su monto está fuera del contrato: dice el mensaje general', async () => {
+    servidor().interceptar = ({ ruta }) =>
+      ruta === '/lavanderia/historial'
+        ? {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              pedidos: [
+                { id_publico: NUEVO.id_publico, folio: NUEVO.folio, entregado_en: '2026-12-04T01:30:00Z', fecha: '2026-12-03', calificacion: null },
+              ],
+            }),
+          }
+        : undefined;
 
     await abrirElHistorial('ios');
 
-    const nuevo = within(await screen.findByTestId(`entregado-${NUEVO.id_publico}`));
-    expect(nuevo.queryByText(/monto|\$/i)).not.toBeOnTheScreen();
+    expect(await screen.findByText(MENSAJES.servidor)).toBeOnTheScreen();
+    expect(screen.queryByTestId(`entregado-${NUEVO.id_publico}`)).not.toBeOnTheScreen();
   });
 
   test('historial-lavanderia-E01 — el lector de pantalla lee cada pedido completo, con su folio y su fecha', async () => {
@@ -139,7 +175,7 @@ describe('historial-lavanderia-E01: la lavandería ve sus pedidos completados', 
 
     expect(await screen.findByTestId(`entregado-${NUEVO.id_publico}`)).toHaveProp(
       'accessibilityLabel',
-      'Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre. Sin calificar.',
+      'Pedido 7KQ2M9XA, entregado el jueves 3 de diciembre. Cobrado: $99.00. Comisión de 20 %: $19.80. Te quedan $79.20. Sin calificar.',
     );
   });
 

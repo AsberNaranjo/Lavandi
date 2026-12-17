@@ -131,13 +131,41 @@ describe('historial-lavanderia-E05: pedidos del día y de la semana', () => {
 
   // Lo que todavía no hay: el ingreso total (DD-013, DD-020 y DD-012) y la calificación promedio (DD-052).
   // La calificación promedio ya va (historial-lavanderia-E08); el ingreso espera DD-013, DD-020 y DD-012.
-  test('historial-lavanderia-E05 — no muestra ingreso, que espera su respuesta', async () => {
-    servidor().estadisticas = { pedidos_del_dia: 2, pedidos_de_la_semana: 5 };
+  test.each(PLATAFORMAS)(
+    'historial-lavanderia-E07 — (%s) muestra el ingreso total de sus pedidos entregados: lo cobrado, la comisión de la plataforma y lo que le queda, como los da el servidor',
+    async (plataforma) => {
+      servidor().estadisticas = {
+        pedidos_del_dia: 2,
+        pedidos_de_la_semana: 5,
+        ingreso_total: '1250.00',
+        comision_total: '250.00',
+        ingreso_neto: '1000.00',
+      };
 
-    await abrirLasEstadisticas('ios');
+      await abrirLasEstadisticas(plataforma);
 
-    await waitFor(() => expect(cifra('del-dia').getByText('2')).toBeOnTheScreen());
-    expect(screen.queryByText(/ingreso|\$/i)).not.toBeOnTheScreen();
+      await waitFor(() => expect(cifra('del-dia').getByText('2')).toBeOnTheScreen());
+      expect(within(screen.getByTestId('ingreso-total')).getByText('$1,250.00')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('comision-total')).getByText('$250.00')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('ingreso-neto')).getByText('$1,000.00')).toBeOnTheScreen();
+      expect(screen.getByText('El ingreso es de todos tus pedidos entregados, sin el envío.')).toBeOnTheScreen();
+    },
+  );
+
+  test('historial-lavanderia-E07 — unas estadísticas sin su ingreso están fuera del contrato: dice el mensaje general', async () => {
+    servidor().interceptar = ({ ruta }) =>
+      ruta === API_DE_LAS_ESTADISTICAS
+        ? {
+            ok: true,
+            status: 200,
+            json: async () => ({ pedidos_del_dia: 2, pedidos_de_la_semana: 5, calificacion_promedio: null, numero_de_calificaciones: 0 }),
+          }
+        : undefined;
+
+    await abrirLasEstadisticas('android');
+
+    expect(await screen.findByText(MENSAJES.servidor)).toBeOnTheScreen();
+    expect(screen.queryByTestId('ingreso-total')).not.toBeOnTheScreen();
   });
 
   // Sin escenario propio: si no llegan, los mensajes generales de la app.

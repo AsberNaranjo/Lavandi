@@ -23,7 +23,11 @@ use Illuminate\Support\Facades\DB;
  *   (historial-lavanderia-E08; C-200; M12 de la auditoría del 2026-12-07, C-263): de 1 a 5 con dos decimales, y null
  *   sin ninguna.
  *
- * El ingreso total espera DD-013, DD-020 y DD-012 (historial-lavanderia-E07).
+ * - El ingreso total es el de todos sus pedidos completados, sin periodo: lo cobrado del lavado (el bruto), la comisión
+ *   de la plataforma y lo que le queda (el neto), con la regla de App\Comisiones\ComisionesDeLosPedidos
+ *   (historial-lavanderia-E07; lecturas provisionales de DD-020 y DD-013). El contrato dice "ingreso total"; se dan los
+ *   tres para que la lavandería vea cuánto le toca. Decisión técnica, en openspec/changes/historial-de-la-lavanderia/
+ *   design.md.
  */
 final class EstadisticasDeLaLavanderia
 {
@@ -32,7 +36,7 @@ final class EstadisticasDeLaLavanderia
     /**
      * Los conteos de la cuenta en ese instante; sin instante, ahora.
      *
-     * @return array{pedidos_del_dia: int, pedidos_de_la_semana: int, calificacion_promedio: float|null, numero_de_calificaciones: int}
+     * @return array{pedidos_del_dia: int, pedidos_de_la_semana: int, calificacion_promedio: float|null, numero_de_calificaciones: int, ingreso_total: string, comision_total: string, ingreso_neto: string}
      */
     public function de(Usuario $cuenta, ?CarbonImmutable $ahora = null): array
     {
@@ -41,6 +45,7 @@ final class EstadisticasDeLaLavanderia
 
         $entregas = $this->autorizacion->pedidosDeLaLavanderia($cuenta)
             ->entregados()
+            ->conSuComision()
             ->join('plazas', 'plazas.id_plazas', '=', 'pedidos.id_plazas')
             ->addSelect('plazas.zona_horaria');
 
@@ -56,6 +61,9 @@ final class EstadisticasDeLaLavanderia
                     = date_trunc('week', cast(? as timestamptz) at time zone zona_horaria)) as pedidos_de_la_semana",
                 [$instante],
             )
+            ->selectRaw('coalesce(sum(lavado), 0)::numeric(12,2) as ingreso_total')
+            ->selectRaw('coalesce(sum(comision), 0)::numeric(12,2) as comision_total')
+            ->selectRaw('coalesce(sum(neto), 0)::numeric(12,2) as ingreso_neto')
             ->sole();
 
         $calificaciones = Calificacion::query()->whereIn(
@@ -67,6 +75,9 @@ final class EstadisticasDeLaLavanderia
             'pedidos_del_dia' => (int) $conteos->pedidos_del_dia,
             'pedidos_de_la_semana' => (int) $conteos->pedidos_de_la_semana,
             ...self::promedio($calificaciones),
+            'ingreso_total' => (string) $conteos->ingreso_total,
+            'comision_total' => (string) $conteos->comision_total,
+            'ingreso_neto' => (string) $conteos->ingreso_neto,
         ];
     }
 
