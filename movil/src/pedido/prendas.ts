@@ -70,7 +70,8 @@ export async function consultarPrendas(token: string): Promise<Resultado<PrendaD
   return { ok: true, datos: filas.map(leerPrenda).filter((prenda): prenda is PrendaDelCatalogo => prenda !== null) };
 }
 
-function leerPrenda(fila: unknown): PrendaDelCatalogo | null {
+/** Una prenda del catálogo leída campo por campo; null si no es del contrato. */
+export function leerPrenda(fila: unknown): PrendaDelCatalogo | null {
   if (
     !esObjeto(fila) ||
     typeof fila.id_publico !== 'string' ||

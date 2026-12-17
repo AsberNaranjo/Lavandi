@@ -39,17 +39,53 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #13, "filt
 - **Y** la app le dice que no hay pedidos en esas fechas
 
 ### Requirement: Repetir un pedido desde el historial
-La app DEBE (MUST) ofrecer en el historial la opción de repetir un pedido.
+La app DEBE (MUST) ofrecer en el historial la opción de repetir un pedido que ya terminó. Repetir DEBE (MUST) armar un pedido nuevo con la misma lavandería, el mismo servicio, las mismas prendas y piezas, los kilos de otras prendas y las mismas direcciones, solo con lo que sigue valiendo hoy, y DEBE (MUST) seguir el recorrido del Módulo A: una ventana nueva, el resumen con los precios de hoy y el pago. Repetir NO DEBE (MUST NOT) crear ni cobrar nada por sí solo. Lo que ya no se puede copiar DEBE (MUST) decirse.
 
-Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #13, "opción de repetir pedido")
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #13, "opción de repetir pedido"); D → design.md, "Repetir un pedido" (decisiones 20 a 26), lectura provisional de DD-107 (BR-25)
+
+Implementación provisional del 2026-12-15, recomendación de Claude; DD-107 sigue abierta: qué se copia y desde qué estados lo puede cambiar EL CLIENTE, y entonces estos escenarios entran como `MODIFIED`.
 
 #### Scenario: historial-E05 — El usuario repite un pedido entregado
-- **DADO** un pedido del usuario en estado Entregado
-- **CUANDO** el usuario elige repetirlo
-- **ENTONCES** la app abre un pedido nuevo con los datos del pedido original que fije la respuesta pendiente
-- **Y** el pedido nuevo sigue el recorrido del Módulo A hasta el pago
+- **DADO** un pedido del usuario en estado Entregado, cuya lavandería sigue recibiendo pedidos, con su servicio, sus prendas, sus kilos de otras prendas y una dirección que sigue en la zona de servicio de la lavandería
+- **CUANDO** el usuario elige "Repetir pedido" en su historial
+- **ENTONCES** la app abre el paso del servicio de un pedido nuevo con la misma lavandería, el mismo servicio, las mismas prendas y piezas, los mismos kilos de otras prendas y la misma recogida y entrega ya elegidas, y sin ventana
+- **Y** el pedido nuevo sigue el recorrido del Módulo A: la persona elige una fecha y una hora, revisa el resumen y paga; hasta el resumen no se crea ningún pedido ni se cobra nada
 
-SIN RESPUESTA — bloquea: historial-E05 (BR-25: qué se repite exactamente —lavandería, servicios, dirección— y desde qué estados; DD-107)
+Criterio: A43-6
+
+#### Scenario: historial-E19 — Lo que ya no se ofrece se avisa y no se copia
+- **DADO** un pedido entregado con una prenda que ya salió del catálogo, o con un servicio que la lavandería ya no ofrece
+- **CUANDO** el usuario lo repite
+- **ENTONCES** la prenda no se copia y la app dice cuál y cuántas piezas eran; las demás prendas sí se copian (C-298 y C-299)
+- **Y** el servicio que ya no se ofrece no viene elegido: la app lo dice y la persona elige otro
+
+#### Scenario: historial-E20 — Una dirección que ya no sirve se pide de nuevo
+- **DADO** un pedido entregado cuya recogida o entrega ya se borró o ya no está en la zona de servicio de la plaza de la lavandería
+- **CUANDO** el usuario lo repite
+- **ENTONCES** esa dirección no viene elegida en el paso de la dirección, y la app dice por qué y ofrece buscar otra lavandería
+- **Y** la que sigue sirviendo sí viene elegida; si el pedido se entregó en otra dirección, la entrega se pide aparte
+
+#### Scenario: historial-E21 — La lavandería que ya no recibe pedidos
+- **DADO** un pedido entregado cuya lavandería está suspendida, dada de baja o en una plaza que ya no opera
+- **CUANDO** el usuario lo repite
+- **ENTONCES** la app dice que esa lavandería ya no recibe pedidos y ofrece elegir otra
+- **Y** no empieza ningún pedido
+
+#### Scenario: historial-E22 — El precio es el de hoy
+- **DADO** un pedido entregado y, después, un cambio en el precio por kilo de su lavandería o en el precio de una prenda de la libreta
+- **CUANDO** el usuario lo repite y acepta el resumen
+- **ENTONCES** el precio estimado del paso del servicio, del resumen y del pedido nuevo es el de hoy, no el del pedido original
+- **Y** el pedido original no cambia
+
+Criterio: A43-6
+
+#### Scenario: historial-E23 — Solo el dueño repite un pedido que ya terminó
+- **DADO** un pedido del usuario en Entregado, Cancelado o Rechazado, otro que espera su pago o sigue en curso, y uno de otra cuenta
+- **CUANDO** el usuario ve su historial o pide repetirlos a la API
+- **ENTONCES** el historial ofrece "Repetir pedido" solo en el que ya terminó, y la API responde 409 en el que no ha terminado
+- **Y** el de otra cuenta responde igual que uno que no existe
+
+Criterio: SEG-3
 
 ### Requirement: Calificación del servicio de 1 a 5 estrellas
 La app DEBE (MUST) dejar al usuario calificar el servicio de su pedido con 1 a 5 estrellas y un comentario opcional. La API DEBE (MUST) rechazar cualquier otro valor y cualquier pedido que no sea del usuario.

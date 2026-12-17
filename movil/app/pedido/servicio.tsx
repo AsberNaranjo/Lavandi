@@ -20,6 +20,10 @@
 // corregida (C-233). Del mock no entran elegir varios tipos (DD-098) ni la nota del precio al pesar: lo que pasa si al
 // pesar sale otra cantidad no está decidido (DD-012).
 //
+// Un pedido que se repite desde "Mis pedidos" (historial-E05) llega con el servicio, las prendas y los kilos del pedido
+// anterior ya elegidos, con los precios de hoy, y arriba lo dice; si la lavandería ya no ofrece ese servicio o una prenda
+// salió de la lista, también lo dice, y no la elige (historial-E19).
+//
 // Sin lavandería en el pedido en curso, por ejemplo con un enlace directo, no hay qué elegir: lleva a la pantalla
 // principal, donde se elige la lavandería (cercanas-E15).
 import { Redirect, useRouter } from 'expo-router';
@@ -27,6 +31,7 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { useRegresar } from '../../src/navegacion/regresar';
+import { AvisosDeLaRepeticion } from '../../src/pedido/AvisosDeLaRepeticion';
 import { DesgloseDelPrecio } from '../../src/pedido/DesgloseDelPrecio';
 import { ajustarKilos, centavosDeTexto, pesosEnTexto } from '../../src/pedido/kilos';
 import { ListaDePrendas } from '../../src/pedido/ListaDePrendas';
@@ -35,7 +40,15 @@ import { elegirServicio, limitesDeKilos, usePedidoEnCurso } from '../../src/pedi
 import { estimar, piezasQueLleva, prendasDelServicio, type PrendaElegida } from '../../src/pedido/prendas';
 import { RUTA_DE_FECHA_Y_HORA } from '../../src/pedido/rutas';
 import { SelectorDeKilos } from '../../src/pedido/SelectorDeKilos';
-import { lineaDeLoQueLlevas, pasoDelPedido, TEXTOS_DE_LAS_PRENDAS, TEXTOS_DEL_PEDIDO } from '../../src/pedido/textos';
+import {
+  lineaDeLoQueLlevas,
+  pasoDelPedido,
+  prendasQueYaNoEstan,
+  repetimosTuPedido,
+  servicioQueYaNoSeOfrece,
+  TEXTOS_DE_LAS_PRENDAS,
+  TEXTOS_DEL_PEDIDO,
+} from '../../src/pedido/textos';
 import { usePrendas } from '../../src/pedido/usePrendas';
 import type { CodigoDeServicio } from '../../src/perfil/api';
 import { Boton } from '../../src/piezas/Boton';
@@ -121,6 +134,19 @@ export default function SeleccionDeServicio() {
       }
     >
       <Presentacion titulo={TEXTOS_DEL_PEDIDO.tituloDelServicio} texto={pedido.lavanderia.nombre} alineacion="inicio" />
+      {pedido.repeticion ? (
+        <AvisosDeLaRepeticion
+          introduccion={repetimosTuPedido(pedido.repeticion.folio)}
+          avisos={[
+            ...(pedido.repeticion.servicioQueYaNoSeOfrece
+              ? [servicioQueYaNoSeOfrece(pedido.lavanderia.nombre, pedido.repeticion.servicioQueYaNoSeOfrece)]
+              : []),
+            ...(pedido.repeticion.prendasQueYaNoEstan.length > 0
+              ? [prendasQueYaNoEstan(pedido.repeticion.prendasQueYaNoEstan)]
+              : []),
+          ]}
+        />
+      ) : null}
       <View style={estilos.opciones} testID="opciones-de-servicio">
         {pedido.lavanderia.servicios.map((opcion) => (
           <OpcionDeServicio

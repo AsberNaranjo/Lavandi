@@ -2,10 +2,10 @@
 // pedidos del usuario, con el token de la sesión, y, si hay filtro, solo los de un rango de días. El servidor solo
 // entrega los del usuario (historial-E02): los confirmados, con su folio, y los que esperan su pago, sin folio y con el
 // pago que esperan, para pagarlos desde la lista (pago-E31). Cada pedido trae lo que pinta la lista: el folio, la fecha,
-// la lavandería, el estado y su calificación del servicio, si ya la tiene (historial-E06), y el repartidor que lo
-// entregó, si hay a quién calificar (historial-E11 y E16). Y las dos calificaciones de un pedido, cada una de 1 a 5
-// estrellas con un comentario opcional: la del servicio (historial-E06 a E08) y la del repartidor (historial-E14;
-// C-200), con el "Contrato de la API: la calificación" de
+// la lavandería, el estado y su calificación del servicio, si ya la tiene (historial-E06), el repartidor que lo
+// entregó, si hay a quién calificar (historial-E11 y E16), y si se puede repetir (historial-E05 y E23). Y las dos
+// calificaciones de un pedido, cada una de 1 a 5 estrellas con un comentario opcional: la del servicio (historial-E06 a
+// E08) y la del repartidor (historial-E14; C-200), con el "Contrato de la API: la calificación" de
 // openspec/changes/historial-y-calificacion/design.md. Como las demás consultas, nunca lanza: devuelve un Resultado.
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
@@ -78,6 +78,11 @@ export interface PedidoDelHistorial {
    * manda cuenta como sin repartidor.
    */
   repartidor: { calificacion: CalificacionDelPedido | null } | null;
+  /**
+   * Si su dueño lo puede repetir (historial-E05 y E23): lo decide el servidor, que lo ofrece en un pedido que ya terminó.
+   * Un servidor que no lo manda cuenta como que no.
+   */
+  se_puede_repetir: boolean;
 }
 
 /**
@@ -150,6 +155,7 @@ function leerPedido(datos: unknown): PedidoDelHistorial | null {
     calificacion,
     por_pagar: leerPorPagar(datos.por_pagar),
     repartidor,
+    se_puede_repetir: datos.se_puede_repetir === true,
   };
 }
 

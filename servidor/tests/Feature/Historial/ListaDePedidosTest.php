@@ -212,6 +212,8 @@ class ListaDePedidosTest extends TestCase
             'por_pagar' => null,
             // Con repartidor que calificar solo el entregado por su repartidor, y sin calificar (historial-E11 y E16).
             'repartidor' => $estado['codigo'] === EstadoPedido::ENTREGADO ? ['calificacion' => null] : null,
+            // Se repite el que ya terminó; el que sigue en curso, no (historial-E23).
+            'se_puede_repetir' => $estado['codigo'] === EstadoPedido::ENTREGADO,
         ];
     }
 

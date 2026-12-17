@@ -31,7 +31,15 @@ export const TEXTOS_DEL_HISTORIAL = {
   calificar: 'Calificar',
   // Con el servicio ya calificado, falta el repartidor (historial-E11; C-200).
   calificarAlRepartidor: 'Calificar al repartidor',
+  // En un pedido que ya terminó (historial-E05 y E23). El mock A13 dice "Repetir", junto a un ícono que la tarjeta no
+  // lleva: sin él, se dice completo, como el contrato ("opción de repetir pedido").
+  repetir: 'Repetir pedido',
 } as const;
+
+/** "Repetir el pedido 3HT8W2QZ": lo que lee el lector de pantalla en el enlace de cada tarjeta. */
+export function repetirParaLeer(folio: string): string {
+  return `Repetir el pedido ${folio}`;
+}
 
 // La pantalla de calificación (historial-E06 a E08, E11 y E14), con los textos del mock A14: el servicio y el
 // repartidor que entregó el pedido, cada uno opcional (C-200, que responde DD-052, en la variante "Lavandería y

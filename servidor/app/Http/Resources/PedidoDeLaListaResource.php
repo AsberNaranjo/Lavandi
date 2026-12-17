@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Pedido;
 use App\Pedidos\PagoPendiente;
+use App\Pedidos\RepeticionDelPedido;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -14,6 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * (historial-E06). Uno que espera su pago no tiene folio y lleva el pago que espera, para pagarlo desde la lista
  * (pago-E31). Y el repartidor que se puede calificar, con su calificación si ya la hizo: solo en un pedido que
  * entregó su repartidor (historial-E11, E14 y E16; C-200). Del repartidor no lleva ningún dato más que esa calificación.
+ * Y si su dueño lo puede repetir (historial-E23).
  * La forma exacta está en App\Http\Controllers\Api\PedidosController.
  *
  * La fecha es la de la recolección en la hora de la plaza, la misma que "ventana.fecha" del resumen
@@ -59,6 +61,8 @@ class PedidoDeLaListaResource extends JsonResource
                 ? null
                 : new CalificacionResource($this->calificacionDelServicio),
             'por_pagar' => PagoPendiente::de($this->resource)?->paraLaApp(),
+            // Si su dueño lo puede repetir: ya terminó (historial-E23; App\Pedidos\RepeticionDelPedido).
+            'se_puede_repetir' => RepeticionDelPedido::sePuede($this->resource),
             // null si no hay repartidor que calificar: sin entregar, sin repartidor o entregado por otra cuenta.
             'repartidor' => $this->entregado_por_su_repartidor
                 ? [

@@ -20,9 +20,10 @@ M = 5 h, L = 12 h.
 
 ## 3. Bloqueadas: no entran al sprint hasta cerrar su fila
 
-3.3 y 3.4 se desbloquearon el 2026-12-15 con C-200 (DD-052), en la rama `feat/calificar-al-repartidor`.
+3.3 y 3.4 se desbloquearon el 2026-12-15 con C-200 (DD-052), en la rama `feat/calificar-al-repartidor`. 3.1 se construyó
+el 2026-12-15 con la lectura provisional de DD-107 (design.md, "Repetir un pedido"), en la rama `feat/pedidos-repetir`.
 
-- [ ] 3.1 historial-E05 (bloqueada: BR-25): repetir un pedido con los datos que se copien del original — test: `movil/__tests__/historial/repetir.test.tsx` — tamaño S
+- [x] 3.1 historial-E05 e historial-E19 a E23 (desbloqueadas con la implementación provisional de DD-107; la DD sigue abierta): repetir un pedido que terminó, con lo que se copia del original revisado contra hoy (`GET /api/pedidos/{id_publico}/repeticion`, `se_puede_repetir` en el historial) y el recorrido normal del pedido nuevo — test: `servidor/tests/Feature/Historial/RepetirPedidoTest.php` y `movil/__tests__/historial/repetir.test.tsx` — tamaño M
 - [ ] 3.2 historial-E10 (bloqueada: BR-25): desde qué estado y hasta cuándo se califica — test: `servidor/tests/Feature/Historial/CuandoSeCalificaTest.php` — tamaño S
 - [x] 3.3 historial-E11 e historial-E14 a E18 (desbloqueadas: C-200): calificar al repartidor que entregó el pedido, en su fila, una vez y solo el dueño; el historial dice si hay repartidor que calificar; no cuenta para la lavandería; su promedio en sus estadísticas, en su ficha de la administración y en el panel — test: `servidor/tests/Feature/Historial/QuienRecibeLaCalificacionTest.php` — tamaño S
 - [x] 3.4 historial-E11, E14, E15 y E16 (desbloqueadas: C-200): una o dos calificaciones en la pantalla, según lo que falte; "Calificar al repartidor" en la tarjeta; el promedio en la ficha de la administración — test: `movil/__tests__/historial/quien-recibe.test.tsx` y `movil/__tests__/administracion/repartidores.test.tsx` — tamaño S

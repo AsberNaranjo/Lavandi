@@ -14,6 +14,9 @@
 // pedido que creó el servidor, para pagarlo sin crear otro. Si el servidor rechaza la ventana o una dirección
 // (confirmacion-E08 y E15), lleva el rechazo para que lo diga el paso al que regresa la app; lo demás del pedido queda
 // intacto.
+//
+// Un pedido que se repite desde "Mis pedidos" (historial-E05 e historial-E19 a E23) empieza con lo que se copió del
+// original y con lo que ya no se pudo copiar, para avisarlo en el paso donde se elige otra vez (repetirPedido()).
 import { useSyncExternalStore } from 'react';
 
 import type { Ventana } from '../agenda/api';
@@ -21,6 +24,7 @@ import type { Direccion, Rechazo } from '../direcciones/api';
 import type { CodigoDeServicio, PerfilDeLavanderia } from '../perfil/api';
 import { ajustarKilos, KILOS_POR_OMISION, type LimitesDeKilos } from './kilos';
 import { GRUPO_POR_SERVICIO, type PrendaElegida } from './prendas';
+import type { PorQueYaNoSirve, PrendaQueYaNoEsta, RepeticionDelPedido } from './repeticion';
 
 /**
  * La lavandería del pedido, con los servicios que ofrece para elegir uno (perfil-lavanderia-E11) y, si el servidor los
@@ -35,7 +39,8 @@ export interface PedidoEnCurso {
   servicio: CodigoDeServicio | null;
   /**
    * Los kilos aproximados de otras prendas, las que no están en la libreta (C-296 y C-298; confirmacion-E16), elegidos
-   * con el servicio: 0 si no lleva otras, o null mientras no se elige el servicio.
+   * con el servicio: 0 si no lleva otras, o null mientras no se elige el servicio. Un pedido que se repite sin servicio
+   * (historial-E19) trae aquí los del original, para cuando se elija.
    */
   kilos: number | null;
   /** Las prendas de la libreta que agregó y cuántas piezas de cada una (C-298 y C-299), del grupo de su servicio. */
@@ -61,6 +66,22 @@ export interface PedidoEnCurso {
   ventanaRechazada?: VentanaRechazada;
   /** La recogida o la entrega que el servidor rechazó al aceptar el resumen, con su motivo (confirmacion-E08 y E15). */
   direccionesRechazadas?: Partial<Record<ParaQueEsLaDireccion, DireccionRechazada>>;
+  /** Si repite un pedido de "Mis pedidos", de cuál y lo que ya no se pudo copiar (historial-E05 y E19 a E21). */
+  repeticion?: Repeticion;
+}
+
+/** Lo que el pedido en curso recuerda del pedido que repite, para decirlo en cada paso. */
+export interface Repeticion {
+  /** El folio del pedido que repite. */
+  folio: string | null;
+  /** Las prendas que salieron del catálogo y no se copiaron (historial-E19). */
+  prendasQueYaNoEstan: PrendaQueYaNoEsta[];
+  /** El nombre del servicio del pedido, si la lavandería ya no lo ofrece: la persona elige otro (historial-E19). */
+  servicioQueYaNoSeOfrece: string | null;
+  /** La recogida o la entrega que ya no sirve para la lavandería, con su motivo: la persona elige otra (historial-E20). */
+  direccionesQueYaNoSirven: Partial<Record<ParaQueEsLaDireccion, PorQueYaNoSirve>>;
+  /** Si el pedido se entregó en la misma dirección de la recogida. */
+  entregaEnLaRecogida: boolean;
 }
 
 /**
@@ -112,6 +133,48 @@ export function empezarPedido({ id_publico, nombre, servicios, kilos, monto_mini
     kilos: null,
     prendas: [],
     ventana: null,
+  });
+}
+
+/**
+ * Empieza un pedido que repite otro de "Mis pedidos" (historial-E05), con la lavandería y sus precios de hoy y lo que se
+ * copió del original: el servicio, si la lavandería todavía lo ofrece; las prendas que siguen en el catálogo, del grupo
+ * del servicio, con sus piezas; los kilos de otras prendas, ajustados a los límites de hoy; y la recogida y la entrega
+ * que siguen sirviendo, que el paso de la dirección muestra elegidas y vuelve a mandar al servidor. Sin ventana: la
+ * persona elige una nueva. Lo que no se copió queda en repeticion, para avisarlo (historial-E19 y E20). Si había otro
+ * pedido en curso, lo reemplaza.
+ */
+export function repetirPedido(lavanderiaDeHoy: LavanderiaDelPedido, copia: RepeticionDelPedido, folio: string | null): void {
+  const { id_publico, nombre, servicios, kilos, monto_minimo } = lavanderiaDeHoy;
+  const lavanderia = { id_publico, nombre, servicios, kilos: kilos ?? null, monto_minimo: monto_minimo ?? null };
+  const ofrecido = copia.servicio.se_ofrece
+    ? servicios.find(({ codigo }) => codigo === copia.servicio.codigo)
+    : undefined;
+  const limites = limitesDeKilos(lavanderia);
+  // Los kilos de otras prendas solo van con un servicio por kilo; sin servicio, se quedan para cuando se elija.
+  const deOtras = copia.kilos && copia.kilos > 0 ? ajustarKilos(copia.kilos, limites) : 0;
+  const kilosDelPedido = ofrecido ? (ofrecido.unidad.codigo === 'kg' ? deOtras : 0) : deOtras || null;
+  const prendas = ofrecido
+    ? copia.prendas.filter(({ prenda }) => prenda.grupo === GRUPO_POR_SERVICIO[ofrecido.codigo])
+    : copia.prendas;
+  const yaNoSirven = Object.fromEntries(
+    Object.entries(copia.direcciones_que_ya_no_sirven).filter(([, motivo]) => motivo !== null),
+  ) as Repeticion['direccionesQueYaNoSirven'];
+  poner({
+    lavanderia,
+    servicio: ofrecido?.codigo ?? null,
+    kilos: kilosDelPedido,
+    prendas,
+    ventana: null,
+    recogida: copia.recogida ?? undefined,
+    entrega: copia.entrega ?? undefined,
+    repeticion: {
+      folio,
+      prendasQueYaNoEstan: copia.prendas_que_ya_no_estan,
+      servicioQueYaNoSeOfrece: ofrecido ? null : copia.servicio.nombre,
+      direccionesQueYaNoSirven: yaNoSirven,
+      entregaEnLaRecogida: copia.entrega_en_la_recogida,
+    },
   });
 }
 

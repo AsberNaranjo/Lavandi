@@ -274,7 +274,8 @@ class ConfirmarPedidoTest extends TestCase
             ->all();
 
         $this->assertContains('POST api/pedidos', $rutas);
-        // Las de consultar son el pedido y el historial de la cuenta (historial-y-calificacion, historial-E01). Las otras
+        // Las de consultar son el pedido, el historial de la cuenta (historial-y-calificacion, historial-E01) y lo que se
+        // copia de un pedido para repetirlo (historial-E05), que no crea nada. Las otras
         // que escriben son la calificación del servicio (historial-E06) y la del repartidor (historial-E14), que solo
         // guardan la calificación, y la cancelación de su dueño (estados-E28), que solo lleva un pedido confirmado a
         // cancelado: abajo se ve que ninguna confirma nada.
@@ -287,6 +288,7 @@ class ConfirmarPedidoTest extends TestCase
                 'POST api/pedidos/{pedido}/calificacion',
                 'POST api/pedidos/{pedido}/calificacion-del-repartidor',
                 'POST api/pedidos/{pedido}/cancelar',
+                'GET api/pedidos/{pedido}/repeticion',
             ],
         )));
 
