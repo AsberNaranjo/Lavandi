@@ -51,6 +51,7 @@ use Illuminate\Support\Str;
  *              "recogida": { ...la dirección... } | null, la dirección guardada, con la forma de
  *              "entrega": { ...la dirección... } | null,  GET /api/direcciones/{id_publico}; la misma en las dos si se
  *                                                         entregó en la recogida. null si ya no sirve (historial-E20)
+ *              "entrega_en_la_recogida": true,            si el pedido se entregó en la misma dirección de la recogida
  *              "direcciones_que_ya_no_sirven": {
  *                "recogida": null | "direccion_borrada" | "fuera_de_la_zona_de_servicio"
  *                            | "fuera_de_la_plaza_de_la_lavanderia",

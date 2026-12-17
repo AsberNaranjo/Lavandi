@@ -111,7 +111,7 @@ final class RepeticionDelPedido
      * La recogida y la entrega guardadas de las que salieron las copias del pedido, si siguen sirviendo para la
      * lavandería, y el motivo de cada una que ya no sirve.
      *
-     * @return array{recogida: array<string, mixed>|null, entrega: array<string, mixed>|null, direcciones_que_ya_no_sirven: array{recogida: string|null, entrega: string|null}}
+     * @return array{recogida: array<string, mixed>|null, entrega: array<string, mixed>|null, entrega_en_la_recogida: bool, direcciones_que_ya_no_sirven: array{recogida: string|null, entrega: string|null}}
      */
     private function direcciones(Usuario $usuario, Pedido $pedido, Lavanderia $lavanderia, Request $peticion): array
     {
@@ -127,7 +127,12 @@ final class RepeticionDelPedido
             [$resultado[$campo], $motivos[$campo]] = $revisadas[$id];
         }
 
-        return [...$resultado, 'direcciones_que_ya_no_sirven' => $motivos];
+        return [
+            ...$resultado,
+            // Se entregó en la misma dirección de la recogida: la app no pide la entrega aparte.
+            'entrega_en_la_recogida' => count($revisadas) === 1,
+            'direcciones_que_ya_no_sirven' => $motivos,
+        ];
     }
 
     /**

@@ -90,6 +90,7 @@ class RepetirPedidoTest extends TestCase
         $guardada = $this->direccionComoLaDaLaApi($recogida);
         $respuesta->assertJsonPath('repeticion.recogida', $guardada);
         $respuesta->assertJsonPath('repeticion.entrega', $guardada);
+        $respuesta->assertJsonPath('repeticion.entrega_en_la_recogida', true);
         $respuesta->assertJsonPath('repeticion.direcciones_que_ya_no_sirven', ['recogida' => null, 'entrega' => null]);
 
         // Repetir no crea un pedido ni toca el original: el pedido nuevo nace en el resumen, con su pago.
@@ -107,7 +108,8 @@ class RepetirPedidoTest extends TestCase
         $this->repetir($this->cuenta, $pedido->id_publico)
             ->assertOk()
             ->assertJsonPath('repeticion.recogida', $this->direccionComoLaDaLaApi($recogida))
-            ->assertJsonPath('repeticion.entrega', $this->direccionComoLaDaLaApi($entrega));
+            ->assertJsonPath('repeticion.entrega', $this->direccionComoLaDaLaApi($entrega))
+            ->assertJsonPath('repeticion.entrega_en_la_recogida', false);
     }
 
     #[TestDox('historial-E19: una prenda que ya no está activa en el catálogo no se copia: vuelve aparte, con su nombre y sus piezas, para avisarlo; las demás sí se copian')]
@@ -152,6 +154,8 @@ class RepetirPedidoTest extends TestCase
             ->assertOk()
             ->assertJsonPath('repeticion.recogida', $this->direccionComoLaDaLaApi($recogida))
             ->assertJsonPath('repeticion.entrega', null)
+            // Para que la app pida la entrega aparte, y no la dé por entregada en la recogida.
+            ->assertJsonPath('repeticion.entrega_en_la_recogida', false)
             ->assertJsonPath('repeticion.direcciones_que_ya_no_sirven', [
                 'recogida' => null,
                 'entrega' => 'fuera_de_la_zona_de_servicio',
