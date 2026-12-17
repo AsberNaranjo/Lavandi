@@ -13,6 +13,7 @@ use App\Cobro\PasarelaStripe;
 use App\Cobro\SinDatosDeTarjeta;
 use App\Finanzas\ConciliacionConLaPasarela;
 use App\Indicadores\Rango;
+use App\Models\ClientePasarela;
 use App\Models\EventoPasarela;
 use App\Models\MovimientoPasarela;
 use App\Models\Pago;
@@ -120,7 +121,11 @@ class PasarelaStripeTest extends TestCase
             $this->assertSame(['card', 'oxxo'], $sesion['allowed_payment_method_types']);
             $this->assertSame(['pago' => $cobro->id_publico], $sesion['metadata']);
             $this->assertSame(['metadata' => ['pago' => $cobro->id_publico]], $sesion['payment_intent_data']);
-            $this->assertSame($pedido->usuario->correo, $sesion['customer_email']);
+            // La sesión es del cliente de Stripe de la cuenta, con la casilla para guardar la tarjeta (perfil-usuario-E07;
+            // pago-E06). El correo lo toma Checkout del cliente: customer_email ya no va.
+            $this->assertSame($this->clienteDe($pedido), $sesion['customer']);
+            $this->assertSame(['payment_method_save' => 'enabled'], $sesion['saved_payment_method_options']);
+            $this->assertArrayNotHasKey('customer_email', $sesion);
             $this->assertSame('es-419', $sesion['locale']);
             $this->assertSame((string) $hora->addMinutes(70)->getTimestamp(), $sesion['expires_at']);
             // Stripe regresa a una página del servidor, que lleva a la app (DireccionDeRegreso).
@@ -141,7 +146,7 @@ class PasarelaStripeTest extends TestCase
         $montos = ['180.00' => '18000', '1234.56' => '123456', '0.10' => '10', '0.29' => '29', '99999.99' => '9999999'];
 
         foreach (array_keys($montos) as $monto) {
-            $this->stripe()->crearOrden($this->cobroPendiente($this->pedidoPorPagar(), (string) $monto));
+            $this->stripe()->crearOrden($this->cobroPendiente($this->pedidoPorPagar(), (string) $monto), CargasDeStripe::CLIENTE);
         }
 
         $enviados = Http::recorded()->map(function (array $par): string {
@@ -160,15 +165,15 @@ class PasarelaStripeTest extends TestCase
         $hora = CarbonImmutable::now()->utc()->startOfHour()->addHour();
 
         $this->travelTo($hora->addMinute());
-        $this->stripe()->crearOrden($cobro);
+        $this->stripe()->crearOrden($cobro, CargasDeStripe::CLIENTE);
         $this->travelTo($hora->addMinutes(9)->addSeconds(59));
-        $this->stripe()->crearOrden($cobro);
+        $this->stripe()->crearOrden($cobro, CargasDeStripe::CLIENTE);
         // Otro bloque.
         $this->travelTo($hora->addMinutes(10));
-        $this->stripe()->crearOrden($cobro);
+        $this->stripe()->crearOrden($cobro, CargasDeStripe::CLIENTE);
         // El mismo bloque, pero el cobro ya tenía otra orden: es otro intento.
         $cobro->forceFill(['pasarela' => Pago::PASARELA_STRIPE, 'id_pasarela_orden' => 'cs_test_otra'])->save();
-        $this->stripe()->crearOrden($cobro->fresh());
+        $this->stripe()->crearOrden($cobro->fresh(), CargasDeStripe::CLIENTE);
 
         [$primera, $reintento, $otroBloque, $otraOrden] = Http::recorded()->map(fn (array $par): array => [
             'llave' => $par[0]->header('Idempotency-Key')[0] ?? null,
@@ -283,7 +288,7 @@ class PasarelaStripeTest extends TestCase
         foreach (['llave-del-entorno-de-prueba', 'llave-de-otro-entorno-de-prueba'] as $llave) {
             $this->configuracionDelEntorno('pasarela', ['PASARELA' => 'stripe', 'PASARELA_STRIPE_LLAVE' => $llave]);
 
-            app(Pasarelas::class)->configurada()->crearOrden($this->cobroPendiente($this->pedidoPorPagar()));
+            app(Pasarelas::class)->configurada()->crearOrden($this->cobroPendiente($this->pedidoPorPagar()), CargasDeStripe::CLIENTE);
         }
 
         $this->assertSame(
@@ -350,7 +355,7 @@ class PasarelaStripeTest extends TestCase
         }
 
         try {
-            $this->stripe()->crearOrden($this->cobroPendiente($this->pedidoPorPagar()));
+            $this->stripe()->crearOrden($this->cobroPendiente($this->pedidoPorPagar()), CargasDeStripe::CLIENTE);
             $this->fail('Con la llave rechazada no debió haber sesión.');
         } catch (PasarelaNoDisponible $error) {
             $this->assertStringContainsString('401', $error->getMessage());
@@ -709,6 +714,18 @@ class PasarelaStripeTest extends TestCase
         return DB::transaction(fn (): ?string => app(EfectoDelAviso::class)->aplicar($this->stripe(), $aviso));
     }
 
+    /**
+     * El cliente de Stripe de la cuenta del pedido, ya guardado, como el de una cuenta que pagó antes: el checkout no le
+     * pide otro a Stripe. Crearlo la primera vez se prueba en Tests\Feature\Pago\TarjetasConStripeTest.
+     */
+    private function clienteDe(Pedido $pedido): string
+    {
+        return ClientePasarela::query()->firstOrCreate(
+            ['id_usuarios' => $pedido->id_usuarios, 'pasarela' => Pago::PASARELA_STRIPE],
+            ['id_pasarela_cliente' => 'cus_prueba_'.$pedido->usuario->id_publico],
+        )->id_pasarela_cliente;
+    }
+
     private function stripe(): PasarelaStripe
     {
         return app(Pasarelas::class)->porCodigo(PasarelaStripe::CODIGO);
@@ -723,6 +740,7 @@ class PasarelaStripeTest extends TestCase
     {
         /** @var Usuario $cuenta */
         $cuenta = $pedido->usuario;
+        $this->clienteDe($pedido);
         $this->app['auth']->forgetGuards();
 
         return $this->withToken($cuenta->createToken('app')->plainTextToken)->postJson('/api/pagos/checkout', [

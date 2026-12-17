@@ -251,7 +251,7 @@ class BarridoContraFugasTest extends TestCase
             default => $this->administracion,
         };
 
-        $pedidos = $direcciones = $lavanderias = $pagos = $repartidores = $usuarios = [];
+        $pedidos = $direcciones = $lavanderias = $pagos = $repartidores = $usuarios = $tarjetas = [];
         $datosAjenos = [];
 
         foreach ($ajenas as $marca) {
@@ -265,6 +265,10 @@ class BarridoContraFugasTest extends TestCase
             $lavanderias[$cadena['lavanderia']->id_publico] = "la lavandería {$marca}";
             $repartidores[$cadena['repartidor']->id_publico] = "el repartidor {$marca}";
             $usuarios[$cadena['usuario']->id_publico] = "el usuario {$marca}";
+            // La tarjeta que guardó en la pasarela el usuario de cada cadena (perfil-usuario-E20).
+            $tarjeta = $this->tarjetaGuardadaDe($cadena['usuario']);
+            $tarjetas[$tarjeta] = "la tarjeta guardada del usuario {$marca}";
+            $datosAjenos[$tarjeta] = "la tarjeta guardada del usuario {$marca}";
             // Al usuario, el perfil de las lavanderías es público; a los socios, una lavandería ajena no. Se juntan con +,
             // que conserva las llaves: un teléfono es una llave entera, y ... la renumeraría.
             $datosAjenos += $this->datosDeLaCadena($marca, conLoPublico: ! $esUsuario);
@@ -310,6 +314,8 @@ class BarridoContraFugasTest extends TestCase
             'usuario' => $usuarios,
             // Las rutas que lo llevan son de la administración: a los otros roles les responden 403 con cualquier valor.
             'reembolso' => [$this->reembolso->id_publico => 'el reembolso del cobro de la plaza Dos'],
+            // Las rutas de los métodos de pago son del Módulo A: a los otros roles les responden 403 con cualquier valor.
+            'tarjeta' => $tarjetas,
             ...$ajenoDeLaOtraAdministracion,
         ];
 

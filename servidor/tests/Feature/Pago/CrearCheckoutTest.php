@@ -57,9 +57,10 @@ class CrearCheckoutTest extends TestCase
             'pago' => ['monto' => '1.00', 'estado' => Pago::PAGADO],
         ])->assertOk();
 
+        // La primera vez que la cuenta paga, la pasarela crea su cliente (perfil-usuario-E07) y después la orden.
         $peticiones = $this->pasarelaSimulada()->peticiones();
-        $this->assertCount(1, $peticiones);
-        $this->assertSame('crear_orden', $peticiones[0]['operacion']);
+        $this->assertSame(['crear_cliente', 'crear_orden'], array_column($peticiones, 'operacion'));
+        $peticiones = array_slice($peticiones, 1);
         $this->assertSame(self::MONTO_DE_PRUEBA, $peticiones[0]['monto']);
         $this->assertSame($cobro->id_publico, $peticiones[0]['pago']);
 

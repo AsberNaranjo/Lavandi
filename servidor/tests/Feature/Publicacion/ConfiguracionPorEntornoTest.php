@@ -119,7 +119,7 @@ class ConfiguracionPorEntornoTest extends TestCase
         foreach (['llave-del-entorno-de-prueba', 'llave-de-otro-entorno-de-prueba'] as $llave) {
             $this->configuracionDelEntorno('pasarela', ['PASARELA' => 'simulada', 'PASARELA_SIMULADA_LLAVE' => $llave]);
 
-            app(Pasarelas::class)->configurada()->crearOrden($this->cobroPendiente($this->pedidoPorPagar()));
+            app(Pasarelas::class)->configurada()->crearOrden($this->cobroPendiente($this->pedidoPorPagar()), 'cliente-de-prueba');
         }
 
         $this->assertSame(

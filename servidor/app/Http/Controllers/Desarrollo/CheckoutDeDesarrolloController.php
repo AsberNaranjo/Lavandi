@@ -21,15 +21,23 @@ use Illuminate\Validation\Rule;
  *     GET  /desarrollo/pasarela/checkout/{orden}   el cobro de la orden, con los botones Aprobar y Rechazar
  *     POST /desarrollo/pasarela/checkout/{orden}   resultado=aprobado|rechazado
  *
+ * Como el checkout de Stripe con el cliente de la cuenta, muestra las tarjetas que el cliente de la orden ya guardó y, al
+ * aprobar, ofrece guardar la tarjeta de prueba para la próxima vez (perfil-usuario-E07; pago-E06).
+ *
  * Cada botón manda el aviso simulado por el mismo camino del webhook (App\Cobro\Desarrollo\CobroSimulado::avisar(), que
  * lo entrega a App\Cobro\RecepcionDeAvisos) y después regresa a la app por su dirección de regreso, con el resultado y el
  * cobro (App\Cobro\DireccionDeRegreso). Sin dirección de regreso, la página le pide a la persona regresar a la app.
  */
 class CheckoutDeDesarrolloController extends Controller
 {
-    public function mostrar(string $orden): Response
+    public function mostrar(string $orden, PasarelaSimulada $simulada): Response
     {
-        return response()->view('desarrollo.checkout', ['cobro' => $this->cobroDeLaOrden($orden)]);
+        $cliente = $simulada->clienteDeLaOrden($orden);
+
+        return response()->view('desarrollo.checkout', [
+            'cobro' => $this->cobroDeLaOrden($orden),
+            'tarjetas' => $cliente === null ? [] : $simulada->tarjetasGuardadas($cliente),
+        ]);
     }
 
     public function resultado(
@@ -37,15 +45,24 @@ class CheckoutDeDesarrolloController extends Controller
         string $orden,
         CobroSimulado $cobroSimulado,
         DireccionDeRegreso $regreso,
+        PasarelaSimulada $simulada,
     ): RedirectResponse|Response {
         $cobro = $this->cobroDeLaOrden($orden);
-        $resultado = $peticion->validate([
+        $datos = $peticion->validate([
             'resultado' => ['required', Rule::in([EventoPasarela::APROBADO, EventoPasarela::RECHAZADO])],
-        ])['resultado'];
+            'guardar_tarjeta' => ['nullable', 'boolean'],
+        ]);
+        $resultado = $datos['resultado'];
 
         $cobroSimulado->avisar($cobro, $resultado);
 
         $aprobado = $resultado === EventoPasarela::APROBADO;
+        $cliente = $simulada->clienteDeLaOrden($orden);
+
+        // Como la casilla del checkout de Stripe: la tarjeta se guarda solo si el pago se aprobó.
+        if ($aprobado && ($datos['guardar_tarjeta'] ?? false) && $cliente !== null) {
+            $simulada->guardarTarjeta($cliente);
+        }
         $direccion = $aprobado ? $regreso->exito($cobro) : $regreso->error($cobro);
 
         if ($direccion !== null) {

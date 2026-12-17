@@ -15,13 +15,17 @@ use Illuminate\Support\Str;
  * docs.stripe.com/mobile/digital-goods/checkout, consultada el 2026-12-12).
  *
  *     GET /pasarela/regreso?resultado=exito|error&pago=<id_publico del cobro>
+ *     GET /pasarela/regreso?resultado=exito|error&tarjeta=nueva      del checkout para guardar una tarjeta
+ *                                                                   (perfil-usuario-E19)
  *
- *     302  a <PASARELA_REGRESO>?resultado=…&pago=…: la vista de navegador de la app la reconoce y se cierra
+ *     302  a <PASARELA_REGRESO>?resultado=…&pago=… (o &tarjeta=nueva): la vista de navegador de la app la reconoce y se
+ *          cierra
  *     200  sin PASARELA_REGRESO, una página que pide volver a la app
- *     404  un resultado o un cobro que no tienen la forma esperada: no se redirige a ningún otro lado
+ *     404  un resultado, un cobro o una tarjeta que no tienen la forma esperada: no se redirige a ningún otro lado
  *
- * No lleva sesión: la abre el navegador del checkout. No lee ni cambia ningún cobro, así que regresar no confirma nada
- * (pago-E07): la app consulta el cobro (pago-E08). La declara pública App\Autorizacion\Autorizacion::rutasSinSesion().
+ * No lleva sesión: la abre el navegador del checkout. No lee ni cambia ningún cobro ni ninguna tarjeta, así que regresar
+ * no confirma nada (pago-E07): la app consulta el cobro (pago-E08) o vuelve a pedir sus tarjetas. La declara pública
+ * App\Autorizacion\Autorizacion::rutasSinSesion().
  */
 class RegresoDelCheckoutController extends Controller
 {
@@ -29,12 +33,16 @@ class RegresoDelCheckoutController extends Controller
     {
         $resultado = $peticion->query('resultado');
         $cobro = $peticion->query('pago');
+        $deLaTarjeta = $cobro === null && $peticion->query('tarjeta') === DireccionDeRegreso::TARJETA_NUEVA;
 
-        if (! in_array($resultado, DireccionDeRegreso::RESULTADOS, true) || ! is_string($cobro) || ! Str::isUlid($cobro)) {
+        if (! in_array($resultado, DireccionDeRegreso::RESULTADOS, true)
+            || (! $deLaTarjeta && (! is_string($cobro) || ! Str::isUlid($cobro)))) {
             abort(404);
         }
 
-        $direccion = $regreso->haciaLaApp($resultado, Str::lower($cobro));
+        $direccion = $deLaTarjeta
+            ? $regreso->haciaLaAppDeLaTarjeta($resultado)
+            : $regreso->haciaLaApp($resultado, Str::lower($cobro));
 
         if ($direccion !== null) {
             return redirect()->away($direccion);

@@ -5,6 +5,7 @@ namespace App\Cobro;
 use App\Models\EventoPasarela;
 use App\Models\Pago;
 use App\Models\Reembolso;
+use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Cache;
@@ -34,7 +35,11 @@ use Illuminate\Support\Str;
  *   el que ya hizo, y no hace otro (pago-E26). Las pruebas pueden dejarla sin responder a los reembolsos, como una
  *   pasarela caída; hacer el reembolso y perder la respuesta, como una falla a medias; o mandar el aviso del reembolso
  *   antes de responder, como puede pasar con Stripe;
- * - avisa de un reembolso que cambió, como refund.updated de Stripe (ADR-0024, adenda del 2026-12-15).
+ * - avisa de un reembolso que cambió, como refund.updated de Stripe (ADR-0024, adenda del 2026-12-15);
+ * - tiene un cliente por cuenta, el mismo aunque se le pida dos veces, como Stripe con su llave de idempotencia, y sus
+ *   tarjetas guardadas: las lista, las quita y, como la casilla de su checkout o su modo setup, guarda una de prueba
+ *   (perfil-usuario-E07, E18 y E19; adenda del 2026-12-15 de ADR-0024, la de los métodos de pago). Su página para
+ *   guardar una tarjeta es la de desarrollo del propio servidor, /desarrollo/pasarela/tarjeta/{cliente}.
  *
  * Las órdenes y los pagos de sus libros viven en la caché de la aplicación, no en la base: no son de la plataforma, sino
  * de la pasarela, y así duran entre una petición y otra en local, como los de una pasarela real. En las pruebas, la
@@ -63,10 +68,19 @@ final class PasarelaSimulada implements Pasarela
     /** Las órdenes cuya persona eligió pagar en efectivo y cuya ficha espera el pago, en la caché. */
     private const FICHAS = 'pasarela-simulada:fichas';
 
+    /** Sus clientes, por el id_publico de la cuenta, en la caché. */
+    private const CLIENTES = 'pasarela-simulada:clientes';
+
+    /** El cliente de cada orden, en la caché. */
+    private const CLIENTES_DE_LAS_ORDENES = 'pasarela-simulada:clientes-de-las-ordenes';
+
+    /** Las tarjetas guardadas, por su referencia, con su cliente, en la caché. */
+    private const TARJETAS = 'pasarela-simulada:tarjetas';
+
     /**
      * Las peticiones que recibió, en orden.
      *
-     * @var list<array{operacion: string, autorizacion: string, orden?: string, monto?: string, pago?: string, desde?: string, hasta?: string, reembolso?: string}>
+     * @var list<array{operacion: string, autorizacion: string, orden?: string, monto?: string, pago?: string, desde?: string, hasta?: string, reembolso?: string, cliente?: string, cuenta?: string, tarjeta?: string}>
      */
     private array $peticiones = [];
 
@@ -99,7 +113,7 @@ final class PasarelaSimulada implements Pasarela
         return self::CODIGO;
     }
 
-    public function crearOrden(Pago $cobro): OrdenDePasarela
+    public function crearOrden(Pago $cobro, string $idCliente): OrdenDePasarela
     {
         $autorizacion = $this->autorizacion();
         $orden = 'orden-simulada-'.Str::lower((string) Str::ulid());
@@ -110,11 +124,127 @@ final class PasarelaSimulada implements Pasarela
             'orden' => $orden,
             'monto' => (string) $cobro->monto,
             'pago' => $cobro->id_publico,
+            'cliente' => $idCliente,
         ];
 
         Cache::forever(self::ORDENES, [...$this->ordenes(), $orden => ['monto' => (string) $cobro->monto, 'pago' => $cobro->id_publico]]);
+        Cache::forever(self::CLIENTES_DE_LAS_ORDENES, [...Cache::get(self::CLIENTES_DE_LAS_ORDENES, []), $orden => $idCliente]);
 
         return new OrdenDePasarela($orden, $this->urlDelCheckout($orden));
+    }
+
+    /**
+     * El cliente de la cuenta: uno nuevo la primera vez y, después, el mismo, como Stripe con la llave de idempotencia de
+     * la cuenta.
+     */
+    public function crearCliente(Usuario $cuenta): string
+    {
+        $this->peticiones[] = [
+            'operacion' => 'crear_cliente',
+            'autorizacion' => $this->autorizacion(),
+            'cuenta' => $cuenta->id_publico,
+        ];
+
+        $clientes = Cache::get(self::CLIENTES, []);
+        $cliente = $clientes[$cuenta->id_publico] ?? 'cliente-simulado-'.Str::lower((string) Str::ulid());
+        Cache::forever(self::CLIENTES, [...$clientes, $cuenta->id_publico => $cliente]);
+
+        return $cliente;
+    }
+
+    /**
+     * La página de desarrollo del propio servidor donde se guarda una tarjeta de prueba en el cliente, como el modo setup
+     * del checkout de Stripe.
+     */
+    public function checkoutParaGuardarTarjeta(string $idCliente): string
+    {
+        $this->peticiones[] = [
+            'operacion' => 'checkout_para_guardar_tarjeta',
+            'autorizacion' => $this->autorizacion(),
+            'cliente' => $idCliente,
+        ];
+
+        return route('desarrollo.pasarela.tarjeta', $idCliente);
+    }
+
+    /**
+     * Las tarjetas del cliente en sus libros, en el orden en que se guardaron.
+     */
+    public function tarjetasGuardadas(string $idCliente): array
+    {
+        $this->peticiones[] = [
+            'operacion' => 'tarjetas_guardadas',
+            'autorizacion' => $this->autorizacion(),
+            'cliente' => $idCliente,
+        ];
+
+        $tarjetas = [];
+
+        foreach (Cache::get(self::TARJETAS, []) as $id => $tarjeta) {
+            if ($tarjeta['cliente'] === $idCliente) {
+                $tarjetas[] = new TarjetaGuardada((string) $id, $tarjeta['marca'], $tarjeta['ultimos4'], $tarjeta['mes'], $tarjeta['anio']);
+            }
+        }
+
+        return $tarjetas;
+    }
+
+    /**
+     * La tarjeta deja sus libros, como el detach de Stripe.
+     */
+    public function quitarTarjeta(string $idTarjeta): void
+    {
+        $this->peticiones[] = [
+            'operacion' => 'quitar_tarjeta',
+            'autorizacion' => $this->autorizacion(),
+            'tarjeta' => $idTarjeta,
+        ];
+
+        $tarjetas = Cache::get(self::TARJETAS, []);
+        unset($tarjetas[$idTarjeta]);
+
+        Cache::forever(self::TARJETAS, $tarjetas);
+    }
+
+    /**
+     * Guarda en el cliente una tarjeta de prueba, con una referencia nueva, como la casilla del checkout de Stripe o su
+     * modo setup. Para las pruebas y las páginas de desarrollo. No es una petición del servidor: es lo que hace la
+     * persona en la página de la pasarela.
+     */
+    public function guardarTarjeta(
+        string $idCliente,
+        string $marca = 'visa',
+        string $ultimos4 = '4242',
+        int $mes = 12,
+        int $anio = 2034,
+    ): TarjetaGuardada {
+        $id = 'tarjeta-simulada-'.Str::lower((string) Str::ulid());
+
+        Cache::forever(self::TARJETAS, [...Cache::get(self::TARJETAS, []), $id => [
+            'cliente' => $idCliente,
+            'marca' => $marca,
+            'ultimos4' => $ultimos4,
+            'mes' => $mes,
+            'anio' => $anio,
+        ]]);
+
+        return new TarjetaGuardada($id, $marca, $ultimos4, $mes, $anio);
+    }
+
+    /**
+     * El cliente de una orden suya, o null si no es suya. Para la página de checkout de desarrollo.
+     */
+    public function clienteDeLaOrden(string $idOrden): ?string
+    {
+        return Cache::get(self::CLIENTES_DE_LAS_ORDENES, [])[$idOrden] ?? null;
+    }
+
+    /**
+     * Si el cliente es suyo. Para la página de desarrollo que guarda una tarjeta.
+     */
+    public function esSuCliente(string $idCliente): bool
+    {
+        return in_array($idCliente, Cache::get(self::CLIENTES, []), true);
     }
 
     /**
@@ -457,7 +587,7 @@ final class PasarelaSimulada implements Pasarela
     /**
      * Las peticiones que recibió, para las pruebas.
      *
-     * @return list<array{operacion: string, autorizacion: string, orden?: string, monto?: string, pago?: string, desde?: string, hasta?: string, reembolso?: string}>
+     * @return list<array{operacion: string, autorizacion: string, orden?: string, monto?: string, pago?: string, desde?: string, hasta?: string, reembolso?: string, cliente?: string, cuenta?: string, tarjeta?: string}>
      */
     public function peticiones(): array
     {

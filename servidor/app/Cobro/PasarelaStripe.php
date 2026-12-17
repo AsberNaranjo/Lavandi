@@ -5,6 +5,7 @@ namespace App\Cobro;
 use App\Models\EventoPasarela;
 use App\Models\Pago;
 use App\Models\Reembolso;
+use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -131,14 +132,14 @@ final class PasarelaStripe implements Pasarela
      * POST /v1/checkout/sessions, con su llave de idempotencia: la sesión por el monto del cobro. Devuelve su id, que se
      * guarda como la orden del cobro, y su URL (grado E, /api/checkout/sessions/create).
      */
-    public function crearOrden(Pago $cobro): OrdenDePasarela
+    public function crearOrden(Pago $cobro, string $idCliente): OrdenDePasarela
     {
         $bloque = $this->bloqueDeAhora();
 
         $respuesta = $this->enviar('crear la sesión', fn (PendingRequest $api): Response => $api
             ->asForm()
             ->withHeaders(['Idempotency-Key' => $this->llaveDeIdempotencia($cobro, $bloque)])
-            ->post('/v1/checkout/sessions', $this->sesion($cobro, $bloque)));
+            ->post('/v1/checkout/sessions', $this->sesion($cobro, $idCliente, $bloque)));
 
         $id = $respuesta->json('id');
         $url = $respuesta->json('url');
@@ -148,6 +149,116 @@ final class PasarelaStripe implements Pasarela
         }
 
         return new OrdenDePasarela($id, $url);
+    }
+
+    /**
+     * POST /v1/customers con el correo de la cuenta y su id_publico en la metadata, y una llave de idempotencia de la
+     * cuenta: pedirlo otra vez dentro de las 24 horas en que Stripe guarda la llave devuelve el mismo cliente (grado E,
+     * /api/customers/create y /api/idempotent_requests, consultadas el 2026-12-15, SIN VERIFICAR). Después de eso, lo
+     * que evita un segundo cliente es la fila de clientes_pasarela (App\Cobro\ClienteDeLaCuenta).
+     */
+    public function crearCliente(Usuario $cuenta): string
+    {
+        $respuesta = $this->enviar('crear el cliente', fn (PendingRequest $api): Response => $api
+            ->asForm()
+            ->withHeaders(['Idempotency-Key' => 'cliente:'.$cuenta->id_publico])
+            ->post('/v1/customers', [
+                'email' => $cuenta->correo,
+                'metadata' => ['cuenta' => $cuenta->id_publico],
+            ]));
+
+        return self::textoNoVacio($respuesta->json('id'))
+            ?? throw new PasarelaNoDisponible('Stripe no devolvió el cliente.');
+    }
+
+    /**
+     * POST /v1/checkout/sessions en modo setup: una página de Stripe donde la persona escribe una tarjeta para guardarla en
+     * su cliente, sin cobrarle (grado E, /payments/checkout/save-and-reuse y /api/checkout/sessions/create, consultadas
+     * el 2026-12-15, SIN VERIFICAR):
+     *
+     * - solo tarjeta (allowed_payment_method_types), en pesos: currency la pide el modo setup cuando no van los métodos, y
+     *   va igual por si acaso;
+     * - payment_method_data.allow_redisplay=always, para que el checkout del siguiente cobro la muestre: sin él, Checkout
+     *   decide el valor, y solo muestra las que tienen always;
+     * - cuándo vence, como la del cobro, y las páginas de regreso del servidor con tarjeta=nueva.
+     *
+     * Sin llave de idempotencia: no cobra nada, y con ella un segundo intento en el mismo bloque recibiría la sesión ya
+     * completada.
+     */
+    public function checkoutParaGuardarTarjeta(string $idCliente): string
+    {
+        $respuesta = $this->enviar('crear la sesión para guardar la tarjeta', fn (PendingRequest $api): Response => $api
+            ->asForm()
+            ->post('/v1/checkout/sessions', [
+                'mode' => 'setup',
+                'currency' => 'mxn',
+                'customer' => $idCliente,
+                'allowed_payment_method_types' => ['card'],
+                'payment_method_data' => ['allow_redisplay' => 'always'],
+                'locale' => self::IDIOMA,
+                'expires_at' => CarbonImmutable::now()->addMinutes(self::VIGENCIA_DEL_CHECKOUT_EN_MINUTOS)->getTimestamp(),
+                'success_url' => $this->regreso->paginaDeLaTarjeta('exito'),
+                'cancel_url' => $this->regreso->paginaDeLaTarjeta('error'),
+            ]));
+
+        return self::textoNoVacio($respuesta->json('url'))
+            ?? throw new PasarelaNoDisponible('Stripe no devolvió la sesión para guardar la tarjeta.');
+    }
+
+    /**
+     * GET /v1/customers/{id}/payment_methods?type=card, hasta 100: las tarjetas del cliente, con su marca, sus últimos
+     * cuatro y su vencimiento (grado E, /api/payment_methods/customer_list, consultada el 2026-12-15, SIN VERIFICAR). Un
+     * cliente que Stripe no tiene responde 404: ninguna. Una que no trae esos datos completos no se muestra.
+     */
+    public function tarjetasGuardadas(string $idCliente): array
+    {
+        $respuesta = $this->enviar(
+            'leer las tarjetas guardadas',
+            fn (PendingRequest $api): Response => $api->get('/v1/customers/'.rawurlencode($idCliente).'/payment_methods', [
+                'type' => 'card',
+                'limit' => self::SESIONES_POR_PAGINA,
+            ]),
+            seAceptaQueNoExista: true,
+        );
+
+        if ($respuesta->notFound()) {
+            return [];
+        }
+
+        $metodos = array_filter((array) $respuesta->json('data'), is_array(...));
+
+        return array_values(array_filter(array_map(self::tarjetaDe(...), $metodos)));
+    }
+
+    /**
+     * POST /v1/payment_methods/{id}/detach: la tarjeta deja su cliente, para siempre; ya no se puede usar ni volver a
+     * ligar (grado E, /api/payment_methods/detach, consultada el 2026-12-15, SIN VERIFICAR).
+     */
+    public function quitarTarjeta(string $idTarjeta): void
+    {
+        $this->enviar('quitar la tarjeta', fn (PendingRequest $api): Response => $api
+            ->asForm()
+            ->post('/v1/payment_methods/'.rawurlencode($idTarjeta).'/detach'));
+    }
+
+    /**
+     * La tarjeta de un método de pago de la lista: su id, y de su card, brand, last4, exp_month y exp_year. Uno al que le
+     * falte alguno, ninguna.
+     *
+     * @param  array<array-key, mixed>  $metodo
+     */
+    private static function tarjetaDe(array $metodo): ?TarjetaGuardada
+    {
+        $id = self::textoNoVacio($metodo['id'] ?? null);
+        $tarjeta = is_array($metodo['card'] ?? null) ? $metodo['card'] : [];
+        $marca = self::textoNoVacio($tarjeta['brand'] ?? null);
+        $ultimos4 = self::textoNoVacio($tarjeta['last4'] ?? null);
+        $mes = $tarjeta['exp_month'] ?? null;
+        $anio = $tarjeta['exp_year'] ?? null;
+
+        return $id !== null && $marca !== null && $ultimos4 !== null && is_int($mes) && is_int($anio)
+            ? new TarjetaGuardada($id, $marca, $ultimos4, $mes, $anio)
+            : null;
     }
 
     /**
@@ -535,13 +646,20 @@ final class PasarelaStripe implements Pasarela
 
     /**
      * El cuerpo de la sesión, como formulario: modo de pago, un solo concepto por el monto del cobro en centavos y en
-     * pesos, tarjeta y OXXO, el correo de la cuenta para el checkout y el vale, el idioma, cuándo vence, las páginas de
-     * regreso del servidor y el cobro en la metadata de la sesión y de su intento de pago (grado E,
+     * pesos, tarjeta y OXXO, el cliente de Stripe de la cuenta, la casilla para guardar la tarjeta, el idioma, cuándo
+     * vence, las páginas de regreso del servidor y el cobro en la metadata de la sesión y de su intento de pago (grado E,
      * /api/checkout/sessions/create). Ningún dato de tarjeta.
+     *
+     * Con customer, Checkout toma el correo del cliente, que se creó con el de la cuenta, y lo muestra sin dejar cambiarlo;
+     * customer_email ya no va (grado E, /api/checkout/sessions/create, customer). Con
+     * saved_payment_method_options.payment_method_save=enabled, Checkout muestra la casilla para guardar la tarjeta; la
+     * que se guarda queda con allow_redisplay=always y, por omisión, el siguiente checkout del mismo cliente muestra
+     * solo esas (allow_redisplay_filters). El vale de OXXO no se guarda: es un pago en efectivo, cada uno con su
+     * referencia (grado E, /payments/checkout/save-during-payment, consultada el 2026-12-15, SIN VERIFICAR).
      *
      * @return array<string, mixed>
      */
-    private function sesion(Pago $cobro, int $bloque): array
+    private function sesion(Pago $cobro, string $idCliente, int $bloque): array
     {
         $metadata = ['pago' => $cobro->id_publico];
 
@@ -552,7 +670,8 @@ final class PasarelaStripe implements Pasarela
                 'quantity' => 1,
             ]],
             'allowed_payment_method_types' => self::METODOS,
-            'customer_email' => $cobro->pedido->usuario->correo,
+            'customer' => $idCliente,
+            'saved_payment_method_options' => ['payment_method_save' => 'enabled'],
             'locale' => self::IDIOMA,
             'expires_at' => $bloque + (self::BLOQUE_DE_LA_LLAVE_EN_MINUTOS + self::VIGENCIA_DEL_CHECKOUT_EN_MINUTOS) * 60,
             'success_url' => $this->regreso->paginaDelServidor('exito', $cobro),

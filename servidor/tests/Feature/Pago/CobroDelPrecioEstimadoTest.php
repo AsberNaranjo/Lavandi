@@ -64,9 +64,10 @@ class CobroDelPrecioEstimadoTest extends TestCase
         $this->assertNull($cobro->pagado_en);
 
         // La orden de la pasarela es por el precio estimado, no por lo que mandó la app.
+        // Antes de la orden, la pasarela crea el cliente de la cuenta, que paga por primera vez (perfil-usuario-E07).
         $peticiones = $this->pasarelaSimulada()->peticiones();
-        $this->assertCount(1, $peticiones);
-        $this->assertSame('crear_orden', $peticiones[0]['operacion']);
+        $this->assertSame(['crear_cliente', 'crear_orden'], array_column($peticiones, 'operacion'));
+        $peticiones = array_slice($peticiones, 1);
         $this->assertSame(self::PRECIO_ESTIMADO_DE_PRUEBA, $peticiones[0]['monto']);
         $this->assertSame($peticiones[0]['orden'], $cobro->id_pasarela_orden);
 

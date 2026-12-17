@@ -50,6 +50,8 @@ class FilaDeOperacionConPlazaTest extends TestCase
         // logos_prensa y envios_formulario, la landing (openspec/changes/landing/design.md, tareas 4.0, 4.0b y 5.4),
         // y prendas, el catálogo de la libreta, uno para todas las plazas
         // (openspec/changes/resumen-y-confirmacion/design.md, "Las prendas del pedido", decisión 1; C-298 y C-299).
+        // clientes_pasarela reemplaza a metodos_pago_guardados, que no nació: las tarjetas viven en la pasarela (adenda
+        // del 2026-12-15 de ADR-0024, la de los métodos de pago).
         $this->assertEqualsCanonicalizing([
             'roles',
             'tipos_servicio',
@@ -65,7 +67,7 @@ class FilaDeOperacionConPlazaTest extends TestCase
             'dispositivos',
             'actividad_usuarios',
             'eventos_pasarela',
-            'metodos_pago_guardados',
+            'clientes_pasarela',
             'movimientos_pasarela',
             'testimonios',
             'logos_prensa',

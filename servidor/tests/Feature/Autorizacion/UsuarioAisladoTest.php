@@ -109,6 +109,8 @@ class UsuarioAisladoTest extends TestCase
     {
         // Las rutas de las descargas son del Módulo D: la de una cuenta de administración (administracion-app-E62).
         $descarga = $this->descargaDeLaAdministracion(Usuario::factory()->conRol(Rol::ADMINISTRACION)->create());
+        // La tarjeta que Beto guardó en la pasarela, para las rutas de los métodos de pago (perfil-usuario-E20).
+        $tarjetaDeBeto = $this->tarjetaGuardadaDe($this->beto);
 
         return $this->fugasDe(
             $this->ana,
@@ -128,6 +130,7 @@ class UsuarioAisladoTest extends TestCase
                 'reporte' => [ReporteSoporte::create(['id_usuarios' => $this->beto->getKey(), 'mensaje' => 'Reporte de Beto.'])->id_publico => 'un reporte de Beto'],
                 // Las rutas de un reembolso son del Módulo D (pago-E27): al usuario le responden 403 con cualquier valor.
                 'reembolso' => [Reembolso::create(['id_pagos' => $this->pedidoDeBeto->cobro->getKey(), 'monto' => '10.00', 'estado' => Reembolso::PENDIENTE])->id_publico => 'un reembolso del cobro de Beto'],
+                'tarjeta' => [$tarjetaDeBeto => 'la tarjeta guardada de Beto'],
             ],
             // El perfil de las lavanderías es público en el Módulo A (Módulo A #5); el catálogo, de todos; el formato de
             // una descarga y una categoría del A.5, de las rutas de la administración que llegan con la tarea 17.1 de
@@ -135,6 +138,7 @@ class UsuarioAisladoTest extends TestCase
             publicos: ['lavanderia' => $this->lavanderia->id_publico, 'codigo_postal' => '00000', 'formato' => 'csv', 'categoria' => 'operaciones'],
             datosAjenos: [
                 $descarga->id_publico => 'el id_publico de la descarga de la administración',
+                $tarjetaDeBeto => 'la tarjeta guardada de Beto',
                 $this->pedidoDeBeto->id_publico => 'el id_publico del pedido de Beto',
                 $this->pedidoDeBeto->folio => 'el folio del pedido de Beto',
                 $this->pedidoDeBeto->cobro->id_publico => 'el id_publico del cobro del pedido de Beto',
