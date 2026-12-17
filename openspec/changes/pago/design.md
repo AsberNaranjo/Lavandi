@@ -331,13 +331,22 @@ ADR-0010. Ninguna cambia la spec ni un ADR.
     con la opción `experimentalLauncherActivity` de Android, que la app no usa, así que `app.config.ts` no cambia.
 16. **Cómo se abre el checkout** (tarea 4.1, `movil/src/pago/checkout.ts`): con la dirección de regreso,
     `openAuthSessionAsync(checkout.url, checkout.regreso)`; en iPhone, con `{ preferEphemeralSession: true }`, y en
-    Android sin opciones, porque la de iPhone no aplica ahí. Si el servidor no tiene `PASARELA_REGRESO`
+    Android, desde el 2026-12-17, con `{ createTask: false }`, como explica el final de este punto. Si el servidor no tiene `PASARELA_REGRESO`
     (`checkout.regreso` en `null`), `openBrowserAsync(checkout.url)`, la alternativa de la adenda: la persona cierra la
     vista al terminar. La app nunca usa `Linking.openURL` para el checkout: saldría a Safari o a Chrome.
+    **Por qué `createTask: false` en Android.** La librería no puede cerrar la pestaña de Chrome. Por omisión la abre en
+    una ventana aparte, y después de pagar quedaba abierta por detrás de la app, con el número, el vencimiento y el
+    código de la tarjeta escritos (grado B, en el emulador:
+    `vault/evidencias/estados/recorrido-completo-en-emulador-2026-12-17.md`). En la misma ventana de la app, Android la
+    cierra al volver. Si la persona sale a media compra y regresa por Recientes, la página sigue ahí con las dos formas;
+    si regresa por el ícono, las dos dicen "No se completó el pago" y ofrecen intentar de nuevo. Lo que se pierde: con
+    la ventana aparte, la página vieja todavía se podía buscar en Recientes. Se revierte quitando la opción en
+    `movil/src/pago/checkout.ts`.
 17. **Cualquier regreso lleva a la espera del cobro** (tarea 4.1). Según el código de `expo-web-browser` 58.1.0 (grado
     B, `movil/node_modules/expo-web-browser/src/WebBrowser.ts`), en iPhone la sesión termina con `success` y la URL de
     regreso, o con `cancel` si la persona cierra la vista; en Android, con `success` y la URL si llega el enlace, o con
-    `dismiss` cuando la app vuelve al frente. Cómo se comporta cada sistema en un teléfono real es grado E, `SIN
+    `dismiss` cuando la app vuelve al frente. En el emulador de Android, el regreso lleva a la espera y de ahí a "¡Pedido
+    confirmado!" (grado B, 2026-12-17, la misma evidencia); en un teléfono real y en iPhone sigue en grado E, `SIN
     VERIFICAR`. La app no lee el resultado ni la URL: con los cuatro pasa a "Procesando pago", que pregunta al servidor
     (pago-E07). Por qué también al cerrar la vista: la persona pudo pagar y cerrarla antes del regreso, y el servidor es
     el que sabe.

@@ -116,14 +116,14 @@ describe('pago-E02: la app pide el checkout y lo abre dentro de la app', () => {
     expect(navegador.openBrowserAsync).not.toHaveBeenCalled();
   });
 
-  test('pago-E02 — (android) abre la URL del checkout con openAuthSessionAsync y la dirección de regreso, sin la opción de iPhone', async () => {
+  test('pago-E02 — (android) abre la URL del checkout con openAuthSessionAsync y la dirección de regreso, en la misma ventana de la app (createTask: false), para que la página con la tarjeta se cierre al volver', async () => {
     const abrirFuera = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await abrirElPago('android');
 
     await pagar();
 
     await waitFor(() => expect(navegador.openAuthSessionAsync).toHaveBeenCalledTimes(1));
-    expect(navegador.openAuthSessionAsync.mock.calls[0]).toEqual([URL_DEL_CHECKOUT, REGRESO]);
+    expect(navegador.openAuthSessionAsync.mock.calls[0]).toEqual([URL_DEL_CHECKOUT, REGRESO, { createTask: false }]);
     // Dentro de la app: ni Chrome ni otra app.
     expect(abrirFuera).not.toHaveBeenCalled();
     expect(navegador.openBrowserAsync).not.toHaveBeenCalled();
