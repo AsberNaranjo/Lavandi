@@ -37,6 +37,7 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 - [[auditoria-ub-mode-2026-12-09]] — **la estructura del código con los principios de ub-mode**: CRAP, duplicados y mutaciones medidos, dominio y tipos, idempotencia, calidad de las pruebas y reglas escritas dos veces, con los 10 arreglos que más valen (C-271)
 - [[concilio-2026-11-24]] — **qué falta del contrato y quién lo bloquea**: el inventario de las 27 specs, los votos del concilio de agentes, las decisiones 40 a 68 y los paquetes de trabajo (C-244, C-245)
 - [[pago-stripe-sandbox-2026-12-14]] — **el pago con Stripe probado en su sandbox**: tarjeta aprobada, OXXO pagado y tarjeta rechazada, con sus avisos; lo que falta de la tarea 3.3 (C-281)
+- [[recorrido-completo-en-emulador-2026-12-17]] — **el pedido de punta a punta en Android, en el emulador**: cliente, lavandería y repartidor, con pago y devolución de prueba, los rechazos, y las cuatro fallas que salieron y se corrigieron. Falta en teléfono real y en iPhone
 - [[consultas-a-nominatim-y-photon]] — **lo que devuelve OpenStreetMap en el territorio**, para que el pin llene la dirección (C-291): las consultas reales en Torreón, Durango y Matamoros, su política de uso y el empate con el catálogo
 
 ## Negocio (Fase 2)
