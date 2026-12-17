@@ -5,6 +5,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { TituloDeSeccion } from '../piezas/TituloDeSeccion';
+import { letra } from '../tema/letra';
 import { color, espaciado, radio, tipografia } from '../tema/theme';
 import type { ServicioDeLavanderia } from './api';
 import { precioEnTexto, TEXTOS_DEL_PERFIL } from './textos';
@@ -20,8 +21,8 @@ export function ServiciosYPrecios({ servicios }: { servicios: ServicioDeLavander
             testID={`servicio-${servicio.codigo}`}
             style={[estilos.fila, indice > 0 ? estilos.filaSiguiente : null]}
           >
-            <Text style={estilos.nombre}>{servicio.nombre}</Text>
-            <Text style={estilos.precio}>{precioEnTexto(servicio)}</Text>
+            <Text style={[estilos.nombre, letra('cuerpo', 'semifuerte')]}>{servicio.nombre}</Text>
+            <Text style={[estilos.precio, letra('cuerpo', 'regular')]}>{precioEnTexto(servicio)}</Text>
           </View>
         ))}
       </View>
@@ -56,7 +57,6 @@ const estilos = StyleSheet.create({
     flexShrink: 1,
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo,
-    fontWeight: tipografia.peso.semifuerte,
   },
   precio: {
     color: color.semantico.texto,

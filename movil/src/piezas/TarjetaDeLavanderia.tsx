@@ -7,6 +7,7 @@
 // acción es siempre "Ver perfil".
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, radio, tipografia } from '../tema/theme';
 
 interface Propiedades {
@@ -27,10 +28,10 @@ export function TarjetaDeLavanderia({ nombre, detalle, alTocar, testID }: Propie
     >
       {({ pressed }) => (
         <>
-          <Text style={estilos.nombre}>{nombre}</Text>
-          <Text style={estilos.detalle}>{detalle}</Text>
+          <Text style={[estilos.nombre, letra('titulares', 'fuerte')]}>{nombre}</Text>
+          <Text style={[estilos.detalle, letra('cuerpo', 'regular')]}>{detalle}</Text>
           <View style={estilos.pie}>
-            <Text style={[estilos.accion, pressed && estilos.accionPresionada]}>Ver perfil</Text>
+            <Text style={[estilos.accion, letra('cuerpo', 'fuerte'), pressed && estilos.accionPresionada]}>Ver perfil</Text>
           </View>
         </>
       )}
@@ -55,7 +56,6 @@ const estilos = StyleSheet.create({
   nombre: {
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo_grande,
-    fontWeight: tipografia.peso.fuerte,
   },
   detalle: {
     color: color.semantico.texto_suave,
@@ -67,7 +67,6 @@ const estilos = StyleSheet.create({
   accion: {
     color: color.semantico.accion,
     fontSize: tipografia.escala.cuerpo,
-    fontWeight: tipografia.peso.fuerte,
   },
   // Sobre la superficie hundida, el color de acción queda debajo de 4.5:1; el de acción presionado sí llega, como en el
   // botón de texto (Boton.tsx y __tests__/tema/tema.test.ts).

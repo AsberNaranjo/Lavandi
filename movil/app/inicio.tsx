@@ -37,6 +37,7 @@ import { Pantalla } from '../src/piezas/Pantalla';
 import { TarjetaDeLavanderia } from '../src/piezas/TarjetaDeLavanderia';
 import { Titulo } from '../src/piezas/Titulo';
 import { CerrarSesion } from '../src/sesion/CerrarSesion';
+import { letra } from '../src/tema/letra';
 import { color, espaciado, radio, tipografia } from '../src/tema/theme';
 
 export default function Inicio() {
@@ -74,7 +75,7 @@ export default function Inicio() {
           <AvisoDeLaBusqueda estado={estado} permitir={permitir} reintentar={reintentar} />
         )}
         {estado.fase === 'lista' ? (
-          <Text style={estilos.resumen}>{resumenDeLasCercanas(lavanderias.length, estado.enZonaDeServicio)}</Text>
+          <Text style={[estilos.resumen, letra('cuerpo', 'regular')]}>{resumenDeLasCercanas(lavanderias.length, estado.enZonaDeServicio)}</Text>
         ) : null}
       </View>
       {estado.fase === 'error' ? (

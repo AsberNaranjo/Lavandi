@@ -30,6 +30,7 @@ import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { Titulo } from '../../src/piezas/Titulo';
+import { letra } from '../../src/tema/letra';
 import { color, espaciado, tipografia } from '../../src/tema/theme';
 
 export default function PerfilDeLavanderia() {
@@ -54,7 +55,7 @@ export default function PerfilDeLavanderia() {
       {estado.fase === 'cargando' ? (
         <View style={estilos.cargando}>
           <ActivityIndicator color={color.semantico.accion} />
-          <Text style={estilos.suave}>{TEXTOS_DEL_PERFIL.cargando}</Text>
+          <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DEL_PERFIL.cargando}</Text>
         </View>
       ) : null}
       {estado.fase === 'error' ? (
@@ -65,7 +66,7 @@ export default function PerfilDeLavanderia() {
           <FotosDeLaLavanderia fotos={perfil.fotos} />
           <View style={estilos.presentacion}>
             <Titulo alineacion="inicio">{perfil.nombre}</Titulo>
-            <Text style={estilos.suave}>
+            <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>
               {calificacionDelPerfil(perfil.calificacion_promedio, perfil.numero_de_calificaciones)}
             </Text>
           </View>

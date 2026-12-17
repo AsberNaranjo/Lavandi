@@ -4,6 +4,7 @@
 // tokens (ADR-0013). Área táctil mínima de 48.
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, radio, tipografia } from '../tema/theme';
 
 interface Propiedades {
@@ -24,7 +25,7 @@ export function OpcionDeFiltro({ texto, elegida, alTocar }: Propiedades) {
         pressed ? (elegida ? estilos.elegidaPresionada : estilos.presionada) : null,
       ]}
     >
-      <Text style={[estilos.texto, elegida ? estilos.textoElegido : null]}>{texto}</Text>
+      <Text style={[estilos.texto, letra('cuerpo', 'semifuerte'), elegida ? estilos.textoElegido : null]}>{texto}</Text>
     </Pressable>
   );
 }
@@ -53,7 +54,6 @@ const estilos = StyleSheet.create({
   texto: {
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo,
-    fontWeight: tipografia.peso.semifuerte,
   },
   textoElegido: {
     color: color.semantico.accion_texto,

@@ -7,6 +7,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FILTROS } from '../configuracion/filtros';
+import { letra } from '../tema/letra';
 import { color, espaciado, tipografia } from '../tema/theme';
 import { OpcionDeFiltro } from './OpcionDeFiltro';
 import { corteDeCalificacion, corteDeDistancia, TEXTOS } from './textos';
@@ -45,7 +46,7 @@ export function FiltrosDeLaBusqueda({
         alCambiar={alCambiarCalificacion}
       />
       <View style={estilos.filtro}>
-        <Text style={estilos.etiqueta}>{TEXTOS.filtroDeDisponibilidad}</Text>
+        <Text style={[estilos.etiqueta, letra('cuerpo', 'semifuerte')]}>{TEXTOS.filtroDeDisponibilidad}</Text>
         <View style={estilos.cortes}>
           <OpcionDeFiltro
             texto={TEXTOS.soloDisponibles}
@@ -69,7 +70,7 @@ interface PropiedadesDelFiltro {
 function Filtro({ etiqueta, cortes, elegido, enTexto, alCambiar }: PropiedadesDelFiltro) {
   return (
     <View style={estilos.filtro}>
-      <Text style={estilos.etiqueta}>{etiqueta}</Text>
+      <Text style={[estilos.etiqueta, letra('cuerpo', 'semifuerte')]}>{etiqueta}</Text>
       <View style={estilos.cortes}>
         {cortes.map((corte) => (
           <OpcionDeFiltro
@@ -94,7 +95,6 @@ const estilos = StyleSheet.create({
   etiqueta: {
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
-    fontWeight: tipografia.peso.semifuerte,
   },
   cortes: {
     flexDirection: 'row',

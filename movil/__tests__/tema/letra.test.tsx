@@ -7,6 +7,7 @@
 // expo-font se simula aquí: useFonts dice si las fuentes cargaron o fallaron, e isLoaded, si una letra está cargada. Los
 // archivos de los paquetes valen, en Jest, 1 todos (el transformador de assets de jest-expo): cada uno se simula con su
 // nombre para saber cuál se carga con qué nombre.
+import fs from 'node:fs';
 import path from 'node:path';
 
 import * as SecureStore from 'expo-secure-store';
@@ -14,6 +15,7 @@ import { isLoaded, useFonts } from 'expo-font';
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter, screen as pantallaDelRouter } from 'expo-router/testing-library';
 import { Platform, StyleSheet } from 'react-native';
+import ts from 'typescript';
 
 import { Boton } from '../../src/piezas/Boton';
 import { CampoDeTexto } from '../../src/piezas/CampoDeTexto';
@@ -22,7 +24,9 @@ import { Enlace } from '../../src/piezas/Enlace';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { Separador } from '../../src/piezas/Separador';
+import { TarjetaDeLavanderia } from '../../src/piezas/TarjetaDeLavanderia';
 import { Titulo } from '../../src/piezas/Titulo';
+import { TituloDeSeccion } from '../../src/piezas/TituloDeSeccion';
 import { LETRAS_DE_LA_MARCA, letra, nombreDeLaLetra } from '../../src/tema/letra';
 import { tema } from '../../src/tema/theme';
 
@@ -93,6 +97,47 @@ function conLaDelSistema(nombreDelPeso: keyof typeof peso) {
 function letraDe(elemento: { props: { style?: unknown } }) {
   const { fontFamily, fontWeight } = estiloPlano(elemento) as { fontFamily?: string; fontWeight?: number };
   return { fontFamily, fontWeight };
+}
+
+// Las flechas y las estrellas son símbolos que la letra de la marca no trae: van en la del sistema.
+const SIMBOLOS = /estilos\.(flecha|caracter|estrellas)\b/;
+// Los que arman su estilo, con su letra, fuera de la etiqueta.
+const ESTILO_APARTE = /estiloDel(Enlace|Nombre)\b/;
+
+/** "src/…/Pieza.tsx:12" de cada <Text> y <TextInput> que no pide letra(...), ni él ni el <Text> que lo contiene. */
+function textosSinLetra(): string[] {
+  const raiz = path.resolve(__dirname, '..', '..');
+  const sinLetra: string[] = [];
+  for (const carpeta of ['app', 'src']) {
+    for (const nombre of fs.readdirSync(path.join(raiz, carpeta), { recursive: true, encoding: 'utf8' })) {
+      if (!nombre.endsWith('.tsx')) {
+        continue;
+      }
+      const archivo = path.join(raiz, carpeta, nombre);
+      const fuente = ts.createSourceFile(
+        archivo,
+        fs.readFileSync(archivo, 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      );
+      const revisar = (nodo: ts.Node, heredada: boolean) => {
+        let conLetra = heredada;
+        const etiqueta = ts.isJsxElement(nodo) ? nodo.openingElement : ts.isJsxSelfClosingElement(nodo) ? nodo : null;
+        if (etiqueta && ['Text', 'TextInput'].includes(etiqueta.tagName.getText())) {
+          const codigo = etiqueta.getText();
+          conLetra = heredada || /\bletra\(/.test(codigo) || SIMBOLOS.test(codigo) || ESTILO_APARTE.test(codigo);
+          if (!conLetra) {
+            const linea = fuente.getLineAndCharacterOfPosition(etiqueta.getStart()).line + 1;
+            sinLetra.push(`${path.relative(raiz, archivo).replace(/\\/g, '/')}:${linea}`);
+          }
+        }
+        ts.forEachChild(nodo, (hijo) => revisar(hijo, conLetra));
+      };
+      revisar(fuente, false);
+    }
+  }
+  return sinLetra;
 }
 
 describe('ADR-0013 (adenda del 2026-11-21): qué letra carga la app', () => {
@@ -211,6 +256,26 @@ describe('ADR-0013 (adenda del 2026-11-21): las piezas usan la letra de la marca
     expect(letraDe(screen.getByText(/^¿Ya tienes cuenta\?/))).toEqual(conLaLetra('cuerpo', 'regular'));
     expect(letraDe(screen.getByText('Cerrar sesión'))).toEqual(conLaLetra('cuerpo', 'semifuerte'));
     expect(letraDe(screen.getByText('Crear cuenta'))).toEqual(conLaLetra('cuerpo', 'fuerte'));
+  });
+
+  test('ADR-0013 — el título de una sección y el nombre de la lavandería van en titulares fuerte; su detalle, en cuerpo', async () => {
+    await render(
+      <>
+        <TituloDeSeccion>Métodos de pago</TituloDeSeccion>
+        <TarjetaDeLavanderia nombre="Lavandería de prueba" detalle="A 2.0 km" alTocar={() => {}} />
+      </>,
+    );
+
+    expect(letraDe(screen.getByRole('header', { name: 'Métodos de pago' }))).toEqual(conLaLetra('titulares', 'fuerte'));
+    expect(letraDe(screen.getByText('Lavandería de prueba'))).toEqual(conLaLetra('titulares', 'fuerte'));
+    expect(letraDe(screen.getByText('A 2.0 km'))).toEqual(conLaLetra('cuerpo', 'regular'));
+    expect(letraDe(screen.getByText('Ver perfil'))).toEqual(conLaLetra('cuerpo', 'fuerte'));
+  });
+
+  // Doce pantallas y piezas se quedaron con la letra del sistema porque a su texto nadie le pidió la de la marca (se vio
+  // en el emulador el 2026-12-17). Aquí se revisa el código: un texto nuevo sin letra(...) falla con su archivo y línea.
+  test('ADR-0013 — cada texto de la app pide la letra de la marca, salvo los símbolos', () => {
+    expect(textosSinLetra()).toEqual([]);
   });
 
   test('ADR-0013 — sin la letra de la marca, cada pieza sigue con la del sistema y el peso de tokens.json', async () => {

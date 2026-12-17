@@ -312,7 +312,7 @@ function Direcciones({ para, estado, favoritas, usadas, elegida, rechazo, alEleg
       {estado.fase === 'cargando' ? (
         <View style={estilos.cargando}>
           <ActivityIndicator color={color.semantico.accion} />
-          <Text style={estilos.suave}>{TEXTOS_DE_DIRECCIONES.cargandoFavoritas}</Text>
+          <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DE_DIRECCIONES.cargandoFavoritas}</Text>
         </View>
       ) : null}
       {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
@@ -324,7 +324,7 @@ function Direcciones({ para, estado, favoritas, usadas, elegida, rechazo, alEleg
           )
         : null}
       {estado.fase === 'listas' && !hayOpciones ? (
-        <Text style={estilos.suave}>{TEXTOS_DE_DIRECCIONES.sinFavoritas}</Text>
+        <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DE_DIRECCIONES.sinFavoritas}</Text>
       ) : null}
       {usadas.length > 0 ? grupo(`usadas-antes-de-${para}`, TEXTOS_DE_DIRECCIONES.usadasAntes, usadas) : null}
       {rechazo ? (

@@ -7,6 +7,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '../piezas/Boton';
 import { INTENTAR_DE_NUEVO } from '../piezas/FallaConReintento';
+import { letra } from '../tema/letra';
 import { color, espaciado, tipografia } from '../tema/theme';
 import { TEXTOS } from './textos';
 import type { EstadoDeCercanas } from './useLavanderiasCercanas';
@@ -52,7 +53,7 @@ export function AvisoDeLaBusqueda({ estado, permitir, reintentar }: Propiedades)
 function Aviso({ texto, children }: { texto: string; children?: ReactNode }) {
   return (
     <View style={estilos.aviso} testID="aviso-de-la-busqueda">
-      <Text style={estilos.texto}>{texto}</Text>
+      <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{texto}</Text>
       {children}
     </View>
   );
