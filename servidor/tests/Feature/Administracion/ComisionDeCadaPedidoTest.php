@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Administracion;
 
-use App\Cobro\Desarrollo\CobroSimulado;
 use App\Comisiones\ComisionesDeLosPedidos;
 use App\Comisiones\PorcentajesDeComision;
 use App\Indicadores\Rango;
