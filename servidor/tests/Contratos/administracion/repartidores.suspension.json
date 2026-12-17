@@ -1,0 +1,24 @@
+{
+    "peticion": "POST /api/administracion/repartidores/{repartidor}/suspension",
+    "estado": 200,
+    "cuerpo": {
+        "repartidor": {
+            "id_publico": "01m9y6prxzvaagtvm5nb941vcy",
+            "nombre": "Repartidor de prueba 859552",
+            "telefono": "6180000000",
+            "correo": "buckridge.lesley@example.net",
+            "foto": null,
+            "tipo_vehiculo": "Motocicleta",
+            "estado": "suspendido",
+            "plaza": {
+                "nombre": "Plaza Uno"
+            },
+            "calificacion_promedio": null,
+            "numero_de_calificaciones": 0,
+            "transiciones": [
+                "levantar_suspension",
+                "dar_de_baja"
+            ]
+        }
+    }
+}

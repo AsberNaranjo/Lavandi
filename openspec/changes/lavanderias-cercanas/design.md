@@ -43,6 +43,35 @@ una sesión de mapa por búsqueda y distancia en línea recta. Lo que falta es d
 7. **La consulta pasa por el componente único de autorización** (`CLAUDE.md` §9.5), con el rol de usuario.
 8. **La API identifica cada lavandería por su `id_publico`** (ULID), nunca por `id_lavanderias` (`modelo-de-datos`,
    modelo-E15). Es el que lleva la tarjeta al perfil.
+9. **"Cercana" es, por ahora, "de la plaza que da servicio en el punto"** (cercanas-E08; C-293). Recomendación de Claude
+   que aceptó Arthur, sin ningún número: el punto se resuelve a la plaza activa cuya zona activa lo contiene, con
+   `App\Plazas\ResolucionDePunto`, y solo salen sus lavanderías; fuera de toda zona, ninguna. La respuesta lleva
+   `en_zona_de_servicio`, un campo nuevo que una app anterior ignora sin romperse, para que la app diga "no hay
+   servicio" fuera de zona y otra cosa en la zona sin lavanderías (cercanas-E14, E23, E24 y E26). Encima de la zona
+   queda un radio en metros en `servidor/config/cercanas.php` (`CERCANAS_RADIO_MAXIMO_METROS`), vacío: su valor es de
+   DD-083. Si DD-083 lo pide por plaza, pasa a `parametros_plaza`, como la agenda.
+10. **La siembra de La Laguna** (cercanas-E25; C-293): la plaza de prueba La Laguna, en
+    `servidor/database/datos/plazas-de-prueba/plaza-de-prueba-la-laguna.geojson`, con una zona rectangular de unos 43
+    por 23 km que envuelve las manchas urbanas de Torreón, Matamoros, Gómez Palacio y Lerdo, y cuatro lavanderías de
+    prueba en `LavanderiasDePruebaSeeder`. Cada punto está sobre una calle real, sin negocio en él (OpenStreetMap,
+    consultado el 2026-12-14). La zona no es la zona de servicio real, que espera DD-093 y DD-094. Con el límite por
+    zona, la de la plaza de prueba de Durango, un cuadro de unos 6 por 6 km sobre el centro, dejaba fuera colonias de
+    la ciudad como San José; ahora envuelve la ciudad, de la caja del límite de la localidad en OpenStreetMap.
+
+11. **El encuadre del mapa de inicio y el nombre en los pines** (cercanas-E27; 2026-12-15, grado D, por el paquete P11
+    de la auditoría de esa noche y el hallazgo E12 de la prueba como cliente nuevo: había que alejar el mapa tres veces
+    para ver las cuatro lavanderías de La Laguna, y los pines no decían de quién eran). El mapa abre como antes, unos
+    5 km alrededor de la persona, y en cuanto llegan las lavanderías encuadra a la persona y a sus N más cercanas por
+    `distancia_metros` (`movil/src/cercanas/encuadre.ts`). N es configuración de la app,
+    `EXPO_PUBLIC_MAPA_LAVANDERIAS_A_ENCUADRAR`, cinco si va vacía: es un valor técnico, de cuántos pines caben a la
+    vista, no un dato del negocio. Vuelve a encuadrar solo si cambian las que entran (su firma), para no mover lo que la
+    persona ya acomodó. El nativo usa `fitToCoordinates` después de `onMapReady`, como el monitoreo; el alterno, el
+    `encuadrar` de su página. El nombre, solo en el pin que se toca: en el nativo, el `title` del `Marker`, que el
+    mapa muestra al tocarlo; en el alterno, un letrero encima del marcador elegido (el `titulo` de la figura, un
+    tooltip de Leaflet con el texto puesto como texto), que además va hueco. Al principio llevaban letrero todos los
+    marcadores del alterno, y en el teléfono se enciman entre sí y tapan el mapa (las cuatro de La Laguna, el
+    2026-12-15): ahora solo el elegido. El lector de pantalla sigue diciendo el nombre de cada marcador. No cambia la
+    consulta.
 
 ## Tablas y migración
 
@@ -55,13 +84,22 @@ revisar. Usa tablas de otros cambios (`vault/arquitectura/modelo-de-datos.md`, c
 | `plazas` | `activa`: una plaza que no está activa no da lavanderías (cercanas-E07) | `plazas-y-zonas` |
 | `calificaciones` | El promedio de la tarjeta y del filtro (cercanas-E12, E17, E18), solo las de lavandería. Siembra las de prueba | `perfil-de-lavanderia`, tarea 1.1 |
 | `lavanderia_horarios` | Solo cuando DD-083 y DD-078 respondan: el horario como parte de "activa" o de "disponibilidad" (cercanas-E09, E13, E19) | `perfil-de-lavanderia`, tarea 1.1 |
-| `zonas` | Solo si DD-083 define "cercana" por zona y no por distancia; hoy la consulta no la lee | `plazas-y-zonas` |
+| `zonas` | El límite de cercanía provisional (cercanas-E08; C-293): el punto se resuelve a la plaza activa cuya zona activa lo contiene, con `App\Plazas\ResolucionDePunto`, y solo salen sus lavanderías | `plazas-y-zonas` |
 
 - **`lavanderia_servicios` y `lavanderia_fotos` no se leen aquí:** según cercanas-E12, la tarjeta lleva nombre,
   distancia y calificación. Si debe llevar foto o precio, es pregunta de pantalla para Arthur, y se leerían de esas dos
   tablas, de `perfil-de-lavanderia`.
 - **Sin trigger:** este cambio no crea tablas.
 - **El orden con `perfil-de-lavanderia`:** ver Open Questions.
+
+11. **"Disponible", en su lectura provisional** (cercanas-E19; DD-083, recomendación de Claude, la DD sigue abierta;
+    grado D): disponible es que la agenda le ofrezca a la lavandería al menos una hora de recolección que la persona
+    podría elegir ahora, con la misma regla con que la agenda ofrece y valida las ventanas (`Agenda::primeraVentana()`,
+    sobre su plazo de `parametros_plaza`). Así lo que el filtro deja ver es lo que el pedido puede agendar. Encima del
+    plazo puede ir un horizonte en horas (`CERCANAS_DISPONIBILIDAD_HORAS`), vacío: su valor es de DD-083. La consulta
+    la aplica después de la distancia y la calificación, con el horario de todas en una sola lectura
+    (`App\Agenda\Disponibilidad`). La respuesta no cambia de forma: el filtro solo quita lavanderías. "Libre" es
+    "ofrecida" mientras no exista el cupo por hora (DD-099).
 
 ## Risks / Trade-offs
 

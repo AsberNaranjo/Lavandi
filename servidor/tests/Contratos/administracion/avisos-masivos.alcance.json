@@ -1,0 +1,8 @@
+{
+    "peticion": "GET /api/administracion/avisos-masivos/alcance",
+    "estado": 200,
+    "cuerpo": {
+        "cuentas": 1,
+        "telefonos": 1
+    }
+}

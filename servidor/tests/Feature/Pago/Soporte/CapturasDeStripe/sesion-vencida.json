@@ -1,0 +1,144 @@
+{
+  "id": "evt_1UmUDoPdOjLo8Wgd6xUGRD2q",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": 1797235380,
+  "data": {
+    "object": {
+      "id": "cs_test_a0sS7P78j06Zbjp2KrdiYyFiTB9LdIvegyFLKh1yL4sOurEPBaTg9cKGUz",
+      "object": "checkout.session",
+      "adaptive_pricing": {
+        "enabled": true
+      },
+      "after_expiration": null,
+      "allow_promotion_codes": null,
+      "allowed_payment_method_types": [
+        "card",
+        "oxxo"
+      ],
+      "amount_subtotal": 15000,
+      "amount_total": 15000,
+      "automatic_tax": {
+        "address_collection_precision": null,
+        "enabled": false,
+        "liability": null,
+        "provider": null,
+        "status": null
+      },
+      "billing_address_collection": null,
+      "branding_settings": {
+        "background_color": "#ffffff",
+        "border_style": "rounded",
+        "button_color": "#0074d4",
+        "display_name": "Entorno de prueba de la cuenta",
+        "font_family": "default",
+        "icon": null,
+        "logo": null
+      },
+      "cancel_url": "http://localhost:8000/pasarela/regreso?resultado=error&pago=01m9ss74vzfxhadzxq2xk0wtdq",
+      "client_reference_id": null,
+      "client_secret": null,
+      "collected_information": {
+        "business_name": null,
+        "individual_name": null,
+        "shipping_details": null
+      },
+      "consent": null,
+      "consent_collection": null,
+      "created": 1797235380,
+      "currency": "mxn",
+      "currency_conversion": null,
+      "custom_fields": [],
+      "custom_text": {
+        "after_submit": null,
+        "shipping_address": null,
+        "submit": null,
+        "terms_of_service_acceptance": null
+      },
+      "customer": null,
+      "customer_account": null,
+      "customer_creation": "if_required",
+      "customer_details": {
+        "address": null,
+        "business_name": null,
+        "email": "persona.tarjeta@ejemplo.com",
+        "individual_name": null,
+        "name": null,
+        "phone": null,
+        "tax_exempt": "none",
+        "tax_ids": null
+      },
+      "customer_email": "persona.tarjeta@ejemplo.com",
+      "discounts": [],
+      "expires_at": 1797239400,
+      "integration_identifier": null,
+      "invoice": null,
+      "invoice_creation": {
+        "enabled": false,
+        "invoice_data": {
+          "account_tax_ids": null,
+          "custom_fields": null,
+          "description": null,
+          "footer": null,
+          "issuer": null,
+          "metadata": {},
+          "rendering_options": null
+        }
+      },
+      "livemode": false,
+      "locale": "es-419",
+      "managed_payments": {
+        "enabled": false
+      },
+      "marketing_attributions": null,
+      "metadata": {
+        "pago": "01m9ss74vzfxhadzxq2xk0wtdq"
+      },
+      "mode": "payment",
+      "origin_context": null,
+      "payment_intent": null,
+      "payment_link": null,
+      "payment_method_collection": "if_required",
+      "payment_method_configuration_details": null,
+      "payment_method_options": {
+        "card": {
+          "request_three_d_secure": "automatic"
+        }
+      },
+      "payment_method_types": [
+        "card",
+        "oxxo"
+      ],
+      "payment_status": "unpaid",
+      "permissions": null,
+      "phone_number_collection": {
+        "enabled": false
+      },
+      "recovered_from": null,
+      "saved_payment_method_options": null,
+      "setup_intent": null,
+      "shipping_address_collection": null,
+      "shipping_cost": null,
+      "shipping_options": [],
+      "status": "expired",
+      "submit_type": null,
+      "subscription": null,
+      "success_url": "http://localhost:8000/pasarela/regreso?resultado=exito&pago=01m9ss74vzfxhadzxq2xk0wtdq",
+      "total_details": {
+        "amount_discount": 0,
+        "amount_shipping": 0,
+        "amount_tax": 0
+      },
+      "ui_mode": "hosted_page",
+      "url": null,
+      "wallet_options": null
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 0,
+  "request": {
+    "id": "req_qMFMcRdQK6SHVs",
+    "idempotency_key": "4caa7d2e-f83f-4e67-a096-ee6ab0518c60"
+  },
+  "type": "checkout.session.expired"
+}

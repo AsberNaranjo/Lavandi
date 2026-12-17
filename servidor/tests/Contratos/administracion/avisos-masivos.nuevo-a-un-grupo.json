@@ -1,0 +1,18 @@
+{
+    "peticion": "POST /api/administracion/avisos-masivos",
+    "estado": 201,
+    "cuerpo": {
+        "aviso": {
+            "titulo": "Promoción de prueba",
+            "mensaje": "Texto de prueba del aviso a un grupo.",
+            "enviado_en": "2026-12-15T13:13:48Z",
+            "enviado_por_esta_cuenta": true,
+            "segmento": {
+                "papel": "repartidor",
+                "plaza": "Durango de prueba"
+            },
+            "cuentas": null,
+            "destinatarios": null
+        }
+    }
+}

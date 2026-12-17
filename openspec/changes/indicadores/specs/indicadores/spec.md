@@ -45,11 +45,18 @@ Criterio: A44-1
 
 #### Scenario: indicadores-E05 — Cancelados
 
-- **DADO** pedidos cancelados o rechazados en el rango
+- **DADO** un pedido que su dueño canceló y otro que la lavandería rechazó, los dos confirmados en el rango
 - **CUANDO** la administración abre el indicador
-- **ENTONCES** la dona los cuenta como cancelados, según quede definido el estado de cancelación
+- **ENTONCES** la dona los cuenta como cancelados, y no como activos ni como completados
+- **Y** dice, con sus cifras, que los cancelados incluyen los rechazados y que eso está por confirmar
 
-SIN RESPUESTA — bloquea: indicadores-E05 (DD-016; BR-22: los estados de cancelado y rechazado todavía no existen)
+Cita: C → C-259 y C-289 (el estado `cancelado`); D → `design.md`, "Implementación del 2026-12-15", punto 3
+
+Implementación provisional, recomendación de Claude: el rechazado cuenta como cancelado, como dice este escenario
+("cancelados o rechazados"). Lo pregunta DD-103, pregunta 4, que sigue abierta; si EL CLIENTE dice otra cosa, cambia
+`PedidosPorEstado::CANCELADOS`.
+
+Criterio: A44-1
 
 ### Requirement: Usuarios activos por día, semana y mes
 
@@ -70,9 +77,18 @@ Criterio: A44-1, A43-7
 
 - **DADO** un usuario que solo abrió la app con su sesión, otro que hizo un pedido y una lavandería que atendió pedidos
 - **CUANDO** se calculan los usuarios activos del día
-- **ENTONCES** cuentan los que diga la definición de usuario activo
+- **ENTONCES** cuentan los dos usuarios y no la lavandería
+- **Y** cada cuenta escribe una sola fila de `actividad_usuarios` por papel y por día, en el día de la zona horaria de
+  referencia, sin tocar la tabla en las peticiones que siguen ese día
+- **Y** una petición que la puerta de autorización rechaza no cuenta
 
-SIN RESPUESTA — bloquea: indicadores-E07 (BR-33; DD-111)
+Cita: D → `design.md`, "Implementación del 2026-12-15", puntos 1 y 2
+
+Implementación provisional, recomendación de Claude que DD-111 deja escrita: usar la aplicación es una petición a la
+API con la sesión de la cuenta que el componente de autorización deja pasar, y los usuarios activos cuentan solo el
+papel de usuario. DD-111 sigue abierta: EL CLIENTE confirma, vía Nadir.
+
+Criterio: A43-7, A44-1
 
 ### Requirement: Usuarios que vuelven a pedir, por mes de registro
 
@@ -120,11 +136,19 @@ Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (categoría Socios)
 
 #### Scenario: indicadores-E11 — Lavanderías activas frente a registradas
 
-- **DADO** cinco lavanderías registradas, de las cuales tres cumplen la definición de activa
+- **DADO** cinco lavanderías registradas, de las cuales tres cumplen la definición de activa, y una dada de baja
 - **CUANDO** la administración abre el indicador
 - **ENTONCES** el indicador dice 3 de 5
+- **Y** dice cuántas de las registradas no operan, pendientes de alta o suspendidas
+- **Y** es la foto de hoy: no cambia con el rango, y se descarga en CSV y en Excel
 
-SIN RESPUESTA — bloquea: indicadores-E11 (DD-083: qué lavandería cuenta como activa, y si una pendiente de aprobación cuenta como registrada)
+Cita: D → `design.md`, "Implementación del 2026-12-15", punto 4
+
+Implementación provisional, recomendación de Claude: activa es la lavandería con estado `activa` (dada de alta y no
+suspendida); registrada, la que no se dio de baja (`pendiente`, `activa` o `suspendida`), así que una pendiente de
+aprobación sí cuenta como registrada. DD-083 sigue abierta (qué es "activa" y su pregunta 6).
+
+Criterio: A44-1
 
 #### Scenario: indicadores-E12 — Ranking por calificación promedio
 
@@ -147,8 +171,16 @@ Criterio: A44-1
 - **DADO** el semáforo con cortes de configuración
 - **CUANDO** EL CLIENTE da los valores de los cortes
 - **ENTONCES** se cargan en la configuración sin cambiar el código
+- **Y** mientras no los da, valen unos cortes provisionales de la configuración, y el panel y la app dicen que son
+  provisionales
 
-SIN RESPUESTA — bloquea: indicadores-E14 (BR-33; DD-114)
+Cita: D → `design.md`, "Implementación del 2026-12-15", punto 5
+
+Implementación provisional, recomendación de Claude, no de EL CLIENTE: verde desde 4.0, amarillo desde 3.0 y rojo por
+debajo de 3.0 (`config/indicadores.php`, `semaforo.provisionales`). DD-114 sigue abierta: los valores de EL CLIENTE
+entran con `INDICADORES_SEMAFORO_CORTE_ALTO` y `_BAJO`.
+
+Criterio: A44-1
 
 #### Scenario: indicadores-E15 — Entregas completadas por repartidor
 
@@ -187,7 +219,10 @@ SIN RESPUESTA — bloquea: indicadores-E17 (BR-31; DD-115)
 - **CUANDO** la administración abre el indicador
 - **ENTONCES** la tabla da la comisión de cada lavandería y el total, iguales a las del reporte financiero
 
-SIN RESPUESTA — bloquea: indicadores-E18 (DD-020, DD-013; depende de administracion-E15)
+Implementación provisional del 2026-12-16, recomendación de Claude; DD-020 y DD-013 siguen abiertas: la tabla
+`ComisionesPorSocioTabla` del panel de indicadores es la misma de la página de ingresos (`TablaDeComisiones`), con la
+regla de administracion-E15, y se descarga (`comisiones-por-socio`). Tests:
+`servidor/tests/Feature/Exportacion/TodosLosReportesTest.php` y `servidor/tests/Feature/AdministracionEnLaApp/IndicadoresTest.php`.
 
 ### Requirement: Mapa de calor por colonia o por zona
 
@@ -230,7 +265,9 @@ Criterio: A44-1
 - **CUANDO** se fija cuánto es "en tiempo real" para los indicadores
 - **ENTONCES** el panel refresca con ese intervalo
 
-SIN RESPUESTA — bloquea: indicadores-E22 (BR-33; DD-116; necesita ADR)
+Cita: D → `ADR-0007`, adenda del 2026-11-22: los widgets de indicadores se refrescan cada 30 s, con `indicadores.refresco` en `30s` por omisión (decisión 33 de `acta-2026-11-20-modelo-y-pasarela.md`; cierra DD-116)
+
+Criterio: A44-1
 
 #### Scenario: indicadores-E23 — Cifras de la base, no de ejemplo
 
@@ -242,3 +279,19 @@ SIN RESPUESTA — bloquea: indicadores-E22 (BR-33; DD-116; necesita ADR)
 Criterio: A43-7, A44-1
 
 Acreditar A43-7 en el entorno de prueba o en producción necesita lavanderías reales (DD-021). El test no lo espera.
+
+### Requirement: El día de lo que no tiene plaza
+
+Lo que no tiene plaza, como el hoy del panel, el mes de registro de una cuenta, el día de `actividad_usuarios` y el día de un movimiento de la pasarela sin pedido, DEBE (MUST) leerse en la zona horaria de referencia de la configuración, nunca en UTC.
+
+Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (por día, por semana y por mes); A → `NSV-2026-001-v8.pdf:46:ANEXO D, Sección D.5`; C → C-245 (`acta-2026-11-20-modelo-y-pasarela.md`, decisión 60, concilio del 2026-11-24); `design.md`, pregunta 8
+
+#### Scenario: indicadores-E24 — Lo que no tiene plaza se lee en la zona de referencia
+
+- **DADO** la zona horaria de referencia de la configuración en UTC-6 y una cuenta registrada a las 19:00 del 31 de marzo en esa zona (01:00 del 1 de abril en UTC) que hizo su primer pedido
+- **CUANDO** la administración abre la retención por mes de registro
+- **ENTONCES** la cuenta cuenta en marzo
+- **Y** a las 19:00 del 31 de marzo en esa zona, el hoy del panel y el rango por omisión son de marzo
+- **Y** un movimiento de la pasarela sin pedido a esa hora cuenta, en la conciliación, en el 31 de marzo
+
+Criterio: A44-1

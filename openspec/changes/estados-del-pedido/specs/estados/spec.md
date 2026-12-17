@@ -20,6 +20,18 @@ Cita: A → `NSV-2026-001-v8.pdf:16-17:ANEXO A, Sección A.3` (Módulo A, numera
 - **ENTONCES** ve el estado actual con su nombre escrito, los anteriores como cumplidos y los siguientes como pendientes
 - **Y** no ve ningún nombre de estado fuera de los cinco
 
+#### Scenario: estados-E24 — Cada estado cumplido lleva su hora
+
+- **DADO** un pedido del usuario que ya pasó por uno o más de los cinco estados
+- **CUANDO** el usuario consulta el pedido o abre su seguimiento
+- **ENTONCES** cada estado cumplido, y el actual, trae la hora en que el pedido llegó a él, en la hora de la plaza
+- **Y** los estados pendientes no traen hora
+- **Y** la hora lleva su día cuando no es de hoy en la plaza: "Ayer, 01:45" o "3 de diciembre, 09:30"; la de hoy va
+  sola (2026-12-15, grado D: `design.md`, decisión del 2026-12-15)
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo A #12 · C → decisión 25 del acta del 2026-11-20 (DD-135,
+punto 4, por delegación C-236)
+
 ### Requirement: Los botones de la lavandería
 
 La app de la lavandería DEBE (MUST) ofrecer, sobre cada pedido que aceptó, los botones Recolectado, En proceso, Listo y En proceso de entrega, en ese orden. Solo se puede tocar el botón del paso siguiente, y la api DEBE (MUST) rechazar un cambio que salte un paso o que regrese a uno anterior.
@@ -51,6 +63,36 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B, numerales
 - **DADO** un pedido aceptado, en En proceso, en la app de la lavandería
 - **CUANDO** la lavandería abre ese pedido
 - **ENTONCES** el único botón que puede tocar es "Listo"
+
+### Requirement: La lavandería toma fotos al marcar Recolectado
+Al marcar Recolectado, la lavandería DEBE (MUST) tomar al menos una foto de lo que recolecta, solo con la cámara, como el repartidor (repartidor-E32 a E36). El pedido DEBE (MUST) pasar a Recolectado solo cuando el servidor guardó esas fotos en almacenamiento privado, ligadas al pedido, en la misma operación; sin ellas, la API DEBE (MUST) rechazar el cambio.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #3, el botón Recolectado) y `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Almacenamiento de imágenes, "las evidencias de entrega"); C → C-263 (Arthur, `vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que con C-257 cierra DD-110; D → `ADR-0006`
+
+El botón es del contrato; la foto, no: la regla es de Arthur (C-263), grado C. Es el hallazgo A1 de la auditoría de la app (`vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md`, rama `reporte-cliente/lavandi`).
+
+#### Scenario: estados-E25 — La lavandería toma fotos y el pedido pasa a Recolectado
+- **DADO** un pedido que la lavandería aceptó, con Recolectado como paso siguiente
+- **CUANDO** toca "Marcar como recolectado", toma de una al máximo de fotos solo con la cámara y toca Terminar
+- **ENTONCES** la app sube las fotos, comprimidas, y el servidor las guarda en el almacenamiento privado, ligadas al pedido como evidencia de recolección, con quién las tomó y cuándo, y sin URL pública
+- **Y** en la misma operación el pedido pasa a Recolectado; si algo falla, el pedido no cambia y las fotos se quedan en la pantalla
+
+#### Scenario: estados-E26 — Sin una foto válida, el servidor no acepta el Recolectado de la lavandería
+- **DADO** un pedido que la lavandería aceptó, en Aceptado
+- **CUANDO** se manda Recolectado sin fotos, con más fotos que el máximo, o con un archivo que no es imagen o que pesa más que el máximo
+- **ENTONCES** la API lo rechaza con 422
+- **Y** el pedido sigue en Aceptado, sin evento nuevo, y no queda ningún archivo ni evidencia
+
+### Requirement: Los botones de la lavandería dicen la acción y piden confirmación
+En la tarjeta del pedido, los botones En proceso, Listo y En proceso de entrega DEBEN (MUST) decir la acción y pedir confirmación, con el folio del pedido, antes de mandar el cambio; con "Cancelar", el pedido no cambia. Recolectado no la pide aparte: abre la pantalla de sus fotos (estados-E25).
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #3); B → `vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md` (rama `reporte-cliente/lavandi`), hallazgo A2: los botones cambian el pedido al primer toque, sin confirmación, y dicen el estado, no la acción; C → C-263 (`vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`): "3. si fixea"
+
+#### Scenario: estados-E27 — Los botones de la lavandería, con la acción y su confirmación
+- **DADO** un pedido aceptado de la lavandería, en En proceso
+- **CUANDO** toca "Marcar como listo"
+- **ENTONCES** la app pregunta "¿Marcar el pedido <folio> como listo?" y solo manda el cambio si lo confirma
+- **Y** con "Cancelar" no manda nada y el pedido sigue en En proceso
 
 ### Requirement: Solo quien tiene el pedido lo mueve o lo consulta
 
@@ -194,20 +236,89 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B, numeral 2
 
 #### Scenario: estados-E19 — Lo que ve el usuario si la lavandería rechaza su pedido
 
-- **DADO** un pedido en Confirmado
+- **DADO** un pedido pagado en Confirmado
 - **CUANDO** la lavandería lo rechaza con su motivo (cambio `pedidos-de-la-lavanderia`)
-- **ENTONCES** el usuario ve lo que se decida para un pedido rechazado, y el pedido sigue la regla que se fije: terminar, reasignarse o reembolsarse
+- **ENTONCES** la api lo entrega fuera de los cinco: `estado.codigo` `rechazado`, `estado.nombre` "Rechazado" y
+  `estado.visible_usuario` falso, con `rechazo` (el motivo de la lavandería y la hora) y la devolución de su pago
+  (`reembolso`, pago-E25)
+- **Y** la app dice que la lavandería no pudo tomarlo, con su motivo y cómo va la devolución, sin estado actual en el
+  seguimiento ni "Cancelar pedido"; "Mis pedidos" lo nombra, como el cancelado
 
-SIN RESPUESTA — bloquea: estados-E19 (BR-22 y BR-26; DD-103)
+Lectura provisional de DD-103, recomendación de Claude del 2026-12-15 (`openspec/changes/pago/design.md`, decisiones 57
+y 61): DD-103 sigue abierta. Si un rechazado cuenta como cancelado en los indicadores, y si sale del monitoreo, es parte
+de DD-103 y no cambia aquí.
 
 #### Scenario: estados-E20 — Lo que ve el usuario si su pedido se cancela
 
-- **DADO** un pedido dentro del flujo
-- **CUANDO** se cancela conforme a la política de cancelación
-- **ENTONCES** el usuario ve lo que se decida para un pedido cancelado
-- **Y** el pedido cuenta como cancelado
+- **DADO** un pedido que su dueño canceló a tiempo (estados-E28)
+- **CUANDO** el usuario lo consulta o abre su detalle
+- **ENTONCES** la api lo entrega fuera de los cinco: `estado.codigo` `cancelado`, `estado.nombre` "Cancelado" y
+  `estado.visible_usuario` falso, con `cancelado_en` y la devolución de su pago (`reembolso`)
+- **Y** la app dice que el pedido está cancelado y cómo va la devolución
+- **Y** el seguimiento muestra solo los estados que sí ocurrieron, como cumplidos y con su hora, y al final "Cancelado"
+  como el estado actual, con la hora de `cancelado_en` en la de la plaza; ninguno dice "Pendiente" (2026-12-15, grado D:
+  `design.md`, decisión del 2026-12-15; antes decía "sin estado actual en el seguimiento")
+- **Y** el pedido cuenta como cancelado: sale de los pedidos activos de la lavandería, del repartidor y del monitoreo
 
-SIN RESPUESTA — bloquea: estados-E20 (DD-016)
+Cita: C → C-259 y C-289 (DD-016 cerrada) · D → ADR-0021, adenda del 2026-12-14 (el estado `cancelado`, fuera de los
+cinco, en la banda de excepción de C-201)
+
+### Requirement: Cancelar el pedido antes de la recolección
+
+El usuario DEBE (MUST) poder cancelar su pedido pagado hasta 30 minutos antes del inicio de la ventana de recolección
+que eligió, con el reembolso de lo que pagó (pago-E16). Pasado ese límite, la app NO DEBE (MUST NOT) ofrecer la
+cancelación. El servidor DEBE (MUST) revisar el estado y el límite con su propia hora, sin fiarse de la app, y la hora
+límite que muestra va en la hora de la plaza. Solo el dueño del pedido lo cancela.
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #9: el resumen muestra la "política de
+cancelación") y `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (los indicadores cuentan los pedidos cancelados) · C →
+C-259 (hasta 30 minutos antes de la recolección, con reembolso; pasados, "ya no se recupera el dinero y se pierde ese
+servicio") y C-289 (los 30 minutos cuentan antes del inicio de la ventana elegida; el reembolso, por Stripe al mismo
+medio), en `vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md` y
+`vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md` (rama `reporte-cliente/lavandi`) · D → ADR-0021,
+adenda del 2026-12-14
+
+#### Scenario: estados-E28 — Cancelar antes del límite
+
+- **DADO** un pedido pagado del usuario en Confirmado, lo haya aceptado la lavandería o no, con su ventana de recolección
+- **CUANDO** el usuario lo cancela a más tardar 30 minutos antes del inicio de esa ventana
+- **ENTONCES** el pedido queda `cancelado`, con `cancelado_en` y su evento en el historial con la cuenta del usuario, en
+  una sola transacción
+- **Y** su cobro se reembolsa completo (pago-E16)
+
+#### Scenario: estados-E29 — Después del límite ya no se cancela
+
+- **DADO** un pedido pagado del usuario en Confirmado
+- **CUANDO** pide cancelarlo cuando faltan menos de 30 minutos para el inicio de su ventana, o la ventana ya empezó
+- **ENTONCES** el servidor responde que ya pasó la hora para cancelarlo, y el pedido, su cobro y su historial no cambian
+- **Y** la consulta del pedido dice que ya no se puede cancelar, con la hora límite en la hora de la plaza
+
+#### Scenario: estados-E30 — Ni en otro estado ni de otra cuenta
+
+- **DADO** un pedido recolectado o más adelante, rechazado, ya cancelado o que espera su pago; o un pedido de otra cuenta
+- **CUANDO** se pide cancelarlo
+- **ENTONCES** el servidor no lo cancela ni reembolsa nada: a su dueño le dice que el pedido ya no se puede cancelar, y a
+  otra cuenta le responde que no existe, sin ningún dato
+
+#### Scenario: estados-E31 — "Cancelar pedido" en el detalle, con la regla
+
+- **DADO** el detalle de un pedido que el servidor dice que se puede cancelar
+- **CUANDO** el usuario toca "Cancelar pedido"
+- **ENTONCES** la app le pide confirmarlo con la regla en palabras llanas: hasta qué hora puede cancelar y que se le
+  devuelve su pago al mismo medio con que pagó
+- **Y** al confirmar, manda la cancelación y muestra el pedido cancelado; si el servidor ya no la acepta, dice por qué
+
+#### Scenario: estados-E32 — Pasado el límite, la app no ofrece cancelar
+
+- **DADO** el detalle de un pedido en Confirmado que el servidor dice que ya no se puede cancelar porque pasó el límite
+- **CUANDO** el usuario lo abre
+- **ENTONCES** no ve "Cancelar pedido": ve que ya pasó la hora para cancelarlo y el camino a Ayuda para hablar con
+  soporte
+
+Lectura de Claude, por confirmar con Arthur: C-259 dice que, pasados los 30 minutos, "ya no se recupera el dinero y se
+pierde ese servicio". Se lee de la forma más prudente: la app ya no ofrece cancelar y el pedido sigue su curso; lo que
+quiera hacer la persona lo atiende soporte. No se construye una cancelación tardía sin reembolso. Si Arthur la quiere,
+es otro escenario.
 
 ### Requirement: Recorrido completo del pedido
 
@@ -224,7 +335,7 @@ Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3`
 Criterio: A43-2
 
 SIN RESPUESTA — bloquea: estados-E21 (DD-012, que detiene el cobro del cambio `pago`; DD-014 y DD-022, quién marca Entregado). El cobro corre contra el
-sandbox de Conekta, la pasarela del contrato: DD-079 ya no lo detiene
+sandbox de Stripe, la pasarela por la Orden de Cambio (C-254, C-277; ADR-0024): DD-079 ya no lo detiene
 
 #### Scenario: estados-E22 — El recorrido completo en el teléfono
 

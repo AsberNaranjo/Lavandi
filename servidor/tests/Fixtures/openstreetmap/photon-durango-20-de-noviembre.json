@@ -1,0 +1,140 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 2990303254,
+        "osm_key": "place",
+        "osm_value": "neighbourhood",
+        "type": "locality",
+        "name": "20 de Noviembre",
+        "city": "Durango",
+        "county": "Municipio de Durango",
+        "state": "Durango",
+        "country": "México",
+        "postcode": "34235",
+        "countrycode": "MX"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -104.5901071,
+          24.0484892
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 2024857815,
+        "osm_key": "place",
+        "osm_value": "neighbourhood",
+        "type": "locality",
+        "name": "20 de Noviembre II",
+        "city": "Durango",
+        "county": "Municipio de Durango",
+        "state": "Durango",
+        "country": "México",
+        "postcode": "34234",
+        "countrycode": "MX"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -104.6082548,
+          24.0510293
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1475013265,
+        "osm_key": "highway",
+        "osm_value": "secondary",
+        "type": "street",
+        "name": "Avenida 20 de Noviembre",
+        "locality": "Zona Centro",
+        "district": "Zona Centro",
+        "city": "Durango",
+        "county": "Municipio de Durango",
+        "state": "Durango",
+        "country": "México",
+        "postcode": "34000",
+        "countrycode": "MX",
+        "extent": [
+          -104.6665952,
+          24.0255365,
+          -104.6650089,
+          24.0252685
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -104.6658017,
+          24.0254002
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 298364321,
+        "osm_key": "highway",
+        "osm_value": "secondary",
+        "type": "street",
+        "name": "Avenida 20 de Noviembre",
+        "locality": "Del Calvario",
+        "city": "Durango",
+        "county": "Municipio de Durango",
+        "state": "Durango",
+        "country": "México",
+        "postcode": "34074",
+        "countrycode": "MX",
+        "extent": [
+          -104.6767059,
+          24.0249275,
+          -104.6764463,
+          24.0246806
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -104.6765761,
+          24.0248041
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "N",
+        "osm_id": 2074761872,
+        "osm_key": "place",
+        "osm_value": "neighbourhood",
+        "type": "locality",
+        "name": "Solares de 20 de Noviembre",
+        "city": "Durango",
+        "county": "Municipio de Durango",
+        "state": "Durango",
+        "country": "México",
+        "postcode": "34222",
+        "countrycode": "MX"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -104.6119487,
+          24.0285562
+        ]
+      }
+    }
+  ]
+}

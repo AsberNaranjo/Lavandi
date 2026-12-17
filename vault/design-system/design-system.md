@@ -94,6 +94,13 @@ Ningún componente referencia un color de marca directamente. Todos pasan por
 3. Un componente no puede "inventar" un color: si necesita uno que no existe, se agrega al
    diccionario y se mide su contraste antes de usarlo.
 
+**Agregado del 2026-12-15 (grado D, `openspec/changes/bienvenida/design.md`, decisión 2).** Tres tokens para dibujos
+decorativos: `ilustracion_fondo` (Cielo `#A8D5E2`), `ilustracion_trazo` (Agua `#2E86AB`) e `ilustracion_acento`
+(Limón `#E8C547`), los colores que la paleta reserva para ilustración. Los usan los dibujos provisionales de las tres
+informativas de la bienvenida mientras EL CLIENTE no entrega sus imágenes (DD-081). No llevan texto encima y el lector
+de pantalla los salta, así que no tienen umbral de contraste (WCAG 1.4.11 exceptúa lo decorativo). `tokens.json` pasa a
+la versión 0.3.0.
+
 ## Verificación de contraste — medida, no afirmada
 
 Los 38 pares de color se calcularon con la fórmula de luminancia relativa de WCAG 2.1.

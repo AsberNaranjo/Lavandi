@@ -10,8 +10,9 @@ su pago. Cierra el hito H3.
 ## What Changes
 
 - La app muestra el resumen con el componente 6 del design system: servicio, fecha y ventana, y direcciones de recogida
-  y de entrega. Los renglones de precio estimado, envío y política de cancelación quedan reservados hasta que respondan
-  sus filas.
+  y de entrega. Los renglones de precio estimado y política de cancelación quedan reservados hasta que respondan sus
+  filas. El envío no lleva renglón: el Módulo A #9 no lo enumera, y si es un cargo aparte es DD-019 y DD-025
+  (confirmacion-E03).
 - Al aceptar el resumen, el servidor crea el pedido en un estado interno previo al pago (su nombre lo fija DD-123), con
   la plaza de su lavandería y la copia del precio y de las direcciones. Antes vuelve a validar la ventana (cambio
   `agenda-de-recoleccion`) y las direcciones (cambio `direcciones`); si alguna dejó de valer, no crea el pedido.
@@ -30,7 +31,7 @@ su pago. Cierra el hito H3.
 - La "notificación push" de F-A11 se conecta en el cambio `avisos` (H6), cuando exista F-T02. Aquí queda el evento de
   pedido confirmado del que colgará.
 - El cobro es del cambio `pago` (H4): crea el cobro, recibe la confirmación de la pasarela y llama a la confirmación del
-  pedido. La pasarela es Conekta mientras el cliente no firme el cambio (C-192, C-216, DD-079).
+  pedido. La pasarela es Stripe, por la Orden de Cambio que Arthur declara autorizada (C-254, C-277; ADR-0024).
 - Los estados después de Confirmado y su seguimiento son de `estados-del-pedido` (H6).
 - Que la lavandería acepte o rechace el pedido es de `pedidos-de-la-lavanderia` (H5).
 - No hay flujo para cancelar un pedido: el resumen solo muestra la política (DD-016; BR-19, BR-22).

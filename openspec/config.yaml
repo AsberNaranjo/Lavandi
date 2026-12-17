@@ -12,12 +12,14 @@ context: |
   el contrato (grado A: `NSV-2026-001-v8.pdf:pág:ANEXO A, Sección A.x`) o un ADR (grado D:
   `vault/arquitectura/adr/ADR-000X.md`). Sin cita no hay requisito: se reporta como "fuera del contrato,
   posible Orden de Cambio" (`NSV-2026-001-v8.pdf:8:Cláusula IV`). Las exclusiones expresas están en la
-  sección C de vault/contrato/obligaciones-ejecutivas.md. Lo que el contrato nombra (Conekta, mapas de Google
-  y Apple, avisos por el servicio gratuito de Google, Google Sign-In, GA4) no se sustituye sin Orden de Cambio firmada.
+  sección C de vault/contrato/obligaciones-ejecutivas.md. Lo que el contrato nombra (mapas de Google y Apple,
+  avisos por el servicio gratuito de Google, Google Sign-In, GA4) no se sustituye sin Orden de Cambio firmada.
+  Conekta se sustituyó por Stripe con la Orden de Cambio que Arthur declara autorizada (C-254, C-277; ADR-0024);
+  falta archivar el documento firmado (DD-079).
 
   Stack (ADRs vigentes): movil/ es React Native con Expo SDK 58 (ADR-0002); servidor/ es Laravel 13 con
   Filament 5 y Sanctum para la API, el panel y la landing (ADR-0003, ADR-0011); PostgreSQL con PostGIS
-  (ADR-0004); consulta cada 30 s más avisos FCM (ADR-0007, ADR-0008); Conekta por redirección (ADR-0010).
+  (ADR-0004); consulta cada 30 s más avisos FCM (ADR-0007, ADR-0008); Stripe Checkout por redirección, con aviso firmado (ADR-0024).
 
   Entradas para especificar: vault/contrato/inventario-funcional.md (F-xx), obligaciones-ejecutivas.md
   (O-xx), restricciones-no-negociables.md, brecha-ejecutivo-tecnico.md (BR-xx),

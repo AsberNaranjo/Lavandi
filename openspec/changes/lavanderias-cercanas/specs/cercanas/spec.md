@@ -52,11 +52,11 @@ SIN RESPUESTA — bloquea: cercanas-E05 (DD-083)
 
 ### Requirement: Lavanderías cercanas activas
 
-El servidor DEBE (MUST) devolver, para un punto, las lavanderías activas de las plazas activas, cada una con su
-distancia en línea recta calculada en la base. Suspendida o dada de baja no es activa. Solo responde con sesión
-iniciada.
+El servidor DEBE (MUST) devolver, para un punto, las lavanderías activas de la plaza activa cuya zona activa contiene
+el punto, cada una con su distancia en línea recta calculada en la base, y decir si el punto está en la zona de
+servicio. Suspendida o dada de baja no es activa. Solo responde con sesión iniciada.
 
-Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3`, `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` y `NSV-2026-001-v8.pdf:4:Cláusula I`; D → ADR-0003, ADR-0004 y ADR-0009
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3`, `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` y `NSV-2026-001-v8.pdf:4:Cláusula I`; C → C-293; D → ADR-0003, ADR-0004 y ADR-0009
 
 #### Scenario: cercanas-E06 — Cada lavandería trae su distancia en línea recta
 
@@ -73,12 +73,20 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3`, `NSV-2
 
 #### Scenario: cercanas-E08 — El límite de cercanía
 
-- **DADO** una lavandería activa más lejos del límite de cercanía
-- **CUANDO** la app consulta con un punto
-- **ENTONCES** esa lavandería no aparece
-- **Y** el límite es un dato de configuración, no un número en el código
+- **DADO** dos plazas activas con zonas contiguas, y un punto en la zona de una de ellas
+- **CUANDO** la app consulta con ese punto
+- **ENTONCES** solo aparecen las lavanderías activas de la plaza cuya zona contiene el punto, también las de otra zona
+  de esa misma plaza
+- **Y** no aparece la de la otra plaza, aunque esté más cerca
+- **Y** si la configuración trae un radio en metros, tampoco aparece una de la plaza más lejos que ese radio; con la
+  distancia máxima de la app (cercanas-E16), rige la menor de las dos
+- **Y** el radio es un dato de configuración, no un número en el código; vacío, no hay radio
 
-SIN RESPUESTA — bloquea: cercanas-E08 (DD-083). La forma del límite (radio u otra) y su valor los fija DD-083.
+La forma por zona es provisional: la propuso Claude y la aceptó Arthur al ver en Torreón una lavandería de Durango a
+212.9 km (C-293, `vault/meta/actas/acta-2026-12-13-cuentas-de-google-y-stripe.md`). No lleva ningún número: el radio en kilómetros sigue en DD-083,
+que responde EL CLIENTE vía Nadir, y se deja como configuración vacía (`servidor/config/cercanas.php`).
+
+SIN RESPUESTA — bloquea: el valor del radio de cercanía y si la forma por zona se queda (DD-083).
 
 #### Scenario: cercanas-E09 — El resto de la definición de "activa"
 
@@ -102,6 +110,23 @@ SIN RESPUESTA — bloquea: cercanas-E09 (DD-083)
 - **CUANDO** la app consulta con ese punto
 - **ENTONCES** la respuesta es una lista vacía, sin error
 
+#### Scenario: cercanas-E23 — Un punto fuera de toda zona de servicio
+
+- **DADO** un punto que no cae en ninguna zona activa de una plaza activa: fuera de toda zona, en una zona que no está
+  activa o en la de una plaza que no está activa
+- **Y** una lavandería activa a 1 km del punto, ya dentro de una zona
+- **CUANDO** la app consulta con ese punto, con filtros o sin ellos
+- **ENTONCES** la respuesta es una lista vacía, sin error
+- **Y** dice que el punto está fuera de la zona de servicio (`en_zona_de_servicio` en `false`), un campo nuevo que una
+  app anterior puede no leer sin romperse
+
+#### Scenario: cercanas-E24 — En la zona de servicio, sin lavanderías activas
+
+- **DADO** un punto en la zona activa de una plaza activa cuyas lavanderías están suspendidas o pendientes
+- **CUANDO** la app consulta con ese punto
+- **ENTONCES** la respuesta es una lista vacía, sin error
+- **Y** dice que el punto sí está en la zona de servicio (`en_zona_de_servicio` en `true`)
+
 ### Requirement: Pantalla principal con el mapa de lavanderías
 
 La app DEBE (MUST) pintar en el mapa un pin por cada lavandería que devuelve la consulta, mostrar su tarjeta al
@@ -119,6 +144,19 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3 y #5` y 
 
 Criterio: A43-2 (tramo "elegir lavandería"), A43-6 (F-A03)
 
+#### Scenario: cercanas-E27 — El mapa encuadra a la persona y sus lavanderías más cercanas, con su nombre
+
+- **DADO** que la consulta devuelve lavanderías para el punto de la persona
+- **CUANDO** se pinta el mapa de la pantalla principal, el nativo o el alterno
+- **ENTONCES** el mapa encuadra el punto de la persona y sus lavanderías más cercanas, por su distancia, tantas como diga
+  la configuración de la app (`EXPO_PUBLIC_MAPA_LAVANDERIAS_A_ENCUADRAR`; vacía, cinco), sin que haya que alejarlo
+- **Y** vuelve a encuadrar solo si cambian las lavanderías que entran; sin lavanderías, se queda alrededor de la persona
+- **Y** el pin que se toca dice el nombre de su lavandería: el nativo en su globo, el alterno en un letrero encima,
+  y la lavandería elegida se distingue; los demás pines no llevan letrero, para que no se encimen, y el lector de
+  pantalla dice el nombre de cada uno
+
+D → `design.md`, decisión 11 (P11 de la auditoría del 2026-12-15; E12 de la prueba como cliente nuevo)
+
 #### Scenario: cercanas-E13 — El estado de disponibilidad en la tarjeta
 
 - **DADO** una lavandería de la consulta
@@ -130,9 +168,23 @@ SIN RESPUESTA — bloquea: cercanas-E13 (DD-083, DD-078)
 
 #### Scenario: cercanas-E14 — No hay lavanderías cercanas
 
-- **DADO** que la consulta devuelve una lista vacía
-- **CUANDO** se pinta la pantalla principal
-- **ENTONCES** la app dice con texto que no hay lavanderías cercanas, en lugar de dejar un mapa vacío sin explicación
+- **DADO** que la consulta devuelve una lista vacía, con el punto fuera de la zona de servicio o sin que el servidor lo
+  diga
+- **CUANDO** se pinta la pantalla principal, o la lista que abre "Pedido nuevo"
+- **ENTONCES** la app dice con texto que no hay servicio cerca todavía ("No hay servicio cerca de ti todavía."), en
+  lugar de dejar un mapa vacío sin explicación
+- **Y** la lista que abre "Pedido nuevo" no ofrece filtros ni "Quitar filtros", porque fuera de la zona no hay nada que
+  filtrar
+
+Lo pidió Arthur: en Torreón, sin lavanderías, "debería ser algo como 'no hay servicios cerca de ti'" (C-293).
+
+#### Scenario: cercanas-E26 — En la zona, todavía sin lavanderías
+
+- **DADO** que la consulta devuelve una lista vacía con el punto en la zona de servicio
+- **CUANDO** se pinta la pantalla principal, o la lista que abre "Pedido nuevo" sin filtros
+- **ENTONCES** la app dice con otro texto que aún no hay lavanderías en la zona ("Aún no hay lavanderías en tu
+  zona."), distinto del de fuera de zona
+- **Y** con filtros elegidos, la lista dice que ninguna coincide y deja quitarlos, como en cercanas-E21
 
 ### Requirement: Acceso rápido a pedido nuevo
 
@@ -177,11 +229,18 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #4`; D → 
 #### Scenario: cercanas-E19 — Filtro por disponibilidad
 
 - **DADO** lavanderías de prueba activas, unas disponibles y otras no según la definición de DD-083
-- **CUANDO** la app consulta con el filtro de disponibilidad
+- **CUANDO** la app consulta con el filtro de disponibilidad (`disponible=1`)
 - **ENTONCES** el servidor devuelve solo las disponibles
+- **Y** se combina con la distancia y la calificación, como cercanas-E18
+- **Y** en "Elige tu lavandería" la app lo ofrece como "Disponibilidad", con la opción "Con horario para recoger", que se
+  quita al volver a tocarla y con "Quitar filtros"
 
-SIN RESPUESTA — bloquea: cercanas-E19 (DD-083, DD-078). El control de este filtro en la app se especifica cuando haya
-respuesta.
+Lectura provisional de DD-083, recomendación de Claude; la DD sigue abierta: una lavandería está disponible si la
+agenda le ofrece al menos una hora de recolección que la persona podría elegir ahora, en el plazo de su plaza
+(anticipación mínima y días hacia adelante de `parametros_plaza`) y, si `servidor/config/cercanas.php` trae un
+horizonte en horas (`CERCANAS_DISPONIBILIDAD_HORAS`, vacío), que empiece dentro de él. Una plaza sin su agenda
+configurada no tiene ninguna disponible. El cupo por hora (DD-099) y los festivos y el horario de noche (DD-078) no
+entran todavía: si cambian la agenda, cambian este filtro sin tocarlo.
 
 #### Scenario: cercanas-E20 — El orden por defecto
 
@@ -218,4 +277,22 @@ Cita: D → ADR-0012
 
 - **DADO** el servidor configurado como entorno de producción
 - **CUANDO** se corre el sembrado de la base
-- **ENTONCES** no se crea ninguna plaza, lavandería ni calificación de prueba
+- **ENTONCES** no se crea ninguna plaza, lavandería ni calificación de prueba, tampoco las de La Laguna (cercanas-E25)
+
+#### Scenario: cercanas-E25 — Lavanderías de prueba en La Laguna
+
+- **DADO** el sembrado de la base en local o en prueba
+- **CUANDO** termina
+- **ENTONCES** existe la plaza de prueba La Laguna, activa, en la hora de `America/Monterrey`, con la agenda de prueba y
+  una zona que cubre las manchas urbanas de Torreón y Matamoros, en Coahuila, y de Gómez Palacio y Lerdo, en Durango
+- **Y** tiene cuatro lavanderías de prueba activas, dos en Torreón en rumbos distintos, una en Gómez Palacio y una en
+  Matamoros, con servicios, el horario de prueba, fotos de prueba y, en local, su cuenta de socio lavandería
+- **Y** desde un punto de Torreón, Gómez Palacio, Lerdo o Matamoros la consulta ve solo esas cuatro, y desde Durango
+  solo las de Durango
+- **Y** cada una ofrece ventanas de recolección en la hora de la plaza y acepta un pedido desde una dirección de
+  Torreón
+
+Lo pidió Arthur: "después simulamos lavanderías ya en La Laguna, porque sí vendría a haber en Torreón, Matamoros y
+también en Gómez Palacio" (C-293). Son tan ficticias como las de Durango y no son el territorio inicial (DD-093,
+DD-094). La zona horaria es grado E: `zone1970.tab` de la base IANA (github.com/eggert/tz), consultada el 2026-12-14,
+SIN VERIFICAR.

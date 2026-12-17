@@ -20,6 +20,11 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Servicios externos, 
 - **ENTONCES** el cambio de estado se guarda igual
 - **Y** el fallo del aviso queda registrado en la bitácora del servidor
 
+Desde el 2026-12-16 vale también cuando falla el oyente mismo, no solo el envío, como con la cola de trabajos caída: la
+respuesta es la del cambio, las fotos de Recolectado no se borran, el aviso de la pasarela que confirmó el pago queda
+procesado sin error y el rechazo igual pide su reembolso (hallazgos I3 e I7 de la auditoría con ub-mode del 2026-12-09;
+`App\Providers\AppServiceProvider::sinTumbarLaPeticion()`). Test: `servidor/tests/Feature/Avisos/OyentesDespuesDelCommitTest.php`.
+
 ### Requirement: El teléfono del usuario queda registrado
 
 La app DEBE (MUST) registrar en la api el token de Firebase del teléfono al iniciar sesión, y actualizarlo cuando Firebase lo renueve. La api DEBE (MUST) ligar el token a la cuenta y borrarlo al cerrar la sesión o cuando el servicio avise que ya no sirve, para que los avisos de una cuenta no lleguen a un teléfono que ya no es suyo.
@@ -209,4 +214,32 @@ SIN RESPUESTA — bloquea: avisos-E19 (DD-054)
 - **CUANDO** se le asigna un pedido
 - **ENTONCES** la api le manda el aviso del pedido asignado
 
-SIN RESPUESTA — bloquea: avisos-E20 (DD-054, DD-014)
+Implementación provisional, recomendación de Claude en DD-054 (la DD sigue abierta): repartidor-E14, en
+`servidor/app/Avisos/AvisarAlRepartidor.php`. Quién asigna lo responde en parte C-260 (repartidor-E13).
+
+### Requirement: El aviso y el correo del pedido rechazado
+
+Cuando la lavandería rechaza un pedido pagado, la api DEBE (MUST) avisarle a su dueño en el teléfono y por correo que
+la lavandería no pudo tomarlo y que se le devuelve su pago (pago-E25). No es un momento del contrato (Módulo A #17) ni
+el quinto del criterio A.4.3 (DD-011): es un aviso de excepción, en su propia lista de `config/avisos.php`. Los textos
+son propuesta de EL PRESTADOR hasta que Nadir los apruebe (DD-106).
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #2: "rechazar con motivo") · D → la lectura
+provisional de DD-103 (`openspec/changes/pago/design.md`, decisiones 57 y 61), que sigue abierta · D → ADR-0008 y
+ADR-0014 (sin credenciales, el aviso y el correo quedan en la bitácora)
+
+#### Scenario: avisos-E22 — Aviso del pedido rechazado
+
+- **DADO** el dueño de un pedido pagado, con su teléfono registrado
+- **CUANDO** la lavandería rechaza el pedido con su motivo
+- **ENTONCES** la api le manda un aviso visible, en Android y en iPhone, con el título y el texto de
+  `avisos.excepciones.rechazado`, el folio y, en data, el pedido y el estado `rechazado`
+- **Y** `rechazado` no está en la lista de momentos
+
+#### Scenario: avisos-E23 — Correo del pedido rechazado
+
+- **DADO** el dueño de un pedido pagado
+- **CUANDO** la lavandería rechaza el pedido con su motivo
+- **ENTONCES** la api pone en cola un correo a la dirección de su cuenta con el folio, la lavandería, el motivo (escapado
+  en el HTML) y la devolución: a la tarjeta con que pagó, o, si pagó en efectivo en OXXO, que la hace soporte
+- **Y** aceptar el pedido no manda ningún correo

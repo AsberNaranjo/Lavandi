@@ -123,3 +123,45 @@ ver `design.md`, Open Questions
 - **Y** los enlaces absolutos que arma el servidor usan la dirección de la configuración
 - **Y** la verificación de marca de la integración continua no encuentra la marca ni el dominio en `movil/` ni en
   `servidor/`
+
+### Requirement: La app abre en Expo Go para probarla en un iPhone sin cuenta de Apple
+
+Mientras no exista la cuenta de Apple del cliente (DD-069), la app DEBE (MUST) poder abrirse en Expo Go para probarla en
+un iPhone. Lo que Expo Go no trae, como el módulo nativo de la entrada con Google, NO DEBE (MUST NOT) cerrar la app: esa
+parte se oculta en Expo Go y sigue completa en el development build y en las tiendas.
+
+Cita: C → C-240 (Arthur: probarla en un iPhone) · D → ADR-0002 (Expo) y ADR-0005 (Google en la app) · A →
+`NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (app para iPhone y Android)
+
+#### Scenario: base-E11 — En Expo Go la app abre y no ofrece Google
+
+- **DADO** la app corriendo en Expo Go
+- **CUANDO** se abren el inicio de sesión y el registro
+- **ENTONCES** las pantallas se muestran sin cerrar la app
+- **Y** no aparece el botón de Google, y el correo y la contraseña siguen funcionando
+- **Y** el módulo nativo de Google solo se carga cuando la app corre fuera de Expo Go
+
+### Requirement: Las pantallas no estorban al escribir ni al fallar una lectura
+
+En Android y en iPhone, el campo en el que la persona escribe DEBE (MUST) quedar a la vista, encima del teclado. Y
+cuando una lectura del servidor no llega, la pantalla del usuario DEBE (MUST) ofrecer "Intentar de nuevo" además del
+mensaje.
+
+Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` (el recorrido completo, sin errores que lo impidan) · D →
+`design.md`, decisión del 2026-12-15 (UX-01 y UX-02 de la reauditoría del 2026-12-08)
+
+#### Scenario: base-E12 — El teclado no tapa el campo con el foco
+
+- **DADO** una pantalla de la app con campos de texto, en Android o en iPhone
+- **CUANDO** la persona toca un campo y sale el teclado
+- **ENTONCES** lo que se ve termina donde empieza el teclado, y los botones fijos de abajo suben con él
+- **Y** si el campo quedaba debajo del teclado, la pantalla se recorre lo justo para dejarlo encima, con un margen; si
+  ya se veía, no se mueve
+
+#### Scenario: base-E13 — "Intentar de nuevo" cuando una lectura no llega
+
+- **DADO** una pantalla del usuario que lee del servidor: el mapa de inicio, la lista para elegir lavandería, el perfil de
+  una lavandería, "Mis pedidos", el seguimiento de un pedido, "Mi perfil", "Ayuda" o la fecha y hora del pedido nuevo
+- **CUANDO** la lectura falla, sin conexión o por el servidor, o el teléfono no da su ubicación
+- **ENTONCES** la pantalla dice qué pasó y ofrece "Intentar de nuevo"
+- **Y** al tocarlo vuelve a pedir la lectura y, si llega, la muestra

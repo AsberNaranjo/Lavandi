@@ -62,12 +62,14 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y #6` y 
 
 #### Scenario: perfil-lavanderia-E06 — El precio del lavado en seco
 
-- **DADO** una lavandería de prueba que ofrece lavado en seco
+- **DADO** una lavandería de prueba que ofrece lavado en seco, como las de Durango y las de La Laguna
 - **CUANDO** la app pide su perfil
-- **ENTONCES** el lavado en seco llega con su precio en la unidad que fije DD-010
+- **ENTONCES** el lavado en seco llega con su precio de prueba y la unidad "kilo", como los otros dos servicios
+- **Y** sembrar otra vez no duplica ni borra ningún servicio, ni cambia el precio que el socio haya cambiado
 
-SIN RESPUESTA — bloquea: perfil-lavanderia-E06 (DD-010; BR-16). La unidad se guarda como dato, así que la respuesta
-no exige migración.
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5` ("precios por kilo"). Los precios son de prueba,
+no de EL CLIENTE (C-131). La pregunta 6 a EL CLIENTE (DD-010; BR-16) puede cambiar la unidad del lavado en seco: la
+unidad se guarda como dato, así que la respuesta no exige migración (alta-lavanderias-E07).
 
 ### Requirement: Calificación y reseñas sin datos de quien califica
 
@@ -196,6 +198,6 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo A #14 y Módu
 - **CUANDO** la app pide el perfil de la lavandería
 - **ENTONCES** el promedio, el número de calificaciones y las reseñas cuentan solo las dos de la lavandería
 
-SIN RESPUESTA — bloquea: perfil-lavanderia-E18 (DD-052). No está decidido si el usuario califica al repartidor; la
-tabla ya lo admite sin migración. Además necesita `pedidos` y `repartidores`, que crean `resumen-y-confirmacion` y
-`repartidor`.
+Desbloqueado el 2026-12-15: C-200 respondió DD-052 (el usuario califica a la lavandería y al repartidor) y el usuario ya
+califica al repartidor (historial-E14). Lo prueba historial-E18, con el perfil, las estadísticas y el historial de la
+lavandería (`servidor/tests/Feature/Historial/QuienRecibeLaCalificacionTest.php`).
