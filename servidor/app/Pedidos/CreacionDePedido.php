@@ -41,6 +41,10 @@ use Illuminate\Validation\ValidationException;
  * No sabe quién la llama: recibe la lavandería y las direcciones ya leídas como las ve la cuenta, y las prendas y los
  * kilos ya validados en su forma (CrearPedidoRequest); los valida contra el servicio App\Pedidos\PrendasDelPedido. El
  * cupo por ventana no entra: espera DD-099 (agenda-E05).
+ *
+ * Con la clave de envío de la app, el pedido se crea una sola vez por envío (auditoria-ub-mode-2026-12-09.md, hallazgo
+ * I4; confirmacion-E21): se guarda con su clave y la huella del resumen, y yaCreado() encuentra el de un reintento. El
+ * único (id_usuarios, clave_de_envio) de la base decide entre dos envíos a la vez.
  */
 final class CreacionDePedido
 {
@@ -86,6 +90,8 @@ final class CreacionDePedido
         ?string $kilosDeOtrasPrendas,
         array $ventana,
         DireccionesDelPedido $direcciones,
+        ?string $claveDeEnvio = null,
+        ?string $huellaDeEnvio = null,
     ): Pedido {
         $ofrecido = $this->servicioOfrecido($lavanderia, $servicio);
         $loQueLleva = PrendasDelPedido::de($ofrecido, $prendas, $kilosDeOtrasPrendas);
@@ -94,7 +100,7 @@ final class CreacionDePedido
         $this->recogidaYEntrega->validar($direcciones, $lavanderia);
         $previo = $this->estadoPrevioAlPago();
 
-        return DB::transaction(function () use ($usuario, $lavanderia, $ofrecido, $loQueLleva, $ventanaValida, $direcciones, $previo): Pedido {
+        return DB::transaction(function () use ($usuario, $lavanderia, $ofrecido, $loQueLleva, $ventanaValida, $direcciones, $previo, $claveDeEnvio, $huellaDeEnvio): Pedido {
             // La plaza guardada de la dirección puede ser vieja: se vuelve a resolver antes de copiarla.
             $this->recogidaYEntrega->alinearPlaza($direcciones, $lavanderia);
 
@@ -105,6 +111,8 @@ final class CreacionDePedido
                 'id_estados_pedido' => $previo->getKey(),
                 'ventana_inicio' => $ventanaValida->inicio,
                 'ventana_fin' => $ventanaValida->fin,
+                'clave_de_envio' => $claveDeEnvio,
+                'huella_de_envio' => $claveDeEnvio === null ? null : $huellaDeEnvio,
             ]);
 
             /** @var PedidoServicio $copia */
@@ -153,6 +161,26 @@ final class CreacionDePedido
 
             return $pedido;
         });
+    }
+
+    /**
+     * El pedido que la cuenta ya creó con esa clave de envío, o null si no hay (confirmacion-E21). Con otra huella, la
+     * clave llegó con otro resumen y se rechaza: no se devuelve un pedido que no es el que se mandó.
+     *
+     * @throws ValidationException en clave_de_envio
+     */
+    public function yaCreado(Usuario $usuario, string $claveDeEnvio, string $huellaDeEnvio): ?Pedido
+    {
+        $previo = Pedido::query()
+            ->where('id_usuarios', $usuario->getKey())
+            ->where('clave_de_envio', $claveDeEnvio)
+            ->first();
+
+        if ($previo !== null && ! hash_equals((string) $previo->huella_de_envio, $huellaDeEnvio)) {
+            throw ValidationException::withMessages(['clave_de_envio' => 'Esta clave de envío ya se usó con otro pedido.']);
+        }
+
+        return $previo;
     }
 
     /**

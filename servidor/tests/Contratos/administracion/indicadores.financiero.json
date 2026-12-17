@@ -30,9 +30,28 @@
                 ]
             },
             "comisiones": {
-                "en_espera": [
-                    "DD-020",
-                    "DD-013"
+                "total": {
+                    "pedidos": 3,
+                    "lavado": "297.00",
+                    "lavado_texto": "$297.00",
+                    "comisiones": "59.40",
+                    "comisiones_texto": "$59.40",
+                    "neto": "237.60",
+                    "neto_texto": "$237.60"
+                },
+                "lavanderias": [
+                    {
+                        "id_publico": "01ma0yqjq651zgr1mxjac9j2fa",
+                        "lavanderia": "Lavandería de prueba 448154",
+                        "plaza": "Plaza de prueba 1",
+                        "pedidos": 3,
+                        "lavado": "297.00",
+                        "lavado_texto": "$297.00",
+                        "comisiones": "59.40",
+                        "comisiones_texto": "$59.40",
+                        "neto": "237.60",
+                        "neto_texto": "$237.60"
+                    }
                 ]
             }
         }

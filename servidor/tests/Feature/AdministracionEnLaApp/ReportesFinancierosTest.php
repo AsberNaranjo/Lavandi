@@ -8,6 +8,7 @@ use App\Finanzas\ConciliacionConLaPasarela;
 use App\Finanzas\Ingresos;
 use App\Finanzas\Pesos;
 use App\Finanzas\ResultadoDeConciliacion;
+use App\Http\Resources\ComisionesDelPeriodo;
 use App\Indicadores\Rango;
 use App\Models\MovimientoPasarela;
 use Carbon\CarbonImmutable;
@@ -89,7 +90,7 @@ class ReportesFinancierosTest extends TestCase
 
         $respuesta = $this->llamarConToken($token, 'GET', self::INGRESOS, self::MARZO_POR_SEMANA)->assertOk();
 
-        $this->assertSame(['rango', 'total', 'periodos'], array_keys($respuesta->json()));
+        $this->assertSame(['rango', 'total', 'comisiones', 'periodos'], array_keys($respuesta->json()));
         // El rango ajustado a semanas completas, de lunes a domingo, como en el panel.
         $this->assertSame([
             'desde' => '2027-03-01',
@@ -109,6 +110,23 @@ class ReportesFinancierosTest extends TestCase
         ], $respuesta->json('periodos'));
 
         $this->assertSonLasDeIngresos($respuesta, Rango::deLosFiltros(self::MARZO_POR_SEMANA));
+    }
+
+    #[TestDox('administracion-app-E40: la app recibe con los ingresos las comisiones de los pagos confirmados del periodo, por socio lavandería y en total, las mismas del panel (administracion-E19), con cada monto como lo lee el panel')]
+    public function test_administracion_app_e40_las_comisiones_del_periodo_por_socio_y_en_total(): void
+    {
+        $this->sembrarMarzoYAbril();
+        $token = $this->tokenDeLaApp($this->cuentaDeAdministracion());
+
+        $comisiones = $this->llamarConToken($token, 'GET', self::INGRESOS, self::MARZO_POR_SEMANA)->assertOk()->json('comisiones');
+
+        // Los dos pedidos pagados en marzo, de $99.00 de lavado cada uno, con el 20 % de fábrica (C-258).
+        $this->assertSame(
+            ['pedidos' => 2, 'lavado' => '198.00', 'lavado_texto' => '$198.00', 'comisiones' => '39.60', 'comisiones_texto' => '$39.60', 'neto' => '158.40', 'neto_texto' => '$158.40'],
+            $comisiones['total'],
+        );
+        $this->assertSame([$this->lavanderia->id_publico], array_column($comisiones['lavanderias'], 'id_publico'));
+        $this->assertSame(ComisionesDelPeriodo::delRango(Rango::deLosFiltros(self::MARZO_POR_SEMANA)), $comisiones);
     }
 
     #[TestDox('administracion-app-E37 y administracion-app-E11: cada cifra de la app es la misma que muestra el panel para ese rango: el total y la tabla de los ingresos de marzo y de abril, por mes')]

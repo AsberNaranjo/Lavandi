@@ -2,6 +2,7 @@
 
 namespace App\Pedidos;
 
+use App\Comisiones\PorcentajesDeComision;
 use App\Models\EstadoPedido;
 use App\Models\Pago;
 use App\Models\Pedido;
@@ -15,6 +16,11 @@ use Illuminate\Support\Facades\DB;
  *
  * Pasa el pedido a Confirmado, con un folio que no se repite en su plaza y con confirmado_en, guarda el evento en la
  * misma transacción y, ya guardado, publica PedidoConfirmado (confirmacion-E13).
+ *
+ * En la misma transacción congela en pedidos.comision_porcentaje el porcentaje de comisión que le aplica a su lavandería
+ * en ese instante (App\Comisiones\PorcentajesDeComision::queAplica()): un cambio de porcentaje posterior no lo altera
+ * (administracion-E15 y E16; lectura provisional de DD-020, App\Comisiones\ComisionesDeLosPedidos). Sin porcentaje
+ * vigente se queda vacío y no causa comisión.
  *
  * No la llama la app ni ninguna ruta (confirmacion-E07). La llama el componente cobro cuando la pasarela confirma el pago
  * (ADR-0010, punto 1), en la misma transacción en que el cobro queda pagado (App\Cobro\EfectoDelAviso; pago-E18). Y
@@ -31,7 +37,10 @@ final class ConfirmacionDePedido
     /** Cuántos folios se proponen antes de rendirse, si la base sigue rechazándolos por repetidos. */
     private const INTENTOS = 5;
 
-    public function __construct(private readonly FolioDelPedido $folios) {}
+    public function __construct(
+        private readonly FolioDelPedido $folios,
+        private readonly PorcentajesDeComision $porcentajes,
+    ) {}
 
     /**
      * @throws PedidoSinPagoAcreditado si el pedido no tiene su cobro pagado
@@ -65,6 +74,7 @@ final class ConfirmacionDePedido
             $this->asignarFolio($bloqueado, [
                 'id_estados_pedido' => $confirmado->getKey(),
                 'confirmado_en' => $ahora,
+                'comision_porcentaje' => $this->porcentajes->queAplica($bloqueado->lavanderia, $ahora)?->porcentaje,
             ]);
 
             $bloqueado->eventos()->create([

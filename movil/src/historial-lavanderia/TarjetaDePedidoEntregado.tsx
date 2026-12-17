@@ -5,15 +5,22 @@
 // propio (design.md de historial-de-la-lavanderia, Open Questions) y se arma con los tokens (ADR-0013), como la tarjeta
 // de "Mis pedidos".
 //
-// De la imagen b04-historial de la Propuesta 04 no entran: el monto (DD-013, DD-020 y DD-012) ni el selector de periodo
-// (proposal.md del cambio, "Fuera del contrato").
+// En el historial de la lavandería lleva además el monto (historial-lavanderia-E03): lo cobrado y, debajo, la comisión
+// con su porcentaje y lo que le queda; el del repartidor no lo trae (DD-019). De la imagen b04-historial de la Propuesta
+// 04 no entra el selector de periodo (proposal.md del cambio, "Fuera del contrato").
 import { StyleSheet, Text, View } from 'react-native';
 
 import { pedidoConFolio } from '../estados/textos';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
 import type { PedidoEntregado } from './api';
-import { calificacionRecibidaEnTexto, entregadoEl, pedidoEntregadoParaLeer } from './textos';
+import {
+  calificacionRecibidaEnTexto,
+  cobradoEnTexto,
+  comisionEnTexto,
+  entregadoEl,
+  pedidoEntregadoParaLeer,
+} from './textos';
 
 export function TarjetaDePedidoEntregado({ pedido }: { pedido: PedidoEntregado }) {
   return (
@@ -25,6 +32,16 @@ export function TarjetaDePedidoEntregado({ pedido }: { pedido: PedidoEntregado }
     >
       <Text style={[estilos.folio, letra('titulares', 'fuerte')]}>{pedidoConFolio(pedido.folio)}</Text>
       <Text style={[estilos.fecha, letra('cuerpo', 'regular')]}>{entregadoEl(pedido.fecha)}</Text>
+      {pedido.monto ? (
+        <>
+          <Text style={[estilos.monto, letra('cuerpo', 'semifuerte')]} testID="monto-cobrado">
+            {cobradoEnTexto(pedido.monto)}
+          </Text>
+          <Text style={[estilos.fecha, letra('cuerpo', 'regular')]} testID="monto-comision">
+            {comisionEnTexto(pedido.monto)}
+          </Text>
+        </>
+      ) : null}
       <Text style={[estilos.fecha, letra('cuerpo', 'regular')]} testID="calificacion-recibida">
         {calificacionRecibidaEnTexto(pedido.calificacion)}
       </Text>
@@ -51,5 +68,11 @@ const estilos = StyleSheet.create({
   fecha: {
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
+  },
+  // Lo cobrado, en números tabulares para que no bailen entre tarjetas (design system, reglas transversales).
+  monto: {
+    color: color.semantico.texto,
+    fontSize: tipografia.escala.cuerpo,
+    fontVariant: ['tabular-nums'],
   },
 });

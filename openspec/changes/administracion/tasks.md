@@ -26,13 +26,13 @@ de S-006, banda media: S = 2 h, M = 5 h.
 
 - [x] 3.1 administracion-E11, administracion-E12 y administracion-E13: porcentaje global, uno para todas las plazas (migración `2026_11_26_100000_hacer_global_la_comision_global`), y propio por socio en `comisiones`, sin valores de fábrica y entre 0 y 100 — test: `servidor/tests/Feature/Administracion/ConfiguracionDeComisionesTest.php` — tamaño M
 - [ ] 3.2 administracion-E14: comisión de un socio repartidor — test: `servidor/tests/Feature/Administracion/ConfiguracionDeComisionesTest.php` — tamaño S — bloqueada: DD-019
-- [ ] 3.3 administracion-E15 y administracion-E16: cálculo de la comisión de cada pedido y efecto de un cambio de porcentaje — test: `servidor/tests/Feature/Administracion/ComisionDelPedidoTest.php` — tamaño S — bloqueada: DD-020, DD-013
+- [x] 3.3 administracion-E15 y administracion-E16: cálculo de la comisión de cada pedido y efecto de un cambio de porcentaje, con las lecturas provisionales de DD-020 (`design.md`, "La comisión de cada pedido"; DD-020 y DD-013 siguen abiertas) — test: `servidor/tests/Feature/Administracion/ComisionDeCadaPedidoTest.php` — tamaño S
 
 ## 4. Reportes financieros (servidor/)
 
 - [x] 4.1 administracion-E17: ingresos del periodo con los pagos que la pasarela confirmó por webhook, en la hora de la plaza — test: `servidor/tests/Feature/Administracion/ReportesFinancierosTest.php` — tamaño M
 - [ ] 4.2 administracion-E18: reembolsos y ajustes en los ingresos — test: `servidor/tests/Feature/Administracion/ReportesFinancierosTest.php` — tamaño S — bloqueada: DD-012, DD-016
-- [ ] 4.3 administracion-E19: comisiones del periodo por socio y en total — test: `servidor/tests/Feature/Administracion/ReportesFinancierosTest.php` — tamaño S — bloqueada: DD-020
+- [x] 4.3 administracion-E19: comisiones del periodo por socio y en total, en la página de ingresos y su descarga, con las lecturas provisionales de DD-020 — test: `servidor/tests/Feature/Administracion/ComisionDeCadaPedidoTest.php`, `ReportesFinancierosTest.php` y `servidor/tests/Feature/Exportacion/TodosLosReportesTest.php` — tamaño S
 - [x] 4.4 administracion-E20: lectura de los movimientos de la pasarela del periodo, por la operación nueva de la interfaz neutral del cobro, y marca de los conciliados (pasarela simulada), según la segunda adenda del 2026-11-22 de ADR-0010 (decisiones 6 y 7, que cierran DD-112) — test: `servidor/tests/Feature/Administracion/ConciliacionTest.php` — tamaño M
 - [x] 4.5 administracion-E21: los tres tipos de diferencia en el reporte, según la segunda adenda del 2026-11-22 de ADR-0010 (que cierra DD-112) — test: `servidor/tests/Feature/Administracion/ConciliacionTest.php` — tamaño S
 - [ ] 4.6 administracion-E22: comisión que retiene la pasarela — test: `servidor/tests/Feature/Administracion/ConciliacionTest.php` — tamaño S — bloqueada: DD-013

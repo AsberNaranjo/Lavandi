@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\HistorialLavanderia;
 
+use App\Comisiones\PorcentajesDeComision;
 use App\Models\EstadoPedido;
 use App\Models\Lavanderia;
 use App\Models\Pedido;
@@ -27,7 +28,8 @@ use Tests\TestCase;
  *
  * Cuenta pedidos completados, los que pasaron a Entregado, por el instante de ese paso (design.md, decisiones 1 y 2). "Del
  * día" y "de la semana" se leen en la zona horaria de la plaza de cada pedido, y la semana va de lunes a domingo
- * (decisión 3). El ingreso y la calificación promedio esperan DD-013, DD-020, DD-012 y DD-052 (E07 y E08).
+ * (decisión 3). El ingreso total es el de todos sus pedidos entregados, sin periodo (E07), con la regla de
+ * App\Comisiones\ComisionesDeLosPedidos; cada pedido de prueba es de $99.00 de lavado con el 20 % de fábrica (C-258).
  *
  * El jueves de prueba es el 3 de diciembre de 2026: su semana va del lunes 30 de noviembre al domingo 6 de diciembre. La
  * plaza de prueba está en UTC-6.
@@ -73,7 +75,7 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 5, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 5, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(6)]);
     }
 
     #[TestDox('historial-lavanderia-E05: la semana va de lunes a domingo en la hora de la plaza: el domingo cuenta en su semana, y el lunes a las 00:30 empieza otra')]
@@ -88,13 +90,13 @@ class EstadisticasTest extends TestCase
         $this->elRelojEn('2026-12-06 23:30');
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(2)]);
 
         // El lunes a las 00:30 de la plaza (06:30 en UTC) empieza la semana: ninguno es de ella.
         $this->elRelojEn('2026-12-07 00:30');
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(2)]);
     }
 
     #[TestDox('historial-lavanderia-E05: el día se cuenta en la zona horaria de la plaza de la lavandería, aunque sea otra que la de la plaza de prueba')]
@@ -117,7 +119,7 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDeLaLavanderia($lejana->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(1)]);
     }
 
     #[TestDox('historial-lavanderia-E05: solo cuentan los entregados: no el que va en camino, el rechazado ni el que espera su pago')]
@@ -138,7 +140,7 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(1)]);
     }
 
     #[TestDox('historial-lavanderia-E05: la lavandería sin pedidos entregados ve ceros')]
@@ -146,7 +148,7 @@ class EstadisticasTest extends TestCase
     {
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 0, 'pedidos_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(0)]);
     }
 
     #[TestDox('historial-lavanderia-E06: los conteos de la lavandería no incluyen ningún pedido de otra lavandería de su plaza ni de otra plaza entregado hoy; las otras sí ven los suyos')]
@@ -170,13 +172,37 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(1)]);
         $this->estadisticasDeLaLavanderia($vecina->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 2, 'pedidos_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(2)]);
         $this->estadisticasDeLaLavanderia($lejana->administrador)
             ->assertOk()
-            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['pedidos_del_dia' => 1, 'pedidos_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, ...self::ingresoDe(1)]);
+    }
+
+    #[TestDox('historial-lavanderia-E07: el ingreso total es el de todos sus pedidos entregados, cada uno con el porcentaje congelado al pagarse: lo cobrado, la comisión y lo que le queda; no cuentan el rechazado, el que va en camino ni los de otra lavandería')]
+    public function test_historial_lavanderia_e07_el_ingreso_total_con_la_comision_de_cada_pedido(): void
+    {
+        $cuenta = $this->cuentaDeUsuario();
+
+        // El primero, con el 20 % de fábrica: $19.80 de $99.00.
+        $this->entregarEl($this->pedidoConfirmadoEl($cuenta, '2026-12-01'), '2026-12-01 12:00');
+        // Antes del segundo, la administración le fija 10 %: $9.90 de $99.00. El primero conserva su 20 %.
+        $this->elRelojEn('2026-12-01 18:00');
+        app(PorcentajesDeComision::class)->fijarPropio($this->lavanderia, '10');
+        $this->entregarEl($this->pedidoConfirmadoEl($cuenta, '2026-12-02'), '2026-12-02 12:00');
+        // No cuentan: el rechazado, que se reembolsa, ni el que sigue en camino, ni el de otra lavandería.
+        $this->rechazarComoLaLavanderia($this->pedidoConfirmadoEl($cuenta, '2026-12-03', '09:00'));
+        $this->aceptarComoLaLavanderia($this->pedidoConfirmadoEl($cuenta, '2026-12-03', '10:00'));
+        $this->elRelojEn('2026-12-03 09:30');
+        $this->entregarEl($this->pedidoConfirmadoEn($this->otraLavanderia(), $cuenta), '2026-12-03 12:30');
+
+        $this->elRelojEn('2026-12-03 20:00');
+
+        $this->estadisticasDeLaLavanderia($this->lavanderia->administrador)
+            ->assertOk()
+            ->assertJson(['ingreso_total' => '198.00', 'comision_total' => '29.70', 'ingreso_neto' => '168.30']);
     }
 
     #[TestDox('historial-lavanderia-E06: sin sesión, o con la cuenta de un usuario, las estadísticas no se entregan')]
@@ -190,6 +216,20 @@ class EstadisticasTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('message', 'Esta cuenta no tiene acceso.')
             ->assertJsonMissingPath('pedidos_del_dia');
+    }
+
+    /**
+     * El ingreso total de tantos pedidos de prueba entregados: $99.00 de lavado cada uno, con el 20 % de fábrica.
+     *
+     * @return array{ingreso_total: string, comision_total: string, ingreso_neto: string}
+     */
+    private static function ingresoDe(int $entregados): array
+    {
+        return [
+            'ingreso_total' => number_format(99 * $entregados, 2, '.', ''),
+            'comision_total' => number_format(19.8 * $entregados, 2, '.', ''),
+            'ingreso_neto' => number_format(79.2 * $entregados, 2, '.', ''),
+        ];
     }
 
     /**

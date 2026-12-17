@@ -12,6 +12,7 @@ use App\Filament\Widgets\Indicadores\RetencionTabla;
 use App\Filament\Widgets\Indicadores\UsuariosActivosGrafica;
 use App\Finanzas\Ingresos;
 use App\Finanzas\Pesos;
+use App\Http\Resources\ComisionesDelPeriodo;
 use App\Indicadores\CortesDelSemaforo;
 use App\Indicadores\EntregasPorRepartidor;
 use App\Indicadores\LavanderiasActivas;
@@ -481,8 +482,8 @@ class IndicadoresTest extends TestCase
         $this->assertSame(['0.00'], array_values(array_unique(array_column($financiero->json('indicadores.ingresos_brutos.periodos'), 'ingresos'))));
     }
 
-    #[TestDox('administracion-app-E53 y administracion-app-E54: con lavanderías registradas y pagos confirmados, las comisiones por socio y en total (F-I10) van en su lugar, en espera de su respuesta, sin ninguna cifra; las lavanderías activas frente a registradas (F-I06) ya dan la suya, la misma de su clase')]
-    public function test_administracion_app_e53_f_i10_va_en_espera_y_f_i06_da_su_cifra(): void
+    #[TestDox('administracion-app-E54: con lavanderías registradas y pagos confirmados, las comisiones por socio y en total (F-I10) dan su cifra, la misma de su clase y la misma de GET /api/administracion/ingresos; las lavanderías activas frente a registradas (F-I06) dan la suya, la misma de su clase')]
+    public function test_administracion_app_e54_f_i10_y_f_i06_dan_su_cifra(): void
     {
         Lavanderia::factory()->count(2)->create();
         Lavanderia::factory()->suspendida()->create();
@@ -498,8 +499,16 @@ class IndicadoresTest extends TestCase
             $socios->json('indicadores.activas_frente_a_registradas.activas') + 1,
             $socios->json('indicadores.activas_frente_a_registradas.registradas'),
         );
-        $this->assertSame(['en_espera' => ['DD-020', 'DD-013']], $financiero->json('indicadores.comisiones'));
-        // Las demás cifras de la categoría sí salen: la espera es solo de esos dos.
+        // El pedido pagado es de $99.00 de lavado: 20 % de comisión, el global de fábrica (C-258).
+        $this->assertSame(
+            ['pedidos' => 1, 'lavado' => '99.00', 'lavado_texto' => '$99.00', 'comisiones' => '19.80', 'comisiones_texto' => '$19.80', 'neto' => '79.20', 'neto_texto' => '$79.20'],
+            $financiero->json('indicadores.comisiones.total'),
+        );
+        $this->assertSame(ComisionesDelPeriodo::delRango(Rango::deLosFiltros(self::SEMANA)), $financiero->json('indicadores.comisiones'));
+        $this->assertSame(
+            $financiero->json('indicadores.comisiones'),
+            $this->llamarConToken($token, 'GET', '/api/administracion/ingresos', self::SEMANA)->assertOk()->json('comisiones'),
+        );
         $this->assertSame('250.00', $financiero->json('indicadores.ingresos_brutos.periodos.1.ingresos'));
         $this->assertCount(4, $socios->json('indicadores.calificacion_por_lavanderia.lavanderias'));
     }

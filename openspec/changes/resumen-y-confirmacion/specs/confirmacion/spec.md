@@ -165,6 +165,21 @@ grado E, SIN VERIFICAR). Es un límite técnico, provisional: el pedido mínimo 
 CLIENTE (DD-012, DD-025) y entra en la misma configuración. Decisión técnica de Claude, grado D (`design.md`, "El monto
 mínimo del pedido").
 
+#### Scenario: confirmacion-E21 — El pedido se crea una sola vez por envío del resumen
+
+- **DADO** un resumen que la app manda con su clave de envío, la misma mientras el resumen no cambie
+- **CUANDO** la respuesta se pierde y la persona vuelve a tocar "Confirmar y pagar"
+- **ENTONCES** el servidor no crea otro pedido: responde 200 con el que creó con esa clave, aunque su ventana ya haya
+  empezado
+- **Y** la misma clave con otro resumen se rechaza en `clave_de_envio`, sin crear nada; sin clave, cada envío crea su
+  pedido, como antes
+- **Y** si mientras el servidor contesta la persona cambia el resumen o vacía el pedido, la respuesta no se guarda en el
+  resumen nuevo ni abre el pago; y si la pantalla ya no está a la vista, no navega
+
+Cita: D → hallazgos I2 e I4 de `vault/evidencias/auditoria/auditoria-ub-mode-2026-12-09.md` (en la rama
+`reporte-cliente/lavandi`); decisión técnica de Claude, grado D (`design.md`, "El envío del resumen una sola vez").
+Tests: `servidor/tests/Feature/Confirmacion/CrearPedidoUnaVezTest.php` y `movil/__tests__/confirmacion/resumen.test.tsx`.
+
 ### Requirement: El catálogo de prendas sale de la libreta de EL CLIENTE
 
 El servidor DEBE (MUST) tener un catálogo de prendas, el mismo para todas las plazas, que se carga de la libreta de

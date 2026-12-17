@@ -7,6 +7,7 @@ use App\Exportacion\CreacionDeDescarga;
 use App\Exportacion\EscribirArchivoDelReporte;
 use App\Exportacion\EstadoDeLaDescarga;
 use App\Exportacion\Exportacion;
+use App\Exportacion\Exportadores\ComisionesExportador;
 use App\Exportacion\Exportadores\PedidosTotalesExportador;
 use App\Finanzas\ConciliacionConLaPasarela;
 use App\Indicadores\Rango;
@@ -156,17 +157,18 @@ class DescargasTest extends TestCase
         $this->assertInstanceOf(StringCell::class, $celdas[1][0]);
     }
 
-    #[TestDox('administracion-app-E56: los trece reportes de los exportadores del panel se piden por su código, el que lista el contrato del controlador, y cada uno responde 202 con su descarga lista; F-I10 y las comisiones del periodo no tienen código (administracion-app-E63)')]
-    public function test_administracion_app_e56_cada_uno_de_los_trece_reportes_se_pide_por_su_codigo(): void
+    #[TestDox('administracion-app-E56 y administracion-app-E63: los catorce reportes de los exportadores del panel se piden por su código, el que lista el contrato del controlador, y cada uno responde 202 con su descarga lista; las comisiones por socio (F-I10, las del periodo) ya tienen el suyo')]
+    public function test_administracion_app_e56_cada_uno_de_los_catorce_reportes_se_pide_por_su_codigo(): void
     {
         $token = $this->tokenDeLaApp($this->cuentaDeAdministracion());
 
-        // Los trece exportadores de App\Exportacion\Exportadores\, ni uno más ni uno menos.
+        // Los catorce exportadores de App\Exportacion\Exportadores\, ni uno más ni uno menos.
         $exportadores = array_map(
             fn (string $archivo): string => 'App\\Exportacion\\Exportadores\\'.basename($archivo, '.php'),
             glob(app_path('Exportacion/Exportadores/*.php')) ?: [],
         );
-        $this->assertCount(13, CreacionDeDescarga::REPORTES);
+        $this->assertCount(14, CreacionDeDescarga::REPORTES);
+        $this->assertContains(ComisionesExportador::class, CreacionDeDescarga::REPORTES);
         $this->assertEqualsCanonicalizing($exportadores, CreacionDeDescarga::REPORTES);
 
         // La app copia los códigos del contrato del controlador: ahí está cada uno.

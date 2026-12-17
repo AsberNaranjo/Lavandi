@@ -4,6 +4,7 @@ namespace Tests\Feature\Administracion;
 
 use App\Autorizacion\Autorizacion;
 use App\Filament\Pages\ReporteDeIngresos;
+use App\Filament\Widgets\Finanzas\ComisionesPorLavanderiaTabla;
 use App\Filament\Widgets\Finanzas\IngresosDelPeriodo;
 use App\Filament\Widgets\Finanzas\IngresosPorPeriodoTabla;
 use App\Models\Pago;
@@ -140,7 +141,7 @@ class ReportesFinancierosTest extends TestCase
         $this->assertTrue(app(Autorizacion::class)->puedeVerLosReportesFinancieros($administracion));
         $this->get('/admin/ingresos')->assertOk()->assertSee('Ingresos');
         $this->get('/admin')->assertOk()->assertSee('Reportes financieros');
-        $this->assertSame([IngresosDelPeriodo::class, IngresosPorPeriodoTabla::class], (new ReporteDeIngresos)->getWidgets());
+        $this->assertSame([IngresosDelPeriodo::class, IngresosPorPeriodoTabla::class, ComisionesPorLavanderiaTabla::class], (new ReporteDeIngresos)->getWidgets());
     }
 
     #[TestDox('administracion-E17: una cuenta de usuario, de socio lavandería o de socio repartidor no abre los ingresos, ni sus widgets, y no ve ninguna cifra')]

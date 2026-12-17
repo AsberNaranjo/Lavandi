@@ -32,8 +32,8 @@ import {
 } from '../api';
 
 /**
- * Los trece reportes que se descargan, uno por exportador del panel (App\Exportacion\CreacionDeDescarga::REPORTES), con
- * su código en la API. F-I10 y las comisiones del periodo no tienen descarga mientras su regla no exista
+ * Los catorce reportes que se descargan, uno por exportador del panel (App\Exportacion\CreacionDeDescarga::REPORTES), con
+ * su código en la API. Las comisiones por socio (F-I10, las del periodo) entraron con la lectura provisional de DD-020
  * (administracion-app-E63).
  */
 export const CODIGOS_DE_LOS_REPORTES = [
@@ -46,6 +46,7 @@ export const CODIGOS_DE_LOS_REPORTES = [
   'calificacion-por-lavanderia',
   'entregas-por-repartidor',
   'ingresos-brutos',
+  'comisiones-por-socio',
   'pedidos-por-colonia',
   'pedidos-por-zona',
   'ingresos-por-periodo',

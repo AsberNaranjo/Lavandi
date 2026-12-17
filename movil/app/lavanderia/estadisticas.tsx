@@ -7,13 +7,18 @@
 // La composición sigue la imagen b05-estadisticas de la Propuesta 04: una tarjeta con una fila por cifra, con los números
 // tabulares (design system, reglas transversales), la de src/piezas/TarjetaDeCifras.tsx, que comparte con las
 // estadísticas del repartidor, con la calificación promedio como la da el servidor (historial-lavanderia-E08; C-200; M12
-// de la auditoría del 2026-12-07). Del mock no entran el ingreso total (DD-013, DD-020 y DD-012) ni la actividad por día
-// de la semana (proposal.md, "Fuera del contrato").
+// de la auditoría del 2026-12-07) y el ingreso total de sus pedidos entregados: lo cobrado, la comisión de la plataforma
+// y lo que le queda (historial-lavanderia-E07; lecturas provisionales de DD-020 y DD-013). Del mock no entra la
+// actividad por día de la semana (proposal.md, "Fuera del contrato").
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
 import { consultarEstadisticasDeLaLavanderia } from '../../src/historial-lavanderia/api';
-import { promedioEnTexto, TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA as TEXTOS } from '../../src/historial-lavanderia/textos';
+import {
+  pesosDelServidor,
+  promedioEnTexto,
+  TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA as TEXTOS,
+} from '../../src/historial-lavanderia/textos';
 import { useLecturaDeLaLavanderia } from '../../src/historial-lavanderia/useLecturaDeLaLavanderia';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../src/pedidos-lavanderia/rutas';
@@ -51,9 +56,17 @@ export default function EstadisticasDeLaLavanderia() {
                 etiqueta: TEXTOS.calificacionPromedio,
                 valor: promedioEnTexto(estado.datos.calificacion_promedio),
               },
+              { testID: 'ingreso-total', etiqueta: TEXTOS.ingresoTotal, valor: pesosDelServidor(estado.datos.ingreso_total) },
+              {
+                testID: 'comision-total',
+                etiqueta: TEXTOS.comisionTotal,
+                valor: pesosDelServidor(estado.datos.comision_total),
+              },
+              { testID: 'ingreso-neto', etiqueta: TEXTOS.ingresoNeto, valor: pesosDelServidor(estado.datos.ingreso_neto) },
             ]}
           />
           <Parrafo alineacion="inicio">{TEXTOS.laSemana}</Parrafo>
+          <Parrafo alineacion="inicio">{TEXTOS.delIngreso}</Parrafo>
         </>
       ) : null}
       <MensajeDeError texto={estado.fase === 'error' ? mensajeDeLaFalla(estado.falla) : undefined} />

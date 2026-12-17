@@ -14,6 +14,7 @@ use App\Models\Usuario;
 use App\Pedidos\EstadoDelPedidoCambiado;
 use App\Pedidos\PedidoConfirmado;
 use App\Repartidores\PedidoAsignado;
+use Closure;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -40,20 +41,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Los oyentes de estos eventos corren ya guardado el cambio (ShouldDispatchAfterCommit) y no lo pueden tumbar: si
+        // uno lanza, la falla queda en la bitácora y la petición sigue (sinTumbarLaPeticion()).
+
         // El correo de confirmación cuelga del evento de pedido confirmado (confirmacion-E10; design.md, decisión 7).
-        Event::listen(PedidoConfirmado::class, MandarCorreoDeConfirmacion::class);
+        Event::listen(PedidoConfirmado::class, self::sinTumbarLaPeticion(MandarCorreoDeConfirmacion::class));
 
         // Los avisos al teléfono del usuario cuelgan de la confirmación y de cada cambio de estado (ADR-0008;
         // openspec/changes/avisos/design.md).
-        Event::listen(PedidoConfirmado::class, AvisarAlUsuario::class);
-        Event::listen(EstadoDelPedidoCambiado::class, AvisarAlUsuario::class);
+        Event::listen(PedidoConfirmado::class, self::sinTumbarLaPeticion(AvisarAlUsuario::class));
+        Event::listen(EstadoDelPedidoCambiado::class, self::sinTumbarLaPeticion(AvisarAlUsuario::class));
 
         // El aviso al teléfono del repartidor cuelga de la asignación de un pedido (repartidor-E14; lectura provisional de
         // DD-054).
-        Event::listen(PedidoAsignado::class, AvisarAlRepartidor::class);
+        Event::listen(PedidoAsignado::class, self::sinTumbarLaPeticion(AvisarAlRepartidor::class));
 
         // El correo del pedido que la lavandería rechaza, con su motivo y la devolución de su pago (avisos-E23; pago-E25).
-        Event::listen(EstadoDelPedidoCambiado::class, MandarCorreoDeRechazo::class);
+        Event::listen(EstadoDelPedidoCambiado::class, self::sinTumbarLaPeticion(MandarCorreoDeRechazo::class));
 
         // La ruta de descarga de Filament pregunta a esta Policy, que solo pasa la pregunta al componente único de
         // autorización (exportacion-E11; ADR-0019).
@@ -117,6 +121,23 @@ class AppServiceProvider extends ServiceProvider
             self::SUGERENCIAS_AL_ESCRIBIR_POR_MINUTO,
             $request,
         ));
+    }
+
+    /**
+     * El oyente de un evento que se publica ya guardado el cambio, sin que su falla tumbe la petición
+     * (auditoria-ub-mode-2026-12-09.md, hallazgos I3 e I7; avisos-E02 y confirmacion-E11). Si lanza, la falla queda en la
+     * bitácora (report()) y la petición sigue: el cambio ya quedó, así que no se borran sus fotos (FotosDeEvidencia), el
+     * aviso de la pasarela no queda con error ni sin procesar para un reintento que ya no haría nada, y el rechazo igual
+     * pide su reembolso. Lo que el oyente pone en cola, como el envío al teléfono, se reintenta en su trabajo.
+     *
+     * @param  class-string  $oyente  Una clase con handle(), que se resuelve del contenedor en cada evento.
+     * @return Closure(object): void
+     */
+    private static function sinTumbarLaPeticion(string $oyente): Closure
+    {
+        return static function (object $evento) use ($oyente): void {
+            rescue(fn () => app($oyente)->handle($evento));
+        };
     }
 
     /** Las sugerencias del pin que una cuenta puede pedir por minuto. */

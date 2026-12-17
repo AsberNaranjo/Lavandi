@@ -6,6 +6,7 @@ use App\Autorizacion\Autorizacion;
 use App\Finanzas\Ingresos;
 use App\Finanzas\Pesos;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ComisionesDelPeriodo;
 use App\Indicadores\Rango;
 use App\Models\Usuario;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +51,11 @@ use Illuminate\Http\Request;
  *              "ingresos": "350.00",                        cuánto suman, en pesos con dos decimales, como texto
  *              "ingresos_texto": "$350.00"                  la misma cifra como la lee el panel
  *            },
+ *            "comisiones": { "total": { ... }, "lavanderias": [ { ... } ] }
+ *                                                           las comisiones de los pagos confirmados del rango, por
+ *                                                           socio lavandería y en total, con la forma de
+ *                                                           App\Http\Resources\ComisionesDelPeriodo (administracion-E19 y
+ *                                                           administracion-app-E40; lecturas provisionales de DD-020)
  *            "periodos": [                                  uno por periodo del rango, en orden, también los que no
  *              {                                            tienen pagos, con 0 y "0.00"
  *                "inicio": "2027-03-01",                    su primer día
@@ -61,8 +67,7 @@ use Illuminate\Http\Request;
  *            ]
  *          }
  *          Una orden sin confirmar, un intento rechazado o un cobro vencido no cuentan. Los reembolsos y ajustes esperan
- *          DD-012 y DD-016 (administracion-app-E39), y las comisiones del periodo, DD-020 (administracion-app-E40): no
- *          vienen en la respuesta. La pantalla no se consulta sola.
+ *          DD-012 y DD-016 (administracion-app-E39) y no vienen en la respuesta. La pantalla no se consulta sola.
  */
 class IngresosController extends Controller
 {
@@ -94,6 +99,7 @@ class IngresosController extends Controller
                 'descripcion' => $rango->descripcion(),
             ],
             'total' => [...$total, 'ingresos_texto' => Pesos::texto($total['ingresos'])],
+            'comisiones' => ComisionesDelPeriodo::delRango($rango),
             'periodos' => $periodos,
         ]);
     }

@@ -385,6 +385,8 @@ describe('historial-E05: el usuario repite un pedido entregado', () => {
         ventana: { inicio: DOCE.inicio, fin: DOCE.fin },
         recogida: CASA.id_publico,
         entrega: null,
+        // La clave de envío del resumen (confirmacion-E21), otra que la del pedido que se repite.
+        clave_de_envio: expect.any(String),
       });
       expect(peticiones()).toContain('POST /direcciones/recogida-y-entrega');
     },

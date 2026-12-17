@@ -7,8 +7,10 @@ use App\Exportacion\Exportacion;
 use App\Filament\Pages\Conciliacion;
 use App\Filament\Pages\Indicadores;
 use App\Filament\Pages\ReporteDeIngresos;
+use App\Filament\Widgets\Finanzas\ComisionesPorLavanderiaTabla;
 use App\Filament\Widgets\Finanzas\IngresosDelPeriodo;
 use App\Filament\Widgets\Finanzas\IngresosPorPeriodoTabla;
+use App\Filament\Widgets\Indicadores\ComisionesPorSocioTabla;
 use App\Filament\Widgets\Indicadores\EntregasPorRepartidorTabla;
 use App\Filament\Widgets\Indicadores\IngresosBrutosGrafica;
 use App\Filament\Widgets\Indicadores\LavanderiasActivasIndicador;
@@ -53,8 +55,8 @@ use Tests\TestCase;
  * - tarea 1.3, socios, dinero y geografía (F-I07 a F-I09 y F-I11 por zona; F-I11 por colonia está en
  *   EscrituraDelArchivoTest) y los reportes financieros de ingresos y de conciliación con la pasarela.
  *
- * Siguen bloqueados, y no tienen descarga porque el panel todavía no tiene su cifra: las lavanderías activas frente a
- * registradas (F-I06, DD-083), las comisiones (F-I10 y el reporte de comisiones, DD-020 y DD-013).
+ * Las comisiones por socio (F-I10, las mismas del reporte financiero de ingresos) se descargan desde las dos páginas,
+ * con las lecturas provisionales de DD-020 (App\Comisiones\ComisionesDeLosPedidos).
  *
  * Las cifras del panel se leen de cada widget o página con los mismos filtros, y el archivo sale de la misma consulta: si
  * alguna difiere, el reporte no es el del panel.
@@ -271,6 +273,23 @@ class TodosLosReportesTest extends TestCase
 
         $this->assertReporte($exportacion, ['Periodo', 'Pagos confirmados', 'Ingresos'], $panel);
         $this->assertSame(['Total del periodo', 3, '297.00'], $panel[7]);
+    }
+
+    #[TestDox('exportacion-E03, indicadores-E18 y administracion-E19: las comisiones por socio se descargan en CSV y en Excel desde los indicadores y desde la página de ingresos, con las cifras de sus dos tablas, que son las mismas, y el total al final')]
+    public function test_exportacion_e03_comisiones_por_socio_coinciden_con_el_panel(): void
+    {
+        $leer = fn (string $widget): array => array_values($this->comoElPanel(fn () => $this->widget($widget, self::SEMANA)->instance()->getTableRecords())
+            ->map(fn (array $fila): array => [$fila['lavanderia'], $fila['plaza'], $fila['pedidos'], $fila['lavado'], $fila['comisiones'], $fila['neto']])
+            ->all());
+        $panel = $leer(ComisionesPorSocioTabla::class);
+        $this->assertSame($panel, $leer(ComisionesPorLavanderiaTabla::class));
+        // Los tres pedidos pagados de la semana, de la misma lavandería, con el 20 % de fábrica (C-258): 200, 300 y 250.
+        $this->assertSame([$this->lavanderia->nombre, $this->plaza->nombre, 3, '750.00', '150.00', '600.00'], $panel[0]);
+        $this->assertSame(['Total', null, 3, '750.00', '150.00', '600.00'], $panel[1]);
+
+        $encabezado = ['Lavandería', 'Plaza', 'Pedidos pagados', 'Lavado cobrado', 'Comisión', 'Para la lavandería'];
+        $this->assertReporte($this->descargar('descargarComisionesPorSocio'), $encabezado, $panel);
+        $this->assertReporte($this->descargar('descargarComisionesPorSocio', pagina: ReporteDeIngresos::class), $encabezado, $panel);
     }
 
     #[TestDox('exportacion-E03: la conciliación con la pasarela se descarga en CSV y en Excel desde su página, después de conciliar, con el periodo conciliado y las filas de su tabla')]

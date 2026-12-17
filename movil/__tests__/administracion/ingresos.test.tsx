@@ -1,16 +1,17 @@
 // Spec: openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md, requisitos "Reportes
 // financieros en la app" y "Las pantallas del Módulo D con el lenguaje del tablero": administracion-app-E37 (los
 // ingresos de un periodo) y administracion-app-E79 (el total en grande y cada día), con E03 (la entrada Ingresos del
-// inicio abre su pantalla dentro de la app), E05 (el 401 en la pantalla), E39 y E40 (los dos lugares en espera) y E56
-// ("Descargar" sigue al final). Tareas 14.1 y 24.9 de openspec/changes/administracion-en-la-app/tasks.md.
+// inicio abre su pantalla dentro de la app), E05 (el 401 en la pantalla), E39 (el lugar en espera), E40 (las comisiones
+// del periodo, por socio y en total) y E56 ("Descargar" de cada reporte). Tareas 14.1 y 24.9 de openspec/changes/administracion-en-la-app/tasks.md.
 //
 // El Módulo D #6 pide "Ingresos por periodo, comisiones y conciliación con Conekta" (NSV-2026-001-v8.pdf:19:ANEXO A,
 // Sección A.3). Arthur decidió que la administración lo ve en la app (C-247); cómo, lo decide ADR-0022 (decisiones 9 y
 // 11). La regla es la del panel (administracion-E17): las cifras, el rango ajustado y sus textos los da el servidor, y la
 // app no calcula ninguno. La pantalla es la P7-09 de la Propuesta 7 (C-249; design.md, sección 4, F-D06, "Los ingresos
 // con la Propuesta 7"), con la hoja del rango de la imagen 42 de la Propuesta 6 sin "Este mes" ni "Mes anterior". Los
-// reembolsos y ajustes (administracion-app-E39; DD-012 y DD-016) y las comisiones del periodo (administracion-app-E40;
-// DD-020) solo dejan su lugar, sin cifra ni descarga. No se pone al día sola.
+// reembolsos y ajustes (administracion-app-E39; DD-012 y DD-016) solo dejan su lugar, sin cifra ni descarga. Las
+// comisiones del periodo (administracion-app-E40) traen su cifra, con su regla por confirmar (lectura provisional de
+// DD-020). No se pone al día sola.
 //
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
 // administración (__tests__/apoyo/administracion.ts), los reportes del contrato de IngresosController
@@ -224,10 +225,7 @@ describe('administracion-app-E37: los ingresos de un periodo', () => {
       expect(consultasDeLosIngresos(servidor())).toEqual([{}]);
       expect(screen.getByText('Del 01/03/2027 al 05/03/2027, por día')).toBeOnTheScreen();
       expect(totalDelPeriodo()).toBe('Ingresos del periodo: $150.00. 1 pago confirmado por la pasarela');
-      expect(loQueTodaviaNoEntra()).toEqual([
-        'Reembolsos y ajustes: Todavía no está definido',
-        'Comisiones del periodo: Todavía no está definido',
-      ]);
+      expect(loQueTodaviaNoEntra()).toEqual(['Reembolsos y ajustes: Todavía no está definido']);
       // Cada día del rango, también los que no tienen pagos, del más reciente al más antiguo.
       expect(anuncioDeCadaPeriodo()).toBe(
         'Ingresos por día. vie. 05/03/2027: $150.00, 1 pago; jue. 04/03/2027: $0.00, 0 pagos; ' +
@@ -257,10 +255,7 @@ describe('administracion-app-E37: los ingresos de un periodo', () => {
       expect(screen.queryByTestId('hoja-del-rango')).not.toBeOnTheScreen();
       expect(consultasDeLosIngresos(servidor())).toEqual([{}, MARZO_POR_SEMANA]);
       expect(totalDelPeriodo()).toBe('Ingresos del periodo: $350.00. 2 pagos confirmados por la pasarela');
-      expect(loQueTodaviaNoEntra()).toEqual([
-        'Reembolsos y ajustes: Todavía no está definido',
-        'Comisiones del periodo: Todavía no está definido',
-      ]);
+      expect(loQueTodaviaNoEntra()).toEqual(['Reembolsos y ajustes: Todavía no está definido']);
       expect(anuncioDeCadaPeriodo()).toBe(
         'Ingresos por semana. Semana del 29/03/2027: $0.00, 0 pagos; Semana del 22/03/2027: $200.00, 1 pago; ' +
           'Semana del 15/03/2027: $0.00, 0 pagos; Semana del 08/03/2027: $0.00, 0 pagos; ' +
@@ -356,7 +351,7 @@ describe('administracion-app-E37: los ingresos de un periodo', () => {
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E37 — (%s) los reembolsos y ajustes y las comisiones del periodo dejan su lugar con "Por confirmar" y su DD, sin cifra ni descarga',
+    'administracion-app-E39 — (%s) los reembolsos y ajustes dejan su lugar con "Por confirmar" y su DD, sin cifra ni descarga',
     async (plataforma) => {
       await abrirLosIngresos(plataforma);
 
@@ -364,15 +359,52 @@ describe('administracion-app-E37: los ingresos de un periodo', () => {
       expect(reembolsos.getByText('Reembolsos y ajustes')).toBeOnTheScreen();
       expect(reembolsos.getByText('Todavía no está definido')).toBeOnTheScreen();
       expect(reembolsos.queryByText(/\$/)).not.toBeOnTheScreen();
-      const comisiones = within(screen.getByTestId('renglon-comisiones-del-periodo'));
-      expect(comisiones.getByText('Comisiones del periodo')).toBeOnTheScreen();
-      expect(comisiones.getByText('Todavía no está definido')).toBeOnTheScreen();
-      expect(comisiones.queryByText(/\$/)).not.toBeOnTheScreen();
-      // Ninguno de los dos ofrece su descarga: el único "Descargar" de la pantalla es el de los ingresos (tarea 20.1;
-      // administracion-app-E63, en descargas.test.tsx).
       expect(reembolsos.queryByText('Descargar')).not.toBeOnTheScreen();
-      expect(comisiones.queryByText('Descargar')).not.toBeOnTheScreen();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E40 — (%s) con pagos de dos lavanderías en marzo, "Comisiones del periodo" da la de cada una, con su plaza, y el total al final, como las da el servidor, con su regla por confirmar y su "Descargar"',
+    async (plataforma) => {
+      await abrirLosIngresos(plataforma);
+      const hoja = await abrirLaHoja();
+      await fireEvent.changeText(hoja.getByLabelText('Hasta'), '31032027');
+      await fireEvent.press(hoja.getByRole('tab', { name: 'Semana' }));
+      await fireEvent.press(hoja.getByRole('button', { name: 'Aplicar' }));
+      expect(await screen.findByText(INGRESOS_DE_MARZO_POR_SEMANA.rango.descripcion)).toBeOnTheScreen();
+
+      const comisiones = within(screen.getByTestId('comisiones-del-periodo'));
+      expect(comisiones.getByRole('header', { name: 'Comisiones del periodo' })).toBeOnTheScreen();
+      // Cada fila, con su nombre, su plaza y cada cifra con el título de su columna, como las escribe el servidor.
+      const filas = comisiones.getAllByTestId(/^fila-/).map((fila) => fila.props.accessibilityLabel as string);
+      expect(filas).toEqual([
+        expect.stringContaining('Lavandería de prueba A'),
+        expect.stringContaining('Lavandería de prueba B'),
+        expect.stringContaining('Total'),
+      ]);
+      expect(filas[0]).toContain('Comisión: $39.60');
+      expect(filas[0]).toContain('Para la lavandería: $158.40');
+      expect(filas[2]).toContain('Pedidos: 3');
+      expect(filas[2]).toContain('Comisión: $49.50');
+      // La regla es la lectura provisional de DD-020: va por confirmar.
+      expect(comisiones.getByTestId('renglon-regla-de-la-comision').props.accessibilityLabel).toBe(
+        'Base de la comisión y desde cuándo aplica un cambio: Todavía no está definido',
+      );
+      // Su propio "Descargar", que el lector de pantalla distingue del de los ingresos (administracion-app-E63, en
+      // descargas.test.tsx).
+      expect(screen.getByRole('button', { name: 'Descargar las comisiones del periodo' })).toBeOnTheScreen();
       expect(screen.getAllByRole('button', { name: 'Descargar' })).toHaveLength(1);
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E40 — (%s) sin pedidos pagados en el periodo, "Comisiones del periodo" lo dice, sin tabla',
+    async (plataforma) => {
+      await abrirNoviembre(plataforma);
+
+      const comisiones = within(screen.getByTestId('comisiones-del-periodo'));
+      expect(comisiones.getByText('Sin pedidos pagados en el periodo.')).toBeOnTheScreen();
+      expect(comisiones.queryByTestId('tabla-de-comisiones')).not.toBeOnTheScreen();
     },
   );
 });
@@ -403,13 +435,10 @@ describe('administracion-app-E79: Ingresos, el total en grande y cada día', () 
       });
       expect(totalDelPeriodo()).toBe('Ingresos del periodo: $7,750.00. 31 pagos confirmados por la pasarela');
 
-      // Lo que espera una DD, en su tarjeta, sin cifra (administracion-app-E39 y E40).
+      // Lo que espera una DD, en su tarjeta, sin cifra (administracion-app-E39).
       const noEntra = within(screen.getByTestId('lo-que-todavia-no-entra'));
       expect(noEntra.getByText('Lo que todavía no entra en estas cifras')).toBeOnTheScreen();
-      expect(loQueTodaviaNoEntra()).toEqual([
-        'Reembolsos y ajustes: Todavía no está definido',
-        'Comisiones del periodo: Todavía no está definido',
-      ]);
+      expect(loQueTodaviaNoEntra()).toEqual(['Reembolsos y ajustes: Todavía no está definido']);
       expect(noEntra.queryByText(/\$/)).not.toBeOnTheScreen();
 
       // "Cada día", con su explicación en la letra menor y suave (.menor .suave) y las columnas.
@@ -423,10 +452,12 @@ describe('administracion-app-E79: Ingresos, el total en grande y cada día', () 
         expect(bloque.getByText(columna, { includeHiddenElements: true })).toBeOnTheScreen();
       }
 
-      // De arriba abajo, en el orden de P7-09: la tarjeta del rango, el total, lo que no entra, cada día y "Descargar".
-      const partes = ['#tarjeta-del-rango', '#ingresos-del-periodo', '#lo-que-todavia-no-entra', '#cada-periodo', 'Descargar'];
+      // De arriba abajo, en el orden de P7-09: la tarjeta del rango, el total, lo que no entra, cada día y "Descargar";
+      // después, las comisiones del periodo con su "Descargar" (administracion-app-E40).
+      const partes = ['#tarjeta-del-rango', '#ingresos-del-periodo', '#lo-que-todavia-no-entra', '#cada-periodo', 'Descargar', '#comisiones-del-periodo'];
       expect(enOrden(partes)).toEqual(partes);
       expect(screen.getAllByRole('button', { name: 'Descargar' })).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Descargar las comisiones del periodo' })).toBeOnTheScreen();
       // Sin la tabla de la imagen 31.
       expect(screen.queryByTestId('tabla-de-los-periodos')).not.toBeOnTheScreen();
     },

@@ -44,7 +44,7 @@ import {
   USUARIOS_DEL_MES_EN_CURSO,
   type IndicadoresDeLaRespuesta,
 } from '../apoyo/administracion/indicadores';
-import { usarLosReportesFinancieros } from '../apoyo/administracion/reportes-financieros';
+import { SIN_COMISIONES, usarLosReportesFinancieros } from '../apoyo/administracion/reportes-financieros';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -443,11 +443,12 @@ describe('administracion-app-E49: los ingresos brutos', () => {
     async (plataforma) => {
       indicadores().responder('financiero', ENERO_Y_FEBRERO_POR_MES, RANGO_DE_ENERO_Y_FEBRERO, {
         ingresos_brutos: { periodos: PAGOS_DE_ENERO_Y_FEBRERO },
-        comisiones: { en_espera: ['DD-020', 'DD-013'] },
+        comisiones: SIN_COMISIONES,
       });
       reportes().responderIngresos(ENERO_Y_FEBRERO_POR_MES, {
         rango: RANGO_DE_ENERO_Y_FEBRERO,
         total: { pagos: 7, ingresos: '1600.50', ingresos_texto: '$1,600.50' },
+        comisiones: SIN_COMISIONES,
         periodos: PAGOS_DE_ENERO_Y_FEBRERO,
       });
       await abrirLosIndicadores(plataforma);
@@ -522,17 +523,24 @@ describe('administracion-app-E53: un indicador que espera una respuesta', () => 
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E53 — (%s) las comisiones por socio y en total, en su lugar en Financiero, con su nombre y que espera una respuesta, sin cifra ni descarga',
+    'administracion-app-E54 — (%s) las comisiones por socio y en total, en Financiero después de los ingresos brutos, en una tabla con cada lavandería y su plaza y el total al final, como las da el servidor, con su regla y la comisión de la pasarela por confirmar (DD-020 y DD-013) y su descarga',
     async (plataforma) => {
       await abrirLosIndicadores(plataforma);
 
       const tarjeta = await elegirLaPestana('Financiero', 'indicador-comisiones');
-      expect(textosDe(tarjeta)).toEqual([
-        'Comisiones por socio y en total',
-        'Sin cifra mientras espera una respuesta.',
-        'Todavía no está definido',
+      expect(tarjeta.getByRole('header', { name: 'Comisiones por socio y en total' })).toBeOnTheScreen();
+      expect(filasDe(tarjeta)).toEqual([
+        'Lavandería de prueba A, Plaza de prueba Durango. Pedidos: 2. Lavado: $198.00. Comisión: $39.60. Para la lavandería: $158.40',
+        'Lavandería de prueba B, Plaza de prueba Durango. Pedidos: 1. Lavado: $99.00. Comisión: $9.90. Para la lavandería: $89.10',
+        'Total. Pedidos: 3. Lavado: $297.00. Comisión: $49.50. Para la lavandería: $247.50',
       ]);
-      expect(tarjeta.queryByText('Descargar')).not.toBeOnTheScreen();
+      expect(tarjeta.getByTestId('espera-como-se-calcula-la-comision').props.accessibilityLabel).toBe(
+        'Base de la comisión y desde cuándo aplica un cambio: Todavía no está definido',
+      );
+      expect(tarjeta.getByTestId('espera-comision-de-la-pasarela').props.accessibilityLabel).toBe(
+        'Comisión que cobra la pasarela: Todavía no está definido',
+      );
+      expect(tarjeta.getByText('Descargar')).toBeOnTheScreen();
       expect(screen.getAllByTestId(/^indicador-/).map((indicador) => indicador.props.testID)).toEqual([
         'indicador-ingresos-brutos',
         'indicador-comisiones',
@@ -579,7 +587,7 @@ describe('administracion-app-E52: cifras de la base, las mismas del panel', () =
           { inicio: '2026-11-01', periodo: 'dom. 01/11/2026', pagos: 3, ingresos: '931.20', ingresos_texto: '$931.20' },
         ],
       },
-      comisiones: { en_espera: ['DD-020', 'DD-013'] },
+      comisiones: SIN_COMISIONES,
     },
   };
 

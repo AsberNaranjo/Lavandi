@@ -17,11 +17,18 @@
 //
 // Un pedido que se repite desde "Mis pedidos" (historial-E05 e historial-E19 a E23) empieza con lo que se copió del
 // original y con lo que ya no se pudo copiar, para avisarlo en el paso donde se elige otra vez (repetirPedido()).
+//
+// La solicitud que manda el resumen sale de aquí (solicitudDelPedido()), con su clave de envío (claveDelEnvio()): la
+// misma mientras el resumen no cambie, otra si cambia o si empieza otro pedido (confirmacion-E21; hallazgo I4). Con
+// ella, la respuesta tardía de "Confirmar y pagar" solo se guarda si el resumen sigue siendo el que se mandó
+// (guardarPedidoCreado(); hallazgo I2 de la auditoría del 2026-12-09).
 import { useSyncExternalStore } from 'react';
 
 import type { Ventana } from '../agenda/api';
+import { claveDeEnvioNueva, huellaDelTexto } from '../configuracion/claveDeEnvio';
 import type { Direccion, Rechazo } from '../direcciones/api';
 import type { CodigoDeServicio, PerfilDeLavanderia } from '../perfil/api';
+import type { SolicitudDePedido } from './api';
 import { ajustarKilos, KILOS_POR_OMISION, type LimitesDeKilos } from './kilos';
 import { GRUPO_POR_SERVICIO, type PrendaElegida } from './prendas';
 import type { PorQueYaNoSirve, PrendaQueYaNoEsta, RepeticionDelPedido } from './repeticion';
@@ -111,6 +118,9 @@ export interface DireccionAgregada {
 
 let actual: PedidoEnCurso | null = null;
 const avisos = new Set<() => void>();
+// La semilla de las claves de envío de este pedido: otra con cada pedido que empieza, para que el mismo resumen de otro
+// pedido no repita la clave.
+let semilla = claveDeEnvioNueva();
 
 function poner(siguiente: PedidoEnCurso | null): void {
   actual = siguiente;
@@ -127,6 +137,7 @@ export function leerPedidoEnCurso(): PedidoEnCurso | null {
  * otro, lo reemplaza.
  */
 export function empezarPedido({ id_publico, nombre, servicios, kilos, monto_minimo }: LavanderiaDelPedido): void {
+  semilla = claveDeEnvioNueva();
   poner({
     lavanderia: { id_publico, nombre, servicios, kilos: kilos ?? null, monto_minimo: monto_minimo ?? null },
     servicio: null,
@@ -145,6 +156,9 @@ export function empezarPedido({ id_publico, nombre, servicios, kilos, monto_mini
  * pedido en curso, lo reemplaza.
  */
 export function repetirPedido(lavanderiaDeHoy: LavanderiaDelPedido, copia: RepeticionDelPedido, folio: string | null): void {
+  // Es otro pedido: otra semilla, para que el mismo resumen del pedido que se repite no lleve su clave de envío
+  // (confirmacion-E21).
+  semilla = claveDeEnvioNueva();
   const { id_publico, nombre, servicios, kilos, monto_minimo } = lavanderiaDeHoy;
   const lavanderia = { id_publico, nombre, servicios, kilos: kilos ?? null, monto_minimo: monto_minimo ?? null };
   const ofrecido = copia.servicio.se_ofrece
@@ -234,12 +248,59 @@ export function elegirDirecciones({ recogida, entrega }: { recogida: Direccion; 
   poner({ ...actual, recogida, entrega, creado: undefined, direccionesRechazadas: undefined });
 }
 
-/** Guarda el id_publico del pedido que el servidor creó al aceptar el resumen (confirmacion-E05 y E07). */
-export function guardarPedidoCreado(idPublico: string): void {
-  if (!actual) {
-    return;
+/**
+ * Lo que manda el resumen al servidor, del pedido en curso (confirmacion-E05): solo lo que pide CrearPedidoRequest. Los
+ * kilos de otras prendas solo cuentan en un servicio que se cobra por kilo (C-298); con la entrega en la recogida, la
+ * entrega va vacía. null si al pedido le falta algo para el resumen.
+ */
+export function solicitudDelPedido(pedido: PedidoEnCurso): SolicitudDePedido | null {
+  const servicio = pedido.lavanderia.servicios.find(({ codigo }) => codigo === pedido.servicio);
+  const { ventana, recogida, entrega } = pedido;
+  if (!servicio || !ventana || !recogida || !entrega) {
+    return null;
+  }
+  const kilos = servicio.unidad.codigo === 'kg' ? (pedido.kilos ?? 0) : 0;
+  return {
+    lavanderia: pedido.lavanderia.id_publico,
+    servicio: servicio.codigo,
+    prendas: pedido.prendas.map(({ prenda, piezas }) => ({ prenda: prenda.id_publico, piezas })),
+    kilos: kilos > 0 ? kilos : null,
+    ventana: { inicio: ventana.inicio, fin: ventana.fin },
+    recogida: recogida.id_publico,
+    entrega: entrega.id_publico === recogida.id_publico ? null : entrega.id_publico,
+  };
+}
+
+/**
+ * La clave de envío de esa solicitud en este pedido (confirmacion-E21): la misma mientras el resumen no cambie, otra si
+ * cambia algo de lo que se manda o si empieza otro pedido.
+ */
+export function claveDelEnvio(solicitud: SolicitudDePedido): string {
+  return `${semilla}-${huellaDelTexto(JSON.stringify(solicitud))}`;
+}
+
+/** La clave de envío del resumen del pedido en curso, o null si no hay pedido o le falta algo. */
+function claveDelPedidoEnCurso(): string | null {
+  const solicitud = actual ? solicitudDelPedido(actual) : null;
+  return solicitud ? claveDelEnvio(solicitud) : null;
+}
+
+/** Si el pedido en curso sigue siendo el que se mandó con esa clave: nadie cambió el resumen ni empezó otro pedido. */
+export function sigueSiendoElEnviado(clave: string): boolean {
+  return claveDelPedidoEnCurso() === clave;
+}
+
+/**
+ * Guarda el id_publico del pedido que el servidor creó al aceptar el resumen (confirmacion-E05 y E07), solo si el pedido
+ * en curso sigue siendo el que se mandó con esa clave: una respuesta tardía no se escribe sobre un resumen que ya
+ * cambió (hallazgo I2). Dice si lo guardó.
+ */
+export function guardarPedidoCreado(idPublico: string, clave: string): boolean {
+  if (!actual || !sigueSiendoElEnviado(clave)) {
+    return false;
   }
   poner({ ...actual, creado: idPublico });
+  return true;
 }
 
 /**
