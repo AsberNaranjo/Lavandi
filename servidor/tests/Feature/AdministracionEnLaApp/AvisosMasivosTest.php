@@ -13,6 +13,7 @@ use App\Models\Repartidor;
 use App\Models\Rol;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\TestDox;
+use ReflectionFunction;
 use Tests\Feature\AdministracionEnLaApp\Soporte\ContratosDeLaApp;
 use Tests\Feature\AdministracionEnLaApp\Soporte\SesionesDeLaApp;
 use Tests\Feature\AltaLavanderias\Soporte\PanelDePrueba;
@@ -202,10 +204,14 @@ class AvisosMasivosTest extends TestCase
         $this->assertSame($deLaClase['mensaje'], $panel->errors()->get('data.mensaje'));
         $this->assertSame(0, AvisoMasivo::count());
 
-        // Los campos del panel validan con las reglas de la clase, ni una más ni una menos: no tienen una lista suya.
+        // Los campos del panel validan con las reglas de la clase, ni una más ni una menos: no tienen una lista suya. Las
+        // que Filament pone solo a todo campo de texto (desde la 5.12, que el valor sea texto) no cuentan.
         $campos = $panel->instance()->form->getFlatFields();
+        $esDeFilament = fn (mixed $regla): bool => $regla instanceof Closure
+            && str_starts_with((string) (new ReflectionFunction($regla))->getFileName(), base_path('vendor'));
         foreach (CreacionDeAvisoMasivo::reglas() as $campo => $reglas) {
-            $this->assertEqualsCanonicalizing($reglas, $campos[$campo]->getValidationRules(), "Las reglas de {$campo}");
+            $delPanel = array_values(array_filter($campos[$campo]->getValidationRules(), fn (mixed $regla): bool => ! $esDeFilament($regla)));
+            $this->assertEqualsCanonicalizing($reglas, $delPanel, "Las reglas de {$campo}");
         }
 
         Livewire::test(CreateAvisoMasivo::class)
