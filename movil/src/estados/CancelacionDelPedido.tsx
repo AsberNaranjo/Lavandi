@@ -102,7 +102,7 @@ export function CancelacionDelPedido({ pedido, alCancelar, alNoPoder }: Propieda
           onPress={() =>
             confirmar({
               titulo: TEXTOS.pregunta,
-              texto: reglaDeLaCancelacion(cancelacion.hora_limite),
+              texto: reglaDeLaCancelacion(cancelacion.dia_limite, cancelacion.hora_limite),
               accion: TEXTOS.siCancelar,
               cancelar: TEXTOS.conservarlo,
               destructiva: true,

@@ -1,6 +1,7 @@
 // Los textos del seguimiento del pedido (estados-E02 y E24), juntos para revisarlos en un solo lugar. Los nombres de
 // los cinco estados no viven aquí: llegan del servidor (estados-E01). El encabezado es el del mock A12 y la imagen
 // a12-seguimiento de la Propuesta 04.
+import { fechaEnTexto } from '../agenda/textos';
 import type { PasoALaVista } from './seguimiento';
 
 export const TEXTOS_DEL_SEGUIMIENTO = {
@@ -88,11 +89,15 @@ export function motivoDelRechazo(motivo: string): string {
   return `Lo que nos dijo la lavandería: ${motivo}`;
 }
 
-/** Lo que explica la confirmación: hasta qué hora se puede y cómo se devuelve el pago (estados-E31). */
-export function reglaDeLaCancelacion(horaLimite: string): string {
+/**
+ * Lo que explica la confirmación: hasta qué día y hora se puede y cómo se devuelve el pago (estados-E31). Con el día,
+ * porque la recolección puede ser otro día: "hasta las 09:30" se leía como hoy.
+ */
+export function reglaDeLaCancelacion(diaLimite: string, horaLimite: string): string {
   return (
-    `Puedes cancelarlo hasta las ${horaLimite}. Te devolvemos tu pago: si pagaste con tarjeta, a esa misma tarjeta; ` +
-    'si pagaste en efectivo en OXXO, por medio de soporte. Ya cancelado, no se puede deshacer.'
+    `Puedes cancelarlo hasta el ${fechaEnTexto(diaLimite)} a las ${horaLimite}. Te devolvemos tu pago: si pagaste con ` +
+    'tarjeta, a esa misma tarjeta; si pagaste en efectivo en OXXO, por medio de soporte. Ya cancelado, no se puede ' +
+    'deshacer.'
   );
 }
 

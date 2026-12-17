@@ -195,8 +195,8 @@ describe('estados-E31: "Cancelar pedido" en el detalle, con la regla', () => {
         {
           titulo: '¿Cancelar tu pedido?',
           texto:
-            'Puedes cancelarlo hasta las 10:30. Te devolvemos tu pago: si pagaste con tarjeta, a esa misma tarjeta; si ' +
-            'pagaste en efectivo en OXXO, por medio de soporte. Ya cancelado, no se puede deshacer.',
+            'Puedes cancelarlo hasta el jueves 3 de diciembre a las 10:30. Te devolvemos tu pago: si pagaste con tarjeta, a ' +
+            'esa misma tarjeta; si pagaste en efectivo en OXXO, por medio de soporte. Ya cancelado, no se puede deshacer.',
           botones: ['No, conservarlo', 'Sí, cancelar'],
         },
       ]);

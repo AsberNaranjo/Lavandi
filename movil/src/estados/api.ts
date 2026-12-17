@@ -61,6 +61,8 @@ export interface RechazoDelPedido {
 export interface CancelacionDelPedido {
   se_puede: boolean;
   motivo: 'fuera_de_plazo' | 'estado' | null;
+  /** "2026-12-03", el día del límite en la plaza: el de "limite", que el servidor da en su hora. */
+  dia_limite: string;
   /** "10:30", en la hora de la plaza, para mostrar tal cual. */
   hora_limite: string;
 }
@@ -161,6 +163,8 @@ function leerRechazo(datos: unknown): RechazoDelPedido | undefined {
 
 // La hora de la plaza, "10:30".
 const HORA = /^\d{2}:\d{2}$/;
+// "2026-12-03T10:30:00-06:00": el día es el de la plaza, sin pasarlo a la hora del teléfono.
+const DIA_DEL_LIMITE = /^(\d{4}-\d{2}-\d{2})T/;
 const MOTIVOS_SIN_CANCELAR: readonly string[] = ['fuera_de_plazo', 'estado'];
 const ESTADOS_DEL_REEMBOLSO: readonly string[] = ['reembolsado', 'pendiente', 'fallido'];
 const METODOS: readonly string[] = ['tarjeta', 'efectivo'];
@@ -169,8 +173,10 @@ const MONTO = /^\d+\.\d{2}$/;
 
 /** Si se puede cancelar, tal como llega; undefined si no es del contrato. */
 function leerCancelacion(datos: unknown): CancelacionDelPedido | undefined {
+  const dia = esObjeto(datos) && typeof datos.limite === 'string' ? DIA_DEL_LIMITE.exec(datos.limite)?.[1] : undefined;
   if (
     !esObjeto(datos) ||
+    dia === undefined ||
     typeof datos.se_puede !== 'boolean' ||
     typeof datos.hora_limite !== 'string' ||
     !HORA.test(datos.hora_limite) ||
@@ -181,6 +187,7 @@ function leerCancelacion(datos: unknown): CancelacionDelPedido | undefined {
   return {
     se_puede: datos.se_puede,
     motivo: datos.motivo as CancelacionDelPedido['motivo'],
+    dia_limite: dia,
     hora_limite: datos.hora_limite,
   };
 }

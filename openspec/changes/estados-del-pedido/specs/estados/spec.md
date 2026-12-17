@@ -304,8 +304,8 @@ adenda del 2026-12-14
 
 - **DADO** el detalle de un pedido que el servidor dice que se puede cancelar
 - **CUANDO** el usuario toca "Cancelar pedido"
-- **ENTONCES** la app le pide confirmarlo con la regla en palabras llanas: hasta qué hora puede cancelar y que se le
-  devuelve su pago al mismo medio con que pagó
+- **ENTONCES** la app le pide confirmarlo con la regla en palabras llanas: hasta qué día y hora puede cancelar y que se
+  le devuelve su pago al mismo medio con que pagó
 - **Y** al confirmar, manda la cancelación y muestra el pedido cancelado; si el servidor ya no la acepta, dice por qué
 
 #### Scenario: estados-E32 — Pasado el límite, la app no ofrece cancelar
