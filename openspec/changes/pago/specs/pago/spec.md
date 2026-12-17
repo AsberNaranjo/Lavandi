@@ -145,14 +145,14 @@ Criterio: SEG-4
 
 #### Scenario: pago-E06 — Pagar con una tarjeta guardada
 
-- **DADO** un usuario que ya pagó un pedido con tarjeta
+- **DADO** un usuario que, al pagar un pedido con tarjeta, eligió guardarla en la pasarela
 - **CUANDO** paga un pedido nuevo
-- **ENTONCES** puede usar esa tarjeta como una referencia guardada en la pasarela
-- **Y** la plataforma sigue sin conocer su número
+- **ENTONCES** el checkout de la pasarela, que es del cliente de la pasarela de su cuenta, le muestra esa tarjeta para usarla
+- **Y** la plataforma sigue sin conocer su número: solo guarda la referencia del cliente de la pasarela
 
-SIN RESPUESTA — bloquea: pago-E06 (DD-055). DD-055 ya la respondió Nadir (C-198): se guarda solo la referencia de la
-pasarela, nunca el número. Falta: cómo reutiliza la tarjeta el Checkout de Stripe (ADR-0024) y verificarlo en su
-sandbox; si no, la v1 cobra cada vez. Si se puede reutilizar, nace `metodos_pago_guardados` en `perfil-y-soporte`.
+Implementación provisional, recomendación de Claude; DD-055 sigue abierta. Nadir dijo que sí a guardar solo la
+referencia (C-198). Cómo es grado D: la adenda del 2026-12-15 de ADR-0024, la de los métodos de pago, y
+`openspec/changes/perfil-y-soporte/design.md`, decisión 6. El efectivo en OXXO no se guarda.
 
 ### Requirement: El pago se confirma solo en el servidor
 

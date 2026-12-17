@@ -62,12 +62,35 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #15, "mét
 Criterio: SEG-4
 
 #### Scenario: perfil-usuario-E07 — Tarjeta guardada como referencia de la pasarela
-- **DADO** un usuario que ya pagó con tarjeta en la pasarela
+- **DADO** un usuario que guardó una tarjeta en la pasarela, al pagar o desde su perfil
 - **CUANDO** abre los métodos de pago de su perfil
-- **ENTONCES** ve, guarda o elimina la referencia de su tarjeta según fije la respuesta pendiente
+- **ENTONCES** ve cada tarjeta guardada con su marca, sus últimos cuatro dígitos y su vencimiento, que el servidor le pide a la pasarela
+- **Y** ninguna tabla guarda la tarjeta: la plataforma solo guarda la referencia del cliente de la pasarela de su cuenta
+- **Y** sin ninguna guardada, la sección dice cómo guardar una, y dice que el efectivo en OXXO no se guarda
 
-SIN RESPUESTA — bloquea: perfil-usuario-E07 (DD-055: Nadir dijo que sí, se guarda solo la referencia, C-198; falta cómo la
-reutiliza el Checkout de Stripe, la pasarela por la Orden de Cambio (ADR-0024), en su sandbox: si no lo permite, la v1 cobra cada vez)
+Implementación provisional, recomendación de Claude; DD-055 sigue abierta. Nadir dijo que sí a guardar solo la referencia
+(C-198); cómo se guarda y se muestra es grado D, en la adenda del 2026-12-15 de ADR-0024 (la de los métodos de pago).
+
+#### Scenario: perfil-usuario-E18 — El usuario quita una tarjeta guardada
+- **DADO** un usuario con una tarjeta guardada en la pasarela
+- **CUANDO** toca "Quitar" en esa tarjeta y lo confirma
+- **ENTONCES** la pasarela la quita de su cliente y la lista ya no la trae
+- **Y** si cancela la confirmación, no se quita nada
+
+#### Scenario: perfil-usuario-E19 — El usuario agrega una tarjeta en la página de la pasarela
+- **DADO** un usuario en los métodos de pago de su perfil
+- **CUANDO** toca "Agregar tarjeta"
+- **ENTONCES** la app abre, dentro de ella, la página de la pasarela para guardar una tarjeta, sin cobrarle, con el cliente de su cuenta, que se crea si no tenía
+- **Y** la tarjeta se escribe en la página de la pasarela, nunca en una pantalla de la app
+- **Y** al volver, la app vuelve a pedir la lista
+
+#### Scenario: perfil-usuario-E20 — Nadie ve ni quita las tarjetas de otra cuenta
+- **DADO** dos usuarios, cada uno con una tarjeta guardada
+- **CUANDO** el primero pide sus tarjetas, o pide quitar la del segundo
+- **ENTONCES** su lista no trae la del segundo
+- **Y** quitar la del segundo responde 404, igual que una que no existe, y la pasarela no la quita
+
+Criterio: SEG-3
 
 ### Requirement: Notificaciones en el perfil
 El perfil DEBE (MUST) mostrar si los avisos de la app están activos en el teléfono y, si no lo están, ofrecer activarlos.

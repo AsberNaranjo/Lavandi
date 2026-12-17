@@ -16,7 +16,7 @@
 
 **Non-Goals:**
 
-- Lo que bloquean DD-055 (E07), BR-25 (E14) y BR-09 (E16).
+- Lo que bloquean BR-25 (E14) y BR-09 (E16). E07 se implementó con la lectura provisional de DD-055 (decisión 6).
 - Clasificar el reporte por tema y los interruptores por tipo de aviso que muestran los mocks: no tienen cita.
 - Cambiar el correo de la cuenta: el numeral 15 no lo lista.
 - Ningún componente nuevo de avisos: el perfil solo lee el estado del permiso.
@@ -87,6 +87,28 @@ Questions). Las piezas siguen a sus ADRs:
    del entorno, vacía en `.env.example` (decisión 27). La API lo entrega solo con sus dígitos, para que la app arme el
    enlace de WhatsApp aunque la configuración lo escriba con `+` o espacios; sin dígitos, sale `null` (E10). El número
    real es DD-082, de EL CLIENTE.
+6. **Los métodos de pago (perfil-usuario-E07, E18, E19 y E20; tareas 3.0 a 3.2, 2026-12-15).** Implementación
+   provisional, recomendación de Claude; DD-055 sigue abierta. Nadir dijo que sí a guardar solo la referencia de la
+   pasarela (C-198); lo demás es grado D y está en la adenda del 2026-12-15 de ADR-0024, la de los métodos de pago:
+   - **La plataforma guarda solo el cliente de la pasarela de cada cuenta,** en `clientes_pasarela`, nunca una tarjeta,
+     ni su marca. Las tarjetas viven en la pasarela y el servidor se las pide cada vez que el perfil las muestra
+     (`App\Cobro\TarjetasDeLaCuenta`). Por eso no nace `metodos_pago_guardados`: sería una copia que se desfasa en cuanto
+     la persona guarda o quita una en la página de la pasarela.
+   - **El cliente se crea al primer pago o al agregar la primera tarjeta** (`App\Cobro\ClienteDeLaCuenta`), uno por
+     cuenta: la fila de la cuenta se bloquea mientras se decide, la pasarela lo crea con una llave de idempotencia de la
+     cuenta y la base no admite dos.
+   - **Al pagar,** la orden del cobro es de ese cliente: el checkout de la pasarela le muestra sus tarjetas guardadas y le
+     ofrece la casilla para guardar la que escriba (pago-E06).
+   - **"Agregar tarjeta"** abre en la vista de navegador del sistema, como el pago, un checkout de la pasarela sin cobro
+     (en Stripe, modo `setup`), y regresa por `/pasarela/regreso?…&tarjeta=nueva`. Se eligió frente al Customer Portal de
+     Stripe porque reusa la misma vista, el mismo regreso y la misma API de Checkout, y no depende de configurar el
+     portal en el Dashboard.
+   - **Quitar** comprueba primero que la tarjeta está en la lista del cliente de la cuenta (si no, 404, igual que una que
+     no existe: ADR-0019, decisión 3) y después le pide a la pasarela que la quite (en Stripe, `detach`, para siempre).
+   - **El efectivo en OXXO no se guarda:** es un pago en tienda, con su propia referencia en cada pedido. La sección lo
+     dice.
+   - **Lo que queda fuera:** al borrar la cuenta (E15), su cliente en la pasarela y sus tarjetas no se borran: es parte
+     de qué pasa con los datos de la cuenta borrada (E16, DD-109).
 
 ## Tablas y migración
 
@@ -128,11 +150,16 @@ cambio lleva el trigger `impedir_cambio()`, que es solo de `pedidos`, `pedido_ev
 | `direcciones` | Mostrar solo las direcciones del usuario (E05), sin escribirlas | `direcciones` |
 | `pedidos` | Ligar el reporte a un pedido propio y rechazar uno ajeno (E11, E13), sin escribirlo | `resumen-y-confirmacion` |
 
-**En espera (⛔):** `metodos_pago_guardados` (E07) solo nace si DD-055 dice que sí. Es la tarea 3.0, bloqueada. Sus
-columnas, según el modelo y C-192, serían `id_metodos_pago_guardados`, `id_usuarios`, `pasarela`, `id_pasarela_cliente`,
-`id_pasarela_fuente`, `marca`, `ultimos_4` y `deleted_at`: solo la referencia que da la pasarela, nunca un dato de
-tarjeta (modelo-E13). No lleva plaza: está en la lista de tablas sin plaza de `servidor/config/modelo.php`. El
-`CHECK` de `pasarela` admite `stripe` (ADR-0024).
+**Crea `clientes_pasarela`** (perfil-usuario-E07; tarea 3.0, 2026-12-15, migración
+`2026_12_15_670000_crear_clientes_pasarela`), en lugar de `metodos_pago_guardados`, que no nace (decisión 6):
+
+- Columnas: `id_clientes_pasarela`, `id_usuarios`, `pasarela`, `id_pasarela_cliente`, `created_at` y `updated_at` en
+  `timestamptz`. Solo la referencia del cliente que da la pasarela, nunca un dato de tarjeta (modelo-E13).
+- `id_usuarios` → `usuarios.id_usuarios`, `ON DELETE RESTRICT`. Únicos `(id_usuarios, pasarela)`, que es también el
+  índice de la llave, y `(pasarela, id_pasarela_cliente)`.
+- El `CHECK` de `pasarela` admite `stripe` y `simulada`, como `pagos` (ADR-0024); otro no deja vacío
+  `id_pasarela_cliente`.
+- No lleva plaza: reemplaza a `metodos_pago_guardados` en la lista `sin_plaza` de `servidor/config/modelo.php`.
 
 ## Risks / Trade-offs
 
@@ -171,8 +198,8 @@ tarjeta (modelo-E13). No lleva plaza: está en la lista de tablas sin plaza de `
   que no existe (DD-069), y la página web es de publicacion-E11 (DD-109). Si se confirma, necesita ampliar ADR-0005, y
   la página web tendría que caber en lo que el contrato ya pide.
 - **BR-25 y BR-09 ya tienen fila:** DD-108 y DD-109.
-- **DD-055** (tarjeta guardada: Nadir dijo que sí, solo la referencia, C-198), **DD-079** (si el checkout de la
-  pasarela permite reutilizarla, como en pago-E06) y **DD-082** (número de WhatsApp).
+- **DD-055** (tarjeta guardada: Nadir dijo que sí, solo la referencia, C-198): implementada con la lectura provisional
+  de la decisión 6; la DD sigue abierta. **DD-082** (número de WhatsApp).
 - **La fecha del reporte: resuelta.** Todas las tablas del negocio con llave propia llevan `created_at` y
   `updated_at` en `timestamptz`; la fecha de perfil-usuario-E11 es `reportes_soporte.created_at`.
 - **Quitar la foto de perfil, sin escenario.** El numeral 15 lista la "foto" del perfil, y la spec pide ponerla (E03)
@@ -337,6 +364,26 @@ cualquier otro campo se ignora
      el pedido es de otra cuenta, no existe o no es un ULID, como un folio: todos igual y sin ningún dato (E13)
 
 en ningún error se guarda el reporte
+```
+
+### Los métodos de pago (tareas 3.1 y 3.2: perfil-usuario-E07, E18, E19 y E20)
+
+El contrato completo está en `servidor/app/Http/Controllers/Api/MetodosDePagoController.php`. Las tres rutas llevan
+sesión y el rol de usuario, y siempre son de la cuenta de la sesión. Sin pasarela en el entorno, o si no responde, 503
+`{ "message": "El pago no está disponible por ahora." }`.
+
+```
+GET /api/perfil/tarjetas
+200  { "tarjetas": [ { "id": "pm_…", "marca": "visa", "ultimos_4": "4242", "vence_mes": 12, "vence_anio": 2034 } ] }
+     leídas de la pasarela; vacía si la cuenta no tiene cliente o no guardó ninguna
+
+POST /api/perfil/tarjetas      sin cuerpo
+200  { "checkout": { "url": "https://…", "regreso": "<PASARELA_REGRESO>" | null } }
+     la app la abre como el checkout del cobro; regresa por <regreso>?resultado=exito|error&tarjeta=nueva
+
+DELETE /api/perfil/tarjetas/{id}
+204  (sin cuerpo)
+404  { "message": "No existe la tarjeta." }   no es de las de la cuenta: no existe, ya se quitó o es de otra
 ```
 
 ### Borrar la cuenta (tarea 1.5: perfil-usuario-E15)
