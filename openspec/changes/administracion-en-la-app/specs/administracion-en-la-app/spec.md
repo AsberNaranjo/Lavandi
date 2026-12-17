@@ -718,7 +718,10 @@ SIN RESPUESTA — bloquea: administracion-app-E39 (DD-012; DD-016; administracio
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #6, "comisiones")
 
-SIN RESPUESTA — bloquea: administracion-app-E40 (DD-020; administracion-E19)
+Implementación provisional del 2026-12-16, recomendación de Claude; DD-020 sigue abierta: `GET /api/administracion/ingresos`
+trae `comisiones`, con la forma de `App\Http\Resources\ComisionesDelPeriodo`, y la pantalla Ingresos las muestra en
+una tabla con el total al final, la regla por confirmar y su "Descargar". Tests:
+`servidor/tests/Feature/AdministracionEnLaApp/ReportesFinancierosTest.php` y `movil/__tests__/administracion/ingresos.test.tsx`.
 
 #### Scenario: administracion-app-E41 — La comisión que retiene la pasarela
 
@@ -962,9 +965,10 @@ Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (Socios: "Indicador d
 con total")
 
 Las lavanderías activas frente a registradas ya tienen cifra, con la implementación provisional de DD-083 (la DD sigue
-abierta). Las comisiones siguen bloqueadas.
-
-SIN RESPUESTA — bloquea: administracion-app-E54 en su parte de comisiones (DD-020; DD-013; indicadores-E18)
+abierta). Las comisiones también, desde el 2026-12-16, con la implementación provisional de DD-020, recomendación de
+Claude (DD-020 y DD-013 siguen abiertas): la pestaña Financiero las muestra en la tabla con su total, con su regla y la
+comisión de la pasarela por confirmar. Tests: `servidor/tests/Feature/AdministracionEnLaApp/IndicadoresTest.php` y
+`movil/__tests__/administracion/indicadores-por-categoria.test.tsx`.
 
 #### Scenario: administracion-app-E55 — Lo que espera respuesta en los indicadores que ya tienen cifra
 
@@ -1107,12 +1111,13 @@ ADR-0016, regla 5; D → ADR-0022, decisión 15
 - **ENTONCES** cada archivo sale con las cifras de su regla, como los demás reportes
 - **Y** mientras su regla no exista, la app no ofrece "Descargar" en ellos, como el panel
 
-F-I06 ya se descarga (`lavanderias-activas-frente-a-registradas`, implementación provisional de DD-083).
+F-I06 ya se descarga (`lavanderias-activas-frente-a-registradas`, implementación provisional de DD-083), y desde el
+2026-12-16 también F-I10 y las comisiones del periodo, que son el mismo reporte (`comisiones-por-socio`, implementación
+provisional de DD-020, recomendación de Claude; la DD sigue abierta).
 
 Cita: A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`; A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D
 #6)
 
-SIN RESPUESTA — bloquea: administracion-app-E63 en las comisiones (DD-020; DD-013; indicadores-E18; administracion-E19)
 
 ### Requirement: El tablero del inicio
 

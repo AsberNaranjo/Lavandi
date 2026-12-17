@@ -34,7 +34,7 @@ M = 5 h.
 
 - [x] 4.1 indicadores-E16: ingresos brutos por periodo, con el mismo cálculo del reporte financiero — test: `servidor/tests/Feature/Indicadores/IngresosYComisionesTest.php` — tamaño M
 - [ ] 4.2 indicadores-E17: agrupación de las barras — test: `servidor/tests/Feature/Indicadores/IngresosYComisionesTest.php` — tamaño S — bloqueada: BR-31, DD-115
-- [ ] 4.3 indicadores-E18: comisiones por socio y en total — test: `servidor/tests/Feature/Indicadores/IngresosYComisionesTest.php` — tamaño S — bloqueada: DD-020, DD-013
+- [x] 4.3 indicadores-E18: comisiones por socio y en total, con las lecturas provisionales de DD-020 (DD-020 y DD-013 siguen abiertas) — test: `servidor/tests/Feature/Exportacion/TodosLosReportesTest.php`, `servidor/tests/Feature/Indicadores/IngresosYComisionesTest.php` — tamaño S
 
 ## 5. Geográfico (servidor/)
 
