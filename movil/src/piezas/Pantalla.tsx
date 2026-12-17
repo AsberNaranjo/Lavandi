@@ -10,6 +10,9 @@
 //   teclado, y los botones fijos suben con él;
 // - en las desplazables, cuando sale el teclado, y cada vez que el desplazamiento cambia de alto con el teclado abierto,
 //   la pantalla se recorre lo justo para que el campo con el foco quede encima del teclado, con un margen.
+//
+// Y si el contenido se achica con la pantalla ya recorrida, como la lista del repartidor al entregar su último pedido,
+// regresa hasta donde queda contenido: Android la dejaba recorrida, con el título fuera de la vista.
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   Keyboard,
@@ -18,6 +21,7 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ViewStyle,
@@ -58,12 +62,13 @@ function enLasDos<T>(propia: { current: T | null }, ajena: Ref<T> | undefined) {
 }
 
 /**
- * En una pantalla desplazable, lleva el campo con el foco encima del teclado. Devuelve lo que necesita del
- * desplazamiento: su ref, su posición y su alto.
+ * En una pantalla desplazable, lleva el campo con el foco encima del teclado y no deja el contenido recorrido más allá de
+ * su final. Devuelve lo que necesita del desplazamiento: su ref, su posición, su alto y el de su contenido.
  */
-function useCampoSobreElTeclado(activo: boolean) {
+function useDesplazamiento(activo: boolean) {
   const desplazamiento = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const desplazado = useRef(0);
+  const altoDeLaVista = useRef(0);
   // Dónde empieza el teclado, en la ventana; null sin teclado.
   const arribaDelTeclado = useRef<number | null>(null);
 
@@ -104,7 +109,16 @@ function useCampoSobreElTeclado(activo: boolean) {
       desplazado.current = nativeEvent.contentOffset.y;
     },
     // Con el teclado abierto, el desplazamiento se achica cuando el marco le deja lugar: ahí ya cabe recorrerlo.
-    alCambiarDeAlto: llevarAlCampo,
+    alCambiarDeAlto: ({ nativeEvent }: LayoutChangeEvent) => {
+      altoDeLaVista.current = nativeEvent.layout.height;
+      llevarAlCampo();
+    },
+    alCambiarElContenido: (_ancho: number, alto: number) => {
+      const final = Math.max(0, alto - altoDeLaVista.current);
+      if (desplazado.current > final) {
+        desplazamiento.current?.scrollTo({ y: final, animated: false });
+      }
+    },
   };
 }
 
@@ -117,9 +131,9 @@ export function Pantalla({
   acciones,
   desplazamiento,
 }: Props) {
-  const teclado = useCampoSobreElTeclado(desplazable);
+  const propio = useDesplazamiento(desplazable);
   // La misma función en cada vista, para que React no vacíe y vuelva a llenar las dos refs cada vez.
-  const propia = teclado.desplazamiento;
+  const propia = propio.desplazamiento;
   const refDelDesplazamiento = useMemo(() => enLasDos(propia, desplazamiento), [propia, desplazamiento]);
   const contenido = (
     <View
@@ -146,9 +160,10 @@ export function Pantalla({
             style={estilos.ocupa}
             contentContainerStyle={estilos.crece}
             keyboardShouldPersistTaps="handled"
-            onScroll={teclado.alDesplazar}
+            onScroll={propio.alDesplazar}
             scrollEventThrottle={16}
-            onLayout={teclado.alCambiarDeAlto}
+            onLayout={propio.alCambiarDeAlto}
+            onContentSizeChange={propio.alCambiarElContenido}
           >
             {contenido}
           </ScrollView>
