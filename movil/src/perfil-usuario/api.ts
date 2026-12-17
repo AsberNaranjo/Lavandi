@@ -1,10 +1,11 @@
 // El perfil y el soporte de la cuenta (openspec/changes/perfil-y-soporte): leer el perfil y cambiar el nombre
 // (perfil-usuario-E01 y E02), subir la foto de perfil (perfil-usuario-E03 y E04), el número de WhatsApp de soporte
-// (perfil-usuario-E09 y E10), el reporte (perfil-usuario-E11 y E12) y el borrado de la cuenta (perfil-usuario-E15). Todo va con el token de la sesión y actúa
+// (perfil-usuario-E09 y E10), el reporte (perfil-usuario-E11 y E12), el borrado de la cuenta (perfil-usuario-E15) y los
+// métodos de pago, las tarjetas guardadas en la pasarela (perfil-usuario-E07, E18 y E19). Todo va con el token de la sesión y actúa
 // sobre la cuenta de la sesión: ninguna ruta recibe de quién. El contrato exacto con cada cuerpo y cada error está en design.md, sección "Contrato de la API", y en
 // el comentario de cada controlador de servidor/app/Http/Controllers/Api/. Como las demás consultas, nunca lanza:
 // devuelve un Resultado.
-import { pedir, type Falla, type Resultado } from '../configuracion/api';
+import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { agregarFoto } from '../configuracion/foto-del-formulario';
 import { esObjeto, fotoFirmada, type FotoFirmada } from '../configuracion/lectura';
 
@@ -15,6 +16,8 @@ export const CONTRATO_DEL_PERFIL = {
   soporte: 'soporte',
   reportes: 'soporte/reportes',
   cuenta: 'cuenta',
+  // GET la lista, POST el checkout para agregar una y DELETE <tarjetas>/<id> para quitarla.
+  tarjetas: 'perfil/tarjetas',
 } as const;
 
 /** El perfil de la cuenta, como lo devuelve el servidor. Nunca trae un número de tarjeta (perfil-usuario-E06). */
@@ -177,4 +180,95 @@ function leerReporte(fila: unknown): Reporte | null {
  */
 export function borrarCuenta(token: string): Promise<Resultado<void>> {
   return pedir<void>(CONTRATO_DEL_PERFIL.cuenta, { metodo: 'DELETE', token });
+}
+
+/**
+ * Una tarjeta guardada en la pasarela, como la da el servidor, que se la pide a la pasarela cada vez (perfil-usuario-E07;
+ * adenda del 2026-12-15 de ADR-0024): su referencia en la pasarela, su marca, sus últimos cuatro y su vencimiento. Nunca
+ * el número ni el código de seguridad.
+ */
+export interface TarjetaGuardada {
+  id: string;
+  /** Como la nombra la pasarela, en minúsculas: visa, mastercard, amex… */
+  marca: string;
+  ultimos_4: string;
+  vence_mes: number;
+  vence_anio: number;
+}
+
+/** GET de las tarjetas guardadas de la cuenta (perfil-usuario-E07). Vacía si no tiene. */
+export async function consultarTarjetas(token: string): Promise<Resultado<TarjetaGuardada[]>> {
+  const resultado = await pedir<unknown>(CONTRATO_DEL_PERFIL.tarjetas, { metodo: 'GET', token });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const filas = esObjeto(resultado.datos) && Array.isArray(resultado.datos.tarjetas) ? resultado.datos.tarjetas : null;
+  const tarjetas = filas?.map(leerTarjeta) ?? null;
+  // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
+  if (!tarjetas || tarjetas.some((tarjeta) => tarjeta === null)) {
+    return { ok: false, motivo: 'servidor' };
+  }
+  return { ok: true, datos: tarjetas as TarjetaGuardada[] };
+}
+
+function leerTarjeta(fila: unknown): TarjetaGuardada | null {
+  if (
+    !esObjeto(fila) ||
+    typeof fila.id !== 'string' ||
+    typeof fila.marca !== 'string' ||
+    typeof fila.ultimos_4 !== 'string' ||
+    typeof fila.vence_mes !== 'number' ||
+    typeof fila.vence_anio !== 'number'
+  ) {
+    return null;
+  }
+  return {
+    id: fila.id,
+    marca: fila.marca,
+    ultimos_4: fila.ultimos_4,
+    vence_mes: fila.vence_mes,
+    vence_anio: fila.vence_anio,
+  };
+}
+
+/** La tarjeta ya no es de las guardadas de la cuenta: no existe, ya se quitó o es de otra (404). */
+export type FallaAlQuitarTarjeta = Falla | { ok: false; motivo: 'no-encontrada' };
+
+/** DELETE de una tarjeta guardada de la cuenta (perfil-usuario-E18), sin cuerpo; la confirmación la pide la app antes. */
+export async function quitarTarjeta(token: string, id: string): Promise<{ ok: true; datos: void } | FallaAlQuitarTarjeta> {
+  const { resultado, estado } = await pedirConEstado<void>(
+    `${CONTRATO_DEL_PERFIL.tarjetas}/${encodeURIComponent(id)}`,
+    { metodo: 'DELETE', token },
+  );
+  return !resultado.ok && estado === 404 ? { ok: false, motivo: 'no-encontrada' } : resultado;
+}
+
+/**
+ * El checkout de la pasarela para guardar una tarjeta: la dirección que se abre y la de regreso a la app, o null si el
+ * servidor no la tiene. La misma forma que el checkout del cobro (src/pago/api.ts), para abrirlo igual.
+ */
+export interface CheckoutDeLaTarjeta {
+  url: string;
+  regreso: string | null;
+}
+
+/**
+ * POST del checkout para agregar una tarjeta (perfil-usuario-E19), sin cuerpo: la tarjeta se escribe en la página de la
+ * pasarela, nunca en la app.
+ */
+export async function pedirCheckoutDeTarjeta(token: string): Promise<Resultado<CheckoutDeLaTarjeta>> {
+  const resultado = await pedir<unknown>(CONTRATO_DEL_PERFIL.tarjetas, { metodo: 'POST', token });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const checkout = esObjeto(resultado.datos) ? resultado.datos.checkout : null;
+  if (
+    !esObjeto(checkout) ||
+    typeof checkout.url !== 'string' ||
+    checkout.url === '' ||
+    !(checkout.regreso === null || (typeof checkout.regreso === 'string' && checkout.regreso !== ''))
+  ) {
+    return { ok: false, motivo: 'servidor' };
+  }
+  return { ok: true, datos: { url: checkout.url, regreso: checkout.regreso } };
 }

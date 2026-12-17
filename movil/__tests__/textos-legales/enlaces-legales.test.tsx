@@ -67,6 +67,10 @@ function servidor() {
         perfil: { id_publico: USUARIO.id_publico.toLowerCase(), nombre: 'Nombre de prueba', correo: USUARIO.correo, foto: null },
       });
     }
+    // "Métodos de pago" del perfil (perfil-usuario-E07), sin tarjetas guardadas.
+    if (ruta === '/perfil/tarjetas' && (opciones?.method ?? 'GET') === 'GET') {
+      return respuesta(200, { tarjetas: [] });
+    }
     if ((ruta === '/direcciones/favoritas' || ruta === '/direcciones/usadas-antes') && metodo === 'GET') {
       return respuesta(200, { direcciones: [] });
     }
