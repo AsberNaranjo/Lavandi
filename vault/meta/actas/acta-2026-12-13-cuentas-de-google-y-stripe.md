@@ -124,6 +124,12 @@ en todas las ramas locales, de `origin` y de `upstream`: era C-280.
   "lavandidurango@gmail.com, ese es el correo que usaremos". Es la cuenta del proyecto para dar de alta los servicios de
   terceros de la lista (Google Cloud con el SDK de Maps, Firebase, Google Play y lo demás). Qué servicio queda a nombre
   de EL CLIENTE en producción sigue como lo pide el ANEXO B y DD-017.
+- C-301 (Arthur Naranjo, 2026-12-16). "Empieza a hacer todo lo que necesitemos para usar ese correo y enviar mensajes
+  con él y recibir ahí." Los correos de la app (confirmación del pedido, rechazo, recuperar contraseña, invitación al
+  socio lavandería) salen de lavandidurango@gmail.com por el SMTP de Gmail, con una contraseña de aplicación de esa
+  cuenta; ahí llegan los formularios de la landing, y es el correo de "Contacto y soporte". Responde de forma
+  provisional DD-119 (a qué correo llegan los formularios). El SMTP de Gmail es para la prueba: en producción el
+  proveedor y el dominio siguen como ADR-0014 y DD-070.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
