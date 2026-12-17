@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\HistorialDeLaLavanderiaController;
 use App\Http\Controllers\Api\HistorialDelRepartidorController;
 use App\Http\Controllers\Api\LavanderiaDelSocioController;
 use App\Http\Controllers\Api\LavanderiasCercanasController;
+use App\Http\Controllers\Api\MetodosDePagoController;
 use App\Http\Controllers\Api\PagosController;
 use App\Http\Controllers\Api\PedidosController;
 use App\Http\Controllers\Api\PedidosDeLaLavanderiaController;
@@ -161,6 +162,11 @@ Route::middleware(['auth:sanctum', 'autorizar:usuario'])->group(function () {
     Route::patch('perfil', [PerfilController::class, 'cambiar'])->name('perfil.cambiar');
     // La foto de perfil va en multipart, así que es POST: PHP solo lee los archivos de un POST.
     Route::post('perfil/foto', [PerfilController::class, 'subirFoto'])->name('perfil.foto');
+    // Los métodos de pago del perfil: las tarjetas que la cuenta guardó en la pasarela, leídas de ella (perfil-y-soporte;
+    // adenda del 2026-12-15 de ADR-0024). El contrato está en el controlador. Una tarjeta ajena responde 404.
+    Route::get('perfil/tarjetas', [MetodosDePagoController::class, 'lista'])->name('perfil.tarjetas');
+    Route::post('perfil/tarjetas', [MetodosDePagoController::class, 'agregar'])->name('perfil.tarjetas.agregar');
+    Route::delete('perfil/tarjetas/{tarjeta}', [MetodosDePagoController::class, 'quitar'])->name('perfil.tarjetas.quitar');
 
     // Soporte: el número de WhatsApp de la configuración y el formulario de reporte (perfil-y-soporte). El contrato está
     // en cada controlador.

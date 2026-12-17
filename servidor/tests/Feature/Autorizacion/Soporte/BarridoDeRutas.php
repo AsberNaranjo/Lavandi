@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Autorizacion\Soporte;
 
+use App\Cobro\ClienteDeLaCuenta;
+use App\Cobro\Pasarelas;
+use App\Cobro\PasarelaSimulada;
 use App\Exportacion\CreacionDeDescarga;
 use App\Exportacion\Exportacion;
 use App\Exportacion\Exportadores\PedidosTotalesExportador;
@@ -109,6 +112,20 @@ trait BarridoDeRutas
             PedidosTotalesExportador::class,
             ['desde' => '2026-12-03', 'hasta' => '2026-12-03', 'granularidad' => 'dia'],
         );
+    }
+
+    /**
+     * Una tarjeta guardada de esa cuenta en la pasarela simulada, con su cliente: el dato de {tarjeta} en el barrido, que
+     * solo quita la cuenta que la guardó (perfil-usuario-E20; adenda del 2026-12-15 de ADR-0024, la de los métodos de
+     * pago). El cliente se crea por el camino real (App\Cobro\ClienteDeLaCuenta); la tarjeta la guarda la persona en la
+     * página de la pasarela. Devuelve su referencia, que tampoco puede traer ninguna respuesta ajena.
+     */
+    protected function tarjetaGuardadaDe(Usuario $cuenta): string
+    {
+        $pasarela = app(Pasarelas::class)->configurada();
+        $cliente = app(ClienteDeLaCuenta::class)->obtener($cuenta, $pasarela);
+
+        return app(PasarelaSimulada::class)->guardarTarjeta($cliente)->id;
     }
 
     /**
