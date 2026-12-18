@@ -1,60 +1,41 @@
-// La entrega de un pedido con su foto de evidencia, obligatoria (C-263; repartidor-E23 y E24): manda Entregado y la foto
-// juntos; si el servidor lo marca, quita el pedido de la lista compartida, porque ya no está en curso (va a su historial,
-// repartidor-E25). Mientras manda, no manda otra vez: un doble toque no entrega dos veces. Lo que el servidor no acepta
-// de la foto (422) va junto a ella; el 409, Entregado ya no es su paso siguiente, y sin conexión, los mensajes
-// generales de la app, arriba del botón. En todos, la foto se queda. El 403 del repartidor que ya no opera lo lleva a la
-// espera (repartidor-E03).
-import { useRef, useState } from 'react';
-
+// La entrega de un pedido con sus fotos de evidencia, de una a tres (C-263 y C-305; repartidor-E23, E24 y E45), con la
+// misma recolección de toda la app (src/estados/useRecoleccionConFotos.ts) pero con el paso Entregado: manda Entregado y
+// las fotos juntos; si el servidor lo marca, quita el pedido de la lista compartida, porque ya no está en curso (va a su
+// historial, repartidor-E25). Mientras manda, no manda otra vez: un doble toque no entrega dos veces. Lo que el servidor
+// no acepta de las fotos (422) va junto a ellas; el 409, Entregado ya no es su paso siguiente, y sin conexión, los
+// mensajes generales de la app, arriba del botón. En todos, las fotos se quedan. El 403 del repartidor que ya no opera lo
+// lleva a la espera (repartidor-E03).
 import { MENSAJES } from '../acceso/mensajes';
+import { useRecoleccionConFotos } from '../estados/useRecoleccionConFotos';
 import { useSesion } from '../sesion/ProveedorDeSesion';
-import { CONTRATO_DEL_REPARTIDOR, entregarPedidoDelRepartidor, type FallaDelRepartidor } from './api';
+import { entregarPedidoDelRepartidor, ESTADO_ENTREGADO, type FallaDelRepartidor } from './api';
 import { usePedidosDelRepartidorCompartidos } from './ProveedorDePedidos';
 import { useRepartidorDeLaCuenta } from './ProveedorDelRepartidor';
 import { mensajeDelRepartidor } from './textos';
-
-const { foto: CAMPO_DE_LA_FOTO } = CONTRATO_DEL_REPARTIDOR;
 
 export function useEntregaDelRepartidor(idPublico: string | undefined) {
   const { token } = useSesion();
   const { leerDeNuevo } = useRepartidorDeLaCuenta();
   const { pedidos, quitar } = usePedidosDelRepartidorCompartidos();
-  const enCamino = useRef(false);
-  const [enviando, setEnviando] = useState(false);
-  const [falla, setFalla] = useState<FallaDelRepartidor | null>(null);
+  const pedido = pedidos?.find((uno) => uno.id_publico === idPublico) ?? null;
 
-  /** Manda Entregado con la foto; true si el servidor lo marcó y el pedido ya salió de la lista. */
-  async function entregar(foto: string): Promise<boolean> {
-    if (!token || !idPublico || enCamino.current) {
-      return false;
-    }
-    enCamino.current = true;
-    setEnviando(true);
-    setFalla(null);
-    const resultado = await entregarPedidoDelRepartidor(token, idPublico, { uri: foto });
-    enCamino.current = false;
-    if (resultado.ok) {
-      quitar(idPublico);
-      return true;
-    }
-    setEnviando(false);
-    setFalla(resultado);
-    if (resultado.motivo === 'sin-acceso') {
-      leerDeNuevo();
-    }
-    return false;
-  }
-
-  const errorDeLaFoto = falla?.motivo === 'invalido' ? falla.errores[CAMPO_DE_LA_FOTO]?.[0] : undefined;
+  const entrega = useRecoleccionConFotos({
+    estado: ESTADO_ENTREGADO,
+    pedido,
+    mandar: token && idPublico ? (fotos) => entregarPedidoDelRepartidor(token, idPublico, fotos) : null,
+    alRecolectar: (entregado) => quitar(entregado.id_publico),
+    alFallar: (falla) => {
+      if (falla.motivo === 'sin-acceso') {
+        leerDeNuevo();
+      }
+    },
+    mensajeDe: mensajeGeneral,
+  });
 
   return {
     /** El pedido que se entrega, como está en la lista; null si la lista no lo tiene. */
-    pedido: pedidos?.find((pedido) => pedido.id_publico === idPublico) ?? null,
-    enviando,
-    entregar,
-    errorDeLaFoto,
-    /** El mensaje que no es de la foto: el 409, sin conexión, o un 422 de otro campo. */
-    errorGeneral: falla && !errorDeLaFoto ? mensajeGeneral(falla) : undefined,
+    pedido,
+    ...entrega,
   };
 }
 

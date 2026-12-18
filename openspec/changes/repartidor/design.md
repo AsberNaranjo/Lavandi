@@ -371,13 +371,15 @@ es grado C. Lo que se decidió al construirlo, por delegación de Arthur:
 - **Quién guarda los archivos:** `App\Pedidos\FotosDeEvidencia` los sube al almacenamiento privado, en
   `evidencias/<id_publico>/`, y llama al cambio con sus rutas; si el cambio no pasa (409, 422 o cualquier falla), borra
   los archivos. La usan el botón del repartidor y el de la lavandería.
-- **La petición:** el mismo `POST …/estado`, en multipart. Recolectado lleva `fotos[0]`, `fotos[1]`…, de una al máximo;
-  Entregado, `foto`, una. Las reglas de las fotos de Recolectado viven en `FotosDeEvidencia::reglasAlRecolectar()` y las
-  comparten las dos peticiones. Todo se valida antes de buscar el pedido, como el estado.
+- **La petición:** el mismo `POST …/estado`, en multipart. Recolectado y Entregado llevan `fotos[0]`, `fotos[1]`…, de
+  una al máximo de su paso (C-305: Entregado antes llevaba `foto`, una sola). Las reglas de las fotos de Recolectado
+  viven en `FotosDeEvidencia::reglasAlRecolectar()` y las comparten las dos peticiones; las del repartidor, que también
+  cubren Entregado, en `FotosDeEvidencia::reglasDelRepartidor()`. Todo se valida antes de buscar el pedido, como el
+  estado.
 - **El máximo, 5:** `FOTOS_MAXIMO_POR_RECOLECCION` (`config/fotos.php`, `maximo_por_recoleccion`). Es el mismo tope que
   el perfil de una lavandería; alcanza para las bolsas y un acercamiento, y con la compresión de la app
   (`COMPRESION_DE_FOTOS`, 1600 px y calidad 0.7, ADR-0006) cada foto sale de unos cientos de KB. El servidor lo da a la
-  app en el paso siguiente, `siguiente.fotos: { minimo: 1, maximo: 5 }`, solo en Recolectado: cambiarlo no toca el
+  app en el paso siguiente, `siguiente.fotos: { minimo: 1, maximo: 5 }`, en Recolectado: cambiarlo no toca el
   código ni pide una versión nueva de la app. El mínimo es 1. El `post_max_size` de PHP en el entorno debe dejar pasar
   cinco fotos: con la compresión de la app son unos pocos MB.
 - **La app:** "Marcar como recolectado" abre `/repartidor/pedidos/recoleccion/[id]` (y `/lavanderia/pedidos/recoleccion/[id]`
@@ -385,8 +387,11 @@ es grado C. Lo que se decidió al construirlo, por delegación de Arthur:
   la cámara, con miniaturas, "Quitar" y "Tomar otra foto" hasta el máximo; y "Terminar", apagado sin el mínimo y con el
   texto de lo que falta. El envío y sus errores los lleva `src/estados/useRecoleccionConFotos.ts`. Si algo falla, las
   fotos se quedan en la pantalla para intentarlo otra vez; al salir de la pantalla se pierden, y el pedido no cambió.
-- **La entrega:** "Marcar entregado" se apaga sin foto y dice "Toma la foto para entregar". La foto sigue siendo una,
-  solo de la cámara.
+- **La entrega, de una a tres (C-305):** `FOTOS_MAXIMO_POR_ENTREGA` (`config/fotos.php`, `maximo_por_entrega`), 3 por
+  omisión, que el servidor da en `siguiente.fotos: { minimo: 1, maximo: 3 }` cuando el paso siguiente es Entregado. La
+  pantalla de la entrega usa la misma pieza que la recolección, `RecoleccionConFotos`, con sus propios textos: "Tomar
+  otra foto" agrega, no reemplaza (repartidor-E45). "Marcar entregado" se apaga sin foto y dice "Toma una foto para
+  entregar". Solo de la cámara.
 - **Lo que no ve nadie todavía:** ninguna respuesta trae la ruta ni una URL de las fotos, y la administración no tiene
   dónde verlas: el panel y la app de la administración no muestran evidencias. Quién las ve, y desde dónde, no lo fija
   la spec.
@@ -626,16 +631,18 @@ caracteres (`pedidos.motivo_de_rechazo_maximo`).
 pedido que aceptó: Recolectado desde `aceptado` (la lavandería ya lo aceptó), En tránsito desde `listo` y Entregado
 desde `en_entrega`.
 
-**Con la foto de la entrega (E23 y E24):** obligatoria con `entregado` y solo con él, en multipart, `estado=entregado` y
-`foto` (imagen de los tipos y del peso de `config/fotos.php`). La respuesta trae `evidencias`, con su tipo y su hora, sin
-ruta ni URL. Los 422 de la foto: "Toma la foto de la entrega." (sin foto), "La foto de evidencia se toma al marcar
-Entregado." (con otro botón), "La foto debe ser una imagen: jpg, jpeg, png, webp." y "La foto es muy pesada. Toma otra." (B6
-de la auditoría del 2026-12-07, C-263). Con cualquier error no se guarda nada.
+**Con las fotos de la entrega (E23, E24 y E45):** obligatorias con `entregado`, en multipart, `estado=entregado` y
+`fotos[0]`, `fotos[1]`…, de `siguiente.fotos.minimo` a `siguiente.fotos.maximo` (3 por omisión, C-305), cada una imagen
+de los tipos y del peso de `config/fotos.php`. La respuesta trae `evidencias`, con su tipo y su hora, sin ruta ni URL.
+Los 422, en `fotos` o en `fotos.N`: "Toma al menos una foto de la entrega." (sin fotos), "Puedes mandar hasta 3 fotos de
+la entrega.", "Las fotos de evidencia se toman al marcar Recolectado o Entregado." (con otro botón), "La foto debe ser
+una imagen: jpg, jpeg, png, webp." y "La foto es muy pesada. Toma otra." (B6 de la auditoría del 2026-12-07, C-263). Con
+cualquier error no se guarda nada.
 
 **Con las fotos de la recolección (E34 y E35):** obligatorias con `recolectado` y solo con él, en multipart,
 `estado=recolectado` y `fotos[0]`, `fotos[1]`…, de `siguiente.fotos.minimo` a `siguiente.fotos.maximo`. Los 422, en
 `fotos` o en `fotos.N`: "Toma al menos una foto de lo que recolectas.", "Puedes mandar hasta 5 fotos de lo que
-recolectas.", "Las fotos de la recolección se toman al marcar Recolectado." (con otro botón) y los de la foto. Con
+recolectas.", "Las fotos de evidencia se toman al marcar Recolectado o Entregado." (con otro botón) y los de la foto. Con
 cualquier error no se guarda nada y el pedido no cambia (E36).
 
 - **200** `{ "pedido": { … } }`, en su estado nuevo y con su `siguiente`. Se guarda el evento con su hora y la cuenta
@@ -700,7 +707,7 @@ Android, con la app real y el servidor simulado con este contrato (`movil/__test
 | `/repartidor/espera` | La espera del alta, o de que le quiten la suspensión | E01, E03 |
 | `/repartidor/pedidos` | Los pedidos asignados, la primera del módulo, con sus datos arriba | E08, E10, E11, E15, E19, E20 |
 | `/repartidor/pedidos/rechazo/[id]` | El rechazo con motivo | E16, E17 |
-| `/repartidor/pedidos/entrega/[id]` | La entrega con la foto de evidencia | E23 |
+| `/repartidor/pedidos/entrega/[id]` | La entrega con sus fotos de evidencia, de una a tres | E23 y E45 |
 | `/repartidor/historial` | El historial de entregas | E25 |
 | `/repartidor/estadisticas` | Las estadísticas | E28 |
 
@@ -748,8 +755,9 @@ Android, con la app real y el servidor simulado con este contrato (`movil/__test
 
 ### La evidencia de entrega (tarea 2.5)
 
-- **"Entregado" abre la entrega** en lugar de mandarse desde la tarjeta: el pedido, la foto de evidencia y "Marcar
-  entregado", que manda el botón y la foto juntos, en multipart, como pide el contrato de arriba.
+- **"Entregado" abre la entrega** en lugar de mandarse desde la tarjeta: el pedido, las fotos de evidencia (de una a
+  tres desde C-305, tareas 1.13 y 2.12) y "Marcar entregado", que manda el botón y las fotos juntos, en multipart, como pide el
+  contrato de arriba.
 - **Solo la cámara:** la evidencia es de lo que pasó en la entrega, no una foto de la galería.
 - **Sin foto no se marca** (C-263, tarea 2.10): el botón se apaga y dice "Toma la foto para entregar"; antes se mandaba
   en JSON, sin foto, mientras BR-29 seguía abierta.
@@ -802,7 +810,7 @@ Con el servidor sembrado como dice "Cómo se prueba en local", la app apuntando 
    el que la lavandería no responde, ningún botón hasta que `lavanderia.norte@ejemplo.com` lo acepte.
 3. **Rechazar:** pide el motivo; sin él, el botón dice "Escribe el motivo". El pedido sale de la lista.
 4. **Entregar:** "En tránsito" y luego "Entregado", que abre la entrega: "Tomar foto" abre la cámara del emulador y
-   "Marcar entregado" lo manda con la foto.
+   "Tomar otra foto" agrega hasta tres, y "Marcar entregado" las manda.
 5. **Historial y estadísticas:** "Historial de entregas" y "Mis estadísticas", bajo el título.
 6. **La suspensión:** con `admin@ejemplo.com`, suspender al repartidor en `/admin/repartidores`; a los 30 s la lista
    recibe 401 y la app regresa a la entrada. Al entrar, dice "Tu cuenta de repartidor está suspendida…"; al quitarle

@@ -107,7 +107,12 @@ class EstadosDelRepartidorTest extends TestCase
         $this->marcar($pedido, EstadoPedido::EN_ENTREGA)
             ->assertOk()
             ->assertJsonPath('pedido.estado', ['codigo' => EstadoPedido::EN_ENTREGA, 'nombre' => 'En tránsito'])
-            ->assertJsonPath('pedido.siguiente', ['estado' => EstadoPedido::ENTREGADO, 'boton' => 'Entregado']);
+            ->assertJsonPath('pedido.siguiente', [
+                'estado' => EstadoPedido::ENTREGADO,
+                'boton' => 'Entregado',
+                // Las fotos de la entrega, de la configuración por omisión (C-305; repartidor-E45).
+                'fotos' => ['minimo' => 1, 'maximo' => 3],
+            ]);
 
         $this->alas('16:45');
         $this->marcar($pedido, EstadoPedido::ENTREGADO)
@@ -153,7 +158,12 @@ class EstadosDelRepartidorTest extends TestCase
 
         $this->pedidoComoRepartidor($this->repartidor, $pedido->id_publico)
             ->assertJsonPath('pedido.estado.nombre', 'En tránsito')
-            ->assertJsonPath('pedido.siguiente', ['estado' => EstadoPedido::ENTREGADO, 'boton' => 'Entregado']);
+            ->assertJsonPath('pedido.siguiente', [
+                'estado' => EstadoPedido::ENTREGADO,
+                'boton' => 'Entregado',
+                // Las fotos de la entrega, de la configuración por omisión (C-305; repartidor-E45).
+                'fotos' => ['minimo' => 1, 'maximo' => 3],
+            ]);
         $this->marcar($pedido, EstadoPedido::EN_ENTREGA)->assertConflict();
         $this->marcar($pedido, EstadoPedido::ENTREGADO)->assertOk()->assertJsonPath('pedido.estado.codigo', EstadoPedido::ENTREGADO);
     }
@@ -276,7 +286,7 @@ class EstadosDelRepartidorTest extends TestCase
         $datos = match ($estado) {
             null => [],
             EstadoPedido::RECOLECTADO => ['estado' => $estado, 'fotos' => $this->fotosDeLaRecoleccion()],
-            EstadoPedido::ENTREGADO => ['estado' => $estado, 'foto' => $this->fotoDePrueba('entrega.jpg')],
+            EstadoPedido::ENTREGADO => ['estado' => $estado, 'fotos' => [$this->fotoDePrueba('entrega.jpg')]],
             default => ['estado' => $estado],
         };
 

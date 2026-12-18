@@ -368,7 +368,7 @@ class AsignacionTest extends TestCase
             $this->marcarPedido($socio, $pedido->id_publico, $paso)->assertOk()->assertJsonPath('pedido.estado.codigo', $paso);
         }
         $this->comoRepartidor($repartidor)
-            ->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/estado", ['estado' => EstadoPedido::ENTREGADO, 'foto' => $this->fotoDePrueba('entrega.jpg')])
+            ->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/estado", ['estado' => EstadoPedido::ENTREGADO, 'fotos' => [$this->fotoDePrueba('entrega.jpg')]])
             ->assertOk()
             ->assertJsonPath('pedido.estado.codigo', EstadoPedido::ENTREGADO);
 

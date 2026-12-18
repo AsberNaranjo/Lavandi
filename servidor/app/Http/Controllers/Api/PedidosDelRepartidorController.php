@@ -68,13 +68,12 @@ use Illuminate\Support\Str;
  *                                                             "recolectado"   Recolectado
  *                                                             "en_entrega"    En tránsito
  *                                                             "entregado"     Entregado
- *     foto                                                  obligatoria con "entregado", y solo con él, en multipart: la
- *                                                           foto de la entrega, con las reglas de config/fotos.php
- *                                                           (C-263; repartidor-E23 y E24)
- *     fotos[0], fotos[1]…                                   obligatorias con "recolectado", y solo con él, en multipart:
- *                                                           las fotos de lo que recolecta, de "siguiente.fotos.minimo" a
+ *     fotos[0], fotos[1]…                                   obligatorias con "recolectado" y con "entregado", y solo con
+ *                                                           ellos, en multipart: las fotos de lo que recolecta (C-257;
+ *                                                           repartidor-E34 y E35) o las de la entrega (C-263 y C-305;
+ *                                                           repartidor-E23, E24 y E45), de "siguiente.fotos.minimo" a
  *                                                           "siguiente.fotos.maximo", cada una con las reglas de
- *                                                           config/fotos.php (C-257; repartidor-E34 y E35)
+ *                                                           config/fotos.php
  *
  *     Solo se puede marcar el paso siguiente, el de "siguiente", en un pedido que aceptó: Recolectado desde "aceptado"
  *     (la lavandería ya lo aceptó); En tránsito desde "listo"; Entregado desde "en_entrega". Recolectado y Entregado se
@@ -83,11 +82,11 @@ use Illuminate\Support\Str;
  *     200  { "pedido": { ...el pedido en su estado nuevo, con su "siguiente"... } }
  *          Se guarda el evento con su hora y la cuenta del repartidor; con las fotos, sus evidencias, sin ruta ni URL.
  *     422  { "message": "Ese no es un botón del repartidor.", "errors": { "estado": ["Ese no es un botón del repartidor."] } }
- *          Sin estado, o uno que no es de los tres. Se valida antes de buscar el pedido. Con la foto: "Toma la foto de la
- *          entrega.", "La foto de evidencia se toma al marcar Entregado.", "La foto debe ser una imagen: jpg, jpeg, png,
- *          webp." o "La foto es muy pesada. Toma otra.", sin guardar nada. Con las fotos, en "fotos" o en "fotos.N": "Toma
- *          al menos una foto de lo que recolectas.", "Puedes mandar hasta 5 fotos de lo que recolectas.", "Las fotos de
- *          la recolección se toman al marcar Recolectado." o los de la foto, sin guardar nada ni mover el pedido.
+ *          Sin estado, o uno que no es de los tres. Se valida antes de buscar el pedido. Con las fotos, en "fotos" o en
+ *          "fotos.N": "Toma al menos una foto de lo que recolectas.", "Toma al menos una foto de la entrega.", "Puedes
+ *          mandar hasta 5 fotos de lo que recolectas.", "Puedes mandar hasta 3 fotos de la entrega.", "Las fotos de
+ *          evidencia se toman al marcar Recolectado o Entregado.", "La foto debe ser una imagen: jpg, jpeg, png, webp." o
+ *          "La foto es muy pesada. Toma otra.", sin guardar nada ni mover el pedido.
  *     409  { "message": "Ese no es el paso siguiente del pedido." | "Primero acepta el pedido.", "pedido": { ... } }
  *          Un salto, un regreso, el mismo botón otra vez, o un pedido que no ha aceptado. No cambia.
  */

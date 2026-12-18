@@ -22,6 +22,7 @@ fábrica.
 - [x] 1.10 repartidor-E34, repartidor-E35 y repartidor-E36: Recolectado del repartidor solo con sus fotos de evidencia, guardadas en el bucket privado y ligadas al pedido en `evidencias` con `tipo = 'recoleccion'`, en la misma transacción que el cambio de estado, que las exige en `App\Pedidos\CambioDeEstado`; la migración hacia adelante que admite ese tipo, y el máximo en `config/fotos.php` (C-257, DD-110) — test: `servidor/tests/Feature/Repartidor/EvidenciaDeRecoleccionTest.php` y `servidor/tests/Feature/Repartidor/MigracionTest.php` — tamaño M
 - [x] 1.12 repartidor-E06, repartidor-E07 y repartidor-E44: la suspensión cierra sus sesiones y no lo deja entrar, con su motivo, y sus pedidos en curso y sus ofertas abiertas quedan para reasignar, con la lectura provisional de DD-104 (la DD sigue abierta; P9 c de la auditoría del 2026-12-15) — test: `servidor/tests/Feature/Socios/AccesoDeLosSociosTest.php` y `servidor/tests/Feature/Repartidor/GestionEnElPanelTest.php` — tamaño M
 - [x] 1.11 repartidor-E23 y repartidor-E24: la foto de la entrega, obligatoria (C-263, que con C-257 cierra DD-110): Entregado sin foto se rechaza con 422 en la petición y en `App\Pedidos\CambioDeEstado`, y la foto y el cambio van en la misma transacción (`App\Pedidos\FotosDeEvidencia`, que reemplaza a `EvidenciaDeEntrega`) — test: `servidor/tests/Feature/Repartidor/EvidenciaDeEntregaTest.php` — tamaño S
+- [x] 1.13 repartidor-E23, repartidor-E24 y repartidor-E45: Entregado con `fotos[0]`… de una a `config/fotos.php` `maximo_por_entrega` (3), como Recolectado, y `siguiente.fotos` también cuando el paso siguiente es Entregado (C-305) — test: `servidor/tests/Feature/Repartidor/EvidenciaDeEntregaTest.php` — tamaño S
 
 ## 2. App (`movil/`)
 
@@ -36,6 +37,7 @@ fábrica.
 - [x] 2.9 repartidor-E32, repartidor-E33, repartidor-E34 y repartidor-E36: "Recolectado" abre la evidencia de la recolección, solo con la cámara, con sus miniaturas, quitar y tomar otra, de una al máximo que da el servidor, y "Terminar" que sube las fotos y marca Recolectado; si falla, el pedido no cambia y las fotos se quedan (C-257, DD-110). La pantalla, la pieza `CampoDeFotos` y `RecoleccionConFotos` las comparte la lavandería (estados-E25) — test: `movil/__tests__/repartidor/recoleccion.test.tsx` — tamaño M
 - [x] 2.10 repartidor-E23 y repartidor-E24: "Marcar entregado" solo con la foto, solo de la cámara; sin ella, el botón no se puede tocar y dice qué falta (C-263) — test: `movil/__tests__/repartidor/evidencia.test.tsx` — tamaño S
 - [x] 2.11 repartidor-E37: "Aceptar" y "Marcar como en tránsito" dicen la acción y piden confirmación con el folio (`src/piezas/confirmar.ts`); "Marcar como recolectado" y "Marcar como entregado" abren la pantalla de sus fotos (auditoría de la app, hallazgo M2; C-263) — test: `movil/__tests__/repartidor/confirmaciones.test.tsx` — tamaño S
+- [x] 2.12 repartidor-E45: la entrega usa la pieza de varias fotos de la recolección; "Tomar otra foto" agrega hasta el máximo que da el servidor, no reemplaza (C-305) — test: `movil/__tests__/repartidor/evidencia.test.tsx` — tamaño S
 
 ## 3. Bloqueadas: no entran al sprint hasta cerrar su fila
 

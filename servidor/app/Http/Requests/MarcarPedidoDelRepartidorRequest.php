@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Fotos\ReglasDeLaFoto;
 use App\Models\EstadoPedido;
 use App\Pedidos\CambioDeEstado;
 use App\Pedidos\FotosDeEvidencia;
@@ -16,10 +15,10 @@ use Illuminate\Validation\Rule;
  * en_entrega (En tránsito) o entregado. Cualquier otro valor, como confirmado, aceptado o los botones de la lavandería, no
  * es un botón del repartidor (repartidor-E20). Si es el paso siguiente del pedido lo decide App\Pedidos\CambioDeEstado.
  *
- * Con Entregado va la foto de la entrega, obligatoria, en multipart (C-263; repartidor-E23 y E24; ADR-0006), con las
- * reglas de toda foto (App\Fotos\ReglasDeLaFoto). Con Recolectado van las fotos de lo que recolecta, obligatorias, en
- * multipart como fotos[0], fotos[1]…, de una al máximo de config/fotos.php (C-257; repartidor-E35). Con otro botón, las
- * fotos se rechazan. Todo se valida antes de buscar el pedido, y un 422 no guarda nada.
+ * Con Recolectado y con Entregado van sus fotos de evidencia, obligatorias, en multipart como fotos[0], fotos[1]…, de
+ * una al máximo de config/fotos.php para ese paso, cada una con las reglas de toda foto (App\Fotos\ReglasDeLaFoto): las
+ * de lo que recolecta (C-257; repartidor-E35) y las de la entrega, hasta tres (C-263 y C-305; repartidor-E24 y E45;
+ * ADR-0006). Con En tránsito, las fotos se rechazan. Todo se valida antes de buscar el pedido, y un 422 no guarda nada.
  */
 class MarcarPedidoDelRepartidorRequest extends FormRequest
 {
@@ -37,13 +36,7 @@ class MarcarPedidoDelRepartidorRequest extends FormRequest
     {
         return [
             'estado' => ['required', 'string', Rule::in(CambioDeEstado::BOTONES_DEL_REPARTIDOR)],
-            'foto' => [
-                'bail',
-                'prohibited_unless:estado,'.EstadoPedido::ENTREGADO,
-                'required_if:estado,'.EstadoPedido::ENTREGADO,
-                ...ReglasDeLaFoto::opcional(),
-            ],
-            ...FotosDeEvidencia::reglasAlRecolectar(),
+            ...FotosDeEvidencia::reglasDelRepartidor($this->input('estado')),
         ];
     }
 
@@ -52,35 +45,25 @@ class MarcarPedidoDelRepartidorRequest extends FormRequest
      */
     public function messages(): array
     {
-        $tipos = implode(', ', ReglasDeLaFoto::tipos());
-
         return [
             'estado.required' => self::NO_ES_UN_BOTON,
             'estado.string' => self::NO_ES_UN_BOTON,
             'estado.in' => self::NO_ES_UN_BOTON,
-            'foto.prohibited_unless' => 'La foto de evidencia se toma al marcar Entregado.',
-            'foto.required_if' => FotosDeEvidencia::SIN_FOTO_AL_ENTREGAR,
-            'foto.file' => "La foto debe ser una imagen: {$tipos}.",
-            'foto.image' => "La foto debe ser una imagen: {$tipos}.",
-            'foto.mimes' => "La foto debe ser una imagen: {$tipos}.",
-            'foto.max' => 'La foto es muy pesada. Toma otra.',
-            ...FotosDeEvidencia::mensajesAlRecolectar(),
+            ...FotosDeEvidencia::mensajesDelRepartidor($this->input('estado')),
         ];
     }
 
     /**
-     * Las fotos de evidencia del botón, en el orden en que las mandó la app: las de la recolección con Recolectado, la
+     * Las fotos de evidencia del botón, en el orden en que las mandó la app: las de la recolección con Recolectado, las
      * de la entrega con Entregado; vacía con En tránsito.
      *
      * @return list<UploadedFile>
      */
     public function fotosDeEvidencia(): array
     {
-        $fotos = match ($this->validated('estado')) {
-            EstadoPedido::RECOLECTADO => $this->file('fotos'),
-            EstadoPedido::ENTREGADO => [$this->file('foto')],
-            default => [],
-        };
+        $fotos = in_array($this->validated('estado'), [EstadoPedido::RECOLECTADO, EstadoPedido::ENTREGADO], true)
+            ? $this->file('fotos')
+            : [];
 
         return is_array($fotos) ? array_values(array_filter($fotos, fn (mixed $foto): bool => $foto instanceof UploadedFile)) : [];
     }

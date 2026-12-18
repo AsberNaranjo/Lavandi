@@ -7,6 +7,7 @@ import { MENSAJES } from '../acceso/mensajes';
 import type { Ventana } from '../agenda/api';
 import { eleccionEnTexto } from '../agenda/textos';
 import { mensajeDeLaFalla } from '../cercanas/textos';
+import type { TextosDelPaso } from '../estados/fotosDeEvidencia';
 import { TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA } from '../historial-lavanderia/textos';
 import { TEXTOS_DEL_RESUMEN } from '../pedido/textos';
 import { TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../pedidos-lavanderia/textos';
@@ -68,16 +69,13 @@ export const TEXTOS_DEL_REPARTIDOR = {
   motivo: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.motivo,
   rechazarPedido: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.rechazarPedido,
   escribeElMotivo: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.escribeElMotivo,
-  // La entrega con la foto de evidencia, obligatoria (C-263; repartidor-E23 y E24), con la composición del rechazo. La
-  // foto solo se toma con la cámara; sin ella, el botón no se puede tocar y dice qué falta, como el rechazo sin motivo.
-  // Sin escenario propio: sin permiso de la cámara, el permiso se da en los ajustes del teléfono.
+  // La entrega con sus fotos de evidencia, de una a tres (C-263 y C-305; repartidor-E23, E24 y E45), con la pieza de la
+  // recolección. Las fotos solo se toman con la cámara; sin ninguna, el botón no se puede tocar y dice qué falta, como
+  // el rechazo sin motivo. Sin escenario propio: sin permiso de la cámara, el permiso se da en los ajustes del teléfono.
   tituloDeLaEntrega: 'Entregar pedido',
-  paraLaEvidencia: 'Toma una foto de la entrega como evidencia.',
-  fotoDeEvidencia: 'Foto de evidencia',
-  laFotoDeLaEvidencia: 'La foto de la evidencia',
-  sinPermisoParaLaEvidencia: 'Sin permiso de la cámara no podemos tomar la foto. Puedes darlo en los ajustes del teléfono.',
+  paraLaEvidencia: 'Toma fotos de la entrega como evidencia. Al marcarlo se guardan y el pedido pasa a Entregado.',
+  fotosDeLaEntrega: 'Fotos de la entrega',
   marcarEntregado: 'Marcar entregado',
-  tomaLaFoto: 'Toma la foto para entregar',
   // El historial de entregas (repartidor-E25), con el título de la imagen c04-historial. Sin escenario propio: el
   // historial vacío, con un mensaje neutro, como el de la lavandería.
   historialDeEntregas: 'Historial de entregas',
@@ -116,6 +114,15 @@ export function seEntregaDondeSeRecoge({
 }: Pick<PedidoDelRepartidor, 'entrega_en_la_recogida'>): boolean {
   return enLaRecogida;
 }
+
+/** Los textos del paso de la entrega en la pieza de varias fotos (src/piezas/RecoleccionConFotos.tsx; repartidor-E45). */
+export const TEXTOS_DEL_PASO_DE_ENTREGA: TextosDelPaso = {
+  paraQue: TEXTOS_DEL_REPARTIDOR.paraLaEvidencia,
+  fotos: TEXTOS_DEL_REPARTIDOR.fotosDeLaEntrega,
+  laFoto: (lugar) => `Foto ${lugar} de la entrega`,
+  terminar: TEXTOS_DEL_REPARTIDOR.marcarEntregado,
+  faltanFotos: (minimo) => (minimo === 1 ? 'Toma una foto para entregar' : `Toma ${minimo} fotos para entregar`),
+};
 
 /**
  * El mensaje de una consulta o una acción que no salió: el del servidor con el 409 y con el 403 del repartidor que ya

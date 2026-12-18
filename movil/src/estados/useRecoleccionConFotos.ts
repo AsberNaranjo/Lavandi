@@ -7,6 +7,8 @@
 //
 // Cuántas fotos pide lo da el servidor en el paso siguiente del pedido, y se lee al abrir la pantalla: si la lista se pone
 // al día mientras se toman las fotos, no cambia. Si al abrirla el pedido ya no espera Recolectado, no hay qué recolectar.
+//
+// La entrega del repartidor usa lo mismo con estado "entregado" (C-305; repartidor-E45): sus fotos van igual.
 import { useRef, useState } from 'react';
 
 import type { ErroresPorCampo } from '../configuracion/api';
@@ -18,6 +20,8 @@ interface PedidoConPaso {
 }
 
 interface Opciones<P extends PedidoConPaso, F extends { ok: false; motivo: string }> {
+  /** El paso que se marca con las fotos; Recolectado si no se dice. */
+  estado?: string;
   /** El pedido como está en la lista del módulo; null si la lista no lo tiene. */
   pedido: P | null;
   /** Manda Recolectado con las fotos ya comprimidas; null si todavía no se puede, como sin sesión. */
@@ -31,6 +35,7 @@ interface Opciones<P extends PedidoConPaso, F extends { ok: false; motivo: strin
 }
 
 export function useRecoleccionConFotos<P extends PedidoConPaso, F extends { ok: false; motivo: string }>({
+  estado = ESTADO_RECOLECTADO,
   pedido,
   mandar,
   alRecolectar,
@@ -38,7 +43,7 @@ export function useRecoleccionConFotos<P extends PedidoConPaso, F extends { ok: 
   mensajeDe,
 }: Opciones<P, F>) {
   const [fotosQuePide] = useState<FotosDelPaso | null>(() =>
-    pedido?.siguiente?.estado === ESTADO_RECOLECTADO ? pedido.siguiente.fotos : null,
+    pedido?.siguiente?.estado === estado ? pedido.siguiente.fotos : null,
   );
   const enCamino = useRef(false);
   const [enviando, setEnviando] = useState(false);

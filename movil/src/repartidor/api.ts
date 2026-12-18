@@ -39,11 +39,10 @@ export const CONTRATO_DEL_REPARTIDOR = {
   rechazar: 'rechazar',
   motivo: 'motivo',
   /**
-   * POST pedidos/<id_publico>/<estado>, con { "<estado>": siguiente.estado }; con Entregado, siempre la <foto> (C-263;
-   * E23 y E24); con Recolectado, siempre las fotos, como "fotos[0]", "fotos[1]"… (C-257; E34).
+   * POST pedidos/<id_publico>/<estado>, con { "<estado>": siguiente.estado }; con Recolectado y con Entregado, siempre
+   * sus fotos, como "fotos[0]", "fotos[1]"… (C-257, C-263 y C-305; E24, E34 y E45).
    */
   estado: 'estado',
-  foto: 'foto',
   /** GET: { "<lista>": PedidoEntregado[] }, sus entregas completadas, de la más reciente a la más antigua (E25). */
   historial: 'repartidor/historial',
   /** GET: { "entregas_del_dia": n, "entregas_de_la_semana": n } (E28). */
@@ -189,7 +188,7 @@ export interface EstadoOperativo {
 export interface PasoSiguiente {
   estado: string;
   boton: string;
-  /** Solo en Recolectado: las fotos que pide; null en los demás. */
+  /** En Recolectado y en Entregado: las fotos que pide; null en los demás. */
   fotos: FotosDelPaso | null;
 }
 
@@ -368,7 +367,7 @@ function esConteo(valor: unknown): valor is number {
   return typeof valor === 'number' && Number.isInteger(valor) && valor >= 0;
 }
 
-/** El estado del botón Entregado, que siempre lleva la foto de la entrega (C-263; repartidor-E23 y E24). */
+/** El estado del botón Entregado, que siempre lleva las fotos de la entrega (C-263 y C-305; repartidor-E23 y E45). */
 export const ESTADO_ENTREGADO = 'entregado';
 
 /**
@@ -392,20 +391,22 @@ export function recolectarPedidoDelRepartidor(
 }
 
 /**
- * POST de Entregado con la foto de la entrega, obligatoria (C-263; repartidor-E23 y E24): en multipart, estado y foto
- * juntos, y el servidor la guarda en el almacenamiento privado, ligada al pedido y sin URL pública, en la misma
- * operación que el cambio. Sin foto, o con una que no acepta, lo dice con 422 en el campo, y entonces no guarda nada.
+ * POST de Entregado con las fotos de la entrega, de una a tres (C-263 y C-305; repartidor-E23, E24 y E45): en multipart,
+ * como Recolectado, el estado y cada foto en su lugar, "fotos[0]", "fotos[1]"…, ya comprimidas. El servidor las guarda
+ * en el almacenamiento privado, ligadas al pedido y sin URL pública, en la misma operación que el cambio. Sin fotos, con
+ * más que el máximo o con una que no acepta, lo dice con 422 en "fotos" o en "fotos.N", y entonces no guarda nada.
  */
 export function entregarPedidoDelRepartidor(
   token: string,
   idPublico: string,
-  foto: { uri: string },
+  fotos: { uri: string }[],
 ): Promise<ResultadoDelRepartidor<PedidoDelRepartidor>> {
-  const { estado, foto: campoDeLaFoto } = CONTRATO_DEL_REPARTIDOR;
-  const formulario = new FormData();
-  formulario.append(estado, ESTADO_ENTREGADO);
-  agregarFoto(formulario, campoDeLaFoto, foto);
-  return mandarAccion(rutaDeLaAccion(idPublico, estado), { metodo: 'POST', token, formulario });
+  const { estado } = CONTRATO_DEL_REPARTIDOR;
+  return mandarAccion(rutaDeLaAccion(idPublico, estado), {
+    metodo: 'POST',
+    token,
+    formulario: formularioDeLaRecoleccion(estado, fotos, ESTADO_ENTREGADO),
+  });
 }
 
 function rutaDeLaAccion(idPublico: string, accion: string): string {

@@ -97,7 +97,7 @@ async function marcarRecolectado(pedido: DatosDelPedido) {
 }
 
 /**
- * Marca Entregado: el botón de la tarjeta abre la entrega, que pide la foto de la entrega (C-263, repartidor-E23 y E24);
+ * Marca Entregado: el botón de la tarjeta abre la entrega, que pide sus fotos (C-263 y C-305, repartidor-E23 y E45);
  * aquí, con una foto de la cámara y "Marcar entregado".
  */
 async function marcarEntregado(pedido: DatosDelPedido) {
@@ -105,7 +105,7 @@ async function marcarEntregado(pedido: DatosDelPedido) {
   await waitFor(() => expect(screen).toHavePathname(`${RUTA_DE_LOS_PEDIDOS}/entrega/${pedido.id_publico}`));
   camara.__fotoDeLaCamara({ uri: 'file:///camara/entrega.jpg', width: 3024, height: 4032 });
   await fireEvent.press(await screen.findByRole('button', { name: 'Tomar foto' }));
-  await screen.findByLabelText('La foto de la evidencia');
+  await screen.findByLabelText('Foto 1 de la entrega');
   await fireEvent.press(await screen.findByRole('button', { name: 'Marcar entregado' }));
   await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
 }

@@ -1,5 +1,5 @@
 // Las fotos de evidencia con que un socio marca Recolectado: la lavandería (estados-E25) y el repartidor
-// (repartidor-E32 a E36). Lo pidió Arthur el 2026-12-07 (C-257 y C-263, que cierran DD-110): el contrato guarda "las
+// (repartidor-E32 a E36); y con las que el repartidor marca Entregado, de una a tres (C-305; repartidor-E45). Lo pidió Arthur el 2026-12-07 (C-257 y C-263, que cierran DD-110): el contrato guarda "las
 // evidencias de entrega" (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3) y no dice nada de la recolección. Las fotos solo
 // se toman con la cámara (src/piezas/CampoDeFotos.tsx) y viajan con el botón, en multipart; el servidor las guarda y
 // marca el pedido en la misma operación, y sin ellas no lo marca.
@@ -36,10 +36,14 @@ export function leerFotosDelPaso(datos: unknown): FotosDelPaso | null | undefine
   return datos.minimo >= 1 && datos.maximo >= datos.minimo ? { minimo: datos.minimo, maximo: datos.maximo } : undefined;
 }
 
-/** Recolectado en un formulario multipart: el estado y cada foto, ya comprimida, en su lugar. */
-export function formularioDeLaRecoleccion(campoDelEstado: string, fotos: { uri: string }[]): FormData {
+/** El paso en un formulario multipart: el estado y cada foto, ya comprimida, en su lugar. Recolectado por omisión. */
+export function formularioDeLaRecoleccion(
+  campoDelEstado: string,
+  fotos: { uri: string }[],
+  estado: string = ESTADO_RECOLECTADO,
+): FormData {
   const formulario = new FormData();
-  formulario.append(campoDelEstado, ESTADO_RECOLECTADO);
+  formulario.append(campoDelEstado, estado);
   fotos.forEach((foto, lugar) => agregarFoto(formulario, `${CAMPO_DE_LAS_FOTOS}[${lugar}]`, foto));
   return formulario;
 }
@@ -55,6 +59,17 @@ export function errorDeLasFotos(errores: ErroresPorCampo): string | undefined {
 // Un conteo: un número entero, cero o más.
 function esConteo(valor: unknown): valor is number {
   return typeof valor === 'number' && Number.isInteger(valor) && valor >= 0;
+}
+
+/** Lo que cambia de un paso con fotos a otro: para qué son, cómo se llaman, y el botón que las manda. */
+export interface TextosDelPaso {
+  paraQue: string;
+  fotos: string;
+  /** Lo que lee el lector de pantalla de cada miniatura. */
+  laFoto: (lugar: number) => string;
+  terminar: string;
+  /** Lo que dice el botón mientras faltan fotos. */
+  faltanFotos: (minimo: number) => string;
 }
 
 /**
@@ -93,6 +108,15 @@ export function faltanFotos(minimo: number): string {
 export function fotoDeLaRecoleccion(lugar: number): string {
   return `Foto ${lugar} de lo que recolectas`;
 }
+
+/** Los textos del paso de la recolección: los que usa la pieza si no le dan otros. */
+export const TEXTOS_DEL_PASO_DE_RECOLECCION: TextosDelPaso = {
+  paraQue: TEXTOS_DE_LA_RECOLECCION.paraQue,
+  fotos: TEXTOS_DE_LA_RECOLECCION.fotos,
+  laFoto: fotoDeLaRecoleccion,
+  terminar: TEXTOS_DE_LA_RECOLECCION.terminar,
+  faltanFotos,
+};
 
 /** "Quitar la foto 2": lo que lee el lector de pantalla del botón Quitar de cada miniatura. */
 export function quitarLaFoto(lugar: number): string {

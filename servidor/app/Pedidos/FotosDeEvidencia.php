@@ -12,8 +12,8 @@ use Throwable;
 /**
  * Las fotos de evidencia con que un socio marca un paso del pedido (C-257 y C-263, que cierran DD-110; ADR-0006): las de
  * lo que se recolecta al marcar Recolectado, la lavandería o el repartidor, de una al máximo de config/fotos.php
- * (estados-E25 y E26, repartidor-E32 a E36), y la de la entrega al marcar Entregado, una, del repartidor
- * (repartidor-E23 y E24). El contrato guarda "las evidencias de entrega" (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3);
+ * (estados-E25 y E26, repartidor-E32 a E36), y las de la entrega al marcar Entregado, del repartidor, de una a tres
+ * (repartidor-E23, E24 y E45; C-305). El contrato guarda "las evidencias de entrega" (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3);
  * que también se tomen al recolectar y que sean obligatorias lo decidió Arthur, grado C.
  *
  * Guarda las fotos en el almacenamiento privado de fotos del entorno, en la carpeta del pedido (evidencias/<id_publico>/),
@@ -29,11 +29,17 @@ final class FotosDeEvidencia
     /** El 422 de Recolectado sin fotos (estados-E26 y repartidor-E35). */
     public const SIN_FOTOS_AL_RECOLECTAR = 'Toma al menos una foto de lo que recolectas.';
 
-    /** El 422 de Entregado sin foto (C-263; repartidor-E24). */
-    public const SIN_FOTO_AL_ENTREGAR = 'Toma la foto de la entrega.';
+    /** Cuántas fotos pide Entregado, como mínimo: sin una, no hay Entregado (C-263). */
+    public const MINIMO_AL_ENTREGAR = 1;
 
-    /** El 422 de las fotos de la recolección con otro botón. */
+    /** El 422 de Entregado sin fotos (C-263; repartidor-E24). */
+    public const SIN_FOTO_AL_ENTREGAR = 'Toma al menos una foto de la entrega.';
+
+    /** El 422 de las fotos de la recolección con otro botón de la lavandería. */
     public const FOTOS_EN_OTRO_PASO = 'Las fotos de la recolección se toman al marcar Recolectado.';
+
+    /** El 422 de las fotos con un botón del repartidor que no las lleva: En tránsito. */
+    public const FOTOS_EN_OTRO_PASO_DEL_REPARTIDOR = 'Las fotos de evidencia se toman al marcar Recolectado o Entregado.';
 
     public function __construct(private readonly AlmacenDeFotos $almacen) {}
 
@@ -46,16 +52,26 @@ final class FotosDeEvidencia
     }
 
     /**
+     * Cuántas fotos puede llevar Entregado, como máximo (config/fotos.php; C-305, repartidor-E45).
+     */
+    public static function maximoAlEntregar(): int
+    {
+        return (int) config('fotos.maximo_por_entrega');
+    }
+
+    /**
      * Cuántas fotos pide el paso a ese estado, para el "siguiente" de las respuestas; null si no pide ninguna. La app
-     * no deja terminar sin el mínimo ni ofrece tomar más que el máximo (estados-E25 y repartidor-E33).
+     * no deja terminar sin el mínimo ni ofrece tomar más que el máximo (estados-E25, repartidor-E33 y E45).
      *
      * @return array{minimo: int, maximo: int}|null
      */
     public static function quePide(string $estado): ?array
     {
-        return $estado === EstadoPedido::RECOLECTADO
-            ? ['minimo' => self::MINIMO_AL_RECOLECTAR, 'maximo' => self::maximoAlRecolectar()]
-            : null;
+        return match ($estado) {
+            EstadoPedido::RECOLECTADO => ['minimo' => self::MINIMO_AL_RECOLECTAR, 'maximo' => self::maximoAlRecolectar()],
+            EstadoPedido::ENTREGADO => ['minimo' => self::MINIMO_AL_ENTREGAR, 'maximo' => self::maximoAlEntregar()],
+            default => null,
+        };
     }
 
     /**
@@ -77,6 +93,47 @@ final class FotosDeEvidencia
                 'max:'.self::maximoAlRecolectar(),
             ],
             'fotos.*' => ReglasDeLaFoto::reglas(),
+        ];
+    }
+
+    /**
+     * Las reglas de las fotos en el botón del repartidor: obligatorias con Recolectado y con Entregado, y solo con ellos,
+     * en multipart como fotos[0], fotos[1]…, de una al máximo del paso que se marca, cada una con las reglas de toda
+     * foto (repartidor-E24, E35 y E45).
+     *
+     * @return array<string, mixed>
+     */
+    public static function reglasDelRepartidor(mixed $estado): array
+    {
+        $conFotos = EstadoPedido::RECOLECTADO.','.EstadoPedido::ENTREGADO;
+
+        return [
+            'fotos' => [
+                'bail',
+                'prohibited_unless:estado,'.$conFotos,
+                'required_if:estado,'.$conFotos,
+                'array',
+                'list',
+                'max:'.($estado === EstadoPedido::ENTREGADO ? self::maximoAlEntregar() : self::maximoAlRecolectar()),
+            ],
+            'fotos.*' => ReglasDeLaFoto::reglas(),
+        ];
+    }
+
+    /**
+     * Los mensajes de reglasDelRepartidor(), con los de la recolección o los de la entrega según el paso que se marca.
+     *
+     * @return array<string, string>
+     */
+    public static function mensajesDelRepartidor(mixed $estado): array
+    {
+        $alEntregar = $estado === EstadoPedido::ENTREGADO;
+
+        return [
+            ...self::mensajesAlRecolectar(),
+            'fotos.prohibited_unless' => self::FOTOS_EN_OTRO_PASO_DEL_REPARTIDOR,
+            'fotos.required_if' => $alEntregar ? self::SIN_FOTO_AL_ENTREGAR : self::SIN_FOTOS_AL_RECOLECTAR,
+            'fotos.max' => $alEntregar ? 'Puedes mandar hasta :max fotos de la entrega.' : 'Puedes mandar hasta :max fotos de lo que recolectas.',
         ];
     }
 

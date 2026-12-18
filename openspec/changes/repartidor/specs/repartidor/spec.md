@@ -297,25 +297,31 @@ Criterio: A43-3
 SIN RESPUESTA — bloquea: repartidor-E22 (DD-022 y DD-140: cómo se mapean Recolectado, En tránsito y Entregado a los cinco estados del usuario, y si el pedido lleva un viaje de repartidor o dos)
 
 ### Requirement: Evidencia de entrega
-Al marcar Entregado, el repartidor DEBE (MUST) tomar una foto como evidencia de entrega, solo con la cámara. La foto DEBE (MUST) guardarse en almacenamiento privado, ligada al pedido, en la misma operación que el cambio; sin ella, la API DEBE (MUST) rechazar Entregado.
+Al marcar Entregado, el repartidor DEBE (MUST) tomar de una al máximo de fotos como evidencia de entrega, solo con la cámara; el máximo lo fija la configuración del servidor y es tres por omisión. Las fotos DEBEN (MUST) guardarse en almacenamiento privado, ligadas al pedido, en la misma operación que el cambio; sin ninguna, o con más que el máximo, la API DEBE (MUST) rechazar Entregado.
 
-Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Almacenamiento de imágenes, "las evidencias de entrega"); C → C-263 (Arthur, `vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que con C-257 cierra DD-110: la foto al entregar también es obligatoria y solo con la cámara; D → `ADR-0006`
+Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Almacenamiento de imágenes, "las evidencias de entrega"); C → C-263 (Arthur, `vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que con C-257 cierra DD-110: la foto al entregar también es obligatoria y solo con la cámara; C → C-305 (Arthur, `vault/meta/actas/acta-2026-12-17-fotos-de-la-entrega.md`): hasta tres fotos, con una basta; D → `ADR-0006`
 
-El contrato guarda la evidencia de entrega; que sea obligatoria y que sea foto, no firma, lo decidió Arthur (C-263), grado C. Es el hallazgo A3 de la auditoría de la app (`vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md`).
+El contrato guarda la evidencia de entrega; que sea obligatoria y que sea foto, no firma, lo decidió Arthur (C-263), grado C. Es el hallazgo A3 de la auditoría de la app (`vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md`). Que sean hasta tres lo decidió Arthur al probar la app en su teléfono (C-305), grado C: con una sola, "Tomar otra" reemplazaba la anterior.
 
 #### Scenario: repartidor-E23 — El repartidor toma la evidencia al entregar
 - **DADO** un pedido En tránsito del repartidor
-- **CUANDO** marca Entregado y toma una foto, solo con la cámara, sin galería ni archivos
-- **ENTONCES** la foto queda en el almacenamiento privado, ligada al pedido, y el pedido pasa a Entregado en la misma operación
-- **Y** no tiene URL pública
+- **CUANDO** marca Entregado y toma de una al máximo de fotos, solo con la cámara, sin galería ni archivos
+- **ENTONCES** las fotos quedan en el almacenamiento privado, ligadas al pedido como evidencia de entrega, y el pedido pasa a Entregado en la misma operación
+- **Y** no tienen URL pública
 
 #### Scenario: repartidor-E24 — Sin foto, no hay Entregado
 - **DADO** un pedido En tránsito del repartidor
 - **CUANDO** intenta marcar Entregado sin foto
 - **ENTONCES** la app no deja tocar "Marcar entregado" y dice qué falta
-- **Y** si la petición llega sin foto, la API la rechaza con 422, el pedido sigue En tránsito y no queda evidencia
+- **Y** si la petición llega sin fotos, con más que el máximo o con un archivo que no es imagen o que pesa más que el máximo, la API la rechaza con 422, el pedido sigue En tránsito y no queda ningún archivo ni evidencia
 
-La respondió C-263 (`vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que cierra DD-110 con C-257. Quién toma la foto si la lavandería entrega con su gente sigue en DD-022.
+#### Scenario: repartidor-E45 — Toma de una a tres fotos de la entrega, las ve y puede quitar cualquiera
+- **DADO** la evidencia de la entrega abierta, con el máximo de tres por omisión que da el servidor en el paso siguiente
+- **CUANDO** el repartidor toma una foto y después "Tomar otra foto"
+- **ENTONCES** la nueva se agrega junto a la anterior, sin reemplazarla, y ve la miniatura de cada una y puede quitar cualquiera
+- **Y** con el máximo ya no se ofrece tomar otra, y con una ya puede marcar Entregado
+
+La respondió C-263 (`vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que cierra DD-110 con C-257; cuántas fotos, C-305. Quién toma la foto si la lavandería entrega con su gente sigue en DD-022.
 
 ### Requirement: Evidencia de recolección
 Al marcar Recolectado, el repartidor DEBE (MUST) tomar al menos una foto de lo que recolecta, solo con la cámara. El pedido DEBE (MUST) pasar a Recolectado solo cuando el servidor guardó esas fotos en almacenamiento privado, ligadas al pedido; sin ellas, la API DEBE (MUST) rechazar el cambio.

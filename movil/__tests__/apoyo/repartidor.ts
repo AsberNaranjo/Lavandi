@@ -125,6 +125,12 @@ const SIGUIENTE: Partial<Record<CodigoOperativo, CodigoOperativo>> = {
  */
 export const FOTOS_DE_LA_RECOLECCION = { minimo: 1, maximo: 5 } as const;
 
+/**
+ * Cuántas fotos de la entrega pide Entregado, como las da el servidor con su configuración por omisión
+ * (servidor/config/fotos.php; C-305, repartidor-E45).
+ */
+export const FOTOS_DE_LA_ENTREGA = { minimo: 1, maximo: 3 } as const;
+
 /** Los de la lista: de confirmado a en_entrega. */
 const EN_CURSO: CodigoOperativo[] = ['confirmado', 'aceptado', 'recolectado', 'en_proceso', 'listo', 'en_entrega'];
 
@@ -251,7 +257,7 @@ export const AHORA = '2026-12-03T17:45:00Z';
 
 /**
  * El pedido en ese estado y con esa oferta, como sale en todas las respuestas de la API del repartidor. Recolectado
- * lleva cuántas fotos pide (repartidor-E33).
+ * y Entregado llevan cuántas fotos piden (repartidor-E33 y E45).
  */
 export function pedidoDelRepartidor(
   codigo: CodigoOperativo,
@@ -261,7 +267,12 @@ export function pedidoDelRepartidor(
   fotosDeLaRecoleccion: { minimo: number; maximo: number } = FOTOS_DE_LA_RECOLECCION,
 ) {
   const siguiente = oferta === 'aceptado' ? SIGUIENTE[codigo] : undefined;
-  const fotos = siguiente === 'recolectado' ? { fotos: { ...fotosDeLaRecoleccion } } : {};
+  const fotos =
+    siguiente === 'recolectado'
+      ? { fotos: { ...fotosDeLaRecoleccion } }
+      : siguiente === 'entregado'
+        ? { fotos: { ...FOTOS_DE_LA_ENTREGA } }
+        : {};
   return {
     id_publico: datos.id_publico,
     folio: datos.folio,
@@ -563,16 +574,11 @@ export class ServidorDelRepartidor {
       return respuesta(409, { message: 'Ese no es el paso siguiente del pedido.', pedido: this.comoSale(guardado) });
     }
     guardado.codigo = estado;
-    if (esObjeto((cuerpo as Record<string, unknown>).foto)) {
-      guardado.evidencias = [...guardado.evidencias, { tipo: 'entrega', tomada_en: AHORA }];
-    }
-    // Las fotos de la recolección, una evidencia por foto, en el mismo cambio (repartidor-E34).
+    // Las fotos de la recolección o de la entrega, una evidencia por foto, en el mismo cambio (repartidor-E34 y E45).
     const fotos = (cuerpo as Record<string, unknown>).fotos;
     if (Array.isArray(fotos)) {
-      guardado.evidencias = [
-        ...guardado.evidencias,
-        ...fotos.map((): EvidenciaDePrueba => ({ tipo: 'recoleccion', tomada_en: AHORA })),
-      ];
+      const tipo = estado === 'entregado' ? 'entrega' : 'recoleccion';
+      guardado.evidencias = [...guardado.evidencias, ...fotos.map((): EvidenciaDePrueba => ({ tipo, tomada_en: AHORA }))];
     }
     return respuesta(200, { pedido: this.comoSale(guardado) });
   }
@@ -615,30 +621,29 @@ function motivoDe(cuerpo: unknown): string {
   return esObjeto(cuerpo) && typeof cuerpo.motivo === 'string' ? cuerpo.motivo.trim() : '';
 }
 
-// El estado tiene que ser uno de los tres botones; la foto de la entrega, siempre con Entregado y solo con él; las fotos
-// de la recolección, de una al máximo, siempre con Recolectado y solo con él
-// (servidor/app/Http/Requests/MarcarPedidoDelRepartidorRequest.php).
-function validarElBoton(cuerpo: unknown, maximoDeFotos: number) {
+// El estado tiene que ser uno de los tres botones; las fotos, de una al máximo del paso, siempre con Recolectado y con
+// Entregado, y solo con ellos (servidor/app/Http/Requests/MarcarPedidoDelRepartidorRequest.php).
+function validarElBoton(cuerpo: unknown, maximoAlRecolectar: number) {
   const estado = esObjeto(cuerpo) ? cuerpo.estado : undefined;
   if (typeof estado !== 'string' || !(estado in BOTONES)) {
     return error422('estado', 'Ese no es un botón del repartidor.');
   }
-  if (esObjeto(cuerpo) && esObjeto(cuerpo.foto) && estado !== 'entregado') {
-    return error422('foto', 'La foto de evidencia se toma al marcar Entregado.');
-  }
-  // La foto de la entrega es obligatoria (C-263; repartidor-E24).
-  if (estado === 'entregado' && !(esObjeto(cuerpo) && esObjeto(cuerpo.foto))) {
-    return error422('foto', 'Toma la foto de la entrega.');
-  }
   const fotos = esObjeto(cuerpo) ? cuerpo.fotos : undefined;
-  if (fotos !== undefined && estado !== 'recolectado') {
-    return error422('fotos', 'Las fotos de la recolección se toman al marcar Recolectado.');
+  const conFotos = estado === 'recolectado' || estado === 'entregado';
+  if (fotos !== undefined && !conFotos) {
+    return error422('fotos', 'Las fotos de evidencia se toman al marcar Recolectado o Entregado.');
   }
-  if (estado === 'recolectado' && (!Array.isArray(fotos) || fotos.length === 0 || !fotos.every(esObjeto))) {
-    return error422('fotos', 'Toma al menos una foto de lo que recolectas.');
+  if (!conFotos) {
+    return undefined;
   }
-  if (Array.isArray(fotos) && fotos.length > maximoDeFotos) {
-    return error422('fotos', `Puedes mandar hasta ${maximoDeFotos} fotos de lo que recolectas.`);
+  const alEntregar = estado === 'entregado';
+  const deQue = alEntregar ? 'de la entrega' : 'de lo que recolectas';
+  if (!Array.isArray(fotos) || fotos.length === 0 || !fotos.every(esObjeto)) {
+    return error422('fotos', `Toma al menos una foto ${deQue}.`);
+  }
+  const maximo = alEntregar ? FOTOS_DE_LA_ENTREGA.maximo : maximoAlRecolectar;
+  if (fotos.length > maximo) {
+    return error422('fotos', `Puedes mandar hasta ${maximo} fotos ${deQue}.`);
   }
   return undefined;
 }

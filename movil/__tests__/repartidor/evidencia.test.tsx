@@ -1,12 +1,12 @@
-// Spec: openspec/changes/repartidor/specs/repartidor/spec.md, repartidor-E23 y E24 (tareas 2.5 y 2.10). Al marcar
-// Entregado, el repartidor toma una foto como evidencia de entrega (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3,
-// Almacenamiento de imágenes: "las evidencias de entrega"; ADR-0006): "Marcar como entregado" abre la entrega, con el
-// pedido, la foto de evidencia, que se toma solo con la cámara y se comprime con los parámetros de configuración, y
-// "Marcar entregado", que manda el botón y la foto juntos, en multipart (POST /api/repartidor/pedidos/{id_publico}/estado
-// con estado=entregado y foto). El servidor la guarda en el almacenamiento privado, ligada al pedido y sin URL pública:
-// la respuesta solo dice que el pedido tiene evidencia.
+// Spec: openspec/changes/repartidor/specs/repartidor/spec.md, repartidor-E23, E24 y E45 (tareas 2.5, 2.10 y 2.12). Al
+// marcar Entregado, el repartidor toma de una a tres fotos como evidencia de entrega (NSV-2026-001-v8.pdf:20:ANEXO A,
+// Sección A.3, Almacenamiento de imágenes: "las evidencias de entrega"; ADR-0006; C-305): "Marcar como entregado" abre la
+// entrega, con el pedido, las fotos de evidencia, que se toman solo con la cámara y se comprimen con los parámetros de
+// configuración, y "Marcar entregado", que manda el botón y las fotos juntos, en multipart
+// (POST /api/repartidor/pedidos/{id_publico}/estado con estado=entregado y fotos[0], fotos[1]…). El servidor las guarda en
+// el almacenamiento privado, ligadas al pedido y sin URL pública: la respuesta solo dice que el pedido tiene evidencia.
 //
-// La foto es obligatoria (C-263, que con C-257 cierra DD-110): sin ella, "Marcar entregado" no se puede tocar. Se abre la
+// Una foto es obligatoria (C-263, que con C-257 cierra DD-110): sin ella, "Marcar entregado" no se puede tocar. Se abre la
 // app real con la sesión de una cuenta de repartidor activo, en iPhone y en Android, con el servidor simulado
 // (__tests__/apoyo/repartidor.ts) y la cámara y la compresión simuladas (__mocks__/). La cámara real y el peso de la foto
 // se prueban en un teléfono real.
@@ -56,10 +56,16 @@ async function abrirLaEntrega(plataforma: Plataforma) {
   await screen.findByRole('header', { name: 'Entregar pedido' });
 }
 
-async function tomarLaFoto() {
-  camara.__fotoDeLaCamara(FOTO_DE_LA_ENTREGA);
-  await fireEvent.press(screen.getByRole('button', { name: 'Tomar foto' }));
-  await screen.findByLabelText('La foto de la evidencia');
+/** Toma la foto en ese lugar: la primera con "Tomar foto", las demás con "Tomar otra foto". */
+async function tomarLaFoto(lugar = 1, foto: typeof FOTO_DE_LA_ENTREGA = FOTO_DE_LA_ENTREGA) {
+  camara.__fotoDeLaCamara(foto);
+  await fireEvent.press(screen.getByRole('button', { name: lugar === 1 ? 'Tomar foto' : 'Tomar otra foto' }));
+  await screen.findByLabelText(`Foto ${lugar} de la entrega`);
+}
+
+/** Cómo llega una foto al servidor, ya comprimida. */
+function archivoDe(foto: typeof FOTO_DE_LA_ENTREGA) {
+  return { nombre: 'foto.jpg', tipo: 'image/jpeg', contenido: contenidoDelArchivo(manipulador.__preparada(foto.uri)) };
 }
 
 async function marcarEntregado() {
@@ -84,14 +90,7 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
         {
           ruta: ESTADO_DEL_PRIMERO,
           multipart: true,
-          cuerpo: {
-            estado: 'entregado',
-            foto: {
-              nombre: 'foto.jpg',
-              tipo: 'image/jpeg',
-              contenido: contenidoDelArchivo(manipulador.__preparada(FOTO_DE_LA_ENTREGA.uri)),
-            },
-          },
+          cuerpo: { estado: 'entregado', fotos: [archivoDe(FOTO_DE_LA_ENTREGA)] },
         },
       ]);
       expect(servidor().estadoDe(PRIMERO)).toBe('entregado');
@@ -130,7 +129,7 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
     async (plataforma) => {
       await abrirLaEntrega(plataforma);
 
-      const boton = screen.getByRole('button', { name: 'Toma la foto para entregar' });
+      const boton = screen.getByRole('button', { name: 'Toma una foto para entregar' });
       expect(boton).toBeDisabled();
       await fireEvent.press(boton);
 
@@ -150,10 +149,10 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Tomar foto' }));
 
-    expect(await within(screen.getByTestId('campo-foto')).findByRole('alert')).toHaveTextContent(
+    expect(await within(screen.getByTestId('campo-fotos')).findByRole('alert')).toHaveTextContent(
       'Sin permiso de la cámara no podemos tomar la foto. Puedes darlo en los ajustes del teléfono.',
     );
-    expect(screen.getByRole('button', { name: 'Toma la foto para entregar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Toma una foto para entregar' })).toBeDisabled();
   });
 
   test.each(PLATAFORMAS)(
@@ -163,18 +162,18 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
       await tomarLaFoto();
       servidor().interceptar = ({ metodo, ruta }) =>
         metodo === 'POST' && ruta === ESTADO_DEL_PRIMERO
-          ? respuesta(422, { message: 'La foto es muy pesada. Toma otra.', errors: { foto: ['La foto es muy pesada. Toma otra.'] } })
+          ? respuesta(422, { message: 'La foto es muy pesada. Toma otra.', errors: { 'fotos.0': ['La foto es muy pesada. Toma otra.'] } })
           : undefined;
 
       await marcarEntregado();
 
-      expect(await within(screen.getByTestId('campo-foto')).findByRole('alert')).toHaveTextContent(
+      expect(await within(screen.getByTestId('campo-fotos')).findByRole('alert')).toHaveTextContent(
         'La foto es muy pesada. Toma otra.',
       );
       expect(screen).toHavePathname(RUTA_DE_LA_ENTREGA);
       expect(servidor().estadoDe(PRIMERO)).toBe('en_entrega');
       // La foto sigue a la vista para intentarlo con otra.
-      expect(screen.getByLabelText('La foto de la evidencia')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Foto 1 de la entrega')).toBeOnTheScreen();
     },
   );
 
@@ -205,7 +204,7 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
     await marcarEntregado();
 
     expect(await screen.findByText(MENSAJES.sinConexion)).toBeOnTheScreen();
-    expect(screen.getByLabelText('La foto de la evidencia')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Foto 1 de la entrega')).toBeOnTheScreen();
     expect(servidor().estadoDe(PRIMERO)).toBe('en_entrega');
   });
 
@@ -239,7 +238,8 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
 
       expect(servidor().acciones()).toHaveLength(1);
       expect(screen.getByRole('button', { name: 'Marcar entregado' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Tomar foto' })).toBeDisabled();
+      // Con una foto ya tomada, el botón de la cámara es "Tomar otra foto" (repartidor-E45).
+      expect(screen.getByRole('button', { name: 'Tomar otra foto' })).toBeDisabled();
 
       soltar();
 
@@ -259,6 +259,41 @@ describe('repartidor-E23: el repartidor toma la evidencia al entregar', () => {
     expect(servidor().acciones()).toEqual([]);
     expect(servidor().estadoDe(PRIMERO)).toBe('en_entrega');
   });
+
+  test.each(PLATAFORMAS)(
+    'repartidor-E45 — (%s) "Tomar otra foto" agrega la foto junto a la anterior, hasta tres, y las tres van al servidor',
+    async (plataforma) => {
+      const otra = { ...FOTO_DE_LA_ENTREGA, uri: 'file:///camara/entrega-2.jpg' };
+      const tercera = { ...FOTO_DE_LA_ENTREGA, uri: 'file:///camara/entrega-3.jpg' };
+      await abrirLaEntrega(plataforma);
+      expect(screen.getByText('Toma de 1 a 3 fotos.')).toBeOnTheScreen();
+
+      await tomarLaFoto(1);
+      await tomarLaFoto(2, otra);
+
+      // La segunda no reemplaza a la primera: las dos se ven y cualquiera se puede quitar.
+      expect(screen.getByLabelText('Foto 1 de la entrega')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Foto 2 de la entrega')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Quitar la foto 1' })).toBeEnabled();
+
+      await tomarLaFoto(3, tercera);
+
+      // Con el máximo ya no ofrece tomar otra.
+      expect(screen.queryByRole('button', { name: 'Tomar otra foto' })).not.toBeOnTheScreen();
+
+      await marcarEntregado();
+
+      await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LOS_PEDIDOS));
+      expect(servidor().acciones()).toEqual([
+        {
+          ruta: ESTADO_DEL_PRIMERO,
+          multipart: true,
+          cuerpo: { estado: 'entregado', fotos: [archivoDe(FOTO_DE_LA_ENTREGA), archivoDe(otra), archivoDe(tercera)] },
+        },
+      ]);
+      expect(servidor().evidenciasDe(PRIMERO)).toHaveLength(3);
+    },
+  );
 
   // El texto llega al Info.plist (alta-lavanderias-E03 lo compara): en iPhone, el permiso dice para qué es la cámara.
   test('repartidor-E23 — en iPhone, el permiso de la cámara dice que también es para la foto de una entrega', () => {

@@ -26,16 +26,16 @@ use Tests\Feature\Repartidor\Soporte\RepartidorDePrueba;
 use Tests\TestCase;
 
 /**
- * La foto de evidencia al marcar Entregado: POST /api/repartidor/pedidos/{id_publico}/estado con "entregado" y la foto,
- * en multipart. La foto queda en el almacenamiento privado de fotos, ligada al pedido en evidencias, y no tiene URL
- * pública (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3, Almacenamiento de imágenes, "las evidencias de entrega";
+ * Las fotos de evidencia al marcar Entregado: POST /api/repartidor/pedidos/{id_publico}/estado con "entregado" y las
+ * fotos, en multipart, como fotos[0], fotos[1]…, de una a tres (C-305). Quedan en el almacenamiento privado de fotos,
+ * ligadas al pedido en evidencias, y no tienen URL pública (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3, Almacenamiento de imágenes, "las evidencias de entrega";
  * ADR-0006).
  *
  * Es obligatoria y solo al entregar: Arthur lo decidió el 2026-12-07 (C-263, que con C-257 cierra DD-110). Usa el disco
  * local privado de desarrollo, que solo sirve un archivo con URL firmada, como el de producción.
  *
- * Escenarios: repartidor-E23 y repartidor-E24 · Spec: openspec/changes/repartidor/specs/repartidor/spec.md · Tareas 1.6
- * y 1.11
+ * Escenarios: repartidor-E23, repartidor-E24 y repartidor-E45 · Spec: openspec/changes/repartidor/specs/repartidor/spec.md
+ * · Tareas 1.6, 1.11 y 1.13
  */
 class EvidenciaDeEntregaTest extends TestCase
 {
@@ -69,7 +69,7 @@ class EvidenciaDeEntregaTest extends TestCase
         $foto = $this->fotoDePrueba('evidencia.jpg');
         $this->travelTo(CarbonImmutable::parse(self::JUEVES_DE_PRUEBA.' 16:45', self::ZONA_HORARIA));
 
-        $respuesta = $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'foto' => $foto])
+        $respuesta = $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'fotos' => [$foto]])
             ->assertOk()
             ->assertJsonPath('pedido.estado.codigo', EstadoPedido::ENTREGADO)
             // Después de la de la recolección, que la lavandería tomó al marcar Recolectado (estados-E25).
@@ -108,7 +108,7 @@ class EvidenciaDeEntregaTest extends TestCase
 
         $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'Toma la foto de la entrega.']);
+            ->assertJsonValidationErrors(['fotos' => 'Toma al menos una foto de la entrega.']);
 
         $this->assertPedidoSinCambio($pedido, EstadoPedido::EN_ENTREGA, $eventos);
         $this->assertSame(0, $this->deEntrega()->count());
@@ -125,23 +125,23 @@ class EvidenciaDeEntregaTest extends TestCase
             app(CambioDeEstado::class)->marcarComoRepartidor($pedido, $this->repartidor, EstadoPedido::ENTREGADO);
             $this->fail('Entregado sin foto debió rechazarse.');
         } catch (ValidationException $rechazo) {
-            $this->assertSame(['fotos' => ['Toma la foto de la entrega.']], $rechazo->errors());
+            $this->assertSame(['fotos' => ['Toma al menos una foto de la entrega.']], $rechazo->errors());
         }
 
         $this->assertPedidoSinCambio($pedido, EstadoPedido::EN_ENTREGA, $eventos);
         $this->assertSame(0, $this->deEntrega()->count());
     }
 
-    #[TestDox('repartidor-E23: la foto solo se toma al marcar Entregado; con Recolectado o En tránsito se rechaza con 422, sin guardar nada ni mover el pedido')]
-    public function test_repartidor_e23_la_foto_solo_al_entregar(): void
+    #[TestDox('repartidor-E23: las fotos solo van con Recolectado o Entregado; con En tránsito se rechazan con 422, sin guardar nada ni mover el pedido')]
+    public function test_repartidor_e23_las_fotos_no_van_con_en_transito(): void
     {
         $pedido = $this->pedidoAceptadoDe($this->cuentaDeUsuario());
         $this->repartidorQueLoAcepta($pedido, $this->repartidor);
         $eventos = $this->eventosDe($pedido);
 
-        $this->entregar($pedido, ['estado' => EstadoPedido::RECOLECTADO, 'foto' => $this->fotoDePrueba()])
+        $this->entregar($pedido, ['estado' => EstadoPedido::EN_ENTREGA, 'fotos' => [$this->fotoDePrueba()]])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'La foto de evidencia se toma al marcar Entregado.']);
+            ->assertJsonValidationErrors(['fotos' => 'Las fotos de evidencia se toman al marcar Recolectado o Entregado.']);
 
         $this->assertPedidoSinCambio($pedido, EstadoPedido::ACEPTADO, $eventos);
         $this->assertSame(0, $this->deEntrega()->count());
@@ -155,12 +155,12 @@ class EvidenciaDeEntregaTest extends TestCase
         $eventos = $this->eventosDe($pedido);
         config(['fotos.peso_maximo_kb' => 100]);
 
-        $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'foto' => UploadedFile::fake()->create('nota.pdf', 20, 'application/pdf')])
+        $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'fotos' => [UploadedFile::fake()->create('nota.pdf', 20, 'application/pdf')]])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'La foto debe ser una imagen: jpg, jpeg, png, webp.']);
-        $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'foto' => $this->fotoDePrueba(kilobytes: 101)])
+            ->assertJsonValidationErrors(['fotos.0' => 'La foto debe ser una imagen: jpg, jpeg, png, webp.']);
+        $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'fotos' => [$this->fotoDePrueba(), $this->fotoDePrueba(kilobytes: 101)]])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'La foto es muy pesada. Toma otra.']);
+            ->assertJsonValidationErrors(['fotos.1' => 'La foto es muy pesada. Toma otra.']);
 
         $this->assertPedidoSinCambio($pedido, EstadoPedido::EN_ENTREGA, $eventos);
         $this->assertSame(0, $this->deEntrega()->count());
@@ -176,7 +176,7 @@ class EvidenciaDeEntregaTest extends TestCase
             $this->marcarComoLaLavanderia($pedido, $boton);
         }
 
-        $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'foto' => $this->fotoDePrueba()])
+        $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'fotos' => [$this->fotoDePrueba()]])
             ->assertConflict()
             ->assertJsonPath('message', 'Ese no es el paso siguiente del pedido.');
 
@@ -191,10 +191,49 @@ class EvidenciaDeEntregaTest extends TestCase
         $pedido = $this->pedidoEnTransito();
 
         $this->comoRepartidor($this->repartidorActivo())
-            ->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/estado", ['estado' => EstadoPedido::ENTREGADO, 'foto' => $this->fotoDePrueba()])
+            ->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/estado", ['estado' => EstadoPedido::ENTREGADO, 'fotos' => [$this->fotoDePrueba()]])
             ->assertNotFound();
 
         $this->assertSame(EstadoPedido::EN_ENTREGA, $pedido->fresh()->estado->codigo);
+        $this->assertSame(0, $this->deEntrega()->count());
+        $this->assertSame([], $this->fotosDeEntrega());
+    }
+
+    #[TestDox('repartidor-E45: con el pedido En tránsito, el paso siguiente pide de una a tres fotos, y Entregado guarda las tres, en el orden en que las tomó')]
+    public function test_repartidor_e45_entregado_lleva_hasta_tres_fotos(): void
+    {
+        $pedido = $this->pedidoEnTransito();
+
+        $this->pedidoComoRepartidor($this->repartidor, $pedido->id_publico)
+            ->assertJsonPath('pedido.siguiente.estado', EstadoPedido::ENTREGADO)
+            ->assertJsonPath('pedido.siguiente.fotos', ['minimo' => 1, 'maximo' => 3]);
+
+        $fotos = [$this->fotoDePrueba('una.jpg'), $this->fotoDePrueba('dos.jpg'), $this->fotoDePrueba('tres.jpg')];
+
+        $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'fotos' => $fotos])
+            ->assertOk()
+            ->assertJsonPath('pedido.estado.codigo', EstadoPedido::ENTREGADO)
+            ->assertJsonCount(4, 'pedido.evidencias');
+
+        $rutas = $this->deEntrega()->orderBy('id_evidencias')->pluck('ruta')->all();
+        $this->assertCount(3, $rutas);
+        foreach ($rutas as $lugar => $ruta) {
+            $this->assertSame($fotos[$lugar]->getContent(), $this->disco->get($ruta));
+        }
+    }
+
+    #[TestDox('repartidor-E45: más fotos que el máximo se rechazan con 422; el pedido sigue En tránsito y no se guarda nada')]
+    public function test_repartidor_e45_mas_de_tres_fotos_se_rechazan(): void
+    {
+        $pedido = $this->pedidoEnTransito();
+        $eventos = $this->eventosDe($pedido);
+        $fotos = array_map(fn (int $n) => $this->fotoDePrueba("foto-{$n}.jpg"), range(1, 4));
+
+        $this->entregar($pedido, ['estado' => EstadoPedido::ENTREGADO, 'fotos' => $fotos])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['fotos' => 'Puedes mandar hasta 3 fotos de la entrega.']);
+
+        $this->assertPedidoSinCambio($pedido, EstadoPedido::EN_ENTREGA, $eventos);
         $this->assertSame(0, $this->deEntrega()->count());
         $this->assertSame([], $this->fotosDeEntrega());
     }
