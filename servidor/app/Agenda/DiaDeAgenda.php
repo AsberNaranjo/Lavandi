@@ -5,9 +5,10 @@ namespace App\Agenda;
 use Illuminate\Support\Collection;
 
 /**
- * Las ventanas que la agenda ofrece en una fecha de la plaza, y si ese día de la semana la lavandería no tiene horario
- * (agenda-E04): así la app distingue "ese día no da servicio" de un día sin ventanas por otra razón. Trae también el
- * primer y el último día que se pueden agendar (agenda-E12), para que la app sepa entre qué días navegar.
+ * Las ventanas que la agenda ofrece en una fecha de la plaza, y si ese día la lavandería no da servicio (agenda-E04):
+ * así la app distingue "ese día no da servicio" de un día sin ventanas por otra razón. Si no lo da porque es día de
+ * asueto y la lavandería no decidió abrir, trae su nombre (agenda-E07; C-310). Trae también el primer y el último día
+ * que se pueden agendar (agenda-E12), para que la app sepa entre qué días navegar.
  */
 final readonly class DiaDeAgenda
 {
@@ -16,6 +17,7 @@ final readonly class DiaDeAgenda
      * @param  Collection<int, Ventana>  $ventanas  De la más temprana a la más tarde.
      * @param  string  $primerDia  Hoy en la plaza, AAAA-MM-DD.
      * @param  string  $ultimoDia  Hoy más los días hacia adelante, AAAA-MM-DD.
+     * @param  string|null  $asueto  El nombre del día de asueto si la lavandería no abre ese día por eso; null si no.
      */
     public function __construct(
         public string $fecha,
@@ -24,6 +26,7 @@ final readonly class DiaDeAgenda
         public Collection $ventanas,
         public string $primerDia,
         public string $ultimoDia,
+        public ?string $asueto = null,
     ) {}
 
     /**
@@ -33,6 +36,7 @@ final readonly class DiaDeAgenda
      *     primer_dia: string,
      *     ultimo_dia: string,
      *     dia_sin_servicio: bool,
+     *     asueto: string|null,
      *     ventanas: list<array<string, string>>
      * }
      */
@@ -44,6 +48,7 @@ final readonly class DiaDeAgenda
             'primer_dia' => $this->primerDia,
             'ultimo_dia' => $this->ultimoDia,
             'dia_sin_servicio' => $this->sinServicio,
+            'asueto' => $this->asueto,
             'ventanas' => $this->ventanas->map(fn (Ventana $ventana): array => $ventana->toArray())->values()->all(),
         ];
     }

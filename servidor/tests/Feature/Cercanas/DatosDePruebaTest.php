@@ -108,10 +108,11 @@ class DatosDePruebaTest extends TestCase
             $this->assertSame([1, 2, 3, 4, 5, 6], $lavanderia->horarios->pluck('dia_semana')->unique()->sort()->values()->all());
         }
 
-        // Cada plaza de prueba, con las dos claves de su agenda de prueba (agenda-E12).
+        // Cada plaza de prueba, con las dos claves de su agenda de prueba (agenda-E12) y su calendario de asuetos
+        // (agenda-E18).
         foreach (Plaza::with('parametros')->get() as $plaza) {
             $this->assertEqualsCanonicalizing(
-                [ParametrosDeAgenda::ANTICIPACION_MINIMA, ParametrosDeAgenda::DIAS_HACIA_ADELANTE],
+                [ParametrosDeAgenda::ANTICIPACION_MINIMA, ParametrosDeAgenda::DIAS_HACIA_ADELANTE, ParametrosDeAgenda::CALENDARIO_DE_ASUETOS],
                 $plaza->parametros->pluck('clave')->all(),
                 $plaza->nombre,
             );

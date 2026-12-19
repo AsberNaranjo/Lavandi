@@ -49,7 +49,8 @@ final class Disponibilidad
         return Lavanderia::query()
             ->where('id_plazas', $plaza->getKey())
             ->whereIn('id_publico', $idsPublicos->all())
-            ->with('horarios')
+            // Sus asuetos abiertos desde hoy, para no preguntar a la base por cada día de asueto (agenda-E07).
+            ->with(['horarios', 'asuetosAbiertos' => fn ($asuetos) => $asuetos->whereDate('fecha', '>=', $plazo->primerDia)])
             ->get()
             // Todas son de la misma plaza: no se vuelve a pedir por cada una.
             ->each(fn (Lavanderia $lavanderia) => $lavanderia->setRelation('plaza', $plaza))

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AsignacionDeLaLavanderiaController;
+use App\Http\Controllers\Api\AsuetosDeLaLavanderiaController;
 use App\Http\Controllers\Api\AvisosDeLaPasarelaController;
 use App\Http\Controllers\Api\BorradoDeCuentaController;
 use App\Http\Controllers\Api\CalificacionesController;
@@ -202,6 +203,14 @@ Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('socio')->gr
     Route::patch('lavanderias/{lavanderia}', [LavanderiaDelSocioController::class, 'editar'])
         ->whereUlid('lavanderia')
         ->name('socio.lavanderias.editar');
+    // Sus días de asueto y si abre cada uno (C-310; agenda-E14 a agenda-E17). El contrato está en el controlador. La fecha
+    // no lleva restricción en la ruta: una mal escrita responde 422 y no 404, y otro rol recibe 403 antes de leerla.
+    Route::get('lavanderias/{lavanderia}/asuetos', [AsuetosDeLaLavanderiaController::class, 'lista'])
+        ->whereUlid('lavanderia')
+        ->name('socio.lavanderias.asuetos.lista');
+    Route::put('lavanderias/{lavanderia}/asuetos/{fecha}', [AsuetosDeLaLavanderiaController::class, 'decidir'])
+        ->whereUlid('lavanderia')
+        ->name('socio.lavanderias.asuetos.decidir');
 });
 
 // Con sesión de socio lavandería, el Módulo B (pedidos-de-la-lavanderia y estados-del-pedido). El contrato está en el

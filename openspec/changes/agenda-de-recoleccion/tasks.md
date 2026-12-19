@@ -14,5 +14,19 @@ luego el código mínimo; luego la limpieza. Horas: listas 12 (M + S + M); bloqu
 
 - [ ] 3.1 agenda-E05: cupo por ventana en el servidor (DD-099, BR-17) — test: `servidor/tests/Feature/Agenda/CupoTest.php` — tamaño M
 - [ ] 3.2 agenda-E05: ventana sin cupo tachada y visible en la app (DD-099, BR-17) — test: `movil/__tests__/agenda/sin-cupo.test.tsx` — tamaño S
-- [ ] 3.3 agenda-E06, agenda-E07: pedidos con la lavandería cerrada y días festivos, como configuración de la plaza (DD-078) — test: `servidor/tests/Feature/Agenda/NocheYFestivosTest.php` — tamaño S
+- [ ] 3.3 agenda-E06: pedidos con la lavandería cerrada, como configuración de la plaza (DD-078) — test: `servidor/tests/Feature/Agenda/NocheYFestivosTest.php` — tamaño S
 - [ ] 3.4 agenda-E10: primera ventana propuesta en la app (DD-078) — test: `movil/__tests__/agenda/primera-ventana.test.tsx` — tamaño S
+
+## 4. Días de asueto de cada lavandería (C-310)
+
+- [x] 4.1 agenda-E07, agenda-E13 a agenda-E17 (`servidor/`): días de asueto calculados, la tabla `lavanderia_asuetos_abiertos`
+  con su fila en `vault/arquitectura/modelo-de-datos.md`, la agenda cerrada ese día salvo que la lavandería abra, y las
+  rutas de la lavandería para ver y abrir sus asuetos — test: `servidor/tests/Feature/Agenda/DiasDeAsuetoTest.php` —
+  tamaño M
+- [x] 4.2 agenda-E07 (`movil/`): el selector dice que es día de asueto — test: `movil/__tests__/agenda/selector.test.tsx`
+  — tamaño S
+- [ ] 4.3 agenda-E14 a agenda-E16 (`movil/`): la lavandería ve sus días de asueto y decide abrir o no — test:
+  `movil/__tests__/lavanderia/asuetos.test.tsx` — tamaño S. Espera el diseño del Módulo B en tableta (C-314), que sale
+  de los mocks
+- [x] 4.4 agenda-E18 a agenda-E20 (`servidor/`): el calendario de asuetos de cada plaza, en su configuración, con su
+  país y los días que agregue — test: `servidor/tests/Feature/Agenda/DiasDeAsuetoTest.php` — tamaño S

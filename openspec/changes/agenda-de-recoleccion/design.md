@@ -18,8 +18,8 @@ contrato calla está en BR-17 y, para la noche, en DD-078, que viene de dos nota
 
 **Non-Goals:**
 
-- Cupo por ventana, pedidos de noche, días festivos y primera ventana propuesta: esperan respuesta (agenda-E05, E06,
-  E07 y E10).
+- Cupo por ventana, pedidos de noche y primera ventana propuesta: esperan respuesta (agenda-E05, E06 y E10). Los días
+  festivos ya no esperan: Arthur los decidió el 2026-12-19 (C-310), ver la decisión 6.
 - Programar o mostrar la entrega.
 - Editar el horario de la lavandería (F-B06).
 
@@ -42,6 +42,15 @@ No hay decisión técnica nueva. Lo que sostiene el diseño ya está decidido:
 5. **Partir la disponibilidad en tramos de una hora desde su inicio** es la lectura mínima de "ventanas de 1 hora"
    dentro de un horario. Cómo se cruzan las ventanas de disponibilidad de F-B06 con las del usuario es BR-17: si el
    cliente responde otra cosa, cambian agenda-E01 y agenda-E03.
+6. **Días de asueto por lavandería (C-310).** Un día de asueto la lavandería aparece cerrada por omisión y decide con
+   anticipación si abre. Solo son asueto los días de descanso obligatorio por ley (C-316). Cada plaza dice en su
+   configuración qué calendario usa, `agenda_calendario_de_asuetos`: el de su país, calculado en el código
+   (`App\Agenda\DiasDeAsueto`, México), y los días que agregue, como la jornada electoral, que no se puede calcular
+   (agenda-E18 a E20; `vault/arquitectura/investigacion-dias-de-asueto.md`). Solo se guarda el día que una lavandería
+   decide abrir. `dia()`, `validar()` y `primeraVentana()` leen las mismas franjas,
+   así que la búsqueda, el selector y la creación del pedido coinciden. La respuesta de las ventanas suma `asueto`, con
+   el nombre del día o null, y marca `dia_sin_servicio`: una app de antes lo muestra como día sin servicio. La
+   lavandería no cierra un asueto que ya tiene pedidos activos ese día (agenda-E16).
 
 ## Tablas y migración
 
@@ -56,8 +65,9 @@ Este cambio no crea tablas ni migraciones (`vault/arquitectura/modelo-de-datos.m
 
 - Las ventanas no se guardan: se calculan en cada consulta. La que elige el usuario queda en `pedidos.ventana_inicio`
   y `pedidos.ventana_fin`, que crea `resumen-y-confirmacion`.
-- El cupo por ventana (agenda-E05) entra como columna opcional de `lavanderia_horarios` cuando DD-099 diga cuánto, y
-  los festivos (agenda-E07) cuando responda DD-078. Ninguno se crea aquí.
+- El cupo por ventana (agenda-E05) entra como columna opcional de `lavanderia_horarios` cuando DD-099 diga cuánto.
+- Los días de asueto (agenda-E07, E13 a E17; C-310) crean `lavanderia_asuetos_abiertos`, con su fila en
+  `vault/arquitectura/modelo-de-datos.md`: solo el día de asueto que la lavandería decidió abrir.
 - Las pruebas siembran filas de prueba en esas tablas; no hay prueba de esquema propia, porque este cambio no migra.
 
 ## Risks / Trade-offs
@@ -75,7 +85,10 @@ Este cambio no crea tablas ni migraciones (`vault/arquitectura/modelo-de-datos.m
 
 - **DD-099, el resto de BR-17:** anticipación mínima, días hacia adelante, cupo por ventana y la relación entre
   las ventanas de disponibilidad de F-B06 y las del usuario. Responde EL CLIENTE, vía Nadir.
-- **DD-078:** pedidos de noche, "un día para lavar", primera ventana propuesta, aceptación de noche y días festivos.
+- **DD-078:** pedidos de noche, "un día para lavar", primera ventana propuesta y aceptación de noche. Los días festivos
+  salieron de aquí con C-310.
+- **DD-155, cerrada (C-316):** solo los días de ley. Las fracciones I a VIII del artículo 74 de la Ley Federal del
+  Trabajo se calculan; la IX, la jornada electoral, la agrega cada plaza.
 - **¿Quién crea la tabla del horario?** Resuelta por el modelo de datos (C-193): `perfil-de-lavanderia` crea
   `lavanderia_horarios`.
 - **El nombre de las dos claves de `parametros_plaza`.** El modelo dice que cada clave se valida en el código, no cómo

@@ -29,9 +29,12 @@ use Illuminate\Support\Str;
  *       "zona_horaria": "America/Mexico_City",           la de la plaza, de la base de husos IANA
  *       "primer_dia": "2026-12-01",                      hoy en la plaza: la app no navega antes
  *       "ultimo_dia": "2026-12-04",                      hoy más los días hacia adelante de la plaza: ni después
- *       "dia_sin_servicio": false,                       true si ese día de la semana la lavandería no tiene horario;
- *                                                        false con ventanas vacías es un día con horario sin ventanas
- *                                                        que ofrecer (ya pasaron, o no caben en la anticipación)
+ *       "dia_sin_servicio": false,                       true si ese día de la semana la lavandería no tiene horario,
+ *                                                        o si es día de asueto y no abre; false con ventanas vacías es
+ *                                                        un día con horario sin ventanas que ofrecer (ya pasaron, o
+ *                                                        no caben en la anticipación)
+ *       "asueto": null,                                  el nombre del día de asueto ("Navidad") si la lavandería no
+ *                                                        abre por eso (agenda-E07; C-310); null si no
  *       "ventanas": [
  *         {
  *           "inicio": "2026-12-03T09:00:00-06:00",       ISO 8601 con el desfase de la plaza: un instante absoluto

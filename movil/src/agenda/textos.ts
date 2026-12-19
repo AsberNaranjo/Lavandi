@@ -11,6 +11,8 @@ export const TEXTOS_DE_LA_AGENDA = {
   cargando: 'Cargando las horas de recolección…',
   // El día sin servicio (agenda-E04), con el texto del mock A07: un mensaje en lugar de la rejilla.
   diaSinServicio: 'Este día la lavandería no da servicio.',
+  // El día de asueto en que la lavandería no abre (agenda-E07; C-310), con el nombre que da el servidor.
+  diaDeAsueto: (nombre: string) => `Este día es de asueto (${nombre}): la lavandería no abre.`,
   // Un día con horario al que ya no le quedan ventanas que ofrecer: ya pasaron o no caben en la anticipación.
   sinVentanas: 'Este día ya no quedan horas de recolección.',
   verElSiguienteDia: 'Ver el siguiente día',

@@ -85,7 +85,7 @@ class LaLagunaDePruebaTest extends TestCase
         $this->assertSame('America/Monterrey', $plaza->zona_horaria);
         $this->assertSame(['Zona de prueba La Laguna'], $plaza->zonas->where('activa', true)->pluck('nombre')->all());
         $this->assertEqualsCanonicalizing(
-            [ParametrosDeAgenda::ANTICIPACION_MINIMA, ParametrosDeAgenda::DIAS_HACIA_ADELANTE],
+            [ParametrosDeAgenda::ANTICIPACION_MINIMA, ParametrosDeAgenda::DIAS_HACIA_ADELANTE, ParametrosDeAgenda::CALENDARIO_DE_ASUETOS],
             $plaza->parametros->pluck('clave')->all(),
         );
 

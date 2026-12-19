@@ -10,6 +10,8 @@ use Carbon\CarbonImmutable;
  * mínima (agenda-E11), y de hoy hasta hoy más los días hacia adelante, con hoy en la hora de la plaza (agenda-E12).
  *
  * Una ventana que empieza en este mismo instante ya empezó: el inicio tiene que ser posterior, no igual.
+ *
+ * Trae también el calendario de asuetos de la plaza (agenda-E18), leído una vez con lo demás.
  */
 final readonly class Plazo
 {
@@ -24,6 +26,7 @@ final readonly class Plazo
         public CarbonImmutable $desde,
         public string $primerDia,
         public string $ultimoDia,
+        public CalendarioDeAsuetos $asuetos,
     ) {}
 
     /**
@@ -40,6 +43,7 @@ final readonly class Plazo
             desde: $ahora->addMinutes($parametros->anticipacionMinutos),
             primerDia: $hoy->toDateString(),
             ultimoDia: $hoy->addDays($parametros->diasHaciaAdelante)->toDateString(),
+            asuetos: CalendarioDeAsuetos::deLaPlaza($plaza, $ahora),
         );
     }
 

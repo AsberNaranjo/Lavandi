@@ -3,6 +3,7 @@
 namespace App\Agenda;
 
 use App\Models\Lavanderia;
+use App\Models\LavanderiaAsuetoAbierto;
 use App\Models\LavanderiaHorario;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
@@ -20,8 +21,12 @@ use Illuminate\Validation\ValidationException;
  * plaza: que empiecen después de ahora más la anticipación mínima, y no después del último día (Plazo; agenda-E11 y
  * agenda-E12). Las ventanas no se guardan: se calculan en cada consulta.
  *
+ * Un día de asueto del calendario de su plaza (CalendarioDeAsuetos, que viene en el Plazo) la lavandería no ofrece
+ * ventanas, salvo que haya decidido abrir ese día (C-310; agenda-E07, agenda-E15 y agenda-E18): lo cumplen por igual
+ * dia(), validar() y primeraVentana(), porque las tres leen las franjas de franjasDelDia().
+ *
  * La agenda no mira si la lavandería está abierta en este momento (design.md, decisión 4). El cupo por ventana
- * (agenda-E05, DD-099) y los festivos (agenda-E07, DD-078) no entran todavía.
+ * (agenda-E05, DD-099) no entra todavía.
  */
 final class Agenda
 {
@@ -40,7 +45,8 @@ final class Agenda
         $zona = $lavanderia->plaza->zona_horaria;
         $plazo = Plazo::deLaPlaza($lavanderia->plaza);
         $dia = CarbonImmutable::createFromFormat('!Y-m-d', $fecha, $zona);
-        $franjas = $this->franjas($lavanderia, $dia);
+        $asueto = $this->asuetoCerrado($lavanderia, $dia, $plazo);
+        $franjas = $asueto === null ? $this->franjas($lavanderia, $dia) : new Collection;
 
         return new DiaDeAgenda(
             fecha: $dia->toDateString(),
@@ -49,6 +55,7 @@ final class Agenda
             ventanas: $this->ofrecidas($dia, $franjas, $zona, $plazo),
             primerDia: $plazo->primerDia,
             ultimoDia: $plazo->ultimoDia,
+            asueto: $asueto,
         );
     }
 
@@ -79,10 +86,12 @@ final class Agenda
         $plazo = Plazo::deLaPlaza($lavanderia->plaza);
         $dia = CarbonImmutable::createFromFormat('!Y-m-d', $desde->setTimezone($zona)->toDateString(), $zona);
 
-        $ofrecida = $this->ofrecidas($dia, $this->franjas($lavanderia, $dia), $zona, $plazo)
+        $ofrecida = $this->ofrecidas($dia, $this->franjasDelDia($lavanderia, $dia, $plazo), $zona, $plazo)
             ->first(fn (Ventana $ventana): bool => $ventana->va($desde, $hasta));
 
-        return $ofrecida ?? throw $this->rechazo($this->motivo($desde, $hasta, $plazo, $zona));
+        return $ofrecida ?? throw $this->rechazo(
+            $this->motivo($desde, $hasta, $plazo, $zona, $this->asuetoCerrado($lavanderia, $dia, $plazo)),
+        );
     }
 
     /**
@@ -100,7 +109,7 @@ final class Agenda
             $dia->toDateString() <= $plazo->ultimoDia && ($antesDe === null || $dia->lt($antesDe));
             $dia = $dia->addDay()
         ) {
-            $primera = $this->ofrecidas($dia, $this->franjas($lavanderia, $dia), $zona, $plazo)
+            $primera = $this->ofrecidas($dia, $this->franjasDelDia($lavanderia, $dia, $plazo), $zona, $plazo)
                 ->first(fn (Ventana $ventana): bool => $antesDe === null || $ventana->inicio->lt($antesDe));
 
             if ($primera !== null) {
@@ -109,6 +118,38 @@ final class Agenda
         }
 
         return null;
+    }
+
+    /**
+     * Las franjas de la lavandería en esa fecha: ninguna si es día de asueto y no decidió abrir; si no, las de su
+     * horario en ese día de la semana.
+     *
+     * @return Collection<int, LavanderiaHorario>
+     */
+    private function franjasDelDia(Lavanderia $lavanderia, CarbonImmutable $dia, Plazo $plazo): Collection
+    {
+        return $this->asuetoCerrado($lavanderia, $dia, $plazo) === null ? $this->franjas($lavanderia, $dia) : new Collection;
+    }
+
+    /**
+     * El nombre del asueto de esa fecha si la lavandería no decidió abrirlo; null si no es día de asueto o si abre. Solo
+     * va a la base en un día de asueto, y no va si sus asuetos abiertos ya vienen cargados, como los carga la
+     * disponibilidad.
+     */
+    private function asuetoCerrado(Lavanderia $lavanderia, CarbonImmutable $dia, Plazo $plazo): ?string
+    {
+        $fecha = $dia->toDateString();
+        $nombre = $plazo->asuetos->nombre($fecha);
+
+        if ($nombre === null) {
+            return null;
+        }
+
+        $abre = $lavanderia->relationLoaded('asuetosAbiertos')
+            ? $lavanderia->asuetosAbiertos->contains(fn (LavanderiaAsuetoAbierto $abierto): bool => substr((string) $abierto->fecha, 0, 10) === $fecha)
+            : $lavanderia->asuetosAbiertos()->whereDate('fecha', $fecha)->exists();
+
+        return $abre ? null : $nombre;
     }
 
     /**
@@ -193,7 +234,7 @@ final class Agenda
     /**
      * Por qué no se ofrece una ventana bien escrita, del motivo más general al más particular.
      */
-    private function motivo(CarbonImmutable $inicio, CarbonImmutable $fin, Plazo $plazo, string $zona): string
+    private function motivo(CarbonImmutable $inicio, CarbonImmutable $fin, Plazo $plazo, string $zona, ?string $asueto): string
     {
         return match (true) {
             // Sin "ventana", que es jerga: la persona lee "hora de recolección" (B11 de la auditoría del 2026-12-07; C-263).
@@ -202,6 +243,7 @@ final class Agenda
             $inicio->lte($plazo->ahora) => 'Esa hora de recolección ya empezó. Elige otra.',
             $inicio->lte($plazo->desde) => 'Esa hora de recolección es muy pronto. Elige una más tarde.',
             $inicio->setTimezone($zona)->toDateString() > $plazo->ultimoDia => 'Esa hora de recolección todavía no se puede agendar. Elige una más cercana.',
+            $asueto !== null => "Ese día es de asueto ({$asueto}) y la lavandería no abre. Elige otro día.",
             default => 'La lavandería no recolecta a esa hora. Elige otra.',
         };
     }

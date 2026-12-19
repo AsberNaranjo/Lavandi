@@ -135,7 +135,7 @@ class UsuarioAisladoTest extends TestCase
             // El perfil de las lavanderías es público en el Módulo A (Módulo A #5); el catálogo, de todos; el formato de
             // una descarga y una categoría del A.5, de las rutas de la administración que llegan con la tarea 17.1 de
             // administracion-en-la-app, también.
-            publicos: ['lavanderia' => $this->lavanderia->id_publico, 'codigo_postal' => '00000', 'formato' => 'csv', 'categoria' => 'operaciones'],
+            publicos: ['lavanderia' => $this->lavanderia->id_publico, 'codigo_postal' => '00000', 'fecha' => '2026-12-25', 'formato' => 'csv', 'categoria' => 'operaciones'],
             datosAjenos: [
                 $descarga->id_publico => 'el id_publico de la descarga de la administración',
                 $tarjetaDeBeto => 'la tarjeta guardada de Beto',

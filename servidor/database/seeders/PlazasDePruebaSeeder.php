@@ -38,6 +38,8 @@ class PlazasDePruebaSeeder extends Seeder
     private const AGENDA = [
         ParametrosDeAgenda::ANTICIPACION_MINIMA => ['minutos' => 120],
         ParametrosDeAgenda::DIAS_HACIA_ADELANTE => ['dias' => 3],
+        // El calendario de asuetos de México, sin días agregados (agenda-E18).
+        ParametrosDeAgenda::CALENDARIO_DE_ASUETOS => ['pais' => 'MX', 'agregados' => []],
     ];
 
     /** Desde cuándo rige la agenda de prueba; fijo, para que sembrar dos veces no la duplique. */

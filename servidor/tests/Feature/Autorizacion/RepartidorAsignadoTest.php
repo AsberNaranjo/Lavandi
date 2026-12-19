@@ -201,7 +201,7 @@ class RepartidorAsignadoTest extends TestCase
             ],
             // El formato de una descarga y una categoría del A.5, de las rutas de la administración que llegan con la
             // tarea 17.1 de administracion-en-la-app, son públicos, como el catálogo.
-            publicos: ['lavanderia' => $this->lavanderia->id_publico, 'codigo_postal' => '00000', 'formato' => 'csv', 'categoria' => 'operaciones'],
+            publicos: ['lavanderia' => $this->lavanderia->id_publico, 'codigo_postal' => '00000', 'fecha' => '2026-12-25', 'formato' => 'csv', 'categoria' => 'operaciones'],
             datosAjenos: $datosAjenos,
             datos: ['pedido' => $this->sinAsignar->id_publico],
         );
