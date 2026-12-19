@@ -36,7 +36,7 @@ bloqueadas por sus otras filas.
 
 ## 5. La pasarela en producción
 
-- [ ] 5.1 publicacion-E14: llaves de producción de Stripe desde el entorno y endpoint de avisos de producción en https con la firma validada, como la hace `pago` (tarea 3.1; ADR-0024) — test: `servidor/tests/Feature/Publicacion/PasarelaEnProduccionTest.php` — tamaño S
+- [x] 5.1 publicacion-E14: llaves de producción de Stripe desde el entorno y endpoint de avisos de producción en https con la firma validada, como la hace `pago` (tarea 3.1; ADR-0024); una llave de prueba no cobra en producción. Poner las llaves de la cuenta de EL CLIENTE y crear el endpoint en Stripe va con el despliegue (tarea 1.3) — test: `servidor/tests/Feature/Publicacion/PasarelaEnProduccionTest.php` — tamaño S
 - [ ] 5.2 publicacion-E15: una transacción real con la cuenta de Stripe de EL CLIENTE, con su comprobante (bloqueada: DD-084, DD-012) — test: `servidor/tests/Feature/Publicacion/PasarelaEnProduccionTest.php` con la configuración de producción — tamaño S
 
 ## 6. Hito alterno del pago 2

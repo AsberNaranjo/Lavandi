@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\Http;
  * - Lo que se sabe de su API es grado E, SIN VERIFICAR: sale de su documentación pública, consultada el 2026-12-12 (las
  *   páginas van en cada método). La tarea 3.3 de openspec/changes/pago/tasks.md lo comprueba en su sandbox.
  *
- * Existe en todos los entornos: si cobra en el sandbox o en producción lo dice la llave, no el código.
+ * Existe en todos los entornos: si cobra en el sandbox o en producción lo dice la llave, no el código. En producción, una
+ * llave de prueba no cobra, para que una tarjeta de prueba nunca confirme un pedido (publicacion-E14), como la simulada.
  */
 final class PasarelaStripe implements Pasarela
 {
@@ -737,12 +738,19 @@ final class PasarelaStripe implements Pasarela
     /**
      * El cliente de su API, con la llave secreta del entorno y la versión de la API.
      *
-     * @throws PasarelaNoDisponible sin llave
+     * @throws PasarelaNoDisponible sin llave, o con una de prueba en producción
      */
     private function api(): PendingRequest
     {
+        $llave = $this->llave('llave', 'PASARELA_STRIPE_LLAVE');
+
+        // Las de prueba empiezan con sk_test_ o rk_test_ (grado E, docs.stripe.com/keys).
+        if (app()->isProduction() && preg_match('/^[sr]k_test_/', $llave) === 1) {
+            throw new PasarelaNoDisponible('La llave de Stripe de este entorno es de prueba y en producción no cobra (PASARELA_STRIPE_LLAVE).');
+        }
+
         return Http::baseUrl(self::URL_DE_LA_API)
-            ->withToken($this->llave('llave', 'PASARELA_STRIPE_LLAVE'))
+            ->withToken($llave)
             ->withHeaders(['Stripe-Version' => self::VERSION_DE_LA_API])
             ->acceptJson()
             ->connectTimeout(self::ESPERA_PARA_CONECTAR)
