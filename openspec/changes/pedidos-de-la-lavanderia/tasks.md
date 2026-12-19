@@ -20,7 +20,7 @@ M = 5 h, L = 12 h.
 
 ## 3. Bloqueadas: no entran al sprint mientras su fila siga abierta
 
-- [ ] 3.1 pedidos-lavanderia-E04: datos de recolección y del usuario que ve la lavandería, bloqueada por DD-022 y DD-014 — test: `servidor/tests/Feature/PedidosLavanderia/ListaTest.php` — tamaño S
+- [x] 3.1 pedidos-lavanderia-E04: datos de recolección y del usuario que ve la lavandería (lectura provisional de DD-022; la DD sigue abierta) — test: `servidor/tests/Feature/PedidosLavanderia/DatosDelClienteTest.php` y `movil/__tests__/asignacion/datos-del-cliente.test.tsx` — tamaño S
 - [ ] 3.2 pedidos-lavanderia-E10: plazo para responder y pedido sin respuesta, bloqueada por BR-26 y DD-103 — test: `servidor/tests/Feature/PedidosLavanderia/PlazoTest.php` — tamaño M
 - [ ] 3.3 pedidos-lavanderia-E11: pedido que llega con la lavandería cerrada, bloqueada por DD-078 — test: `servidor/tests/Feature/PedidosLavanderia/PlazoTest.php` — tamaño S
 - [x] 3.4 pedidos-lavanderia-E14: el pedido y el cobro después del rechazo. Hecha el 2026-12-15 con la lectura provisional de DD-103, que sigue abierta: el pedido termina rechazado y se devuelve todo lo pagado (`openspec/changes/pago/`, tarea 6.5) — test: `servidor/tests/Feature/Pago/ReembolsoAlRechazarTest.php` — tamaño M
