@@ -1,0 +1,71 @@
+---
+estado: vigente
+grado: C
+fuente: sesión con Arthur Naranjo del 2026-12-19
+fecha: 2026-12-19
+dueño: Arthur Naranjo
+---
+# Acta — 2026-12-19 — Asuetos de la lavandería, borrado de la cuenta y el Módulo B en tableta
+
+Participantes: Arthur Naranjo · Claude Code.
+Fase(s) de la sesión: desarrollo (cimiento cerrado, C-218).
+
+Es la misma sesión del 2026-12-18. A media sesión cambió la cuenta de claude.ai; quien escribe sigue siendo Arthur.
+Antes de numerar se revisó el mayor C-NN y el mayor DD en todas las ramas locales, de `origin` y de `upstream`: eran
+C-309 y DD-154 (`acta-2026-12-18-repartidores-de-la-lavanderia.md`, rama `repartidores-de-la-lavanderia/lavandi`, sin
+unir).
+
+Las declaraciones responden al PDF de avance del 2026-12-19 (`notas-locales/lavandi-donde-estamos-2026-12-19.pdf`, fuera
+de git), que marca cada función del inventario como lista, con algo pendiente o faltante. Los códigos A07, A11, A14 y
+A15 son las funciones F-A07, F-A11, F-A14 y F-A15 de `contrato/inventario-funcional.md`.
+
+## Declaraciones (grado C)
+
+- C-310 (Arthur Naranjo). Sobre F-A07, la fecha y la hora de la recolección: "el A07 del PDF debería ser por parte de
+  cada lavandería; por defecto, como que debería ser una función mutable en la que se muestre que es asueto y no
+  estarán disponibles, pero las lavanderías tienen la oportunidad de decidir si abren o no desde días antes, para que se
+  muestre que sí estarán disponibles". Se lee así: un día de asueto, por omisión, cada lavandería aparece cerrada y la
+  agenda lo dice; cada lavandería puede decidir con anticipación abrir ese día, y entonces ofrece sus ventanas de
+  siempre. Responde la parte de los festivos de DD-078 (su pregunta 5); la noche y "un día para lavar" siguen abiertos.
+  Cuáles días son de asueto no lo dijo: Claude propone los del artículo 74 de la Ley Federal del Trabajo (abajo).
+- C-311 (Arthur Naranjo). Sobre F-A11, la confirmación: "A11 ya tenemos las claves en el env". Claude revisó, sin
+  mostrar valores, `servidor/.env` y `movil/.env` de esta PC: tienen valor `MAIL_MAILER` y `MAIL_PASSWORD`, las del
+  correo; `FCM_CREDENCIALES`, `GOOGLE_SERVICES_JSON` y las de Google están vacías, no hay `google-services.json` en el
+  repositorio, y los dos archivos no cambian desde el 2026-12-16. Queda la pregunta 1.
+- C-312 (Arthur Naranjo). Enseguida: "la clasificación falta". Claude lo lee, sin confirmar, como F-A14, la calificación,
+  que va entre A11 y A15 en el PDF: sigue faltando desde qué paso y hasta cuándo se califica (BR-25). No decide nada.
+- C-313 (Arthur Naranjo). Sobre F-A15, el perfil, y lo que pasa con los datos al borrar la cuenta: "la A15 pues sería
+  una eliminación completa, para que no quede como un soft delete, siempre y cuando soliciten dar de baja la cuenta; si
+  no, solo sería soft delete". Responde DD-109 en los datos: cuando la persona pide dar de baja su cuenta, sus datos se
+  eliminan por completo; en los demás casos la cuenta se borra en suave, como hoy (`servidor/app/Identidad/BorradoDeCuenta.php`).
+- C-314 (Arthur Naranjo). Sobre el Módulo B: "lo de la lavandería hay que atacar todo de una vez también, que sea
+  intuitivo, apegado al contrato y de forma en que se pueda ver como tipo tablet; obvio, adaptarlo a celular, pero para
+  mejor legibilidad". Se lee así: las seis funciones del Módulo B se trabajan juntas, sin salir del contrato, con
+  pantallas pensadas para leerse bien en una tableta y que se acomoden al celular. Hoy la app está fijada en vertical y
+  declara que no es para iPad (`movil/app.config.ts:166` y `:177`).
+- C-315 (Arthur Naranjo). Sobre el Módulo C: "módulo C, el 4 y 5 hay que definirlo bien". Son F-C04, el historial con el
+  monto de cada entrega, y F-C05, el ingreso total acumulado, que esperan DD-019 y DD-013. Pide definirlos; no dijo cómo.
+
+## Decisiones tomadas en la sesión
+
+| # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
+|---|---|---|---|---|
+| 1 | Un día de asueto, cada lavandería aparece cerrada por omisión, con el aviso de asueto; la lavandería puede decidir antes abrir ese día y entonces ofrece sus ventanas de siempre (C-310) | asueto por plaza para todas / por lavandería, cerrada por omisión / sin asuetos | Arthur (C-310) | `openspec/changes/agenda-de-recoleccion/`, agenda-E07; DD-078 |
+| 2 | Al pedir la baja de su cuenta, los datos de la persona se eliminan por completo; en los demás casos la cuenta se borra en suave (C-313) | borrado suave siempre / eliminación completa al pedir la baja | Arthur (C-313) | `openspec/changes/perfil-y-soporte/`, perfil-usuario-E16; DD-109 |
+| 3 | El Módulo B se trabaja completo, apegado al contrato y legible en tableta, adaptado al celular (C-314) | — | Arthur (C-314) | `openspec/changes/pedidos-de-la-lavanderia/` y la nota de tarea del 2026-12-19 |
+
+## Preguntas abiertas que salieron de la sesión
+
+| # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
+|---|---|---|---|
+| 1 | ¿Qué llaves son las que ya están en el `.env` (C-311), y en qué archivo o máquina? En esta PC solo están las del correo | Los avisos al teléfono (Firebase) y los mapas y la entrada con Google | — (se le pregunta a Arthur en la sesión) |
+| 2 | ¿Los días de asueto por omisión son las fracciones I a VIII del artículo 74 de la Ley Federal del Trabajo? La IX, la jornada electoral, cambia cada elección y no se puede calcular | La lista de asuetos de la agenda | [[DD-155]] |
+| 3 | En la eliminación completa (C-313), ¿qué pasa con un pedido en curso y con los pedidos ya entregados, que la lavandería, los reportes y la conciliación necesitan? | perfil-usuario-E16 | [[DD-156]] |
+| 4 | ¿La app se declara también para iPad, o la tableta es solo Android? Declararla para iPad hace que Apple la revise como app de iPad | El Módulo B en tableta en iPhone y iPad | [[DD-157]] |
+| 5 | ¿Cómo se calcula el monto de cada entrega del repartidor y desde cuándo se acumula su ingreso (C-315)? | repartidor-E26 y E29 | DD-019 y DD-013, ya abiertas |
+
+## Datos grado E de la sesión
+
+| Dato | Fuente | Estado |
+|---|---|---|
+| "Artículo 74. Son días de descanso obligatorio: I. El 1o. de enero; II. El primer lunes de febrero en conmemoración del 5 de febrero; III. El tercer lunes de marzo en conmemoración del 21 de marzo; IV. El 1o. de mayo; V. El 16 de septiembre; VI. El tercer lunes de noviembre en conmemoración del 20 de noviembre; VII. El 1o. de octubre de cada seis años, cuando corresponda a la transmisión del Poder Ejecutivo Federal; VIII. El 25 de diciembre, y IX. El que determinen las leyes federales y locales electorales, en el caso de elecciones ordinarias, para efectuar la jornada electoral." | Ley Federal del Trabajo, texto vigente, última reforma DOF 14-05-2026, https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf, p. 23, consultada el 2026-12-19. La fracción VII se reformó en el DOF del 30-09-2024 | Grado E, `SIN VERIFICAR` por Arthur o Nadir (DD-155) |
