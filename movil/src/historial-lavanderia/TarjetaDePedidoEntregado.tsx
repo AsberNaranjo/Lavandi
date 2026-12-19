@@ -6,8 +6,9 @@
 // de "Mis pedidos".
 //
 // En el historial de la lavandería lleva además el monto (historial-lavanderia-E03): lo cobrado y, debajo, la comisión
-// con su porcentaje y lo que le queda; el del repartidor no lo trae (DD-019). De la imagen b04-historial de la Propuesta
-// 04 no entra el selector de periodo (proposal.md del cambio, "Fuera del contrato").
+// con su porcentaje y lo que le queda; el repartidor ve el suyo en src/repartidor/TarjetaDeEntrega.tsx (C-318). De la
+// imagen b04-historial de la Propuesta 04 no entra el selector de periodo (proposal.md del cambio, "Fuera del
+// contrato").
 import { StyleSheet, Text, View } from 'react-native';
 
 import { pedidoConFolio } from '../estados/textos';
