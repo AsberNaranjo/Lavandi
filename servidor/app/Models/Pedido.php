@@ -89,6 +89,8 @@ class Pedido extends Modelo
             'monto_final' => 'decimal:2',
             'envio' => 'decimal:2',
             'comision_porcentaje' => 'decimal:2',
+            // La tarifa por entrega que regía cuando el repartidor lo aceptó (App\Repartidores\TarifaPorEntrega).
+            'monto_repartidor' => 'decimal:2',
             'confirmado_en' => 'immutable_datetime',
             'cancelado_en' => 'immutable_datetime',
             // No es columna: la trae entregados(), de pedido_eventos.

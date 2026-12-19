@@ -43,9 +43,15 @@ export const CONTRATO_DEL_REPARTIDOR = {
    * sus fotos, como "fotos[0]", "fotos[1]"… (C-257, C-263 y C-305; E24, E34 y E45).
    */
   estado: 'estado',
-  /** GET: { "<lista>": PedidoEntregado[] }, sus entregas completadas, de la más reciente a la más antigua (E25). */
+  /**
+   * GET: { "<lista>": EntregaDelRepartidor[], "de_una_lavanderia": bool }, sus entregas completadas, de la más reciente
+   * a la más antigua (E25), cada una con su "monto_de_la_entrega" (E26 y E46; provisional, C-318).
+   */
   historial: 'repartidor/historial',
-  /** GET: { "entregas_del_dia": n, "entregas_de_la_semana": n } (E28). */
+  /**
+   * GET: { "entregas_del_dia": n, "entregas_de_la_semana": n, "ingreso_acumulado": "70.00", "entregas_sin_monto": n,
+   * "de_una_lavanderia": bool } (E28, E29 y E46; provisional, C-318).
+   */
   estadisticas: 'repartidor/estadisticas',
 } as const;
 
@@ -314,35 +320,72 @@ export function marcarPasoDelRepartidor(
 }
 
 /**
+ * Una entrega de su historial: la del historial de la lavandería, sin el monto de esta, y con el monto de la entrega que
+ * fijó el servidor cuando él aceptó el pedido, la tarifa por entrega de su plaza en pesos con dos decimales ("35.00");
+ * null si la plaza no tenía tarifa (repartidor-E26 y E46; provisional, C-318).
+ */
+export interface EntregaDelRepartidor extends Omit<PedidoEntregado, 'monto'> {
+  monto_de_la_entrega: string | null;
+}
+
+/** Su historial: sus entregas y si es repartidor de una lavandería, para decirle con quién acuerda su pago (E48). */
+export interface HistorialDelRepartidor {
+  entregas: EntregaDelRepartidor[];
+  de_una_lavanderia: boolean;
+}
+
+/**
  * GET de su historial de entregas, con la sesión (repartidor-E25): las que él marcó Entregado, cada una con su folio, el
  * instante en UTC y su fecha en la de la plaza, con la misma forma del historial de la lavandería, y la calificación que
  * recibió él (E27; C-200; M12 de la auditoría del 2026-12-07). El servidor no da la que sigue en curso ni la de otro
- * repartidor. Sin monto: espera DD-019 y DD-013 (E26).
+ * repartidor. Cada una con su monto (E26); un servidor que todavía no lo manda cuenta como sin monto, y uno que no dice
+ * si es de una lavandería, como que no lo es (E46 y E48).
  */
-export async function consultarHistorialDelRepartidor(token: string): Promise<ResultadoDelRepartidor<PedidoEntregado[]>> {
+export async function consultarHistorialDelRepartidor(
+  token: string,
+): Promise<ResultadoDelRepartidor<HistorialDelRepartidor>> {
   const { historial, lista } = CONTRATO_DEL_REPARTIDOR;
   const resultado = await pedirDelRepartidor(historial, { metodo: 'GET', token });
   if (!resultado.ok) {
     return resultado;
   }
-  const filas = esObjeto(resultado.datos) ? resultado.datos[lista] : null;
-  const entregas = Array.isArray(filas) ? filas.map(leerPedidoEntregado) : null;
+  const datos = esObjeto(resultado.datos) ? resultado.datos : null;
+  const filas = datos ? datos[lista] : null;
+  const entregas = Array.isArray(filas) ? filas.map(leerEntregaDelRepartidor) : null;
+  const deUnaLavanderia = leerDeUnaLavanderia(datos);
   // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
-  if (entregas === null || !entregas.every((entrega) => entrega !== null)) {
+  if (entregas === null || !entregas.every((entrega) => entrega !== null) || deUnaLavanderia === null) {
     return { ok: false, motivo: 'servidor' };
   }
-  return { ok: true, datos: entregas as PedidoEntregado[] };
+  return { ok: true, datos: { entregas: entregas as EntregaDelRepartidor[], de_una_lavanderia: deUnaLavanderia } };
 }
 
-/** Sus entregas completadas del día y de la semana, de lunes a domingo, en la zona horaria de su plaza, y su promedio. */
+// Una entrega del historial con su monto, o null si no es del contrato. El monto de la lavandería no le toca.
+function leerEntregaDelRepartidor(datos: unknown): EntregaDelRepartidor | null {
+  const entrega = leerPedidoEntregado(esObjeto(datos) ? { ...datos, monto: undefined } : datos);
+  const monto = leerMontoOpcional(esObjeto(datos) ? datos.monto_de_la_entrega : undefined);
+  if (entrega === null || monto === undefined) {
+    return null;
+  }
+  return { ...entrega, monto_de_la_entrega: monto };
+}
+
+/**
+ * Sus entregas completadas del día y de la semana, de lunes a domingo, en la zona horaria de su plaza, y su promedio. El
+ * ingreso total acumulado, la suma de los montos de todas sus entregas desde su alta (E29), y cuántas quedaron sin monto
+ * (E46); null y 0 con un servidor que todavía no los manda, y entonces no se muestran.
+ */
 export interface EstadisticasDelRepartidor extends PromedioDeCalificaciones {
   entregas_del_dia: number;
   entregas_de_la_semana: number;
+  ingreso_acumulado: string | null;
+  entregas_sin_monto: number;
+  de_una_lavanderia: boolean;
 }
 
 /**
  * GET de sus estadísticas, con la sesión (repartidor-E28): las mismas entregas del historial, contadas por el servidor
- * en la hora de su plaza. Sin ingreso total acumulado: espera DD-019 y DD-013 (repartidor-E29).
+ * en la hora de su plaza, y su ingreso total acumulado (E29; provisional, C-318).
  */
 export async function consultarEstadisticasDelRepartidor(
   token: string,
@@ -356,10 +399,43 @@ export async function consultarEstadisticasDelRepartidor(
   if (!esObjeto(datos) || !esConteo(datos.entregas_del_dia) || !esConteo(datos.entregas_de_la_semana) || !promedio) {
     return { ok: false, motivo: 'servidor' };
   }
+  const ingreso = leerMontoOpcional(datos.ingreso_acumulado);
+  const sinMonto = datos.entregas_sin_monto === undefined ? 0 : datos.entregas_sin_monto;
+  const deUnaLavanderia = leerDeUnaLavanderia(datos);
+  if (ingreso === undefined || !esConteo(sinMonto) || deUnaLavanderia === null) {
+    return { ok: false, motivo: 'servidor' };
+  }
   return {
     ok: true,
-    datos: { entregas_del_dia: datos.entregas_del_dia, entregas_de_la_semana: datos.entregas_de_la_semana, ...promedio },
+    datos: {
+      entregas_del_dia: datos.entregas_del_dia,
+      entregas_de_la_semana: datos.entregas_de_la_semana,
+      ...promedio,
+      ingreso_acumulado: ingreso,
+      entregas_sin_monto: sinMonto,
+      de_una_lavanderia: deUnaLavanderia,
+    },
   };
+}
+
+// Un monto del servidor: pesos con dos decimales, en texto ("35.00").
+const MONTO = /^\d+\.\d{2}$/;
+
+// Un monto que puede faltar: sin él, o en null, null; con él, del contrato; undefined si no lo es.
+function leerMontoOpcional(valor: unknown): string | null | undefined {
+  if (valor === undefined || valor === null) {
+    return null;
+  }
+  return typeof valor === 'string' && MONTO.test(valor) ? valor : undefined;
+}
+
+// Si es repartidor de una lavandería: sin el dato, no; con él, sí o no; null si no es del contrato.
+function leerDeUnaLavanderia(datos: Record<string, unknown> | null): boolean | null {
+  const valor = datos?.de_una_lavanderia;
+  if (valor === undefined) {
+    return false;
+  }
+  return typeof valor === 'boolean' ? valor : null;
 }
 
 // Un conteo: un número entero, cero o más.

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Agenda\ParametrosDeAgenda;
 use App\Models\Plaza;
 use App\Plazas\AperturaDePlaza;
+use App\Repartidores\TarifaPorEntrega;
 use Illuminate\Database\Seeder;
 
 /**
@@ -24,7 +25,8 @@ use Illuminate\Database\Seeder;
  * zone1970.tab de github.com/eggert/tz, consultado el 2026-12-14, SIN VERIFICAR). Ninguna es el territorio inicial, que
  * espera DD-093 y DD-094, ni cuenta para plazas-E10.
  *
- * Cada una lleva la agenda de prueba (AGENDA), para que la app pida ventanas (agenda-de-recoleccion, tarea 1.2).
+ * Cada una lleva la agenda de prueba (AGENDA), para que la app pida ventanas (agenda-de-recoleccion, tarea 1.2), y la
+ * tarifa por entrega de prueba del repartidor (TARIFA_POR_ENTREGA; repartidor-E26).
  *
  * Solo se siembran en local y en prueba, nunca en producción (ADR-0012), aunque alguien fuerce el sembrado. Sembrar
  * dos veces no las duplica.
@@ -41,6 +43,13 @@ class PlazasDePruebaSeeder extends Seeder
         // El calendario de asuetos de México, sin días agregados (agenda-E18).
         ParametrosDeAgenda::CALENDARIO_DE_ASUETOS => ['pais' => 'MX', 'agregados' => []],
     ];
+
+    /**
+     * La tarifa por entrega de prueba del repartidor (repartidor-E26; App\Repartidores\TarifaPorEntrega), para ver el
+     * monto en su historial y el ingreso en sus estadísticas. Es de prueba: la de producción la fija EL CLIENTE
+     * (DD-019, abierta; C-318).
+     */
+    private const TARIFA_POR_ENTREGA = ['pesos' => '35.00'];
 
     /** Desde cuándo rige la agenda de prueba; fijo, para que sembrar dos veces no la duplique. */
     private const VIGENTE_DESDE = '2026-01-01 00:00:00+00';
@@ -60,7 +69,7 @@ class PlazasDePruebaSeeder extends Seeder
 
     private function sembrarAgenda(Plaza $plaza): void
     {
-        foreach (self::AGENDA as $clave => $valor) {
+        foreach ([...self::AGENDA, TarifaPorEntrega::CLAVE => self::TARIFA_POR_ENTREGA] as $clave => $valor) {
             $plaza->parametros()->firstOrCreate(
                 ['clave' => $clave, 'vigente_desde' => self::VIGENTE_DESDE],
                 ['valor' => $valor],

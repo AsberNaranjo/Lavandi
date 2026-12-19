@@ -386,11 +386,15 @@ Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #4) y `NSV
 Criterio: A43-6
 
 #### Scenario: repartidor-E26 — El monto de cada entrega
-- **DADO** una entrega completada del repartidor
-- **CUANDO** abre su historial
-- **ENTONCES** ve el monto que fije la respuesta pendiente
+- **DADO** una plaza con una tarifa por entrega de $35.00 y un pedido que el repartidor aceptó mientras regía
+- **CUANDO** lo entrega y abre su historial
+- **ENTONCES** ve en esa entrega "Monto de la entrega: $35.00"
+- **Y** la cifra es la que regía cuando aceptó el pedido: si la plaza cambia su tarifa antes de que lo entregue, esa entrega
+  sigue en $35.00
 
-SIN RESPUESTA — bloquea: repartidor-E26 (DD-019 y DD-013: cuánto recibe el repartidor por entrega y quién se lo paga; la plataforma informa, no liquida)
+Implementación provisional del 2026-12-19, recomendación de Claude, que Arthur pidió dejar hecha (C-318; `vault/meta/actas/acta-2026-12-19-asuetos-borrado-y-tableta.md`, decisión 5): el mecanismo B de `vault/negocio/propuesta-pago-al-repartidor.md`. DD-019 sigue abierta: la tarifa de producción la da EL CLIENTE, y si la plataforma le retiene algo al repartidor (DD-013). La app informa; no calcula liquidaciones ni dispersa pagos, que el contrato excluye del Módulo C (`NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`, exclusiones del Módulo C).
+
+Criterio: A43-6
 
 #### Scenario: repartidor-E27 — La calificación que recibió
 - **DADO** una entrega completada y calificada por el usuario
@@ -416,8 +420,53 @@ Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #5)
 Criterio: A43-6
 
 #### Scenario: repartidor-E29 — El ingreso total acumulado
-- **DADO** un repartidor con entregas completadas
+- **DADO** un repartidor con tres entregas completadas: dos con monto de $35.00 y una que aceptó cuando su plaza todavía no
+  tenía tarifa
 - **CUANDO** abre sus estadísticas
-- **ENTONCES** ve el ingreso total acumulado que fije la respuesta pendiente, desde la fecha que fije esa misma respuesta
+- **ENTONCES** ve el ingreso total acumulado, $70.00: la suma de los montos de todas sus entregas completadas desde su
+  alta, sin reiniciarse
+- **Y** debajo, "No incluye 1 entrega sin monto."
 
-SIN RESPUESTA — bloquea: repartidor-E29 (DD-019 y DD-013)
+Implementación provisional del 2026-12-19, recomendación de Claude, que Arthur pidió dejar hecha (C-318; `vault/meta/actas/acta-2026-12-19-asuetos-borrado-y-tableta.md`, decisión 5): el mecanismo B de `vault/negocio/propuesta-pago-al-repartidor.md`. DD-019 sigue abierta: la tarifa de producción la da EL CLIENTE, y si la plataforma le retiene algo al repartidor (DD-013). La app informa; no calcula liquidaciones ni dispersa pagos, que el contrato excluye del Módulo C (`NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`, exclusiones del Módulo C).
+
+Criterio: A43-6
+
+### Requirement: El monto de cada entrega sale de la tarifa de su plaza y solo informa
+El servidor DEBE (MUST) fijar en el pedido, en el momento en que el repartidor lo acepta, la tarifa por entrega que rige
+en la plaza, y no inventar una cifra si la plaza no la tiene. La app DEBE (MUST) decir que el monto es informativo y que
+el pago ocurre fuera de ella.
+
+Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #4 y #5, y sus exclusiones: "Cálculo automático de
+liquidaciones, propinas o dispersión de pagos a repartidores"); C → C-318 (decisión 5 del acta del 2026-12-19); D →
+ADR-0016, alternativa C (la tarifa es una fila de `parametros_plaza`, con su vigencia)
+
+#### Scenario: repartidor-E46 — Una plaza sin tarifa no inventa una cifra
+- **DADO** una plaza sin tarifa por entrega vigente
+- **CUANDO** el repartidor acepta un pedido de esa plaza y lo entrega
+- **ENTONCES** la entrega queda sin monto: el historial no muestra ninguna cifra en ella y el ingreso acumulado no la suma
+- **Y** las estadísticas dicen cuántas entregas quedaron sin monto
+
+Criterio: A43-6
+
+#### Scenario: repartidor-E47 — Cambiar la tarifa no toca lo ya fijado
+- **DADO** un pedido aceptado con la tarifa de $35.00
+- **CUANDO** la plaza pasa a una tarifa de $40.00
+- **ENTONCES** ese pedido sigue con $35.00 y el siguiente que se acepte lleva $40.00
+- **Y** si el pedido se le pasa a otro repartidor, deja de tener monto hasta que el nuevo lo acepta, y entonces lleva la
+  tarifa que rige en ese momento
+
+Criterio: A43-6
+
+#### Scenario: repartidor-E48 — El monto es informativo
+- **DADO** un repartidor en su historial o en sus estadísticas
+- **CUANDO** los abre
+- **ENTONCES** ve "Es informativo. El pago se hace fuera de la app."
+- **Y** si es repartidor de una lavandería, ve además "Tu pago lo acuerdas con tu lavandería."
+
+Criterio: A43-6
+
+#### Scenario: repartidor-E49 — La tarifa se valida al guardarse
+- **DADO** la clave `repartidor_tarifa_por_entrega` de una plaza
+- **CUANDO** se guarda con un valor que no es un texto de pesos con dos decimales, como `{"pesos": 35}` o `{"pesos": "-5.00"}`
+- **ENTONCES** no se guarda y el error dice: La tarifa por entrega va en pesos con dos decimales, como {"pesos": "35.00"}.
+- **Y** `{"pesos": "35.00"}` sí se guarda

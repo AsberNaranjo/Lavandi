@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Autorizacion\Autorizacion;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RepartidorQueOpera;
-use App\Http\Resources\PedidoEntregadoResource;
+use App\Http\Resources\PedidoEntregadoDelRepartidorResource;
 use App\Repartidores\EstadisticasDelRepartidor;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
@@ -28,29 +28,41 @@ use Illuminate\Http\Request;
  *                "folio": "7KQ2M9XA",
  *                "entregado_en": "2026-12-04T01:30:00Z",       el instante en que él marcó Entregado, en UTC
  *                "fecha": "2026-12-03",                        ese instante, en la fecha de la plaza
- *                "calificacion": null | { "estrellas": 4, "comentario": "Llegó a tiempo." | null }
- *              }                                             la que el usuario le dio a él por ese pedido
- *            ]                                               (repartidor-E27), sin quién la dio
- *          }
+ *                "calificacion": null | { "estrellas": 4, "comentario": "Llegó a tiempo." | null },
+ *                                                            la que el usuario le dio a él por ese pedido
+ *                                                            (repartidor-E27), sin quién la dio
+ *                "monto_de_la_entrega": "35.00" | null       la tarifa por entrega de su plaza que regía cuando aceptó
+ *              }                                             el pedido (repartidor-E26 y E47); null si no tenía (E46)
+ *            ],
+ *            "de_una_lavanderia": false                      true si es repartidor de una lavandería
+ *          }                                                 (repartidores.id_lavanderias; repartidor-E48)
  *          Completada es la que él marcó Entregado (design.md, lectura 5): ni una en curso, ni la de otro repartidor.
  *          De la entrega más reciente a la más antigua; con la misma, del pedido más nuevo al más viejo. Sin paginación;
  *          vacía si no hay.
  *
- *          Todavía no lleva el monto: espera DD-019 y DD-013 (repartidor-E26). La calificación recibida va desde que
- *          DD-052 se respondió (C-200; M12 de la auditoría del 2026-12-07, C-263): la que le da el usuario con
+ *          El monto es informativo, implementación provisional de C-318 (App\Repartidores\TarifaPorEntrega); DD-019
+ *          sigue abierta: la tarifa de producción la da EL CLIENTE. La app no liquida (exclusiones del Módulo C).
+ *
+ *          La calificación recibida va desde que DD-052 se respondió (C-200; M12 de la auditoría del 2026-12-07,
+ *          C-263): la que le da el usuario con
  *          POST /api/pedidos/{id_publico}/calificacion-del-repartidor (historial-E14); sin ella, null.
  *
  *     GET /api/repartidor/estadisticas               Sus entregas completadas del día y de la semana (repartidor-E28)
  *
  *     200  { "entregas_del_dia": 2, "entregas_de_la_semana": 5, "calificacion_promedio": 4.25 | null,
- *            "numero_de_calificaciones": 4 }
+ *            "numero_de_calificaciones": 4, "ingreso_acumulado": "70.00", "entregas_sin_monto": 1,
+ *            "de_una_lavanderia": false }
  *          Cuenta las mismas entregas del historial, por el instante en que marcó Entregado. "Del día" es el día de hoy
  *          y "de la semana", de lunes a domingo, los dos en la zona horaria de su plaza: una entrega a las 19:30 del
  *          jueves en la plaza es del jueves, aunque en UTC ya sea el viernes. La semana incluye hoy. Sin entregas, 0.
  *
  *          La calificación promedio es la de las calificaciones que recibió él, de 1 a 5 con dos decimales; null sin
- *          ninguna, nunca 0 (C-200; M12 de la auditoría). Todavía no lleva el ingreso total acumulado: espera DD-019 y
- *          DD-013 (repartidor-E29).
+ *          ninguna, nunca 0 (C-200; M12 de la auditoría).
+ *
+ *          El ingreso total acumulado (repartidor-E29) suma los montos de esas mismas entregas, desde su alta y sin
+ *          reiniciarse, en pesos con dos decimales; "0.00" si no suma nada. Las entregas sin monto no suman y se
+ *          cuentan en "entregas_sin_monto" (repartidor-E46). "de_una_lavanderia" como en el historial (repartidor-E48).
+ *          Es informativo, implementación provisional de C-318; DD-019 sigue abierta.
  */
 class HistorialDelRepartidorController extends Controller
 {
@@ -69,14 +81,23 @@ class HistorialDelRepartidorController extends Controller
             ])
             ->get();
 
-        return response()->json(['pedidos' => PedidoEntregadoResource::collection($pedidos)]);
+        return response()->json([
+            'pedidos' => PedidoEntregadoDelRepartidorResource::collection($pedidos),
+            'de_una_lavanderia' => $repartidor->id_lavanderias !== null,
+        ]);
     }
 
     /**
-     * Las estadísticas: los conteos del día y de la semana. Cómo se cuentan lo dice App\Repartidores\EstadisticasDelRepartidor.
+     * Las estadísticas: los conteos del día y de la semana y el ingreso acumulado. Cómo se cuentan lo dice
+     * App\Repartidores\EstadisticasDelRepartidor.
      */
     public function estadisticas(Request $peticion, EstadisticasDelRepartidor $estadisticas): JsonResponse
     {
-        return response()->json($estadisticas->de(RepartidorQueOpera::de($peticion)));
+        $repartidor = RepartidorQueOpera::de($peticion);
+
+        return response()->json([
+            ...$estadisticas->de($repartidor),
+            'de_una_lavanderia' => $repartidor->id_lavanderias !== null,
+        ]);
     }
 }
