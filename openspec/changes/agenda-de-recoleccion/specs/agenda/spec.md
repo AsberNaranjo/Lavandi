@@ -186,6 +186,15 @@ cada elección. La DD sigue abierta.
 - **ENTONCES** la agenda de ese día vuelve a decir que es día de asueto
 - **Y** si tiene pedidos activos con su recolección ese día, el servidor no la cierra y dice cuántos son
 
+#### Scenario: agenda-E21 — Los días de asueto en tableta y en celular
+
+- **DADO** una lavandería en una pantalla de 800 dp de ancho
+- **CUANDO** abre sus días de asueto
+- **ENTONCES** la lista va en una columna centrada de 640 dp como máximo
+- **Y** en una pantalla de 390 dp ocupa todo el ancho
+
+Cita: C → C-314 y C-318 (decisiones 3 y 6 del acta del 2026-12-19): legible en tableta Android y adaptado al celular, sin declarar iPad mientras DD-157 siga abierta
+
 #### Scenario: agenda-E17 — Solo sus lavanderías, solo días de asueto y no pasados
 
 - **DADO** una cuenta de socio lavandería

@@ -46,6 +46,11 @@ M = 5 h, L = 12 h.
 
 - [x] 6.1 alta-lavanderias-E32 a E35: `App\Identidad\InvitacionDeSocioLavanderia`, con su validación y su alta compartidas por el panel (acción "Invitar socio lavandería" de la lista) y la API (`POST /api/administracion/lavanderias/invitaciones`, administracion-app-E82); el correo `EnlaceDeInvitacion`, con el token y la página de la recuperación — test: `servidor/tests/Feature/AltaLavanderias/InvitacionDeSociosTest.php` y `servidor/tests/Feature/AdministracionEnLaApp/InvitacionDeSociosTest.php` — tamaño M
 
+## 7. En tableta y en celular (C-314 y C-318)
+
+- [x] 7.1 alta-lavanderias-E38: el registro y el perfil y horarios en una columna de lectura en tableta; en celular,
+  como antes — test: `movil/__tests__/lavanderia/tableta.test.tsx` — tamaño S
+
 ## Horas
 
 - **Listas para el sprint** (grupos 0 a 4): 6 tareas M y 9 tareas S, **48 h**. Antes de alinear con el modelo eran

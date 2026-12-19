@@ -77,3 +77,20 @@ monto y el ingreso"): el ingreso total es el de todos sus pedidos entregados, si
   calificaciones"
 
 Desbloqueado el 2026-12-07 con C-200 y el hallazgo M12 de la auditoría (C-263).
+
+### Requirement: El historial y las estadísticas se leen bien en tableta y en celular
+
+En una pantalla de 600 dp de ancho o más, la de una tableta, la app DEBE (MUST) poner los pedidos del historial en dos
+columnas y las estadísticas en una columna centrada de 640 dp como máximo. En una pantalla más angosta, la de un
+celular, DEBEN (MUST) ir en una columna, como antes. Solo cambia la presentación.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #4 y #5) · C → C-314 y C-318 (decisiones 3 y 6 del acta del 2026-12-19): legible en tableta Android y adaptado al celular, sin declarar iPad mientras DD-157 siga abierta
+
+#### Scenario: historial-lavanderia-E09 — El historial y las estadísticas en tableta y en celular
+
+- **DADO** una lavandería con dos pedidos entregados, en una pantalla de 800 dp de ancho
+- **CUANDO** abre su historial y sus estadísticas
+- **ENTONCES** los pedidos van en dos columnas y las estadísticas en una columna centrada de 640 dp como máximo
+- **Y** en una pantalla de 390 dp van en una columna, como antes
+
+Criterio: A43-6

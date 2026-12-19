@@ -182,3 +182,32 @@ SIN RESPUESTA — bloquea: pedidos-lavanderia-E15 (DD-054; en iPhone, además, D
 - **ENTONCES** la app consulta la lista en ese momento, sin esperar los 30 segundos
 
 SIN RESPUESTA — bloquea: pedidos-lavanderia-E16 (DD-054)
+
+### Requirement: Los pedidos de la lavandería se leen bien en tableta y en celular
+
+La app DEBE (MUST) acomodar al ancho de la pantalla los pedidos activos de la lavandería y las pantallas que salen de
+ellos: el rechazo, la asignación y la recolección. En una pantalla de 600 dp de ancho o más, la de una tableta, los
+pedidos activos DEBEN (MUST) ir en dos columnas; el rechazo y la recolección DEBEN (MUST) poner la tarjeta del pedido
+de un lado y lo que se llena del otro; y la asignación DEBE (MUST) ir en una columna centrada de 640 dp como máximo. En
+una pantalla más angosta, la de un celular, todo DEBE (MUST) quedar en una columna, como antes. Solo cambia la
+presentación: las tarjetas, los datos y los botones son los mismos.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #2 y #3) · C → C-314 y C-318 (decisiones 3 y 6 del acta del 2026-12-19): legible en tableta Android y adaptado al celular, sin declarar iPad mientras DD-157 siga abierta
+
+#### Scenario: pedidos-lavanderia-E20 — Los pedidos activos en tableta
+
+- **DADO** una lavandería con tres pedidos activos, en una pantalla de 800 dp de ancho
+- **CUANDO** abre sus pedidos
+- **ENTONCES** las tarjetas van en dos columnas, cada una con sus mismos datos y botones
+- **Y** el rechazo pone la tarjeta del pedido junto al motivo, la recolección junto a sus fotos, y la asignación va en
+  una columna centrada de 640 dp como máximo
+
+Criterio: A43-6
+
+#### Scenario: pedidos-lavanderia-E21 — Los pedidos activos en celular
+
+- **DADO** la misma lavandería, en una pantalla de 390 dp de ancho
+- **CUANDO** abre sus pedidos, el rechazo o la recolección
+- **ENTONCES** todo va en una columna, como antes
+
+Criterio: A43-6
