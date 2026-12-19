@@ -45,6 +45,16 @@ A15 son las funciones F-A07, F-A11, F-A14 y F-A15 de `contrato/inventario-funcio
   declara que no es para iPad (`movil/app.config.ts:166` y `:177`).
 - C-315 (Arthur Naranjo). Sobre el Módulo C: "módulo C, el 4 y 5 hay que definirlo bien". Son F-C04, el historial con el
   monto de cada entrega, y F-C05, el ingreso total acumulado, que esperan DD-019 y DD-013. Pide definirlos; no dijo cómo.
+- C-316 (Arthur Naranjo). Más tarde, sobre los asuetos: "lo de los días de asueto investígame cómo los podemos tener
+  actualizados siempre según la región. Inicialmente sería México, y deberíamos tener una API o algo que aparezca, obvio
+  solo las de ley, porque tenemos asuetos como Semana Santa que no son válidos al 100 % ya que no son oficiales, pero eso
+  depende de las empresas si los dan o no". Responde DD-155: solo los días de descanso obligatorio por ley. La
+  investigación está en [[investigacion-dias-de-asueto]].
+- C-317 (Arthur Naranjo). Sobre las llaves y los trámites: "las llaves de Google y Firebase, hay que esperar Google";
+  "servidor es lo de dónde se va a hostear, ¿verdad? Si es así también queda pendiente, cuenta de Apple también". Y: "ya
+  borré yo el proyecto Lavandi de la otra PC". Claude aclaró que Firebase no es Postgres: es el servicio de Google de los
+  avisos al teléfono, y no está en el `.env` de esta PC ni en el respaldo del 2026-12-17. Desde hoy la copia de la otra
+  PC ya no existe: lo local que no esté en el repo vive solo en esta PC y en ese respaldo.
 
 ## Decisiones tomadas en la sesión
 
@@ -53,6 +63,7 @@ A15 son las funciones F-A07, F-A11, F-A14 y F-A15 de `contrato/inventario-funcio
 | 1 | Un día de asueto, cada lavandería aparece cerrada por omisión, con el aviso de asueto; la lavandería puede decidir antes abrir ese día y entonces ofrece sus ventanas de siempre (C-310) | asueto por plaza para todas / por lavandería, cerrada por omisión / sin asuetos | Arthur (C-310) | `openspec/changes/agenda-de-recoleccion/`, agenda-E07; DD-078 |
 | 2 | Al pedir la baja de su cuenta, los datos de la persona se eliminan por completo; en los demás casos la cuenta se borra en suave (C-313) | borrado suave siempre / eliminación completa al pedir la baja | Arthur (C-313) | `openspec/changes/perfil-y-soporte/`, perfil-usuario-E16; DD-109 |
 | 3 | El Módulo B se trabaja completo, apegado al contrato y legible en tableta, adaptado al celular (C-314) | — | Arthur (C-314) | `openspec/changes/pedidos-de-la-lavanderia/` y la nota de tarea del 2026-12-19 |
+| 4 | Solo los días de descanso obligatorio por ley son asueto; la Semana Santa y los días que cada negocio decide dar, no (C-316). Cada plaza dice en su configuración qué calendario usa: el de su país, calculado en el código, y los días que agregue, como la jornada electoral | una API de días feriados / una librería / las reglas en el código más los días que agrega la plaza | Arthur (C-316); el mecanismo es la recomendación de Claude, construida con agenda-E18 a E20 | [[investigacion-dias-de-asueto]]; DD-155 cerrada |
 
 ## Preguntas abiertas que salieron de la sesión
 
@@ -69,3 +80,5 @@ A15 son las funciones F-A07, F-A11, F-A14 y F-A15 de `contrato/inventario-funcio
 | Dato | Fuente | Estado |
 |---|---|---|
 | "Artículo 74. Son días de descanso obligatorio: I. El 1o. de enero; II. El primer lunes de febrero en conmemoración del 5 de febrero; III. El tercer lunes de marzo en conmemoración del 21 de marzo; IV. El 1o. de mayo; V. El 16 de septiembre; VI. El tercer lunes de noviembre en conmemoración del 20 de noviembre; VII. El 1o. de octubre de cada seis años, cuando corresponda a la transmisión del Poder Ejecutivo Federal; VIII. El 25 de diciembre, y IX. El que determinen las leyes federales y locales electorales, en el caso de elecciones ordinarias, para efectuar la jornada electoral." | Ley Federal del Trabajo, texto vigente, última reforma DOF 14-05-2026, https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf, p. 23, consultada el 2026-12-19. La fracción VII se reformó en el DOF del 30-09-2024 | Grado E, `SIN VERIFICAR` por Arthur o Nadir (DD-155) |
+| Nager.Date, la API gratuita de días feriados, da para México en 2027 nueve días; entre ellos, "Día del Trabajo" el 30 de abril de 2027, y Jueves y Viernes Santo con tipo Bank, School y Authorities, no Public. Para 2030 incluye el 1 de octubre | https://date.nager.at/api/v3/PublicHolidays/2027/MX y /2030/MX, consultadas el 2026-12-19 | SIN VERIFICAR |
+| La jornada electoral federal de 2027 es el domingo 6 de junio de 2027; Coahuila no tendría elecciones locales ordinarias ese año (las fuentes no coinciden sobre las municipales) | Prensa: politica.expansion.mx (2026-09-30), unotv.com, nmas.com.mx, consultadas el 2026-12-19 | SIN VERIFICAR: confirmar con el INE y los institutos electorales de Durango y Coahuila |

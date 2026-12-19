@@ -17,12 +17,16 @@ mocks de la otra cuenta (C-314).
 | Qué | Cómo quedó |
 |---|---|
 | A07, asuetos por lavandería (C-310) | Hecho en el servidor y en el selector de la app: agenda-E07 y agenda-E13 a E17, tareas 4.1 y 4.2 de `agenda-de-recoleccion`. La pantalla de la lavandería para abrir un asueto (4.3) espera el diseño en tableta |
+| Asuetos por región (C-316) | Cada plaza dice su calendario: el de su país y los días que agregue, como la jornada electoral (agenda-E18 a E20, tarea 4.4). Investigación en [[investigacion-dias-de-asueto]]; DD-155 cerrada |
 | A15, baja completa (C-313) | Hecho: perfil-usuario-E16 y E21 a E23, tarea 3.4 de `perfil-y-soporte`. La app muestra por qué el servidor no la da de baja |
 | C04 y C05, el dinero del repartidor (C-315) | Propuesta en [[propuesta-pago-al-repartidor]]: espera que Arthur apruebe el mecanismo |
 | Módulo B en tableta (C-314) | Espera los mocks |
 
-**Lo que sigue siendo provisional.** Los días de asueto son la lectura de [[DD-155]]; los pedidos de una cuenta dada de
-baja, la de [[DD-156]]. Las dos DD siguen abiertas.
+**Lo que sigue siendo provisional.** Los pedidos de una cuenta dada de baja son la lectura de [[DD-156]], que sigue
+abierta. [[DD-155]] se cerró con C-316.
+
+**Falta al cargar las plazas reales.** Cada una lleva su calendario de asuetos, junto con su anticipación y sus días
+hacia adelante (DD-099).
 
 **Sin comprobar.** El borrado del cliente en Stripe se probó con la pasarela simulada; no se llamó a Stripe.
 
