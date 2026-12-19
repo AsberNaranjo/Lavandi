@@ -522,7 +522,7 @@ Implementación provisional, recomendación de Claude: la regla de indicadores-E
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #3)
 
-SIN RESPUESTA — bloquea: administracion-app-E27 (DD-016; administracion-E05)
+SIN RESPUESTA — bloquea: administracion-app-E27 (DD-158; administracion-E05)
 
 ### Requirement: Monitoreo de los pedidos activos en la app
 
@@ -674,7 +674,7 @@ conciliación con Conekta."); D → ADR-0010, segunda adenda del 2026-11-22; D �
 - **Y** sin rango elegido ve el mes en curso hasta hoy, por día, como el panel
 - **Y** cada cifra es la misma que da el panel para ese rango
 - **Y** bajo los pagos confirmados, la pantalla deja el lugar de "Reembolsos y ajustes" (administracion-app-E39) y el
-  de "Comisiones del periodo" (administracion-app-E40), cada uno con "Por confirmar" y su DD (DD-012 y DD-016; DD-020),
+  de "Comisiones del periodo" (administracion-app-E40), cada uno con "Por confirmar" y su DD (DD-012; DD-020),
   sin ninguna cifra ni descarga mientras su regla no exista
 
 Criterio: A43-6, A43-7
@@ -708,7 +708,7 @@ del 2026-11-22; D → ADR-0022, decisión 9
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #6)
 
-SIN RESPUESTA — bloquea: administracion-app-E39 (DD-012; DD-016; administracion-E18)
+SIN RESPUESTA — bloquea: administracion-app-E39 (DD-012; administracion-E18)
 
 #### Scenario: administracion-app-E40 — Las comisiones del periodo, por socio y en total
 
@@ -1213,7 +1213,7 @@ adenda del 2026-11-26; `design.md`, sección 5 (el cruce de las comisiones con l
   sin marca: las de `estado = "pendiente"` de `GET /api/administracion/lavanderias`; al tocarlo, abre su ficha, donde se
   le da de alta (administracion-app-E17), y con más de una, Lavanderías (adenda del 2026-12-07: C-256; C-263,
   hallazgo A9)
-- **Y** bajo "Esperan una decisión", "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Todavía no está definido" (DD-103, DD-016): los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
+- **Y** bajo "Esperan una decisión", "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Todavía no está definido" (DD-103): los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
   `plaza`; al tocarlo, abre el monitoreo
 - **Y** cada renglón nombra hasta dos, como los de "Para atender", y su título concuerda con la cuenta: "Lavanderías
   pendientes de alta"; "Pedidos rechazados que siguen activos"
@@ -1223,8 +1223,8 @@ adenda del 2026-11-26; `design.md`, sección 5 (el cruce de las comisiones con l
 Criterio: A43-6
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta", y #4, "pedidos activos"); B →
-`servidor/app/Http/Controllers/Api/Administracion/MonitoreoController.php:92` ("El rechazado sigue activo mientras
-DD-103 y DD-016 no digan qué pasa con él"); C → C-249 (P7-01; "lo que espera una DD sale «Por confirmar»"); D →
+`servidor/app/Http/Controllers/Api/Administracion/MonitoreoController.php:96` ("El rechazado sigue activo mientras
+DD-103 no diga qué pasa con él"); C → C-249 (P7-01; "lo que espera una DD sale «Por confirmar»"); D →
 ADR-0022, adenda del 2026-11-26
 
 #### Scenario: administracion-app-E67 — Nada que atender por ahora
@@ -1492,7 +1492,7 @@ de la Propuesta 6, sin pendientes); D → ADR-0022, adenda del 2026-11-26
   las HH:MM. Esta pantalla no se pone al día sola."
 - **Y** "Ingresos del periodo", con el total en grande, $7,750.00, y "31 pagos confirmados por la pasarela"
   (`total.ingresos_texto` y `total.pagos`): el mismo total de la tarjeta del tablero (administracion-app-E64)
-- **Y** "Lo que todavía no entra en estas cifras", con "Reembolsos y ajustes" y "Todavía no está definido" (DD-012, DD-016), y
+- **Y** "Lo que todavía no entra en estas cifras", con "Reembolsos y ajustes" y "Todavía no está definido" (DD-012), y
   "Comisiones del periodo" y "Todavía no está definido" (DD-020), sin cifra (administracion-app-E39 y E40)
 - **Y** "Cada día", del más reciente al más antiguo, con "Periodo", "Pagos" e "Ingresos": cada periodo de `periodos`,
   con su barra, del largo de sus `ingresos`, sus `pagos` y su `ingresos_texto`, también los días sin pagos, con su raya
@@ -1522,7 +1522,7 @@ decisión 9, y su adenda del 2026-11-26
 - **Y** la línea "Ahora · HH:MM", con la hora del teléfono, va entre el último pedido cuya recolección ya empezó
   (`ventana.inicio`) y el primero cuya recolección no ha empezado; si ya empezaron todas, al final, y si ninguna, al
   principio
-- **Y** el pedido rechazado lleva "Qué pasa con él:" y "Todavía no está definido" (DD-103, DD-016)
+- **Y** el pedido rechazado lleva "Qué pasa con él:" y "Todavía no está definido" (DD-103)
 - **Y** sin la llave del mapa de Android, el mapa alterno va en el mismo lugar, con su leyenda, y el resumen y el
   horario siguen (ADR-0009, adenda del 2026-12-14; el aviso de la imagen 26 de la Propuesta 6 se retira); sin pedidos
   activos, "0 pedidos activos", sin barras ni horario, y "No hay pedidos activos."

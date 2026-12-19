@@ -12,7 +12,7 @@ de S-006, banda media: S = 2 h, M = 5 h.
 - [x] 1.1 administracion-E01: ficha del usuario con su historial de pedidos, de solo lectura — test: `servidor/tests/Feature/Administracion/GestionDeUsuariosTest.php` — tamaño S
 - [x] 1.2 administracion-E02: filtro de usuarios activos del periodo, sobre `actividad_usuarios`, con la regla de indicadores-E07 (implementación provisional de DD-111; la DD sigue abierta) — test: `servidor/tests/Feature/Administracion/FiltroDeUsuariosActivosTest.php` — tamaño S
 - [x] 1.3 administracion-E03 y administracion-E04: bloquear y levantar el bloqueo en `usuarios.estado`; se revocan los tokens de Sanctum y se rechaza la entrada por correo, Google y Apple — test: `servidor/tests/Feature/Administracion/BloqueoDeUsuariosTest.php` — tamaño M
-- [ ] 1.4 administracion-E05: bloqueo con un pedido activo — test: `servidor/tests/Feature/Administracion/BloqueoDeUsuariosTest.php` — tamaño S — bloqueada: DD-016
+- [ ] 1.4 administracion-E05: bloqueo con un pedido activo — test: `servidor/tests/Feature/Administracion/BloqueoDeUsuariosTest.php` — tamaño S — bloqueada: DD-158
 
 ## 2. Monitoreo de pedidos (servidor/)
 
@@ -31,7 +31,7 @@ de S-006, banda media: S = 2 h, M = 5 h.
 ## 4. Reportes financieros (servidor/)
 
 - [x] 4.1 administracion-E17: ingresos del periodo con los pagos que la pasarela confirmó por webhook, en la hora de la plaza — test: `servidor/tests/Feature/Administracion/ReportesFinancierosTest.php` — tamaño M
-- [ ] 4.2 administracion-E18: reembolsos y ajustes en los ingresos — test: `servidor/tests/Feature/Administracion/ReportesFinancierosTest.php` — tamaño S — bloqueada: DD-012, DD-016
+- [ ] 4.2 administracion-E18: reembolsos y ajustes en los ingresos — test: `servidor/tests/Feature/Administracion/ReportesFinancierosTest.php` — tamaño S — bloqueada: DD-012
 - [x] 4.3 administracion-E19: comisiones del periodo por socio y en total, en la página de ingresos y su descarga, con las lecturas provisionales de DD-020 — test: `servidor/tests/Feature/Administracion/ComisionDeCadaPedidoTest.php`, `ReportesFinancierosTest.php` y `servidor/tests/Feature/Exportacion/TodosLosReportesTest.php` — tamaño S
 - [x] 4.4 administracion-E20: lectura de los movimientos de la pasarela del periodo, por la operación nueva de la interfaz neutral del cobro, y marca de los conciliados (pasarela simulada), según la segunda adenda del 2026-11-22 de ADR-0010 (decisiones 6 y 7, que cierran DD-112) — test: `servidor/tests/Feature/Administracion/ConciliacionTest.php` — tamaño M
 - [x] 4.5 administracion-E21: los tres tipos de diferencia en el reporte, según la segunda adenda del 2026-11-22 de ADR-0010 (que cierra DD-112) — test: `servidor/tests/Feature/Administracion/ConciliacionTest.php` — tamaño S

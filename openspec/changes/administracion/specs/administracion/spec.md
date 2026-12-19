@@ -54,7 +54,8 @@ Criterio: A43-6
 - **CUANDO** la administración lo bloquea
 - **ENTONCES** el pedido y su cobro siguen la regla que fije EL CLIENTE para ese caso
 
-SIN RESPUESTA — bloquea: administracion-E05 (DD-016)
+SIN RESPUESTA — bloquea: administracion-E05 (DD-158). Se anotó bajo DD-016, que se cerró (C-259 y C-289) solo
+para la cancelación que pide el usuario.
 
 ### Requirement: Monitoreo de los pedidos activos
 
@@ -210,7 +211,9 @@ Criterio: A43-6
 - **CUANDO** la administración pide los ingresos del periodo
 - **ENTONCES** el reembolso o el ajuste se refleja según el modelo de cobro y la política de cancelación
 
-SIN RESPUESTA — bloquea: administracion-E18 (DD-012, DD-016)
+SIN RESPUESTA — bloquea: administracion-E18 (DD-012). DD-016 está cerrada (C-259 y C-289): la devolución de una
+cancelación va por Stripe, al mismo medio de pago. Falta cómo se reflejan los reembolsos y los ajustes en los
+ingresos, que depende del modelo de cobro.
 
 #### Scenario: administracion-E19 — Comisiones del periodo, por socio y en total
 

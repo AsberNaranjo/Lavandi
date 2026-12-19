@@ -158,10 +158,10 @@ Resumen. El detalle de cada fila va después.
 |---|---|---|---|---|---|
 | F-D01 Lavanderías | `:19:A.3`, Módulo D #1 | `lavanderias`, `lavanderias/{lavanderia}`, su `suspension` y su `baja` | `lavanderias/index`, `lavanderias/[id]`, `lavanderias/editar/[id]` | alta-lavanderias-E13 a E15, E17 y E31 | E11 y E12 (DD-053); E16 (DD-104) |
 | F-D02 Repartidores | `:19:A.3`, Módulo D #2 | `repartidores`, `repartidores/{repartidor}`, su `alta`, `suspension` y `baja`; `plazas` | `repartidores/index`, `repartidores/[id]`, `repartidores/editar/[id]` | repartidor-E05 a E09 y E31 | — |
-| F-D03 Usuarios | `:19:A.3`, Módulo D #3 | `usuarios`, `usuarios/{usuario}`, su `bloqueo` | `usuarios/index`, `usuarios/[id]` | administracion-E01, E03 y E04 | E02 (DD-111); E05 (DD-016) |
+| F-D03 Usuarios | `:19:A.3`, Módulo D #3 | `usuarios`, `usuarios/{usuario}`, su `bloqueo` | `usuarios/index`, `usuarios/[id]` | administracion-E01, E03 y E04 | E02 (DD-111); E05 (DD-158) |
 | F-D04 Monitoreo | `:19:A.3`, Módulo D #4 | `monitoreo` | `monitoreo` | administracion-E06, E07, E09 y E10 | E08 (DD-016, BR-22) |
 | F-D05 Comisiones | `:19:A.3`, Módulo D #5 | `comisiones`, `comisiones/global`, `comisiones/lavanderias/{lavanderia}` | `comisiones` | administracion-E11 a E13 | E14 (DD-019); E15 y E16 (DD-020, DD-013) |
-| F-D06 Reportes financieros | `:19:A.3`, Módulo D #6 | `ingresos`, `conciliaciones` | `ingresos` (con las comisiones del periodo cuando DD-020 responda), `conciliacion` | administracion-E17, E20 y E21 | E18 (DD-012, DD-016); E19 (DD-020), en `ingresos`; E22 (DD-013) |
+| F-D06 Reportes financieros | `:19:A.3`, Módulo D #6 | `ingresos`, `conciliaciones` | `ingresos` (con las comisiones del periodo cuando DD-020 responda), `conciliacion` | administracion-E17, E20 y E21 | E18 (DD-012); E19 (DD-020), en `ingresos`; E22 (DD-013) |
 | F-D07 Avisos masivos | `:19:A.3`, Módulo D #7 | `avisos-masivos` | `avisos/index`, `avisos/nuevo` | administracion-E23 | E24 (BR-32, DD-113) |
 | F-I01 a F-I11 Indicadores | `:22:A.5`; `:21:A.4.4` | `indicadores/{categoria}` | `indicadores` | indicadores-E01 a E04, E06, E08, E09, E12, E13, E15, E16 y E19 a E24 | E05, E07, E10, E11, E14, E17 y E18 |
 | F-T14 Descargas | `:22:A.5`; `:21:A.4.4` | `descargas`, `descargas/{descarga}`, `descargas/{descarga}/{formato}` | `descargas`, y "Descargar" en `indicadores`, `ingresos` y `conciliacion` | exportacion-E01 a E09, E11 y E12 | Los de su indicador o reporte |
@@ -290,7 +290,7 @@ Resumen. El detalle de cada fila va después.
   movido desde `HistorialDelUsuario` (sección 3); `App\Identidad\BloqueoDeCuenta::bloquear()` y `levantar()`.
 - **Pantallas:** la lista y la ficha, con "Bloquear" o "Levantar el bloqueo" según su estado, con confirmación.
 - **Reglas:** administracion-E01, E03 y E04.
-- **Bloqueados:** el filtro de usuarios activos, E02 (BR-33, DD-111); bloquear con un pedido activo, E05 (DD-016).
+- **Bloqueados:** el filtro de usuarios activos, E02 (BR-33, DD-111); bloquear con un pedido activo, E05 (DD-158).
 
 #### F-D04 — Monitoreo de pedidos
 
@@ -390,9 +390,9 @@ Resumen. El detalle de cada fila va después.
   debajo de los ingresos y con el mismo rango, cuando DD-020 fije su regla. Mientras tanto la pantalla deja su lugar,
   "Comisiones del periodo", en ámbar con "Por confirmar · DD-020", sin ninguna cifra ni descarga, y su ruta no existe
   (imagen 31; tareas 14.1, 21.5 y 22.6). Lo mismo con los reembolsos y ajustes: "Reembolsos y ajustes", con "Por
-  confirmar · DD-012, DD-016" (administracion-app-E39). Los dos lugares van bajo los pagos confirmados.
+  confirmar · DD-012" (administracion-app-E39). Los dos lugares van bajo los pagos confirmados.
 - **Reglas:** administracion-E17, E20 y E21.
-- **Bloqueados:** los reembolsos y ajustes, E18 (DD-012, DD-016); las comisiones del periodo, E19 (DD-020); la
+- **Bloqueados:** los reembolsos y ajustes, E18 (DD-012); las comisiones del periodo, E19 (DD-020); la
   comisión de la pasarela, E22 (DD-013).
 
 #### F-D07 — Avisos masivos
@@ -690,7 +690,7 @@ respuesta, elige un campo o da formato a una fecha. La columna "Escenario" dice 
 | Tablero | "Repartidores por dar de alta" **2** y sus nombres; "2 por dar de alta" en Repartidores | `GET repartidores` | `repartidores[]` con `estado = "pendiente"`: cuántos y su `nombre`, en el orden de la respuesta | E65, E03 |
 | Tablero | "Lavandería sin comisión que le aplique" **1** y su nombre | `GET comisiones` y `GET lavanderias` | El cruce de abajo | E65 |
 | Tablero | "Lavandería pendiente de alta" **1** y su nombre, "Por confirmar · DD-053" | `GET lavanderias` | `lavanderias[]` con `estado = "pendiente"`: cuántas y su `nombre` | E66 |
-| Tablero | "Pedido rechazado que sigue activo" **1**: B3V7N1QS · Plaza de prueba Durango, "Por confirmar · DD-103, DD-016" | `GET monitoreo` | `pedidos[]` con `estado.codigo = "rechazado"`: `folio` y `plaza` (`MonitoreoController.php:92`) | E66 |
+| Tablero | "Pedido rechazado que sigue activo" **1**: B3V7N1QS · Plaza de prueba Durango, "Por confirmar · DD-103" | `GET monitoreo` | `pedidos[]` con `estado.codigo = "rechazado"`: `folio` y `plaza` (`MonitoreoController.php:92`) | E66 |
 | Tablero y Monitoreo | Por estado: Confirmado 2, Aceptado 1, Recolectado 1, En proceso 2, Listo 1, En proceso de entrega 1; aparte, Rechazado 1 | `GET monitoreo` | `estados[]` en su orden, y por cada uno cuántos `pedidos[]` lo llevan en `estado.codigo`; un estado sin pedidos, su raya y su 0 | E68, E69, E80 |
 | Tablero y Monitoreo | Por plaza: Plaza de prueba Durango 5, Plaza de prueba Torreón 4 | `GET monitoreo` | `pedidos[].plaza`, contados, en el orden en que aparece cada plaza en la lista. Divide la lista; no es un filtro ni un indicador | E68, E80 |
 | Tablero | "al día a las 10:42" | — | la hora del teléfono en que llegó la última respuesta que se pintó | E72 |
