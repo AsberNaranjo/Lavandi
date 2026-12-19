@@ -334,8 +334,10 @@ Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3`
 
 Criterio: A43-2
 
-SIN RESPUESTA — bloquea: estados-E21 (DD-012, que detiene el cobro del cambio `pago`; DD-014 y DD-022, quién marca Entregado). El cobro corre contra el
-sandbox de Stripe, la pasarela por la Orden de Cambio (C-254, C-277; ADR-0024): DD-079 ya no lo detiene
+Implementación provisional: el recorrido usa la lectura provisional de DD-012 (se cobra el precio estimado antes de
+recolectar), DD-014 (la lavandería asigna a sus repartidores) y DD-022 (el repartidor marca Entregado), que siguen
+abiertas. En la integración continua el cobro es el de la pasarela simulada; el de Stripe se comprueba contra su sandbox
+con la tarea 3.3 de `pago`. Test: `servidor/tests/Feature/Estados/RecorridoCompletoTest.php`.
 
 #### Scenario: estados-E22 — El recorrido completo en el teléfono
 
