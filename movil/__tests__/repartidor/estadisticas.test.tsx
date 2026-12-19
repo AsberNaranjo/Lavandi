@@ -3,8 +3,8 @@
 // como las da el servidor (GET /api/repartidor/estadisticas), cuántas entregas completó hoy y esta semana, contadas en la
 // hora de su plaza y con la semana de lunes a domingo (design.md, lectura 5). El servidor solo cuenta las suyas.
 //
-// Sin ingreso total acumulado: espera DD-019 y DD-013 (repartidor-E29). Del mock c05-estadisticas tampoco entra el
-// desglose por día (proposal.md, "Fuera del contrato"). Se abre la app real con la sesión de una cuenta de repartidor
+// El ingreso total acumulado (repartidor-E29, provisional por C-318) está en montos.test.tsx. Del mock c05-estadisticas
+// no entra el desglose por día (proposal.md, "Fuera del contrato"). Se abre la app real con la sesión de una cuenta de repartidor
 // activo, en iPhone y en Android, con el servidor simulado (__tests__/apoyo/repartidor.ts).
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 

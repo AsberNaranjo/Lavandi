@@ -329,6 +329,8 @@ export interface EntregaDelHistorial {
   fecha: string;
   /** La que le dio el usuario a él por esa entrega (repartidor-E27); sin ella, null. */
   calificacion?: { estrellas: number; comentario: string | null } | null;
+  /** La tarifa que regía al aceptarlo, en pesos con dos decimales (repartidor-E26); sin tarifa, null (E46). */
+  monto_de_la_entrega?: unknown;
 }
 
 /** Las estadísticas como las da GET /api/repartidor/estadisticas; sin calificaciones, el promedio en null y 0. */
@@ -337,6 +339,10 @@ export interface EstadisticasDelRepartidorDePrueba {
   entregas_de_la_semana: number;
   calificacion_promedio?: number | null;
   numero_de_calificaciones?: number;
+  /** La suma de sus montos, desde su alta (repartidor-E29); undefined, para un servidor que no lo manda. */
+  ingreso_acumulado?: unknown;
+  /** Las entregas que quedaron sin monto (repartidor-E46). */
+  entregas_sin_monto?: unknown;
 }
 
 /** Los mensajes del registro (servidor/app/Http/Requests/RegistroDeRepartidorRequest.php), los de un dato que falta. */
@@ -366,6 +372,11 @@ export class ServidorDelRepartidor {
   historial: EntregaDelHistorial[] = [];
   /** Lo que da GET /api/repartidor/estadisticas. */
   estadisticas: EstadisticasDelRepartidorDePrueba = { entregas_del_dia: 0, entregas_de_la_semana: 0 };
+  /**
+   * Si es repartidor de una lavandería, como lo dicen el historial y las estadísticas (repartidor-E48); undefined, para
+   * un servidor que no lo manda.
+   */
+  deUnaLavanderia: unknown = false;
   /** Cuántas fotos de lo que recolecta pide Recolectado: las de la configuración del servidor (repartidor-E33). */
   fotosDeLaRecoleccion: { minimo: number; maximo: number } = { ...FOTOS_DE_LA_RECOLECCION };
   readonly fetch: jest.Mock;
@@ -510,10 +521,20 @@ export class ServidorDelRepartidor {
       return respuesta(200, { pedidos: enCurso.map((guardado) => this.comoSale(guardado)) });
     }
     if (metodo === 'GET' && ruta === '/repartidor/historial') {
-      return respuesta(200, { pedidos: this.historial.map((entrega) => ({ calificacion: null, ...entrega })) });
+      return respuesta(200, {
+        pedidos: this.historial.map((entrega) => ({ calificacion: null, monto_de_la_entrega: null, ...entrega })),
+        de_una_lavanderia: this.deUnaLavanderia,
+      });
     }
     if (metodo === 'GET' && ruta === '/repartidor/estadisticas') {
-      return respuesta(200, { calificacion_promedio: null, numero_de_calificaciones: 0, ...this.estadisticas });
+      return respuesta(200, {
+        calificacion_promedio: null,
+        numero_de_calificaciones: 0,
+        ingreso_acumulado: '0.00',
+        entregas_sin_monto: 0,
+        ...this.estadisticas,
+        de_una_lavanderia: this.deUnaLavanderia,
+      });
     }
     const partes = /^\/repartidor\/pedidos\/([^/]+)(?:\/(aceptar|rechazar|estado))?$/.exec(ruta);
     if (!partes) {

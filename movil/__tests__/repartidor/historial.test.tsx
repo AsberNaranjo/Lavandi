@@ -4,9 +4,9 @@
 // más reciente a la más antigua, cada una con su folio y la fecha en que la entregó, en la fecha de la plaza. El servidor
 // no le da la que sigue en curso ni la de otro repartidor (repartidor-E25, en el servidor).
 //
-// Sin monto ni calificación recibida: esperan DD-019, DD-013 y DD-052 (repartidor-E26 y E27). Se abre la app real con la
-// sesión de una cuenta de repartidor activo, en iPhone y en Android, con el servidor simulado
-// (__tests__/apoyo/repartidor.ts).
+// La calificación que recibió (repartidor-E27) también está aquí; el monto de cada entrega (repartidor-E26, provisional
+// por C-318) está en montos.test.tsx. Se abre la app real con la sesión de una cuenta de repartidor activo, en iPhone y
+// en Android, con el servidor simulado (__tests__/apoyo/repartidor.ts).
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
 import { MENSAJES } from '../../src/acceso/mensajes';

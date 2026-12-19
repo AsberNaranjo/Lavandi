@@ -1,24 +1,35 @@
 // Las estadísticas del repartidor, del Módulo C (openspec/changes/repartidor, repartidor-E28;
 // NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3, Módulo C #5). Se abren desde sus pedidos asignados. Piden al servidor, con
 // la sesión, cuántas entregas completó hoy y esta semana, las suyas, contadas en la hora de su plaza y con la semana de
-// lunes a domingo (design.md, lectura 5), y las muestran tal cual. Si no llegan, sin escenario propio, los mensajes
-// generales de la app; si ya no opera (403), el módulo lo lleva a la espera.
+// lunes a domingo (design.md, lectura 5), y su ingreso total acumulado, la suma de los montos de todas sus entregas desde
+// su alta (repartidor-E29), y las muestran tal cual. Debajo, cuántas entregas quedaron sin monto (E46), que el monto es
+// informativo y, si es repartidor de una lavandería, que su pago lo acuerda con ella (E48). Con un servidor que todavía
+// no manda el ingreso, no se muestra. Si no llegan, sin escenario propio, los mensajes generales de la app; si ya no
+// opera (403), el módulo lo lleva a la espera.
 //
 // La composición sigue la imagen c05-estadisticas de la Propuesta 04, con la tarjeta de cifras de las estadísticas de la
 // lavandería y su calificación promedio, como la da el servidor (C-200; M12 de la auditoría del 2026-12-07). Del mock no
-// entran el ingreso acumulado (DD-019 y DD-013, repartidor-E29) ni el desglose por día (proposal.md, "Fuera del
-// contrato").
+// entra el desglose por día (proposal.md, "Fuera del contrato"). El ingreso es la implementación provisional de C-318
+// (decisión 5 del acta del 2026-12-19); DD-019 sigue abierta.
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { promedioEnTexto } from '../../src/historial-lavanderia/textos';
+import { pesosDelServidor, promedioEnTexto } from '../../src/historial-lavanderia/textos';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
-import { TarjetaDeCifras } from '../../src/piezas/TarjetaDeCifras';
-import { consultarEstadisticasDelRepartidor } from '../../src/repartidor/api';
+import { TarjetaDeCifras, type Cifra } from '../../src/piezas/TarjetaDeCifras';
+import {
+  consultarEstadisticasDelRepartidor,
+  type EstadisticasDelRepartidor as Estadisticas,
+} from '../../src/repartidor/api';
+import { ElMontoInforma } from '../../src/repartidor/ElMontoInforma';
 import { RUTA_DE_LOS_PEDIDOS_DEL_REPARTIDOR } from '../../src/repartidor/rutas';
-import { mensajeDelRepartidor, TEXTOS_DEL_REPARTIDOR as TEXTOS } from '../../src/repartidor/textos';
+import {
+  entregasSinMontoEnTexto,
+  mensajeDelRepartidor,
+  TEXTOS_DEL_REPARTIDOR as TEXTOS,
+} from '../../src/repartidor/textos';
 import { useLecturaDelRepartidor } from '../../src/repartidor/useLecturaDelRepartidor';
 import { letra } from '../../src/tema/letra';
 import { color, espaciado, tipografia } from '../../src/tema/theme';
@@ -26,6 +37,7 @@ import { color, espaciado, tipografia } from '../../src/tema/theme';
 export default function EstadisticasDelRepartidor() {
   const regresar = useRegresar(RUTA_DE_LOS_PEDIDOS_DEL_REPARTIDOR);
   const estado = useLecturaDelRepartidor(consultarEstadisticasDelRepartidor);
+  const sinMonto = estado.fase === 'lista' ? entregasSinMontoEnTexto(estado.datos.entregas_sin_monto) : null;
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.misEstadisticas, alRegresar: regresar }}>
@@ -37,27 +49,36 @@ export default function EstadisticasDelRepartidor() {
       ) : null}
       {estado.fase === 'lista' ? (
         <>
-          <TarjetaDeCifras
-            cifras={[
-              { testID: 'entregas-del-dia', etiqueta: TEXTOS.entregasDeHoy, valor: estado.datos.entregas_del_dia },
-              {
-                testID: 'entregas-de-la-semana',
-                etiqueta: TEXTOS.entregasDeLaSemana,
-                valor: estado.datos.entregas_de_la_semana,
-              },
-              {
-                testID: 'calificacion-promedio',
-                etiqueta: TEXTOS.calificacionPromedio,
-                valor: promedioEnTexto(estado.datos.calificacion_promedio),
-              },
-            ]}
-          />
+          <TarjetaDeCifras cifras={cifrasDe(estado.datos)} />
           <Parrafo alineacion="inicio">{TEXTOS.laSemana}</Parrafo>
+          {sinMonto ? <Parrafo alineacion="inicio">{sinMonto}</Parrafo> : null}
+          <ElMontoInforma deUnaLavanderia={estado.datos.de_una_lavanderia} />
         </>
       ) : null}
       <MensajeDeError texto={estado.fase === 'error' ? mensajeDelRepartidor(estado.falla) : undefined} />
     </Pantalla>
   );
+}
+
+// Las cifras de la tarjeta: las entregas, la calificación y, si el servidor lo manda, el ingreso total acumulado (E29).
+function cifrasDe(datos: Estadisticas): Cifra[] {
+  const cifras: Cifra[] = [
+    { testID: 'entregas-del-dia', etiqueta: TEXTOS.entregasDeHoy, valor: datos.entregas_del_dia },
+    { testID: 'entregas-de-la-semana', etiqueta: TEXTOS.entregasDeLaSemana, valor: datos.entregas_de_la_semana },
+    {
+      testID: 'calificacion-promedio',
+      etiqueta: TEXTOS.calificacionPromedio,
+      valor: promedioEnTexto(datos.calificacion_promedio),
+    },
+  ];
+  if (datos.ingreso_acumulado !== null) {
+    cifras.push({
+      testID: 'ingreso-acumulado',
+      etiqueta: TEXTOS.ingresoAcumulado,
+      valor: pesosDelServidor(datos.ingreso_acumulado),
+    });
+  }
+  return cifras;
 }
 
 const estilos = StyleSheet.create({
