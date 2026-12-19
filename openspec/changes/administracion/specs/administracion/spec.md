@@ -85,7 +85,8 @@ Criterio: A43-6
 - **CUANDO** el pedido se cancela
 - **ENTONCES** deja de aparecer entre los activos
 
-SIN RESPUESTA — bloquea: administracion-E08 (DD-016; BR-22: el estado de cancelado todavía no existe)
+DD-016 está cerrada (C-259 y C-289) y el pedido cancelado existe desde estados-E28: el monitoreo no lo cuenta entre los
+activos.
 
 #### Scenario: administracion-E27 — El monitoreo marca los pedidos para reasignar
 
