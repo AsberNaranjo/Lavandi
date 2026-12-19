@@ -58,6 +58,7 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 - Formulario de prioridades y operación (`herramientas/formulario-prioridades/`): 43 funciones del contrato para marcar "para abrir" o "puede esperar", cómo opera en Durango capital y los insumos del cliente. Versiones para imprimir de la guía y del formulario en `cliente/envios/`
 - [[metodo-de-precio]] — cómo se genera el precio: cinco decisiones, tres modelos, guion de sondeo
 - [[unit-economics]] — modelo, referencia contractual, sensibilidad al envío, tres escenarios
+- [[propuesta-pago-al-repartidor]] — el monto de cada entrega y el ingreso acumulado del repartidor (C04 y C05; C-315): opciones y recomendación
 - [[hipotesis-criticas]] — H-001 a H-006
 
 ## Marca (Fase 3)
