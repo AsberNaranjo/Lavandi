@@ -55,6 +55,14 @@ A15 son las funciones F-A07, F-A11, F-A14 y F-A15 de `contrato/inventario-funcio
   borré yo el proyecto Lavandi de la otra PC". Claude aclaró que Firebase no es Postgres: es el servicio de Google de los
   avisos al teléfono, y no está en el `.env` de esta PC ni en el respaldo del 2026-12-17. Desde hoy la copia de la otra
   PC ya no existe: lo local que no esté en el repo vive solo en esta PC y en ese respaldo.
+- C-318 (Arthur Naranjo). En la tarde, al leer el PDF de avance actualizado, que marcaba "En curso" lo que esperaba algo:
+  "ok, solo que veo que quedaron varios pendientes, pusiste en curso varios en el PDF, yo pensé que eso ya había
+  quedado. Haz que quede todo, porfa, y después testeamos". Lectura de Claude, que Arthur puede corregir: pide terminar
+  lo que no depende del cliente ni de las llaves, con las recomendaciones de Claude como implementación provisional.
+  Son tres cosas: el monto del repartidor con el mecanismo B de [[propuesta-pago-al-repartidor]], la pantalla de
+  asuetos de la lavandería (tarea 4.3 de `agenda-de-recoleccion`) y el Módulo B legible en tableta Android, sin
+  declarar iPad (opción 1 de [[DD-157]], que sigue abierta). El resto sigue esperando: las llaves, el servidor, la
+  cuenta de Apple y las respuestas del cliente.
 
 ## Decisiones tomadas en la sesión
 
@@ -64,6 +72,8 @@ A15 son las funciones F-A07, F-A11, F-A14 y F-A15 de `contrato/inventario-funcio
 | 2 | Al pedir la baja de su cuenta, los datos de la persona se eliminan por completo; en los demás casos la cuenta se borra en suave (C-313) | borrado suave siempre / eliminación completa al pedir la baja | Arthur (C-313) | `openspec/changes/perfil-y-soporte/`, perfil-usuario-E16; DD-109 |
 | 3 | El Módulo B se trabaja completo, apegado al contrato y legible en tableta, adaptado al celular (C-314) | — | Arthur (C-314) | `openspec/changes/pedidos-de-la-lavanderia/` y la nota de tarea del 2026-12-19 |
 | 4 | Solo los días de descanso obligatorio por ley son asueto; la Semana Santa y los días que cada negocio decide dar, no (C-316). Cada plaza dice en su configuración qué calendario usa: el de su país, calculado en el código, y los días que agregue, como la jornada electoral | una API de días feriados / una librería / las reglas en el código más los días que agrega la plaza | Arthur (C-316); el mecanismo es la recomendación de Claude, construida con agenda-E18 a E20 | [[investigacion-dias-de-asueto]]; DD-155 cerrada |
+| 5 | El monto de cada entrega del repartidor es una tarifa por entrega de su plaza, que se guarda en el pedido; el ingreso acumulado es la suma de sus entregas completadas desde su alta. La app informa, no liquida. **Implementación provisional:** la cifra de producción la da EL CLIENTE (DD-019) | A, lo que pagó el usuario de envío / B, tarifa por entrega de la plaza / C, B menos una comisión / D, por zona, distancia u hora | Arthur pidió que quede (C-318); el mecanismo es la recomendación de Claude | [[propuesta-pago-al-repartidor]]; `openspec/changes/repartidor/` |
+| 6 | El Módulo B se acomoda al ancho: legible en tableta Android y en celular, sin declarar iPad mientras [[DD-157]] siga abierta | 1, solo tabletas Android / 2, también iPad / 3, girar la pantalla en tableta | Arthur pidió que quede (C-314 y C-318); la opción es la recomendación de Claude | `openspec/changes/pedidos-de-la-lavanderia/` |
 
 ## Preguntas abiertas que salieron de la sesión
 
@@ -73,7 +83,7 @@ A15 son las funciones F-A07, F-A11, F-A14 y F-A15 de `contrato/inventario-funcio
 | 2 | ¿Los días de asueto por omisión son las fracciones I a VIII del artículo 74 de la Ley Federal del Trabajo? La IX, la jornada electoral, cambia cada elección y no se puede calcular | La lista de asuetos de la agenda | [[DD-155]] |
 | 3 | En la eliminación completa (C-313), ¿qué pasa con un pedido en curso y con los pedidos ya entregados, que la lavandería, los reportes y la conciliación necesitan? | perfil-usuario-E16 | [[DD-156]] |
 | 4 | ¿La app se declara también para iPad, o la tableta es solo Android? Declararla para iPad hace que Apple la revise como app de iPad | El Módulo B en tableta en iPhone y iPad | [[DD-157]] |
-| 5 | ¿Cómo se calcula el monto de cada entrega del repartidor y desde cuándo se acumula su ingreso (C-315)? | repartidor-E26 y E29 | DD-019 y DD-013, ya abiertas |
+| 5 | ¿Cómo se calcula el monto de cada entrega del repartidor y desde cuándo se acumula su ingreso (C-315)? | repartidor-E26 y E29 | DD-019 y DD-013, ya abiertas. El mecanismo quedó con C-318 (decisión 5); la cifra sigue en DD-019 |
 
 ## Datos grado E de la sesión
 
