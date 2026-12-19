@@ -355,6 +355,17 @@ final class Autorizacion
     }
 
     /**
+     * Si la cuenta puede darse de baja ella misma desde la app, con la eliminación completa de sus datos
+     * (perfil-usuario-E16 y E23; C-313): solo la que tiene únicamente el rol de usuario. La que además es de una
+     * lavandería, de un repartidor o de la administración no: su baja la hace la administración, porque detrás hay una
+     * lavandería, entregas o cuentas que dependen de ella.
+     */
+    public function puedeDarseDeBajaDesdeLaApp(Usuario $usuario): bool
+    {
+        return $usuario->roles->isNotEmpty() && $usuario->roles->every('codigo', Rol::USUARIO);
+    }
+
+    /**
      * Si la cuenta usa la app: la de un rol con módulo en ella, usuario, socio lavandería, socio repartidor o
      * administración, que hace el Módulo D en la app (NSV-2026-001-v8.pdf:3:Cláusula I; C-247; ADR-0022, decisión 1;
      * registro-E33). Una cuenta sin ninguno de esos roles no recibe token (administracion-app-E09).

@@ -243,6 +243,20 @@ final class PasarelaStripe implements Pasarela
     }
 
     /**
+     * DELETE /v1/customers/{id}: Stripe borra el cliente y deja de poder cobrarle con sus tarjetas guardadas (grado E,
+     * docs.stripe.com/api/customers/delete, conocimiento de Claude sin consulta de hoy, SIN VERIFICAR). Si Stripe ya no lo
+     * tiene responde 404, y cuenta como borrado: así, reintentar una baja que no terminó no se queda atorada.
+     */
+    public function borrarCliente(string $idCliente): void
+    {
+        $this->enviar(
+            'borrar el cliente',
+            fn (PendingRequest $api): Response => $api->delete('/v1/customers/'.rawurlencode($idCliente)),
+            seAceptaQueNoExista: true,
+        );
+    }
+
+    /**
      * La tarjeta de un método de pago de la lista: su id, y de su card, brand, last4, exp_month y exp_year. Uno al que le
      * falte alguno, ninguna.
      *

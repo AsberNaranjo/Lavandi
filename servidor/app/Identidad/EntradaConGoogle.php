@@ -21,7 +21,9 @@ use Illuminate\Support\Facades\Log;
  * - un correo sin cuenta crea la cuenta con el rol de usuario, sin contraseña, y la liga (registro-E16);
  * - un correo que ya tiene cuenta se liga a ella, y antes se cierran sus sesiones y se anula su contraseña
  *   (registro-E18; C-224, DD-091 cerrada; DD-132);
- * - una cuenta borrada no vuelve a entrar, y tampoco se crea otra con su correo, que sigue ocupado;
+ * - una cuenta borrada en suave no vuelve a entrar, y tampoco se crea otra con su correo, que sigue ocupado. La que se
+ *   dio de baja desde la app ya no tiene ni su correo ni su Google ligado (App\Identidad\BorradoDeCuenta; C-313): quien
+ *   entra con ese correo abre una cuenta nueva, sin nada de la anterior (perfil-usuario-E22);
  * - una cuenta bloqueada desde el panel, o de un socio suspendido o dado de baja, no entra, ya ligada o por su correo, y
  *   no se le liga nada ni se le cierra nada (administracion-E03; DD-104): lo decide Autorizacion::motivoSinAcceso();
  * - una cuenta de administración no entra, ya ligada o por su correo: entra con su correo y su contraseña, y no se le

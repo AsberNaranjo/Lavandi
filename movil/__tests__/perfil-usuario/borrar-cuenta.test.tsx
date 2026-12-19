@@ -6,7 +6,8 @@
 // Que la cuenta ya no pueda iniciar sesión, ni con correo ni con Google, y que sus tokens queden revocados en todos sus
 // teléfonos se prueba en el servidor (tarea 1.5). Aquí el servidor va simulado: la prueba comprueba que la app no borra
 // nada sin la confirmación, que manda el borrado con su sesión y que después queda sin sesión. Qué pasa con los datos
-// de la cuenta borrada es perfil-usuario-E16, bloqueado por DD-109. Se abre la app real, con las rutas de movil/app/
+// de la cuenta borrada se prueba en el servidor (perfil-usuario-E16, tarea 3.4); aquí, que la app muestre por qué el
+// servidor no la dio de baja (perfil-usuario-E21 y E23). Se abre la app real, con las rutas de movil/app/
 // (ADR-0017), en iPhone y en Android. El diálogo real de cada sistema se revisa en un teléfono real.
 import path from 'node:path';
 
@@ -223,5 +224,46 @@ describe('perfil-usuario-E15: el usuario borra su cuenta', () => {
     expect(await screen.findByText('Algo salió mal. Intenta de nuevo.')).toBeOnTheScreen();
     expect(screen).toHavePathname('/perfil');
     expect(await leerToken()).toBe(TOKEN);
+  });
+});
+
+describe('perfil-usuario-E21 y E23: el servidor no la da de baja', () => {
+  test.each([
+    ['ios', 'Tienes un pedido en curso. Podrás borrar tu cuenta cuando se entregue o se cancele.'],
+    ['android', 'Esta cuenta también es de socio o de administración. Su baja la hace la administración.'],
+  ] as const)(
+    'perfil-usuario-E21 — (%s) con el 409, la app muestra el motivo del servidor y conserva la sesión',
+    async (plataforma, mensaje) => {
+      servidor({ borrar: () => respuesta(409, { message: mensaje, motivo: 'baja_no_permitida' }) });
+      await abrirElPerfil(plataforma);
+
+      await tocar(await pedirBorrarLaCuenta(), 'Eliminar');
+
+      expect(await screen.findByText(mensaje)).toBeOnTheScreen();
+      expect(screen.queryByText('Algo salió mal. Intenta de nuevo.')).not.toBeOnTheScreen();
+      expect(screen).toHavePathname('/perfil');
+      expect(await leerToken()).toBe(TOKEN);
+    },
+  );
+
+  test('perfil-usuario-E16 — si la pasarela no respondió, la app lo dice con el mensaje del servidor y conserva la sesión', async () => {
+    const mensaje = 'No se pudo borrar tu cuenta por ahora. Intenta más tarde.';
+    servidor({ borrar: () => respuesta(503, { message: mensaje, motivo: 'pasarela_no_disponible' }) });
+    await abrirElPerfil('ios');
+
+    await tocar(await pedirBorrarLaCuenta(), 'Eliminar');
+
+    expect(await screen.findByText(mensaje)).toBeOnTheScreen();
+    expect(await leerToken()).toBe(TOKEN);
+  });
+
+  test('perfil-usuario-E21 — un 409 sin ese motivo no se muestra tal cual: el mensaje general', async () => {
+    servidor({ borrar: () => respuesta(409, { message: 'Texto que no es para la persona' }) });
+    await abrirElPerfil('android');
+
+    await tocar(await pedirBorrarLaCuenta(), 'Eliminar');
+
+    expect(await screen.findByText('Algo salió mal. Intenta de nuevo.')).toBeOnTheScreen();
+    expect(screen.queryByText('Texto que no es para la persona')).not.toBeOnTheScreen();
   });
 });

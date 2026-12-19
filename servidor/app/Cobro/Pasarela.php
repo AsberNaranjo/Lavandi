@@ -74,6 +74,14 @@ interface Pasarela
     public function quitarTarjeta(string $idTarjeta): void;
 
     /**
+     * Borra el cliente en la pasarela, con todas sus tarjetas guardadas (perfil-usuario-E16; C-313). Un cliente que la
+     * pasarela ya no tiene cuenta como borrado. Quién y cuándo lo decide App\Identidad\BorradoDeCuenta.
+     *
+     * @throws PasarelaNoDisponible si falta la llave o la pasarela no responde
+     */
+    public function borrarCliente(string $idCliente): void;
+
+    /**
      * La URL que la persona puede volver a abrir para pagar esa orden, o null si ya no se puede pagar en ella y hace falta
      * otra (pago-E01: un solo checkout vigente por cobro). Es la del checkout mientras siga abierto o, si la persona ya
      * eligió pagar en efectivo y su ficha espera el pago, la de su ficha (pago-E12): otra orden dejaría pagar dos veces.

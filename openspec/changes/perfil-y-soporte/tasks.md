@@ -33,7 +33,7 @@ abierta y, si Nadir o EL CLIENTE responden otra cosa, se ajustan.
 - [x] 3.1 perfil-usuario-E07, E18, E19 y E20: el cliente de la pasarela por cuenta, la lista de tarjetas leída de la pasarela, quitar una y el checkout para agregar otra, con Stripe y con la simulada — test: `servidor/tests/Feature/PerfilUsuario/TarjetaGuardadaTest.php`, `servidor/tests/Feature/Pago/TarjetasConStripeTest.php`, `servidor/tests/Feature/Pago/TarjetaGuardadaAlPagarTest.php` y el barrido contra fugas con `{tarjeta}` — tamaño M
 - [x] 3.2 perfil-usuario-E07, E18 y E19: "Métodos de pago" en el perfil, con el estado vacío, "Quitar" con confirmación, "Agregar tarjeta" y el aviso de que OXXO no se guarda — test: `movil/__tests__/perfil-usuario/metodos-de-pago.test.tsx` — tamaño S
 - [ ] 3.3 perfil-usuario-E14 (bloqueada: BR-25, DD-108): entregar el reporte a quien lo reciba y responder a la persona — test: `servidor/tests/Feature/PerfilUsuario/DestinoDelReporteTest.php` — tamaño S
-- [ ] 3.4 perfil-usuario-E16 (bloqueada: BR-09, DD-109): borrar o conservar los datos de la cuenta y resolver el pedido en curso — test: `servidor/tests/Feature/PerfilUsuario/DatosDeCuentaBorradaTest.php` — tamaño S
+- [x] 3.4 perfil-usuario-E16, perfil-usuario-E21 a perfil-usuario-E23 (C-313; lectura provisional de DD-156): eliminación completa de los datos al pedir la baja, sin pedido en curso — test: `servidor/tests/Feature/PerfilUsuario/DatosDeCuentaBorradaTest.php` — tamaño S
 
 ## Horas
 

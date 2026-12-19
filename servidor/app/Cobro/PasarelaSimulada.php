@@ -207,6 +207,21 @@ final class PasarelaSimulada implements Pasarela
     }
 
     /**
+     * El cliente y sus tarjetas dejan sus libros, como el DELETE de Stripe. Uno que no tiene no falla.
+     */
+    public function borrarCliente(string $idCliente): void
+    {
+        $this->peticiones[] = [
+            'operacion' => 'borrar_cliente',
+            'autorizacion' => $this->autorizacion(),
+            'cliente' => $idCliente,
+        ];
+
+        Cache::forever(self::CLIENTES, array_filter(Cache::get(self::CLIENTES, []), fn (string $cliente): bool => $cliente !== $idCliente));
+        Cache::forever(self::TARJETAS, array_filter(Cache::get(self::TARJETAS, []), fn (array $tarjeta): bool => $tarjeta['cliente'] !== $idCliente));
+    }
+
+    /**
      * Guarda en el cliente una tarjeta de prueba, con una referencia nueva, como la casilla del checkout de Stripe o su
      * modo setup. Para las pruebas y las páginas de desarrollo. No es una petición del servidor: es lo que hace la
      * persona en la página de la pasarela.
