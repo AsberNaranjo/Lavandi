@@ -15,8 +15,9 @@
 //
 // La composición es la de la imagen b06-perfil de la Propuesta 04, con el encabezado y "Regresar" de las demás
 // pantallas. Del mock no entran el cupo por ventana ("Sin cupo", DD-099) ni lo que ve una lavandería suspendida (DD-104).
-// En una tableta, el formulario y el botón van en la columna de lectura, de 640 dp como máximo (alta-lavanderias-E38;
-// C-314).
+// Arriba, el enlace a sus días de asueto, que son parte de sus ventanas de disponibilidad (agenda-E14; C-310). En una
+// tableta, el formulario y el botón van en la columna de lectura, de 640 dp como máximo (alta-lavanderias-E38; C-314).
+import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type SetStateAction } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -30,12 +31,15 @@ import {
 } from '../../src/alta-lavanderias/formulario';
 import { FormularioDeLaLavanderia } from '../../src/alta-lavanderias/FormularioDeLaLavanderia';
 import { useLavanderiaDeLaCuenta } from '../../src/alta-lavanderias/ProveedorDeLaLavanderia';
+import { RUTA_DE_LOS_ASUETOS_DE_LA_LAVANDERIA } from '../../src/alta-lavanderias/rutas';
 import { TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO as TEXTOS } from '../../src/alta-lavanderias/textos';
+import { TEXTOS_DE_LOS_ASUETOS } from '../../src/agenda/textos';
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
 import type { Falla } from '../../src/configuracion/api';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../src/pedidos-lavanderia/rutas';
 import { Boton } from '../../src/piezas/Boton';
+import { Enlace } from '../../src/piezas/Enlace';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { useSesion } from '../../src/sesion/ProveedorDeSesion';
@@ -55,6 +59,7 @@ interface Edicion {
 
 export default function PerfilYHorarios() {
   const regresar = useRegresar(RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA);
+  const router = useRouter();
   const { token } = useSesion();
   const { estado: deLaCuenta, poner } = useLavanderiaDeLaCuenta();
   const idPublico = deLaCuenta.fase === 'lista' ? deLaCuenta.lavanderia?.id_publico : undefined;
@@ -132,6 +137,10 @@ export default function PerfilYHorarios() {
         ) : undefined
       }
     >
+      <Enlace
+        texto={TEXTOS_DE_LOS_ASUETOS.titulo}
+        alTocar={() => router.push(RUTA_DE_LOS_ASUETOS_DE_LA_LAVANDERIA)}
+      />
       {!edicion && !fallaDeLaLectura ? (
         <View style={estilos.cargando}>
           <ActivityIndicator color={color.semantico.accion} />

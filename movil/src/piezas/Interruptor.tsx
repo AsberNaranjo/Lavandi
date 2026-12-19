@@ -12,18 +12,26 @@ interface Propiedades {
   etiqueta: string;
   valor: boolean;
   alCambiar: (valor: boolean) => void;
+  /** Mientras se manda lo elegido: no se puede cambiar otra vez (agenda-E15). */
+  deshabilitado?: boolean;
+  /**
+   * Lo que lee el lector de pantalla en lugar de la etiqueta, cuando la etiqueta sola no dice de qué es: "Abrir el
+   * viernes 25 de diciembre de 2026, Navidad" en una lista de días que dicen "Abro este día" (agenda-E14).
+   */
+  paraLeer?: string;
 }
 
-export function Interruptor({ etiqueta, valor, alCambiar }: Propiedades) {
+export function Interruptor({ etiqueta, valor, alCambiar, deshabilitado = false, paraLeer }: Propiedades) {
   return (
     <View style={estilos.fila}>
       <Text style={[estilos.etiqueta, letra('cuerpo', 'regular')]}>{etiqueta}</Text>
       {/* En Android el interruptor nativo no lleva "value": su estado se anuncia también con accessibilityState. */}
       <Switch
         accessible
-        accessibilityLabel={etiqueta}
-        accessibilityState={{ checked: valor }}
+        accessibilityLabel={paraLeer ?? etiqueta}
+        accessibilityState={{ checked: valor, disabled: deshabilitado }}
         value={valor}
+        disabled={deshabilitado}
         onValueChange={alCambiar}
         trackColor={{ false: color.semantico.borde_fuerte, true: color.semantico.accion }}
         thumbColor={color.semantico.superficie}

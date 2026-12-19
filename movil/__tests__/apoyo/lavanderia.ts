@@ -385,6 +385,20 @@ export type Interceptor = (peticion: Peticion) => unknown;
 
 const RUTA_DEL_SOCIO = '/socio/lavanderias';
 
+/** Un día de asueto de la lavandería, como lo da GET /api/socio/lavanderias/{id}/asuetos (agenda-E14). */
+export interface AsuetoDePrueba {
+  fecha: string;
+  nombre: string;
+  abre: boolean;
+}
+
+/** Los próximos días de asueto de la lavandería de prueba, todos cerrados por omisión (agenda-E14). */
+export const ASUETOS_DE_PRUEBA: AsuetoDePrueba[] = [
+  { fecha: '2026-12-25', nombre: 'Navidad', abre: false },
+  { fecha: '2027-01-01', nombre: 'Año Nuevo', abre: false },
+  { fecha: '2027-02-01', nombre: 'Día de la Constitución', abre: false },
+];
+
 /** El ancho de la ventana de un celular y el de una tableta en vertical, en dp (C-314 y C-318). */
 export const ANCHO_DE_CELULAR = 390;
 export const ANCHO_DE_TABLETA = 800;
@@ -414,6 +428,10 @@ export class ServidorDeLaLavanderia {
   repartidores: RepartidorDeLaLavanderiaDePrueba[] = copia(REPARTIDORES_DE_LA_LAVANDERIA);
   /** Quién reparte cada pedido, por su id_publico. */
   readonly asignaciones = new Map<string, RepartidorDelPedidoDePrueba>();
+  /** Los días de asueto de su lavandería (agenda-E14 a E16). */
+  asuetos: AsuetoDePrueba[] = copia(ASUETOS_DE_PRUEBA);
+  /** Cuántos pedidos activos tiene con recolección cada día: cerrar ese día responde 409 (agenda-E16). */
+  readonly pedidosDelDia = new Map<string, number>();
   readonly fetch: jest.Mock;
   private readonly estados = new Map<string, { codigo: CodigoOperativo; datos: DatosDelPedido }>();
   private readonly entregas = new Map<string, Entrega>();
@@ -656,10 +674,13 @@ export class ServidorDeLaLavanderia {
         return this.registrar(esObjeto(cuerpo) ? cuerpo : {});
       }
     }
-    const id = ruta.slice(RUTA_DEL_SOCIO.length + 1);
+    const [id, seccion, fecha] = ruta.slice(RUTA_DEL_SOCIO.length + 1).split('/');
     const propia = this.lavanderias.find((lavanderia) => lavanderia.id_publico === id);
     if (!propia) {
       return respuesta(404, { message: 'No existe la lavandería.' });
+    }
+    if (seccion === 'asuetos') {
+      return this.asuetosDeLaLavanderia(metodo, fecha, cuerpo);
     }
     // Con foto, la edición llega por POST con _method=PATCH, porque PHP solo lee los archivos de un POST.
     const edicion = metodo === 'PATCH' || (metodo === 'POST' && esObjeto(cuerpo) && cuerpo._method === 'PATCH');
@@ -671,6 +692,37 @@ export class ServidorDeLaLavanderia {
     }
     aplicar(propia, cuerpo);
     return respuesta(200, { lavanderia: propia });
+  }
+
+  // /api/socio/lavanderias/{id}/asuetos (servidor/app/Http/Controllers/Api/AsuetosDeLaLavanderiaController.php): la
+  // lista de hoy en adelante y abrir o cerrar un día, con sus 422 y el 409 de cerrar un día con pedidos.
+  private asuetosDeLaLavanderia(metodo: string, fecha: string | undefined, cuerpo: unknown) {
+    if (metodo === 'GET' && fecha === undefined) {
+      return respuesta(200, { zona_horaria: 'America/Mexico_City', asuetos: copia(this.asuetos) });
+    }
+    if (metodo !== 'PUT' || fecha === undefined) {
+      throw new Error(`El servidor falso no esperaba ${metodo} …/asuetos`);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      return error422('fecha', 'La fecha va como AAAA-MM-DD.');
+    }
+    const abre = esObjeto(cuerpo) ? cuerpo.abre : undefined;
+    if (typeof abre !== 'boolean') {
+      return error422('abre', 'Di si abres ese día.');
+    }
+    const asueto = this.asuetos.find((dia) => dia.fecha === fecha);
+    if (!asueto) {
+      return error422('fecha', 'Ese día no es de asueto.');
+    }
+    const pedidos = this.pedidosDelDia.get(fecha) ?? 0;
+    if (!abre && asueto.abre && pedidos > 0) {
+      return respuesta(409, {
+        message: `No se puede cerrar: ya tienes ${pedidos} pedido(s) con recolección ese día.`,
+        pedidos,
+      });
+    }
+    asueto.abre = abre;
+    return respuesta(200, { asueto: copia(asueto) });
   }
 
   private registrar(cuerpo: Record<string, unknown>) {
