@@ -4,7 +4,8 @@
 // traer la app al frente consulta de inmediato (src/estados/useConsultaPeriodica.ts).
 //
 // Si una consulta no llega, se conserva el último pedido que llegó, con el motivo para que la pantalla lo diga; la
-// siguiente que llega lo quita. Sin escenario propio: los mensajes generales de la app.
+// siguiente que llega lo quita. Sin escenario propio: los mensajes generales de la app. También se conserva cuándo llegó
+// la última que sí llegó, para decir hace cuánto (estados-E34).
 //
 // Con la app al frente, el mensaje de Firebase del cambio de estado de este pedido hace la consulta de inmediato y vuelve
 // a contar los 30 segundos desde ahí (avisos-E15; src/avisos/cambiosDeEstado.ts). Sin avisos, la consulta sigue igual.
@@ -21,6 +22,8 @@ export interface EstadoDelSeguimiento {
   pedido: PedidoEnSeguimiento | null;
   /** Por qué no llegó la última consulta; null si llegó. */
   falla: Falla | null;
+  /** Cuándo llegó la última consulta, en milisegundos del reloj; null hasta la primera (estados-E34). */
+  actualizadoEn: number | null;
 }
 
 export interface Seguimiento extends EstadoDelSeguimiento {
@@ -32,7 +35,7 @@ export interface Seguimiento extends EstadoDelSeguimiento {
 
 export function useSeguimiento(idPublico: string | undefined): Seguimiento {
   const { token } = useSesion();
-  const [estado, setEstado] = useState<EstadoDelSeguimiento>({ pedido: null, falla: null });
+  const [estado, setEstado] = useState<EstadoDelSeguimiento>({ pedido: null, falla: null, actualizadoEn: null });
 
   // La pantalla solo se ve con sesión (app/_layout.tsx); mientras se lee, se espera.
   const consulta = useMemo(
@@ -41,7 +44,9 @@ export function useSeguimiento(idPublico: string | undefined): Seguimiento {
   );
   const alLlegar = useCallback((resultado: Resultado<PedidoEnSeguimiento>) => {
     setEstado((anterior) =>
-      resultado.ok ? { pedido: resultado.datos, falla: null } : { pedido: anterior.pedido, falla: resultado },
+      resultado.ok
+        ? { pedido: resultado.datos, falla: null, actualizadoEn: Date.now() }
+        : { ...anterior, falla: resultado },
     );
   }, []);
 
@@ -58,7 +63,10 @@ export function useSeguimiento(idPublico: string | undefined): Seguimiento {
     });
   }, [idPublico, consultarDeNuevo]);
 
-  const ponerAlDia = useCallback((pedido: PedidoEnSeguimiento) => setEstado({ pedido, falla: null }), []);
+  const ponerAlDia = useCallback(
+    (pedido: PedidoEnSeguimiento) => setEstado({ pedido, falla: null, actualizadoEn: Date.now() }),
+    [],
+  );
 
   return { ...estado, ponerAlDia, consultarDeNuevo };
 }

@@ -246,6 +246,23 @@ class PerfilTest extends TestCase
         $this->assertSame(['99.00', false], [$servicio->fresh()->precio, $servicio->fresh()->activo]);
     }
 
+    #[TestDox('perfil-lavanderia-E19: el lavado en seco se llama también tintorería (C-309)')]
+    public function test_perfil_lavanderia_e19_el_lavado_en_seco_se_llama_tambien_tintoreria(): void
+    {
+        $this->seed([PlazasDePruebaSeeder::class, LavanderiasDePruebaSeeder::class]);
+        $lavanderia = Lavanderia::query()
+            ->whereHas('servicios.tipo', fn ($tipo) => $tipo->where('codigo', TipoServicio::SECO))
+            ->firstOrFail();
+
+        $servicios = $this->pedirComoUsuario($this->direccion($lavanderia))->assertOk()->json('lavanderia.servicios');
+        $seco = collect($servicios)->firstWhere('codigo', TipoServicio::SECO);
+
+        $this->assertSame('Lavado en seco (tintorería)', $seco['nombre']);
+        $this->assertSame(['codigo' => 'kg', 'nombre' => 'kilo'], $seco['unidad']);
+        // El mismo tipo del contrato: el código no cambia y sigue siendo uno solo.
+        $this->assertSame(1, TipoServicio::query()->where('codigo', TipoServicio::SECO)->count());
+    }
+
     #[TestDox('perfil-lavanderia-E07: sin calificaciones, el promedio llega vacío y no en cero, y el número es 0')]
     public function test_perfil_lavanderia_e07_sin_calificaciones_el_promedio_llega_vacio(): void
     {

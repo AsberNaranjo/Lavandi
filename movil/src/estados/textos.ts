@@ -3,13 +3,42 @@
 // a12-seguimiento de la Propuesta 04.
 import { fechaEnTexto } from '../agenda/textos';
 import type { PasoALaVista } from './seguimiento';
+import { CADA_CUANTO_SE_CONSULTA_MS } from './useConsultaPeriodica';
 
 export const TEXTOS_DEL_SEGUIMIENTO = {
   encabezado: 'Tu pedido',
   cargando: 'Cargando tu pedido…',
   // Bajo cada estado al que el pedido todavía no llega, en lugar de su hora, como en la imagen a12-seguimiento.
   pendiente: 'Pendiente',
+  // El título de la lista de los cinco, debajo de la barra (estados-E33).
+  detalle: 'Detalle',
 } as const;
+
+/**
+ * La frase de cada uno de los cinco, debajo de la barra (estados-E33). Las aprobó Arthur (C-309). El pedido que espera
+ * su pago, el rechazado y el cancelado no llevan frase.
+ */
+const FRASE_DEL_ESTADO: Readonly<Record<string, string>> = {
+  confirmado: 'Tu pedido está confirmado. Pasaremos por tu ropa en la hora que elegiste.',
+  recolectado: 'Ya recogimos tu ropa. Va camino a la lavandería.',
+  en_proceso: 'La lavandería está lavando tu ropa.',
+  listo: 'Tu ropa está lista. Pronto sale a entregarse.',
+  entregado: 'Entregamos tu ropa. Gracias por tu pedido.',
+};
+
+/** La frase del estado actual, o null si ese estado no lleva (estados-E33). */
+export function fraseDelEstado(codigo: string): string | null {
+  return FRASE_DEL_ESTADO[codigo] ?? null;
+}
+
+/**
+ * "Actualizado hace 10 s · se consulta cada 30 s": hace cuánto llegó la última consulta; pasado el minuto, en minutos
+ * (estados-E34). Cada cuánto se consulta sale de ADR-0007.
+ */
+export function actualizadoHace(segundos: number): string {
+  const cuanto = segundos < 60 ? `${segundos} s` : `${Math.floor(segundos / 60)} min`;
+  return `Actualizado hace ${cuanto} · se consulta cada ${CADA_CUANTO_SE_CONSULTA_MS / 1000} s`;
+}
 
 /** "Pedido 7KQ2M9XA": el folio del pedido, arriba del seguimiento. */
 export function pedidoConFolio(folio: string): string {

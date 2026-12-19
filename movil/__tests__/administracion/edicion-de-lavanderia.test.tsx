@@ -169,7 +169,7 @@ describe('administracion-app-E14: editar una lavandería', () => {
       expect(screen.queryByText(/Puedes tener hasta|puedes recolectar|Tu lavandería/)).not.toBeOnTheScreen();
 
       // El lavado en seco, al final de los servicios, con su interruptor y su precio por kilo, como los otros dos.
-      expect(screen.getByRole('switch', { name: 'Lavado en seco' })).not.toBeChecked();
+      expect(screen.getByRole('switch', { name: 'Lavado en seco (tintorería)' })).not.toBeChecked();
       expect(screen.queryByTestId('lavado-en-seco')).not.toBeOnTheScreen();
       expect(screen.queryByText('La app no lo ofrece mientras no se fije su unidad.')).not.toBeOnTheScreen();
 

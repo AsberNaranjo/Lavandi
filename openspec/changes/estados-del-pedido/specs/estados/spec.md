@@ -346,3 +346,34 @@ sandbox de Stripe, la pasarela por la Orden de Cambio (C-254, C-277; ADR-0024): 
 Criterio: A43-2
 
 SIN RESPUESTA — bloquea: estados-E22 (DD-012; DD-055 y DD-079, por la pantalla de pago, pago-E02; DD-014 y DD-022; DD-069 en iPhone)
+
+### Requirement: El seguimiento como en la presentación
+
+El seguimiento DEBE (MUST) mostrar, arriba de los cinco estados, una barra con un tramo por estado y una frase del
+estado actual, y DEBE (MUST) decir hace cuánto se consultó el pedido por última vez y cada cuánto se consulta. La barra
+repite lo que dice la lista, así que el lector de pantalla no la lee. Son las piezas de la imagen "Ve en qué va su
+pedido" de la presentación para lavanderías socias, que Arthur pidió agregar (C-309).
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo A #12, y `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3`
+· C → C-309 (`acta-2026-12-18-repartidores-de-la-lavanderia.md`, rama `repartidores-de-la-lavanderia/lavandi`)
+
+#### Scenario: estados-E33 — La barra y la frase del estado actual
+
+- **DADO** un pedido del usuario en uno de los cinco estados
+- **CUANDO** el usuario abre su seguimiento
+- **ENTONCES** arriba de la lista ve una barra con un tramo por estado, cada uno con su nombre debajo: los cumplidos en
+  verde y con palomita, el actual en el color de su estado y los pendientes en gris
+- **Y** debajo de la barra, la frase del estado actual: "Tu pedido está confirmado. Pasaremos por tu ropa en la hora que
+  elegiste.", "Ya recogimos tu ropa. Va camino a la lavandería.", "La lavandería está lavando tu ropa.", "Tu ropa está
+  lista. Pronto sale a entregarse." o "Entregamos tu ropa. Gracias por tu pedido."
+- **Y** el pedido que espera su pago, el rechazado y el cancelado no llevan frase
+- **Y** el lector de pantalla no lee la barra: la lista de los cinco ya dice lo mismo
+
+#### Scenario: estados-E34 — Hace cuánto se consultó
+
+- **DADO** el seguimiento de un pedido abierto en la app
+- **CUANDO** llega la consulta del pedido y pasan los segundos
+- **ENTONCES** la tarjeta dice "Actualizado hace 0 s · se consulta cada 30 s", y los segundos cuentan desde la última
+  consulta que llegó
+- **Y** con cada consulta que llega vuelve a "hace 0 s"
+- **Y** si una consulta no llega, sigue contando desde la última que sí llegó; pasado el minuto, en minutos: "hace 1 min"

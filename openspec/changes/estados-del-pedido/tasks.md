@@ -49,6 +49,11 @@
 
 - [x] 8.1 estados-E24 y estados-E20: la hora del seguimiento lleva su día cuando no es de hoy en la plaza, y el pedido cancelado muestra lo que ocurrió y "Cancelado" al final, sin "Pendiente" (decisión del 2026-12-15) — test: `movil/__tests__/estados/seguimiento.test.tsx` y `cancelacion.test.tsx` — tamaño S
 
+## 9. Como la lámina de la presentación (C-309)
+
+- [x] 9.1 estados-E33: arriba de la lista de los cinco, la barra con un tramo por estado y su nombre (verde y con palomita los cumplidos, el color del estado el actual, gris los pendientes), oculta para el lector de pantalla, y la frase del estado actual que aprobó Arthur; el título "Detalle" sobre la lista (`movil/src/piezas/SeguimientoDelPedido.tsx`, `movil/src/estados/textos.ts`) — test: `movil/__tests__/estados/seguimiento.test.tsx` — tamaño S
+- [x] 9.2 estados-E34: "Actualizado hace N s · se consulta cada 30 s", que cuenta cada segundo desde la última consulta que llegó y pasa a minutos pasado el minuto (`actualizadoEn` en `movil/src/estados/useSeguimiento.ts`) — test: `movil/__tests__/estados/consulta-periodica.test.tsx` y `movil/__tests__/estados/seguimiento.test.tsx` — tamaño S
+
 Cada tarea va en rojo, verde y refactor: primero el test que falla, con el identificador del escenario en su nombre; luego el código mínimo; luego la limpieza. Tamaños de S-006: S = 2 h, M = 5 h, L = 12 h.
 
 ## Horas

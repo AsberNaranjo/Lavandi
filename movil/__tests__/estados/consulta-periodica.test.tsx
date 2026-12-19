@@ -278,3 +278,44 @@ describe('estados-E16: la consulta corre solo con la pantalla visible', () => {
     expect(consultasDelPedido()).toBe(1);
   });
 });
+
+// Spec: estados-E34 (C-309). La tarjeta dice hace cuánto llegó la última consulta y cada cuánto se consulta.
+describe('estados-E34: hace cuánto se consultó', () => {
+  /** Lo que dice la tarjeta sobre la última consulta. */
+  function actualizado() {
+    return screen.getByTestId('actualizado');
+  }
+
+  test.each(PLATAFORMAS)(
+    'estados-E34 — (%s) los segundos cuentan desde la última consulta que llegó, y cada consulta que llega vuelve a 0',
+    async (plataforma) => {
+      await abrirElSeguimiento(plataforma);
+      expect(actualizado()).toHaveTextContent('Actualizado hace 0 s · se consulta cada 30 s');
+
+      await pasan(10_000);
+      expect(actualizado()).toHaveTextContent('Actualizado hace 10 s · se consulta cada 30 s');
+
+      await pasan(20_000);
+      expect(consultasDelPedido()).toBe(2);
+      expect(actualizado()).toHaveTextContent('Actualizado hace 0 s · se consulta cada 30 s');
+    },
+  );
+
+  test('estados-E34 — si una consulta no llega, sigue contando desde la última que sí llegó', async () => {
+    await abrirElSeguimiento('android');
+
+    enElServidor = 'sin-conexion';
+    await pasan(TREINTA_SEGUNDOS);
+    expect(await screen.findByText(MENSAJES.sinConexion)).toBeOnTheScreen();
+    expect(actualizado()).toHaveTextContent('Actualizado hace 30 s · se consulta cada 30 s');
+
+    await pasan(TREINTA_SEGUNDOS);
+    // Pasado el minuto, en minutos.
+    expect(actualizado()).toHaveTextContent('Actualizado hace 1 min · se consulta cada 30 s');
+
+    enElServidor = 'recolectado';
+    await pasan(TREINTA_SEGUNDOS);
+    expect(await estadoActual('Recolectado')).toBeOnTheScreen();
+    expect(actualizado()).toHaveTextContent('Actualizado hace 0 s · se consulta cada 30 s');
+  });
+});
