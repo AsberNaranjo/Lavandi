@@ -10,7 +10,9 @@
 // asigna (entregado, rechazado por la lavandería o cancelado) lo dice y no ofrece ningún botón.
 //
 // Mientras no llega la respuesta, "Cargando los repartidores…"; si no llega, los mensajes generales de la app e "Intentar
-// de nuevo". Colores y medidas de theme.ts (ADR-0013); sin librería ni íconos.
+// de nuevo". Colores y medidas de theme.ts (ADR-0013); sin librería ni íconos. La lavandería la pide en la columna de
+// lectura, que en una tableta va centrada y de 640 dp como máximo (pedidos-lavanderia-E20; C-314 y C-318); la
+// administración la deja como estaba.
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { pedidoConFolio } from '../estados/textos';
@@ -35,6 +37,8 @@ interface Propiedades<P extends PedidoQueSeAsigna> {
   alRegresar: () => void;
   /** Lo que dice la pantalla si no hay a quién asignar, con el texto de cada módulo. */
   sinRepartidores: string;
+  /** En una tableta, el contenido en la columna de lectura (src/piezas/Pantalla.tsx). */
+  columnaDeLectura?: boolean;
 }
 
 export function PantallaDeAsignacion<P extends PedidoQueSeAsigna>({
@@ -42,12 +46,13 @@ export function PantallaDeAsignacion<P extends PedidoQueSeAsigna>({
   alAsignar,
   alRegresar,
   sinRepartidores,
+  columnaDeLectura = false,
 }: Propiedades<P>) {
   const { asignacion, falla, enviando, aviso, consultarDeNuevo, elegir } = useAsignacion(fuentes, alAsignar);
   const pedido = asignacion?.pedido ?? null;
 
   return (
-    <Pantalla desplazable encabezado={{ titulo: TEXTOS.titulo, alRegresar }}>
+    <Pantalla desplazable columnaDeLectura={columnaDeLectura} encabezado={{ titulo: TEXTOS.titulo, alRegresar }}>
       {pedido ? <ElPedido pedido={pedido} /> : null}
       {asignacion === null && falla === null ? (
         <View style={estilos.cargando}>

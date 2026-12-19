@@ -9,7 +9,8 @@
 // fotos solo con la cámara, de una al máximo que da el servidor, y "Terminar", que manda Recolectado y las fotos juntos.
 // Al marcarlo, la app vuelve a la lista, con el pedido en Recolectado; si algo falla, el pedido no cambia y las fotos se
 // quedan. "Regresar" vuelve a la lista sin marcar nada. No tiene mock ni componente en el design system: se arma con las
-// piezas y los tokens (ADR-0013).
+// piezas y los tokens (ADR-0013). En una tableta (600 dp o más), el pedido va a la izquierda y las fotos a la derecha; en
+// un celular, uno debajo del otro (pedidos-lavanderia-E20 y E21; C-314 y C-318).
 import { useLocalSearchParams } from 'expo-router';
 
 import { TEXTOS_DE_LA_RECOLECCION } from '../../../../src/estados/fotosDeEvidencia';
@@ -17,6 +18,7 @@ import { useRegresar } from '../../../../src/navegacion/regresar';
 import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../../../src/pedidos-lavanderia/rutas';
 import { useRecoleccionDeLaLavanderia } from '../../../../src/pedidos-lavanderia/useRecoleccionDeLaLavanderia';
 import { Pantalla } from '../../../../src/piezas/Pantalla';
+import { ParDeColumnas } from '../../../../src/piezas/ParDeColumnas';
 import { RecoleccionConFotos } from '../../../../src/piezas/RecoleccionConFotos';
 import { TarjetaDePedidoDeLavanderia } from '../../../../src/piezas/TarjetaDePedidoDeLavanderia';
 
@@ -27,8 +29,10 @@ export default function RecoleccionDelPedido() {
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS_DE_LA_RECOLECCION.titulo, alRegresar: regresar }}>
-      {pedido ? <TarjetaDePedidoDeLavanderia pedido={pedido} /> : null}
-      <RecoleccionConFotos {...recoleccion} alTerminar={regresar} />
+      <ParDeColumnas
+        izquierda={pedido ? <TarjetaDePedidoDeLavanderia pedido={pedido} /> : null}
+        derecha={<RecoleccionConFotos {...recoleccion} alTerminar={regresar} />}
+      />
     </Pantalla>
   );
 }

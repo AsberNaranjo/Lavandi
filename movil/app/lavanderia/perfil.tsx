@@ -15,6 +15,8 @@
 //
 // La composición es la de la imagen b06-perfil de la Propuesta 04, con el encabezado y "Regresar" de las demás
 // pantallas. Del mock no entran el cupo por ventana ("Sin cupo", DD-099) ni lo que ve una lavandería suspendida (DD-104).
+// En una tableta, el formulario y el botón van en la columna de lectura, de 640 dp como máximo (alta-lavanderias-E38;
+// C-314).
 import { useEffect, useRef, useState, type SetStateAction } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -120,6 +122,7 @@ export default function PerfilYHorarios() {
   return (
     <Pantalla
       desplazable
+      columnaDeLectura
       encabezado={{ titulo: TEXTOS.perfilYHorarios, alRegresar: regresar }}
       acciones={
         edicion ? (

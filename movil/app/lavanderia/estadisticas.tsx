@@ -9,7 +9,9 @@
 // estadísticas del repartidor, con la calificación promedio como la da el servidor (historial-lavanderia-E08; C-200; M12
 // de la auditoría del 2026-12-07) y el ingreso total de sus pedidos entregados: lo cobrado, la comisión de la plataforma
 // y lo que le queda (historial-lavanderia-E07; lecturas provisionales de DD-020 y DD-013). Del mock no entra la
-// actividad por día de la semana (proposal.md, "Fuera del contrato").
+// actividad por día de la semana (proposal.md, "Fuera del contrato"). En una tableta (600 dp o más), la tarjeta va en la
+// columna de lectura, centrada y de 640 dp como máximo; en un celular, a todo el ancho (historial-lavanderia-E09;
+// C-314 y C-318).
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
@@ -34,7 +36,7 @@ export default function EstadisticasDeLaLavanderia() {
   const estado = useLecturaDeLaLavanderia(consultarEstadisticasDeLaLavanderia);
 
   return (
-    <Pantalla desplazable encabezado={{ titulo: TEXTOS.estadisticas, alRegresar: regresar }}>
+    <Pantalla desplazable columnaDeLectura encabezado={{ titulo: TEXTOS.estadisticas, alRegresar: regresar }}>
       {estado.fase === 'cargando' ? (
         <View style={estilos.cargando}>
           <ActivityIndicator color={color.semantico.accion} />

@@ -24,6 +24,8 @@
 //
 // "Cerrar sesión" va abajo, con la confirmación de la app (registro-E13). La composición sigue las imágenes del Módulo
 // B de la Propuesta 04: el título a la izquierda y las tarjetas debajo.
+// En una tableta (600 dp o más), las tarjetas van en dos columnas, con sus mismos datos y botones
+// (pedidos-lavanderia-E20; C-314 y C-318); en un celular, una debajo de otra (pedidos-lavanderia-E21).
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -44,6 +46,7 @@ import { Enlace } from '../../../src/piezas/Enlace';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
+import { Rejilla } from '../../../src/piezas/Rejilla';
 import { TarjetaDePedidoDeLavanderia } from '../../../src/piezas/TarjetaDePedidoDeLavanderia';
 import { Titulo } from '../../../src/piezas/Titulo';
 import { CerrarSesion } from '../../../src/sesion/CerrarSesion';
@@ -83,21 +86,23 @@ export default function PedidosDeLaLavanderia() {
         </View>
       ) : null}
       {pedidos?.length === 0 ? <Parrafo alineacion="inicio">{TEXTOS.sinPedidos}</Parrafo> : null}
-      {pedidos?.map((pedido) => (
-        <TarjetaDePedidoDeLavanderia
-          key={pedido.id_publico}
-          pedido={pedido}
-          enviando={acciones.enviandoEl(pedido)}
-          alAceptar={() => acciones.aceptar(pedido)}
-          alRechazar={() => router.push(rutaDelRechazo(pedido.id_publico))}
-          alAsignar={() => router.push(rutaDeLaAsignacion(pedido.id_publico))}
-          alAvanzar={() =>
-            pedido.siguiente?.estado === ESTADO_RECOLECTADO
-              ? router.push(rutaDeLaRecoleccion(pedido.id_publico))
-              : acciones.avanzar(pedido)
-          }
-        />
-      ))}
+      <Rejilla>
+        {pedidos?.map((pedido) => (
+          <TarjetaDePedidoDeLavanderia
+            key={pedido.id_publico}
+            pedido={pedido}
+            enviando={acciones.enviandoEl(pedido)}
+            alAceptar={() => acciones.aceptar(pedido)}
+            alRechazar={() => router.push(rutaDelRechazo(pedido.id_publico))}
+            alAsignar={() => router.push(rutaDeLaAsignacion(pedido.id_publico))}
+            alAvanzar={() =>
+              pedido.siguiente?.estado === ESTADO_RECOLECTADO
+                ? router.push(rutaDeLaRecoleccion(pedido.id_publico))
+                : acciones.avanzar(pedido)
+            }
+          />
+        ))}
+      </Rejilla>
       <MensajeDeError texto={mensajeDeLaLista && mensajeDeLaLista !== acciones.aviso ? mensajeDeLaLista : undefined} />
     </Pantalla>
   );

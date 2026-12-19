@@ -13,7 +13,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { renderRouter } from 'expo-router/testing-library';
 import * as Location from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { olvidarMunicipios } from '../../src/direcciones/useMunicipios';
@@ -384,6 +384,22 @@ export interface Peticion {
 export type Interceptor = (peticion: Peticion) => unknown;
 
 const RUTA_DEL_SOCIO = '/socio/lavanderias';
+
+/** El ancho de la ventana de un celular y el de una tableta en vertical, en dp (C-314 y C-318). */
+export const ANCHO_DE_CELULAR = 390;
+export const ANCHO_DE_TABLETA = 800;
+
+// La ventana de Jest, antes de que las pruebas de la lavandería la cambien: 750 de ancho.
+const VENTANA_ORIGINAL = Dimensions.get('window');
+
+/**
+ * Pone la ventana de ese ancho, como la de un celular o la de una tableta en vertical. Se llama antes de abrir la app:
+ * las pantallas leen el ancho al dibujarse.
+ */
+export function ponerElAnchoDeLaPantalla(ancho: number): void {
+  const ventana = { ...VENTANA_ORIGINAL, width: ancho, height: ancho === ANCHO_DE_TABLETA ? 1280 : 844 };
+  Dimensions.set({ window: ventana, screen: ventana });
+}
 
 /** El servidor simulado, con los pedidos y la lavandería de la cuenta, y lo que la app le pidió. */
 export class ServidorDeLaLavanderia {
@@ -868,6 +884,9 @@ export function usarElServidorSimulado<Servidor extends ServidorSimulado>(
  */
 export function usarElServidorDeLaLavanderia(nombre: string): () => ServidorDeLaLavanderia {
   const servidor = usarElServidorSimulado(nombre, (base) => new ServidorDeLaLavanderia(base));
+  // Las pantallas del Módulo B se acomodan al ancho (C-314): cada prueba empieza en un celular, salvo que diga otra cosa.
+  beforeEach(() => ponerElAnchoDeLaPantalla(ANCHO_DE_CELULAR));
+  afterEach(() => Dimensions.set({ window: VENTANA_ORIGINAL, screen: VENTANA_ORIGINAL }));
   // Aceptar y los botones piden su confirmación (estados-E27 y pedidos-lavanderia-E19): la persona confirma, salvo que
   // la prueba diga otra cosa.
   usarLosDialogosDeLosPedidos();

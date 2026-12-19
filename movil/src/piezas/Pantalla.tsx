@@ -13,6 +13,10 @@
 //
 // Y si el contenido se achica con la pantalla ya recorrida, como la lista del repartidor al entregar su último pedido,
 // regresa hasta donde queda contenido: Android la dejaba recorrida, con el título fuera de la vista.
+//
+// En una tableta, la pantalla que lo pide pone su contenido y sus botones fijos en una columna centrada de lectura; el
+// encabezado sigue a todo el ancho, como una barra (C-314 y C-318; openspec/changes/pedidos-de-la-lavanderia/design.md,
+// "La tableta"). En un celular no cambia nada.
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   Keyboard,
@@ -28,6 +32,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ANCHO_DE_LECTURA, usePantallaAncha } from '../tema/ancho';
 import { color, espaciado } from '../tema/theme';
 import { Encabezado } from './Encabezado';
 
@@ -44,6 +49,8 @@ interface Props {
   acciones?: ReactNode;
   /** El desplazamiento de una pantalla desplazable, para llevar la vista a un campo, como al primero con error (C-295). */
   desplazamiento?: Ref<ComponentRef<typeof ScrollView>>;
+  /** En una tableta, el contenido y los botones fijos en una columna centrada de lectura (C-314). */
+  columnaDeLectura?: boolean;
 }
 
 // Lo que queda entre el campo con el foco y el borde de arriba del teclado.
@@ -130,8 +137,10 @@ export function Pantalla({
   encabezado,
   acciones,
   desplazamiento,
+  columnaDeLectura = false,
 }: Props) {
   const propio = useDesplazamiento(desplazable);
+  const enColumna = usePantallaAncha() && columnaDeLectura;
   // La misma función en cada vista, para que React no vacíe y vuelva a llenar las dos refs cada vez.
   const propia = propio.desplazamiento;
   const refDelDesplazamiento = useMemo(() => enLasDos(propia, desplazamiento), [propia, desplazamiento]);
@@ -141,6 +150,7 @@ export function Pantalla({
         estilos.contenido,
         encabezado ? estilos.bajoElEncabezado : null,
         desplazable ? estilos.crece : estilos.ocupa,
+        enColumna ? estilos.columna : null,
         { justifyContent: justificar },
       ]}
       testID="contenido"
@@ -171,7 +181,7 @@ export function Pantalla({
           contenido
         )}
         {acciones ? (
-          <View style={estilos.acciones} testID="acciones">
+          <View style={[estilos.acciones, enColumna ? estilos.columna : null]} testID="acciones">
             {acciones}
           </View>
         ) : null}
@@ -195,6 +205,11 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espaciado[4],
     paddingVertical: espaciado[5],
     gap: espaciado[4],
+  },
+  columna: {
+    width: '100%',
+    maxWidth: ANCHO_DE_LECTURA,
+    alignSelf: 'center',
   },
   bajoElEncabezado: {
     paddingTop: espaciado[3],

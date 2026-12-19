@@ -12,7 +12,9 @@
 // si espera el alta del panel es DD-053 (alta-lavanderias-E11 y E12): el servidor la deja en `pendiente`.
 //
 // La composición es la de la imagen b01-registro de la Propuesta 04: el título a la izquierda y los datos por secciones;
-// "Enviar registro" y "Cerrar sesión" abajo, fijos, como en las demás primeras pantallas de un módulo.
+// "Enviar registro" y "Cerrar sesión" abajo, fijos, como en las demás primeras pantallas de un módulo. En una tableta
+// (600 dp o más), el formulario y los botones van en la columna de lectura, centrada y de 640 dp como máximo; en un
+// celular, a todo el ancho (alta-lavanderias-E38; C-314 y C-318).
 import { useRef, useState } from 'react';
 
 import { registrarLavanderia } from '../../src/alta-lavanderias/api';
@@ -70,6 +72,7 @@ export default function RegistroDeLaLavanderia() {
   return (
     <Pantalla
       desplazable
+      columnaDeLectura
       acciones={
         <>
           <Boton ocupado={enviando} onPress={() => void enviar()}>
