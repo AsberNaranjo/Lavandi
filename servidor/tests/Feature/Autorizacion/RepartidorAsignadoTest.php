@@ -107,8 +107,8 @@ class RepartidorAsignadoTest extends TestCase
     public function test_autorizacion_e11_la_lista_y_el_historial_del_primero_solo_traen_lo_suyo(): void
     {
         $this->assertSame([$this->delPrimero->id_publico], $this->idsDeLaListaDelRepartidor($this->listaDelRepartidor($this->primero)->assertOk()));
-        $this->historialDelRepartidor($this->primero)->assertOk()->assertExactJson(['pedidos' => []]);
-        $this->estadisticasDelRepartidor($this->primero)->assertOk()->assertExactJson(['entregas_del_dia' => 0, 'entregas_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+        $this->historialDelRepartidor($this->primero)->assertOk()->assertExactJson(['pedidos' => [], 'de_una_lavanderia' => false]);
+        $this->estadisticasDelRepartidor($this->primero)->assertOk()->assertExactJson(['entregas_del_dia' => 0, 'entregas_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 0, 'de_una_lavanderia' => false]);
 
         // El segundo sí ve los suyos: la prueba no pasa en vacío.
         $this->assertEqualsCanonicalizing(
@@ -119,7 +119,7 @@ class RepartidorAsignadoTest extends TestCase
             [$this->entregaDelSegundo->id_publico],
             array_column($this->historialDelRepartidor($this->segundo)->assertOk()->json('pedidos'), 'id_publico'),
         );
-        $this->estadisticasDelRepartidor($this->segundo)->assertOk()->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+        $this->estadisticasDelRepartidor($this->segundo)->assertOk()->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 1, 'de_una_lavanderia' => false]);
     }
 
     #[TestDox('autorizacion-E11: una ruta del Módulo C que devolviera los pedidos sin asignar hace fallar el barrido, que nombra la ruta, el rol y el dato')]

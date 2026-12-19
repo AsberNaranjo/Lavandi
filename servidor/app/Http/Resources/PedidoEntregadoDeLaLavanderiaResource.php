@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
  *
  * El monto es el del pedido con la regla de App\Comisiones\ComisionesDeLosPedidos: lo cobrado del lavado sin el envío,
  * el porcentaje de comisión congelado al confirmar el pago, la comisión y lo que le queda a la lavandería. Son lecturas
- * provisionales de DD-020 y DD-013 (las DD siguen abiertas). El historial del repartidor no lo lleva: su monto espera
- * DD-019.
+ * provisionales de DD-020 y DD-013 (las DD siguen abiertas). El historial del repartidor lleva otro, el suyo: la tarifa
+ * por entrega (PedidoEntregadoDelRepartidorResource).
  *
  * Espera el pedido leído además con Pedido::conSuComision(), que trae lavado, comision y neto.
  *

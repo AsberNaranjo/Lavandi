@@ -69,7 +69,7 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDelRepartidor($repartidor)
             ->assertOk()
-            ->assertExactJson(['entregas_del_dia' => 2, 'entregas_de_la_semana' => 5, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['entregas_del_dia' => 2, 'entregas_de_la_semana' => 5, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 6, 'de_una_lavanderia' => false]);
     }
 
     #[TestDox('repartidor-E28: solo cuenta las suyas y completadas: ni las de otro repartidor ni la que él sigue llevando')]
@@ -91,8 +91,8 @@ class EstadisticasTest extends TestCase
 
         $this->elRelojEn('2026-12-03 20:00');
 
-        $this->estadisticasDelRepartidor($repartidor)->assertOk()->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
-        $this->estadisticasDelRepartidor($otro)->assertOk()->assertExactJson(['entregas_del_dia' => 2, 'entregas_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+        $this->estadisticasDelRepartidor($repartidor)->assertOk()->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 1, 'de_una_lavanderia' => false]);
+        $this->estadisticasDelRepartidor($otro)->assertOk()->assertExactJson(['entregas_del_dia' => 2, 'entregas_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 2, 'de_una_lavanderia' => false]);
     }
 
     #[TestDox('repartidor-E28: la semana va de lunes a domingo en la hora de la plaza: el domingo cuenta en su semana, y el lunes a las 00:30 empieza otra')]
@@ -107,13 +107,13 @@ class EstadisticasTest extends TestCase
         $this->elRelojEn('2026-12-06 23:30');
         $this->estadisticasDelRepartidor($repartidor)
             ->assertOk()
-            ->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 2, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 2, 'de_una_lavanderia' => false]);
 
         // El lunes a las 00:30 de la plaza (06:30 en UTC) empieza la semana: ninguna es de ella.
         $this->elRelojEn('2026-12-07 00:30');
         $this->estadisticasDelRepartidor($repartidor)
             ->assertOk()
-            ->assertExactJson(['entregas_del_dia' => 0, 'entregas_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['entregas_del_dia' => 0, 'entregas_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 2, 'de_una_lavanderia' => false]);
     }
 
     #[TestDox('repartidor-E28: el día se cuenta en la zona horaria de la plaza del repartidor, aunque sea otra que la de la plaza de prueba')]
@@ -137,7 +137,7 @@ class EstadisticasTest extends TestCase
 
         $this->estadisticasDelRepartidor($repartidor)
             ->assertOk()
-            ->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['entregas_del_dia' => 1, 'entregas_de_la_semana' => 1, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 1, 'de_una_lavanderia' => false]);
     }
 
     #[TestDox('repartidor-E28: sin entregas, los dos en 0; un repartidor pendiente o suspendido recibe el rechazo de la API: el pendiente, con su estado; el suspendido no pasa ninguna ruta (DD-104)')]
@@ -145,7 +145,7 @@ class EstadisticasTest extends TestCase
     {
         $this->estadisticasDelRepartidor($this->repartidorActivo())
             ->assertOk()
-            ->assertExactJson(['entregas_del_dia' => 0, 'entregas_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0]);
+            ->assertExactJson(['entregas_del_dia' => 0, 'entregas_de_la_semana' => 0, 'calificacion_promedio' => null, 'numero_de_calificaciones' => 0, 'ingreso_acumulado' => '0.00', 'entregas_sin_monto' => 0, 'de_una_lavanderia' => false]);
 
         $this->estadisticasDelRepartidor(Repartidor::factory()->pendiente()->create())->assertForbidden()->assertJsonPath('estado', Repartidor::PENDIENTE);
         $this->estadisticasDelRepartidor(Repartidor::factory()->en($this->plaza)->suspendido()->create())

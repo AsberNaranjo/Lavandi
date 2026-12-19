@@ -78,6 +78,8 @@ class HistorialDeEntregasTest extends TestCase
                     'entregado_en' => '2026-12-04T01:30:00Z',
                     'fecha' => '2026-12-03',
                     'calificacion' => null,
+                    // Su plaza no tiene tarifa por entrega: sin monto (repartidor-E46).
+                    'monto_de_la_entrega' => null,
                 ],
                 [
                     'id_publico' => $martes->id_publico,
@@ -85,8 +87,9 @@ class HistorialDeEntregasTest extends TestCase
                     'entregado_en' => '2026-12-01T19:00:00Z',
                     'fecha' => '2026-12-01',
                     'calificacion' => null,
+                    'monto_de_la_entrega' => null,
                 ],
-            ]]);
+            ], 'de_una_lavanderia' => false]);
 
         // El otro, solo la suya.
         $this->historialDelRepartidor($otro)
@@ -104,7 +107,7 @@ class HistorialDeEntregasTest extends TestCase
     #[TestDox('repartidor-E25: sin entregas completadas, el historial llega vacío; sin el rol de repartidor, o pendiente, la API lo rechaza')]
     public function test_repartidor_e25_vacio_y_sin_acceso(): void
     {
-        $this->historialDelRepartidor($this->repartidorActivo())->assertOk()->assertExactJson(['pedidos' => []]);
+        $this->historialDelRepartidor($this->repartidorActivo())->assertOk()->assertExactJson(['pedidos' => [], 'de_una_lavanderia' => false]);
 
         foreach ([Rol::USUARIO, Rol::LAVANDERIA] as $rol) {
             $this->comoRepartidor(Usuario::factory()->conRol($rol)->create())->getJson('/api/repartidor/historial')
