@@ -34,6 +34,7 @@ let permiso: Estado = AuthorizationStatus.AUTHORIZED;
 let alPedir: Estado = AuthorizationStatus.AUTHORIZED;
 const renovaciones = new Set<Escucha<string>>();
 const mensajes = new Set<Escucha<MensajeRemoto>>();
+const avisosTocados = new Set<Escucha<MensajeRemoto>>();
 
 export const getMessaging = jest.fn(() => MENSAJERIA);
 
@@ -50,6 +51,13 @@ export const onMessage = jest.fn((_mensajeria: unknown, escucha: Escucha<Mensaje
   mensajes.add(escucha);
   return () => {
     mensajes.delete(escucha);
+  };
+});
+
+export const onNotificationOpenedApp = jest.fn((_mensajeria: unknown, escucha: Escucha<MensajeRemoto>) => {
+  avisosTocados.add(escucha);
+  return () => {
+    avisosTocados.delete(escucha);
   };
 });
 
@@ -85,6 +93,13 @@ export function __mensaje(mensaje: MensajeRemoto): void {
   }
 }
 
+/** Solo para las pruebas: la persona toca un aviso con la app al fondo, y el teléfono la trae al frente. */
+export function __tocarElAviso(mensaje: MensajeRemoto): void {
+  for (const escucha of [...avisosTocados]) {
+    escucha(mensaje);
+  }
+}
+
 /** Solo para las pruebas: el permiso de avisos que tiene la app en el teléfono. */
 export function __permiso(estado: Estado): void {
   permiso = estado;
@@ -107,11 +122,13 @@ export function __reiniciar(): void {
   alPedir = AuthorizationStatus.AUTHORIZED;
   renovaciones.clear();
   mensajes.clear();
+  avisosTocados.clear();
   for (const funcion of [
     getMessaging,
     getToken,
     onTokenRefresh,
     onMessage,
+    onNotificationOpenedApp,
     setBackgroundMessageHandler,
     hasPermission,
     requestPermission,

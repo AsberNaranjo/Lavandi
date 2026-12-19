@@ -9,7 +9,7 @@
 // Se abre la app real con la sesión de una cuenta de repartidor activo, en iPhone y en Android, con el servidor simulado
 // con el contrato de GET /api/repartidor/pedidos (__tests__/apoyo/repartidor.ts). Quién asigna el pedido espera DD-014
 // (repartidor-E13): la oferta la siembra la prueba en el servidor, como la fábrica en las pruebas del servidor. El aviso
-// con la app cerrada espera DD-054 (repartidor-E14).
+// del pedido asignado lo prueba aviso-de-asignacion.test.tsx (repartidor-E14).
 import { router } from 'expo-router';
 import { act, screen, waitFor, within } from 'expo-router/testing-library';
 import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';

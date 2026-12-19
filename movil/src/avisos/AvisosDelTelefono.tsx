@@ -5,9 +5,14 @@
 // La cuenta de usuario, por los avisos de sus pedidos, y la de repartidor, por el aviso de un pedido que se le asigna
 // (repartidor-E14; avisos-E20; lectura provisional de DD-054, la recomendación de Claude: la DD sigue abierta). La
 // lavandería todavía no (avisos-E19): la api no registra su teléfono.
+//
+// Al tocar el aviso de un pedido asignado, el repartidor llega a la lista de sus pedidos (src/avisos/asignacion.ts).
+import { router } from 'expo-router';
 import { useEffect } from 'react';
 
+import { RUTA_DE_LOS_PEDIDOS_DEL_REPARTIDOR } from '../repartidor/rutas';
 import { useSesion } from '../sesion/ProveedorDeSesion';
+import { alTocarElAvisoDeAsignacion } from './asignacion';
 import { avisosDisponibles } from './firebase';
 import { vigilarElTelefono } from './telefono';
 
@@ -23,6 +28,13 @@ export function AvisosDelTelefono(): null {
     }
     return vigilarElTelefono(token);
   }, [estado, token, modulo]);
+
+  useEffect(() => {
+    if (estado !== 'con-sesion' || modulo !== 'repartidor' || !avisosDisponibles()) {
+      return;
+    }
+    return alTocarElAvisoDeAsignacion(() => router.dismissTo(RUTA_DE_LOS_PEDIDOS_DEL_REPARTIDOR));
+  }, [estado, modulo]);
 
   return null;
 }

@@ -145,6 +145,7 @@ sigue abierta para esa parte.
 - **DADO** un repartidor con su teléfono registrado y la app cerrada
 - **CUANDO** se le asigna un pedido
 - **ENTONCES** recibe un aviso en el teléfono con el folio del pedido, por el mismo servicio de avisos del usuario
+- **Y** al tocarlo llega a la lista de sus pedidos, con la app cerrada o al fondo
 - **Y** si la oferta ya se retiró o el repartidor ya no opera cuando sale el aviso, no se manda; sin credenciales de
   Firebase, el aviso queda en la bitácora y la asignación se guarda igual
 

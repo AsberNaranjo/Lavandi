@@ -45,7 +45,7 @@ fábrica.
 - [x] 3.2 repartidor-E04, con la lectura provisional de DD-053: la entrada al registro del repartidor en la app, con la pestaña "Repartir" de "¿Quieres pedir o repartir?" (C-256; A8 de la auditoría del 2026-12-07) — test: `movil/__tests__/registro/eleccion.test.tsx` y `movil/__tests__/repartidor/registro.test.tsx` — tamaño S
 - [x] 3.3 repartidor-E13 (en parte, C-260; lo demás, lectura provisional de DD-014): asignar un pedido a un repartidor, a mano y sin algoritmo — entró con las tareas 4.1 a 4.9 — tamaño M
 - [x] 3.4 repartidor-E14 (lectura provisional de DD-054): aviso FCM al repartidor cuando se le asigna un pedido — test: `servidor/tests/Feature/Repartidor/AvisoDeAsignacionTest.php` — tamaño S
-- [ ] 3.5 repartidor-E14 (bloqueada: DD-054): recibir el aviso y abrir la lista — test: `movil/__tests__/repartidor/aviso-de-asignacion.test.tsx` — tamaño S
+- [x] 3.5 repartidor-E14 (implementación provisional de DD-054; la DD sigue abierta): recibir el aviso y, al tocarlo, abrir la lista. Verlo en un teléfono espera las llaves de Firebase (avisos-E17) — test: `movil/__tests__/repartidor/aviso-de-asignacion.test.tsx` — tamaño S
 - [x] 3.6 repartidor-E18 (lectura provisional de DD-014): el pedido rechazado queda para asignar, con quién lo rechazó y por qué — test: `servidor/tests/Feature/Repartidor/AsignacionTest.php` — tamaño S
 - [ ] 3.7 repartidor-E22 (bloqueada: DD-022 y DD-140): mapear los estados del repartidor a los cinco del usuario en 60 s o menos — test: `servidor/tests/Feature/Repartidor/ReflejoEnElUsuarioTest.php` — tamaño S
 - [x] 3.8 repartidor-E24: desbloqueada por C-263, que con C-257 cierra DD-110 (foto obligatoria al recolectar y al entregar, solo con la cámara); entró con las tareas 1.11 y 2.10, sin tamaño propio
