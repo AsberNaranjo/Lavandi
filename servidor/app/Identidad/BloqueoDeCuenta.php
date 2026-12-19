@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Levantar el bloqueo la deja activa y sin bloqueado_en; la persona vuelve a entrar con su contraseña o con Google.
  *
- * No toca sus teléfonos registrados, sus direcciones ni sus pedidos: lo que pasa con un pedido activo es DD-016
+ * No toca sus teléfonos registrados, sus direcciones ni sus pedidos: lo que pasa con un pedido activo es DD-158
  * (administracion-E05). Quién puede bloquear a quién lo decide el componente de autorización
  * (Autorizacion::puedeBloquear()), antes de llamar aquí.
  */

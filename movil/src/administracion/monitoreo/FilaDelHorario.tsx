@@ -6,8 +6,8 @@
 // - La insignia es la de la tarjeta de pedido de la lavandería, cuadrada y con el tono que la app ya le da a cada estado
 //   operativo (colorDelEstadoOperativo()), con el nombre que da el servidor: también la del rechazado, que no va en el
 //   color de error mientras DD-103 esté abierta (NOTAS.md de la Propuesta 7, «Lo que queda abierto», punto 7).
-// - El rechazado lleva, bajo su plaza, "Qué pasa con él:" y su marca, "Por confirmar · DD-103, DD-016": sigue activo
-//   mientras esas DD no digan qué pasa con él (MonitoreoController.php:92). Lo reconoce por el código que el conteo
+// - El rechazado lleva, bajo su plaza, "Qué pasa con él:" y su marca, "Por confirmar · DD-103": sigue activo
+//   mientras esa DD no diga qué pasa con él (MonitoreoController.php:92). Lo reconoce por el código que el conteo
 //   pone aparte (ESTADO_APARTE, conteos.ts), el mismo de App\Models\EstadoPedido::RECHAZADO.
 // - El que nadie puede seguir atendiendo, porque su lavandería o su repartidor está suspendido o dado de baja, lleva bajo
 //   su plaza la insignia "Para reasignar", en el color de error, como la marca del monitoreo del panel (lectura

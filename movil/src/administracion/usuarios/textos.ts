@@ -53,9 +53,9 @@ export const TEXTOS_DE_LOS_USUARIOS = {
   sinPedidos: 'Sin pedidos.',
   /** Un pedido sin monto todavía (DD-012, DD-010): ninguna cifra. */
   sinMonto: 'Sin monto',
-  /** Lo que pasa con un pedido en curso al bloquear espera DD-016 (administracion-app-E27): la ficha lo marca. */
+  /** Lo que pasa con un pedido en curso al bloquear espera DD-158 (administracion-app-E27): la ficha lo marca. */
   pedidoEnCursoAlBloquear: 'Un pedido en curso al bloquear',
-  esperaElPedidoEnCurso: 'DD-016',
+  esperaElPedidoEnCurso: 'DD-158',
   bloquear: 'Bloquear',
   levantarElBloqueo: 'Levantar el bloqueo',
   alLevantarlo: 'Al levantarlo, vuelve a estar activo y puede iniciar sesión otra vez.',

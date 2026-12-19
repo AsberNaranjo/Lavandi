@@ -43,7 +43,7 @@ use Tests\TestCase;
  * (Soporte\SesionesDeLaApp), nunca Sanctum::actingAs(). Todo es ficticio: los montos, las fechas y las órdenes son de
  * prueba.
  *
- * Las comisiones del periodo (administracion-app-E40, DD-020), los reembolsos y ajustes (E39, DD-012 y DD-016) y la
+ * Las comisiones del periodo (administracion-app-E40, DD-020), los reembolsos y ajustes (E39, DD-012) y la
  * comisión de la pasarela (E41, DD-013) esperan su respuesta: no tienen ruta ni cifra aquí.
  *
  * Escenarios: administracion-app-E37, administracion-app-E38, administracion-app-E11, administracion-app-E06 y

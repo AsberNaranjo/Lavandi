@@ -5,7 +5,7 @@
 //
 // El Módulo D #3 pide "Consulta de usuarios activos, historial y bloqueo" (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3).
 // La app no da de alta, no edita ni borra usuarios; el filtro de usuarios activos espera DD-111 (administracion-app-E26)
-// y lo que pasa con un pedido activo al bloquear, DD-016 (administracion-app-E27). Las reglas son las del panel
+// y lo que pasa con un pedido activo al bloquear, DD-158 (administracion-app-E27). Las reglas son las del panel
 // (administracion-E01, E03 y E04): la app muestra lo que responde la API, con el contrato del comentario de
 // servidor/app/Http/Controllers/Api/Administracion/UsuariosController.php.
 //
@@ -386,7 +386,7 @@ describe('administracion-app-E25: bloquear a un usuario y levantar el bloqueo', 
       await abrirLaFicha(plataforma, ANA.id_publico);
       await screen.findByRole('header', { name: 'Ana Prueba' });
       expect(screen.queryByRole('button', { name: 'Levantar el bloqueo' })).not.toBeOnTheScreen();
-      // Lo que pasa con un pedido en curso al bloquear espera DD-016 (administracion-app-E27): la ficha lo marca.
+      // Lo que pasa con un pedido en curso al bloquear espera DD-158 (administracion-app-E27): la ficha lo marca.
       const enEspera = screen.getByTestId('bloqueo-con-pedido-en-curso');
       expect(within(enEspera).getByText('Un pedido en curso al bloquear')).toBeOnTheScreen();
       expect(within(enEspera).getByText('Todavía no está definido')).toBeOnTheScreen();

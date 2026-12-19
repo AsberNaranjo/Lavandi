@@ -8,8 +8,8 @@
 import type { EstadoDelMonitoreo, Monitoreo } from './api';
 
 /**
- * El código del estado que va aparte, bajo una línea y en neutro: el rechazado sigue activo mientras DD-103 y DD-016 no
- * digan qué pasa con él (administracion-app-E68). Es el de App\Models\EstadoPedido::RECHAZADO, el que trae
+ * El código del estado que va aparte, bajo una línea y en neutro: el rechazado sigue activo mientras DD-103 no
+ * diga qué pasa con él (administracion-app-E68). Es el de App\Models\EstadoPedido::RECHAZADO, el que trae
  * "estado.codigo" de un pedido rechazado (design.md, sección 5).
  */
 export const ESTADO_APARTE = 'rechazado';

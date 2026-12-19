@@ -99,7 +99,7 @@ export const TEXTOS_DE_LA_CONCILIACION = {
 
 /** Las DD que esperan los lugares reservados de los reportes financieros. */
 export const DD_DE_LOS_REPORTES = {
-  reembolsosYAjustes: ['DD-012', 'DD-016'],
+  reembolsosYAjustes: ['DD-012'],
   comisionesDelPeriodo: ['DD-020'],
   comisionDeLaPasarela: ['DD-013'],
 } as const;

@@ -19,7 +19,7 @@
 //
 // Lo que espera una decisión, con su marca:
 // - "Pedido rechazado que sigue activo": los pedidos de GET monitoreo con estado.codigo rechazado, "FOLIO · Plaza", con
-//   "Por confirmar · DD-103, DD-016"; abre el monitoreo. Con las cifras de la última respuesta si la consulta de cada
+//   "Por confirmar · DD-103"; abre el monitoreo. Con las cifras de la última respuesta si la consulta de cada
 //   30 s falló (P7-04); sin ninguna, "No se pudieron revisar los pedidos activos" con "Sin los pedidos activos: no se
 //   revisaron los rechazados." (P7-03).
 //

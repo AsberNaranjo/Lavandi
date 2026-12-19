@@ -28,7 +28,7 @@ use Tests\TestCase;
  * App\Finanzas\Ingresos.
  *
  * - Ingresos brutos son lo cobrado con pago confirmado por la pasarela, sin descontar reembolsos ni comisiones
- *   (administracion-E18 y E19, bloqueados por DD-012, DD-016 y DD-020).
+ *   (administracion-E18 y E19, bloqueados por DD-012 y DD-020).
  * - Por qué se agrupan las barras espera a EL CLIENTE (indicadores-E17, BR-31, DD-115): mientras, cada periodo es una
  *   barra.
  *
