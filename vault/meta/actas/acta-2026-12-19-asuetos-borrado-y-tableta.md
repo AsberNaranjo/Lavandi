@@ -63,6 +63,12 @@ A15 son las funciones F-A07, F-A11, F-A14 y F-A15 de `contrato/inventario-funcio
   asuetos de la lavandería (tarea 4.3 de `agenda-de-recoleccion`) y el Módulo B legible en tableta Android, sin
   declarar iPad (opción 1 de [[DD-157]], que sigue abierta). El resto sigue esperando: las llaves, el servidor, la
   cuenta de Apple y las respuestas del cliente.
+- C-319 (Arthur Naranjo). Enseguida: "A14 sí, del 1 al 5". Confirma la lectura de C-312: "la clasificación" es F-A14, la
+  calificación de 1 a 5 estrellas; lo que le falta es la regla de cuándo se califica (DD-107, del cliente). Y sobre
+  A11: "las de Google ya están; las de Firebase, sigo diciendo, ¿me preguntas las de producción o las que tenemos
+  ahorita locales? Porque todo lo de producción aún no está, solo está lo local". Claude revisó en ese momento, sin
+  mostrar valores, `servidor/.env` y `movil/.env`: las llaves de Google siguen vacías y los dos archivos no cambian
+  desde el 2026-12-16. Queda la pregunta 1 de abajo: dónde están las de Google.
 
 ## Decisiones tomadas en la sesión
 
