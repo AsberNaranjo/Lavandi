@@ -28,6 +28,11 @@ C-305 (`acta-2026-12-17-fotos-de-la-entrega.md`, rama `feat/repartidor-fotos-de-
   contrato (ligar también desde la app, alta y lavandería en un paso, etiqueta "Independiente") no se piden.
 - C-308 (Arthur Naranjo). Compartió `Lavandi_corregida (1).pdf`: "puedes checar este documento, creo que piden algo".
   Lo que dice el documento está abajo; no sube a grado C por estar aquí.
+- C-309 (Arthur Naranjo). Sobre la imagen "Ve en qué va su pedido" de la lámina 5, que la app no tenía igual, y las
+  cinco frases que propuso Claude para cada estado: "sí, adelante, ya tenemos que finalizar esto". Aprueba agregar al
+  seguimiento la barra de los cinco estados, la frase del estado actual con esos cinco textos y "Actualizado hace…",
+  y llamar "Lavado en seco (tintorería)" al lavado en seco (estados-E33 y E34, perfil-lavanderia-E19; rama
+  `feat/app-seguimiento-como-la-lamina`).
 
 ## La presentación corregida
 
@@ -66,6 +71,7 @@ lámina, leído de lo que se ve en cada imagen:
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
 |---|---|---|---|---|
 | 1 | Los repartidores de una lavandería se quedan como ya funcionan: se registran en la app, EL CLIENTE los da de alta y la administración los liga a su lavandería desde el panel. Sin Orden de Cambio | A, como está; B, la lavandería registra a los suyos y EL CLIENTE autoriza; C, la lavandería da el alta | Arthur (C-307) | [[DD-152]], cerrada |
+| 2 | El seguimiento lleva la barra, la frase de cada estado y hace cuánto se consultó, como la lámina 5; el lavado en seco se llama "Lavado en seco (tintorería)" | Dejarlo como estaba; agregar lo de la imagen | Arthur (C-309) | `openspec/changes/estados-del-pedido/specs/estados/spec.md`, estados-E33 y E34; `openspec/changes/perfil-de-lavanderia/specs/perfil-lavanderia/spec.md`, perfil-lavanderia-E19 |
 
 Lo que ya existe: la liga del repartidor con su lavandería (`repartidores.id_lavanderias`, migración
 `servidor/database/migrations/2026_12_15_100000_asignar_pedidos_a_repartidores.php`), que la administración pone con la
