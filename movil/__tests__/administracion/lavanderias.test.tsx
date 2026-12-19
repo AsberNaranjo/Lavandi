@@ -58,7 +58,7 @@ import {
   transicionNoPermitida,
   type LavanderiaDelServidor,
 } from '../apoyo/administracion/lavanderias';
-import { PETICIONES_DEL_TABLERO } from '../apoyo/administracion/tablero';
+import { INDICADORES_DEL_TABLERO, PETICIONES_DEL_TABLERO } from '../apoyo/administracion/tablero';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -237,7 +237,7 @@ describe('administracion-app-E03: la entrada a Lavanderías', () => {
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LAS_LAVANDERIAS));
       expect(await screen.findByRole('header', { name: 'Lavanderías' })).toBeOnTheScreen();
       expect(await screen.findByTestId('lista-de-lavanderias')).toBeOnTheScreen();
-      // Antes, el inicio pidió las siete rutas de su tablero (administracion-app-E03 y E70); la lista pide además la
+      // Antes, el inicio pidió las ocho rutas de su tablero (administracion-app-E03 y E70); la lista pide además la
       // calificación de cada una (administracion-app-E76).
       expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
         'GET /cuenta',
@@ -895,10 +895,10 @@ describe('administracion-app-E76: Lavanderías, la calificación de cada una (P7
       // Sin el semáforo ni su marca: solo salen en la ficha y en los indicadores.
       expect(screen.queryByText(/^(Verde|Amarillo|Rojo)$/)).not.toBeOnTheScreen();
       expect(screen.queryByText(/DD-114/)).not.toBeOnTheScreen();
-      // Una sola consulta, sin filtros: el ranking no depende del rango. La de antes es la del tablero del inicio
-      // (administracion-app-E64).
+      // Una sola consulta, sin filtros: el ranking no depende del rango. Las de antes son las del tablero del inicio
+      // (administracion-app-E64 y E74).
       expect(consultasDeLosIndicadores(servidor())).toEqual([
-        { categoria: 'operaciones', filtros: { granularidad: 'mes' } },
+        ...INDICADORES_DEL_TABLERO,
         { categoria: 'socios', filtros: {} },
       ]);
 

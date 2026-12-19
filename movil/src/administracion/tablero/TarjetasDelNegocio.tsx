@@ -10,8 +10,9 @@
 //   mes sale de periodo y periodo_anterior; abre los indicadores en Operaciones;
 // - "Ingresos", ancha: total.ingresos_texto y total.pagos de GET ingresos sin parámetros, "Noviembre, hasta hoy · 31
 //   pagos confirmados"; el mes sale de rango.desde; abre los ingresos;
-// - "Usuarios activos", ancha: sin cifra, sin "›" y sin consulta, con "Por confirmar · DD-111" y "Sin cifra hasta que
-//   se defina qué actividad cuenta." (administracion-app-E74, bloqueado por DD-111).
+// - "Usuarios activos", ancha: personas del periodo de GET indicadores/usuarios?granularidad=mes, "Noviembre, hasta hoy
+//   · personas distintas"; abre los indicadores en Usuarios (administracion-app-E74). Qué actividad cuenta es la lectura
+//   provisional de DD-111, que sigue abierta: lo dice esa pestaña, como en F-I03.
 //
 // Cada tarjeta carga y falla por su cuenta (TarjetaDeCifra): mientras llega, su esqueleto y su texto para el lector de
 // pantalla; si falla, "No se pudo cargar esta cifra." con "Intentar de nuevo", que pide solo su ruta (la tabla "Cada
@@ -23,13 +24,12 @@ import { ComparacionDePeriodos } from '../../piezas/ComparacionDePeriodos';
 import { TarjetaDeCifra, type EstadoDeLaCifra } from '../../piezas/TarjetaDeCifra';
 import { espaciado } from '../../tema/theme';
 import { conMayuscula, horaDelTelefono, mesDeUnaFecha, mesDeUnPeriodo } from '../fechas';
-import { MarcaPorConfirmar } from '../MarcaPorConfirmar';
 import type { MonitoreoDelTablero, ParteConsultada } from './useTablero';
-import type { PeriodoDePedidos } from '../indicadores/api';
+import type { PeriodoDePedidos, PeriodoDeUsuarios } from '../indicadores/api';
 import type { IngresosDelPeriodo } from '../reportes-financieros/api';
 import {
-  DDS_DEL_TABLERO,
   detalleDeLosIngresos,
+  detalleDeLosUsuarios,
   hastaHoy,
   ingresosParaLeer,
   pedidosActivosParaLeer,
@@ -37,6 +37,7 @@ import {
   periodoHastaHoy,
   sinPonerAlDiaDesde,
   TEXTOS_DEL_TABLERO as TEXTOS,
+  usuariosActivosParaLeer,
 } from './textos';
 
 /** Adónde lleva cada tarjeta que se toca. */
@@ -44,12 +45,14 @@ export interface DestinosDeLasTarjetas {
   monitoreo: () => void;
   indicadores: () => void;
   ingresos: () => void;
+  usuarios: () => void;
 }
 
 interface Propiedades {
   monitoreo: MonitoreoDelTablero;
   operaciones: ParteConsultada<PeriodoDePedidos>;
   ingresos: ParteConsultada<IngresosDelPeriodo>;
+  usuarios: ParteConsultada<PeriodoDeUsuarios>;
   abrir: DestinosDeLasTarjetas;
 }
 
@@ -70,7 +73,7 @@ function errorDe(alIntentarDeNuevo: () => void): EstadoDeLaCifra {
   };
 }
 
-export function TarjetasDelNegocio({ monitoreo, operaciones, ingresos, abrir }: Propiedades) {
+export function TarjetasDelNegocio({ monitoreo, operaciones, ingresos, usuarios, abrir }: Propiedades) {
   return (
     <View style={estilos.tarjetas} testID="como-va-el-negocio">
       <View style={estilos.renglon}>
@@ -78,14 +81,7 @@ export function TarjetasDelNegocio({ monitoreo, operaciones, ingresos, abrir }: 
         <Pedidos operaciones={operaciones} alTocar={abrir.indicadores} />
       </View>
       <Ingresos ingresos={ingresos} alTocar={abrir.ingresos} />
-      <TarjetaDeCifra
-        etiqueta={TEXTOS.usuariosActivos}
-        ancho="ancha"
-        detalle={TEXTOS.sinCifraDeUsuarios}
-        marca={<MarcaPorConfirmar dds={DDS_DEL_TABLERO.usuariosActivos} />}
-        anuncio={TEXTOS.usuariosActivosParaLeer}
-        testID="tarjeta-usuarios-activos"
-      />
+      <UsuariosActivos usuarios={usuarios} alTocar={abrir.usuarios} />
     </View>
   );
 }
@@ -188,6 +184,34 @@ function Ingresos({ ingresos, alTocar }: { ingresos: ParteConsultada<IngresosDel
       detalle={detalleDeLosIngresos(mes.conMayuscula, pagos)}
       anuncio={ingresosParaLeer(mes.nombre, total, pagos)}
       abre={{ destino: TEXTOS.abreLosIngresos, alTocar }}
+      testID={testID}
+    />
+  );
+}
+
+function UsuariosActivos({ usuarios, alTocar }: { usuarios: ParteConsultada<PeriodoDeUsuarios>; alTocar: () => void }) {
+  const testID = 'tarjeta-usuarios-activos';
+  const periodo = usuarios.datos;
+  const mes = periodo ? mesDeUnPeriodo(periodo.periodo) : null;
+  if (!periodo || !mes) {
+    return (
+      <TarjetaDeCifra
+        etiqueta={TEXTOS.usuariosActivos}
+        ancho="ancha"
+        estado={estadoDe(usuarios, TEXTOS.cargandoLosUsuariosActivos)}
+        testID={testID}
+      />
+    );
+  }
+  const cifra = String(periodo.personas);
+  return (
+    <TarjetaDeCifra
+      etiqueta={TEXTOS.usuariosActivos}
+      ancho="ancha"
+      cifra={cifra}
+      detalle={detalleDeLosUsuarios(mes.conMayuscula)}
+      anuncio={usuariosActivosParaLeer(periodo.periodo, cifra)}
+      abre={{ destino: TEXTOS.abreLosUsuariosActivos, alTocar }}
       testID={testID}
     />
   );

@@ -620,7 +620,7 @@ resuelve; si "Para atender" crece, lo que baja es su final, no las cifras.
    mientras consulta. Sin logotipo ni nombre del producto.
 2. **Mirar: cómo va el negocio** (cuatro `TarjetaDeCifra`, administracion-app-E64): Pedidos activos y Pedidos, de media
    anchura; Ingresos y Usuarios activos, anchas. La de Pedidos lleva `ComparacionDePeriodos`; la de Usuarios activos,
-   su marca, sin cifra y sin "›".
+   su cifra del mes (administracion-app-E74).
 3. **Atender** (`ListaParaAtender`, administracion-app-E65 a E67). Arriba, lo que la administración resuelve, con la
    cuenta en un cuadro lleno del color de acción; debajo, bajo "Esperan una decisión", lo que no puede resolver todavía,
    con la cuenta en un cuadro con borde ámbar y su marca. El título "Para atender" no lleva cuenta: contaría también lo
@@ -662,7 +662,7 @@ el mismo patrón y se decide aquí, porque la maqueta solo dibuja esas fallas.
 | Tarjeta "Pedidos activos" | `monitoreo` | `Esqueleto`, "Cargando los pedidos activos…" (aquí) | "No se pudo cargar esta cifra." (P7-03) | `monitoreo`, y reinicia sus 30 s |
 | Tarjeta "Pedidos" | `indicadores/operaciones` | `Esqueleto`, "Cargando los pedidos del mes…" (P7-02) | "No se pudo cargar esta cifra." (aquí, como la anterior) | `indicadores/operaciones` |
 | Tarjeta "Ingresos" | `ingresos` | `Esqueleto`, "Cargando los ingresos…" (P7-02) | "No se pudo cargar esta cifra." (aquí) | `ingresos` |
-| Tarjeta "Usuarios activos" | — | — | — | — |
+| Tarjeta "Usuarios activos" | `indicadores/usuarios` | `Esqueleto`, "Cargando los usuarios activos del mes…" (aquí) | "No se pudo cargar esta cifra." (aquí) | `indicadores/usuarios` |
 | Repartidores por dar de alta | `repartidores` | "Revisando los repartidores…" (aquí) | "No se pudieron revisar los repartidores" y el mensaje de la falla (aquí) | `repartidores` |
 | Lavandería sin comisión que le aplique | `comisiones` y `lavanderias` | "Revisando las comisiones…", arriba (P7-02) | "No se pudieron revisar las comisiones" y el mensaje de la falla (P7-03) | las que fallaron |
 | Lavandería pendiente de alta | `lavanderias` | "Revisando las lavanderías…", bajo "Esperan una decisión" (P7-02) | "No se pudieron revisar las lavanderías" y el mensaje de la falla (aquí) | `lavanderias` |
@@ -686,7 +686,7 @@ respuesta, elige un campo o da formato a una fecha. La columna "Escenario" dice 
 | Tablero | Pedidos activos **9**; "9 activos" en Monitoreo de pedidos | `GET monitoreo` | cuántos trae `pedidos` | E64, E03 |
 | Tablero | Pedidos **31**, "Noviembre, hasta hoy"; "nov." 31 y "oct." 24 | `GET indicadores/operaciones?granularidad=mes` (F-I01) | `indicadores.pedidos_totales.periodos[0]`: `pedidos`, `periodo` ("noviembre 2026"), `pedidos_anterior` y `periodo_anterior` ("octubre 2026") (`IndicadoresController.php:81`). Sin fechas, el rango es el mes en curso (`Rango::deLosFiltros()`, `servidor/app/Indicadores/Rango.php:32-48`); cuenta todo pedido que llegó a Confirmado (indicadores-E01) | E64 |
 | Tablero | Ingresos **$7,750.00** · **31** pagos confirmados, "Noviembre, hasta hoy" | `GET ingresos` sin parámetros | `total.ingresos_texto`, `total.pagos`; el mes, de `rango.desde`. Sin fechas, el mes en curso hasta hoy, por día (`IngresosController.php:36`; E37), el mismo rango con que abre Ingresos | E64, E79 |
-| Tablero | Usuarios activos, sin cifra, "Por confirmar · DD-111" | — | sin consulta ("Lo que el tablero no muestra") | E64, E74 |
+| Tablero | Usuarios activos, "Noviembre, hasta hoy · personas distintas" | `GET indicadores/usuarios?granularidad=mes` (F-I03) | `indicadores.usuarios_activos.periodos[0]`: `personas` y `periodo`. Qué actividad cuenta es la lectura provisional de DD-111 | E64, E74 |
 | Tablero | "Repartidores por dar de alta" **2** y sus nombres; "2 por dar de alta" en Repartidores | `GET repartidores` | `repartidores[]` con `estado = "pendiente"`: cuántos y su `nombre`, en el orden de la respuesta | E65, E03 |
 | Tablero | "Lavandería sin comisión que le aplique" **1** y su nombre | `GET comisiones` y `GET lavanderias` | El cruce de abajo | E65 |
 | Tablero | "Lavandería pendiente de alta" **1** y su nombre, "Por confirmar · DD-053" | `GET lavanderias` | `lavanderias[]` con `estado = "pendiente"`: cuántas y su `nombre` | E66 |
@@ -731,11 +731,9 @@ respuesta, elige un campo o da formato a una fecha. La columna "Escenario" dice 
 
 **Lo que el tablero no muestra, y por qué.**
 
-- **El número de usuarios activos (F-I03).** Nada escribe todavía en `actividad_usuarios`: solo la lee
-  `App\Indicadores\UsuariosActivos` (`servidor/app/Indicadores/UsuariosActivos.php:13`), y `servidor/config/app.php:89`
-  dice "cuando DD-111 diga qué la escribe". En producción la ruta daría 0, que se leería como una cifra real. La
-  tarjeta va sin cifra, con su marca, y el tablero no consulta `indicadores/usuarios` (administracion-app-E74, bloqueado).
-  Lo que eso le hace al criterio del A.4.3 queda en las Open Questions.
+- **Qué actividad cuenta para los usuarios activos (F-I03).** Desde el 2026-12-18 la tarjeta lleva su cifra
+  (administracion-app-E74): el servidor ya escribe `actividad_usuarios` (`servidor/app/Indicadores/RegistroDeActividad.php`)
+  con la regla provisional de DD-111. Que esa regla falta por definirse lo dice la pestaña Usuarios, que la tarjeta abre.
 - **El monto promedio (F-I05):** está en Indicadores › Usuarios con su marca DD-012; en el tablero alargaba el inicio y
   repetía esa pantalla.
 - **Los ingresos por día:** están en Ingresos (P7-09); en el inicio, las barras de un mes median unos 8 pt y repetían la
@@ -1022,12 +1020,12 @@ Si Arthur ve alguna distinta en el emulador, se cambia aquí y en su escenario.
   abre el panel de respaldo.
 - [Dos caras de la administración que cuidar] → el panel no recibe funciones nuevas (ADR-0022, decisión 20) y las dos
   llaman a las mismas clases.
-- [Seis consultas al abrir el tablero, en un teléfono] → cada parte se pinta cuando llega su respuesta y falla sola, y
+- [Ocho consultas al abrir el tablero, en un teléfono] → cada parte se pinta cuando llega su respuesta y falla sola, y
   cada 30 s solo sale una. Si en el Android de Arthur o en un iPhone resultan lentas, la alternativa es
   `GET /api/administracion/tablero`, una ruta que junte las mismas cifras con las mismas clases de dominio; hoy está
   descartada porque es una ruta nueva (adenda del 2026-11-26 de ADR-0022), y volver a ella pide su línea aquí.
-- [El tablero se lee como si "Usuarios activos" fuera una cifra] → no lleva cifra mientras DD-111 no diga qué la
-  escribe (administracion-app-E74). La cifra de la ruta sería 0 en producción.
+- [La cifra de "Usuarios activos" cambia si DD-111 se responde de otra forma] → la regla vive en un solo lugar,
+  `UsuariosActivos::actividadQueCuenta()`; la app solo pinta lo que da la ruta (administracion-app-E74).
 - [El calendario] → **no está listo: no cabe.**
   - La cuenta. El `tasks.md` suma 209 horas sin bloqueo (más 42 bloqueadas): 207 al escribirlo, y 2 de los conteos del
     inicio de la Propuesta 6 (tarea 10.3). El contrato pone el panel de indicadores
@@ -1067,8 +1065,5 @@ cambio:
    llega a él (DD-141, de Arthur; ADR-0022, decisión 21). No bloquea el código de este cambio.
 6. **Los usuarios activos y el criterio del A.4.3** (Propuesta 7, «Lo que queda abierto», punto 2). El criterio pide
    un panel que "muestra datos reales de pedidos y usuarios activos" (`NSV-2026-001-v8.pdf:21:ANEXO A, Sección
-   A.4.3`), y la mitad de los usuarios activos espera DD-111: mientras nada escriba `actividad_usuarios`, la cifra sería
-   0. El tablero la deja sin cifra (administracion-app-E74). Quedan por decidir, fuera de este cambio:
-   - qué escribe `actividad_usuarios` (DD-111: Arthur propone y EL CLIENTE confirma, vía Nadir);
-   - si Indicadores › Usuarios también va sin cifra en F-I03, con `en_espera` en la respuesta, como F-I06. Cambiaría
-     `IndicadoresController` y administracion-app-E53, y hoy la pantalla dibuja la línea que da la ruta.
+   A.4.3`). Las dos cifras ya están en el tablero (administracion-app-E64 y E74); la de usuarios activos, con la regla
+   provisional de DD-111. Queda que EL CLIENTE confirme, vía Nadir, qué cuenta como usar la aplicación.

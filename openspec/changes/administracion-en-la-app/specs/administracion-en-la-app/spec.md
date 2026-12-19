@@ -1156,12 +1156,12 @@ composición es la de la Propuesta 7, P7-01 a P7-05, que es diseño, no contrato
   y `total.pagos` de `GET /api/administracion/ingresos` sin parámetros, el mes en curso hasta hoy, que es el rango con
   que abre Ingresos (administracion-app-E37 y E79), así que las dos dan el mismo total. La cifra va en un renglón que se
   encoge si no cabe
-- **Y** la cuarta, ancha, "Usuarios activos", va sin cifra, con "Todavía no está definido" (DD-111) y "Sin cifra hasta que se
-  defina qué actividad cuenta.", y el tablero no consulta `indicadores/usuarios` (administracion-app-E74)
+- **Y** la cuarta, ancha, "Usuarios activos", lleva su cifra con la regla de administracion-app-E74
 - **Y** el mes de cada tarjeta sale de la respuesta, no del teléfono: de `periodo` y `periodo_anterior` en la de
-  Pedidos, y de `rango.desde` en la de Ingresos; con un solo pago, "1 pago confirmado"
-- **Y** "Pedidos activos" abre el monitoreo; "Pedidos", los indicadores en Operaciones; "Ingresos", los ingresos.
-  "Usuarios activos" no lleva "›" y no abre nada
+  Pedidos, de `periodo` en la de Usuarios activos y de `rango.desde` en la de Ingresos; con un solo pago, "1 pago
+  confirmado"
+- **Y** "Pedidos activos" abre el monitoreo; "Pedidos", los indicadores en Operaciones; "Ingresos", los ingresos, y
+  "Usuarios activos", los indicadores en Usuarios
 - **Y** cada cifra va también en el anuncio del lector de pantalla: "Pedidos de noviembre 2026, hasta hoy: 31. Octubre
   2026: 24."
 
@@ -1286,15 +1286,16 @@ ADR-0022, decisiones 9 y 10, y su adenda del 2026-11-26; `design.md`, F-D04
 
 - **DADO** el inicio recién abierto, con las respuestas llegando a destiempo
 - **CUANDO** todavía falta alguna
-- **ENTONCES** se piden a la vez las seis rutas, y ninguna más: `monitoreo`, `ingresos`,
-  `indicadores/operaciones?granularidad=mes`, `repartidores`, `lavanderias` y `comisiones`
+- **ENTONCES** se piden a la vez las ocho rutas, y ninguna más: `monitoreo`, `ingresos`,
+  `indicadores/operaciones?granularidad=mes`, `indicadores/usuarios?granularidad=mes`, `repartidores`, `lavanderias`,
+  `comisiones` y `reembolsos` (pago-E27)
 - **Y** el encabezado dice "Consultando todas las plazas…", con el giro, y "Actualizar" está deshabilitado
 - **Y** cada parte se pinta cuando llega su respuesta; la que falta guarda su lugar con un esqueleto sin animación y un
-  texto para el lector de pantalla: "Cargando los pedidos del mes…", "Cargando los ingresos…"
+  texto para el lector de pantalla: "Cargando los pedidos del mes…", "Cargando los ingresos…", "Cargando los usuarios
+  activos del mes…"
 - **Y** en "Para atender", cada esqueleto va en el bloque donde va a quedar su renglón: "Revisando las comisiones…",
   arriba, mientras falta `GET comisiones` o `GET lavanderias`, y "Revisando las lavanderías…", bajo "Esperan una
   decisión", mientras falta `GET lavanderias`
-- **Y** la tarjeta de Usuarios activos no espera nada
 
 Criterio: A43-6
 
@@ -1359,16 +1360,21 @@ Cita: C → C-249 (P7-01 a P7-05: "Actualizar", deshabilitado mientras consulta)
 
 - **DADO** cuentas que usaron la aplicación en el mes en curso
 - **CUANDO** la administración abre el inicio
-- **ENTONCES** la tarjeta "Usuarios activos" dice cuántas son, con la regla de indicadores-E07 y la de administracion-E02
+- **ENTONCES** la tarjeta "Usuarios activos" dice cuántas son, con la regla de indicadores-E07 y la de administracion-E02:
+  `personas` del periodo de `GET /api/administracion/indicadores/usuarios?granularidad=mes`, y "Noviembre, hasta hoy ·
+  personas distintas"
+- **Y** si nadie la usó dice 0, y si no carga dice su error con "Intentar de nuevo", que pide solo la suya
+- **Y** al tocarla abre los indicadores en Usuarios, que dicen qué falta definir
 
 Criterio: A43-7
 
 Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` ("Panel de administración muestra datos reales de pedidos y
 usuarios activos"); A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (Usuarios, "Usuarios activos"); B →
-`servidor/app/Indicadores/UsuariosActivos.php:13` y `servidor/config/app.php:89` (nada escribe todavía
+`servidor/app/Indicadores/UsuariosActivos.php` y `servidor/app/Indicadores/RegistroDeActividad.php` (quien escribe
 `actividad_usuarios`)
 
-SIN RESPUESTA — bloquea: administracion-app-E74 (DD-111; BR-33; indicadores-E07)
+Implementación provisional del 2026-12-18, con la regla provisional de DD-111 (cuenta la persona con cuenta de usuario que
+hizo al menos una petición con su sesión); la DD sigue abierta y la pestaña Usuarios lo dice.
 
 ### Requirement: Las pantallas del Módulo D con el lenguaje del tablero
 
