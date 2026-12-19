@@ -23,6 +23,31 @@ export const TEXTOS_DE_LA_AGENDA = {
   ventanas: 'Horas de recolección',
 } as const;
 
+/**
+ * Los textos de los días de asueto de la lavandería (agenda-E14 a E16; C-310), juntos para revisarlos en un solo
+ * lugar. Un día de asueto la lavandería aparece cerrada salvo que decida abrir.
+ */
+export const TEXTOS_DE_LOS_ASUETOS = {
+  titulo: 'Días de asueto',
+  explicacion:
+    'Los días de descanso obligatorio por ley, tu lavandería aparece cerrada. Si decides abrir uno, ese día ofreces tus horarios de siempre.',
+  cargando: 'Cargando tus días de asueto…',
+  sinAsuetos: 'No hay días de asueto en el próximo año.',
+  abroEsteDia: 'Abro este día',
+  cerrada: 'Cerrada: nadie puede agendar ese día.',
+  abierta: 'Abierta: ofreces tus horarios de siempre.',
+} as const;
+
+/** "Viernes 25 de diciembre de 2026": la fecha de un día de asueto, con su año, porque la lista abarca un año. */
+export function fechaDelAsueto(fecha: string): string {
+  return `${conMayuscula(fechaEnTexto(fecha))} de ${fecha.slice(0, 4)}`;
+}
+
+/** "Abrir el viernes 25 de diciembre de 2026, Navidad": el nombre del interruptor de ese día para el lector de pantalla. */
+export function paraAbrirElAsueto(fecha: string, nombre: string): string {
+  return `Abrir el ${fechaEnTexto(fecha)} de ${fecha.slice(0, 4)}, ${nombre}`;
+}
+
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;
 const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const;
 

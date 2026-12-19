@@ -9,6 +9,8 @@
 // pantallas, y la calificación que recibió cada pedido (historial-lavanderia-E04; C-200; M12 de la auditoría del
 // 2026-12-07), y el monto de cada pedido: lo cobrado, la comisión y lo que le queda (historial-lavanderia-E03; lecturas
 // provisionales de DD-020 y DD-013). Del mock no entra el selector de periodo (proposal.md, "Fuera del contrato").
+// En una tableta (600 dp o más), los pedidos van en dos columnas; en un celular, uno debajo de otro
+// (historial-lavanderia-E09; C-314 y C-318).
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
@@ -21,6 +23,7 @@ import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../src/pedidos-lavander
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
+import { Rejilla } from '../../src/piezas/Rejilla';
 import { letra } from '../../src/tema/letra';
 import { color, espaciado, tipografia } from '../../src/tema/theme';
 
@@ -39,9 +42,11 @@ export default function HistorialDeLaLavanderia() {
       {estado.fase === 'lista' && estado.datos.length === 0 ? (
         <Parrafo alineacion="inicio">{TEXTOS.sinEntregados}</Parrafo>
       ) : null}
-      {estado.fase === 'lista'
-        ? estado.datos.map((pedido) => <TarjetaDePedidoEntregado key={pedido.id_publico} pedido={pedido} />)
-        : null}
+      <Rejilla>
+        {estado.fase === 'lista'
+          ? estado.datos.map((pedido) => <TarjetaDePedidoEntregado key={pedido.id_publico} pedido={pedido} />)
+          : null}
+      </Rejilla>
       <MensajeDeError texto={estado.fase === 'error' ? mensajeDeLaFalla(estado.falla) : undefined} />
     </Pantalla>
   );

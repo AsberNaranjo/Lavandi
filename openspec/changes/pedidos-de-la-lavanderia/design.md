@@ -41,6 +41,30 @@ No hay una decisión técnica nueva que no esté en un ADR. Este cambio usa:
   (`CLAUDE.md` §9.5).
 - **ADR-0016:** la respuesta de la lavandería se guarda como un evento del pedido (sección siguiente).
 
+### La tableta (C-314 y C-318)
+
+El Módulo B se acomoda al ancho de la ventana, sin otra pantalla ni otro dato (`CLAUDE.md` §2-bis):
+
+- **El umbral es 600 dp.** A partir de ahí la app trata la pantalla como de tableta. Es el ancho con que Android separa
+  las tabletas (los recursos `sw600dp`) y donde empieza la clase de ventana mediana de Material Design; grado E,
+  `SIN VERIFICAR`. Un celular grande mide de 360 a 430 dp, y una tableta de 7 pulgadas en vertical, unos 600.
+- **Dos columnas** donde hay una lista de tarjetas: los pedidos activos y el historial. Cada tarjeta es la misma del
+  celular, al ancho de media pantalla.
+- **El pedido a un lado y la acción al otro** en el rechazo y la recolección: se ve el pedido mientras se escribe el
+  motivo o se toman las fotos.
+- **Una columna centrada de 640 dp** en los formularios y las listas de lectura: el registro, el perfil y horarios, la
+  asignación, las estadísticas y los días de asueto. Los botones fijos de abajo van al mismo ancho; el encabezado
+  sigue a todo el ancho, como una barra.
+- **Los objetivos táctiles** ya miden 48 dp o más en las dos (`accesibilidad.area_tactil_minima_dp`); en tableta no
+  se agrandan, porque el contenido no se estira.
+- **iPad:** no se declara (`supportsTablet: false` y la orientación vertical en `movil/app.config.ts`) mientras DD-157
+  siga abierta. En un iPad la app se sigue viendo como en un iPhone.
+- **Sin mocks:** Arthur pidió no usar los artefactos de claude.ai en esta cuenta; la composición sigue el design system.
+  Si el lienzo de la otra cuenta la cambia, cambia la presentación, no los escenarios.
+
+Las piezas son `src/tema/ancho.ts` (el umbral, los anchos y `usePantallaAncha`), el ancho máximo de `Pantalla`,
+`Rejilla` y `ParDeColumnas` (`src/piezas/`).
+
 ## Tablas y migración
 
 Este cambio **no crea tablas ni columnas.** Sus únicas migraciones son de datos: siembran en `estados_pedido` los

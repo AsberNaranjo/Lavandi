@@ -25,8 +25,8 @@ luego el código mínimo; luego la limpieza. Horas: listas 12 (M + S + M); bloqu
   tamaño M
 - [x] 4.2 agenda-E07 (`movil/`): el selector dice que es día de asueto — test: `movil/__tests__/agenda/selector.test.tsx`
   — tamaño S
-- [ ] 4.3 agenda-E14 a agenda-E16 (`movil/`): la lavandería ve sus días de asueto y decide abrir o no — test:
-  `movil/__tests__/lavanderia/asuetos.test.tsx` — tamaño S. Espera el diseño del Módulo B en tableta (C-314), que sale
-  de los mocks
+- [x] 4.3 agenda-E14 a agenda-E16 y agenda-E21 (`movil/`): la lavandería ve sus días de asueto y decide abrir o no,
+  desde su perfil y horarios, legible en tableta (C-314 y C-318, sin mocks) — test:
+  `movil/__tests__/lavanderia/asuetos.test.tsx` — tamaño S
 - [x] 4.4 agenda-E18 a agenda-E20 (`servidor/`): el calendario de asuetos de cada plaza, en su configuración, con su
   país y los días que agregue — test: `servidor/tests/Feature/Agenda/DiasDeAsuetoTest.php` — tamaño S

@@ -14,6 +14,11 @@ M = 5 h, L = 12 h.
 - [x] 2.1 historial-lavanderia-E01: pantalla del historial de pedidos de la lavandería — test: `movil/__tests__/historial-lavanderia/historial.test.tsx` — tamaño S
 - [x] 2.2 historial-lavanderia-E05: pantalla de estadísticas de la lavandería — test: `movil/__tests__/historial-lavanderia/estadisticas.test.tsx` — tamaño S
 
+## 2-bis. En tableta y en celular (C-314 y C-318)
+
+- [x] 2.3 historial-lavanderia-E09: el historial en dos columnas y las estadísticas en una columna de lectura en tableta;
+  en celular, como antes — test: `movil/__tests__/lavanderia/tableta.test.tsx` — tamaño S
+
 ## 3. Bloqueadas: no entran al sprint hasta cerrar su fila
 
 - [ ] 3.1 historial-lavanderia-E03 e historial-lavanderia-E07 (bloqueadas: DD-013, DD-020 y DD-012): monto por pedido e ingreso total — test: `servidor/tests/Feature/HistorialLavanderia/MontosTest.php` — tamaño S

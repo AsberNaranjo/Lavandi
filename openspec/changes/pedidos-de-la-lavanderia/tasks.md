@@ -18,6 +18,12 @@ M = 5 h, L = 12 h.
 - [x] 2.4 pedidos-lavanderia-E12, pedidos-lavanderia-E13: pantalla de rechazo con motivo obligatorio — test: `movil/__tests__/pedidos-lavanderia/rechazar.test.tsx` — tamaño S
 - [x] 2.5 pedidos-lavanderia-E19: "Aceptar" pide confirmación con el folio (`src/piezas/confirmar.ts`); con "Cancelar" no pasa nada (C-263, hallazgo A2 de la auditoría de la app) — test: `movil/__tests__/estados/confirmaciones-de-la-lavanderia.test.tsx` — tamaño S
 
+## 2-bis. En tableta y en celular (C-314 y C-318)
+
+- [x] 2.6 pedidos-lavanderia-E20 y pedidos-lavanderia-E21: los pedidos activos en dos columnas en tableta; el rechazo y
+  la recolección con el pedido a un lado; la asignación en una columna de lectura; en celular, como antes — test:
+  `movil/__tests__/lavanderia/tableta.test.tsx` — tamaño S
+
 ## 3. Bloqueadas: no entran al sprint mientras su fila siga abierta
 
 - [x] 3.1 pedidos-lavanderia-E04: datos de recolección y del usuario que ve la lavandería (lectura provisional de DD-022; la DD sigue abierta) — test: `servidor/tests/Feature/PedidosLavanderia/DatosDelClienteTest.php` y `movil/__tests__/asignacion/datos-del-cliente.test.tsx` — tamaño S
