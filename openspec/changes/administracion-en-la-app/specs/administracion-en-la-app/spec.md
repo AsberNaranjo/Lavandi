@@ -587,7 +587,7 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Servicios externos, 
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #4, "pedidos activos")
 
-SIN RESPUESTA — bloquea: administracion-app-E31 (DD-016; BR-22; administracion-E08)
+DD-016 está cerrada (C-259 y C-289): el cancelado no viene en la respuesta del monitoreo.
 
 ### Requirement: Comisiones en la app
 
