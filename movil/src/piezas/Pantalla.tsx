@@ -51,6 +51,10 @@ interface Props {
   desplazamiento?: Ref<ComponentRef<typeof ScrollView>>;
   /** En una tableta, el contenido y los botones fijos en una columna centrada de lectura (C-314). */
   columnaDeLectura?: boolean;
+  /** La barra inferior del Módulo A, debajo de todo y con su propia área segura (src/piezas/BarraInferior.tsx). */
+  barra?: ReactNode;
+  /** El contenido, sin márgenes ni separación: el mapa de la pantalla principal llega a las orillas. */
+  alBorde?: boolean;
 }
 
 // Lo que queda entre el campo con el foco y el borde de arriba del teclado.
@@ -138,6 +142,8 @@ export function Pantalla({
   acciones,
   desplazamiento,
   columnaDeLectura = false,
+  barra,
+  alBorde = false,
 }: Props) {
   const propio = useDesplazamiento(desplazable);
   const enColumna = usePantallaAncha() && columnaDeLectura;
@@ -147,7 +153,7 @@ export function Pantalla({
   const contenido = (
     <View
       style={[
-        estilos.contenido,
+        alBorde ? null : estilos.contenido,
         encabezado ? estilos.bajoElEncabezado : null,
         desplazable ? estilos.crece : estilos.ocupa,
         enColumna ? estilos.columna : null,
@@ -160,7 +166,7 @@ export function Pantalla({
   );
 
   return (
-    <SafeAreaView style={estilos.marco} testID={testID}>
+    <SafeAreaView edges={barra ? ['top', 'left', 'right'] : undefined} style={estilos.marco} testID={testID}>
       <KeyboardAvoidingView behavior="padding" style={estilos.ocupa} testID="sobre-el-teclado">
         {encabezado ? <Encabezado titulo={encabezado.titulo} alRegresar={encabezado.alRegresar} /> : null}
         {desplazable ? (
@@ -186,6 +192,7 @@ export function Pantalla({
           </View>
         ) : null}
       </KeyboardAvoidingView>
+      {barra}
     </SafeAreaView>
   );
 }

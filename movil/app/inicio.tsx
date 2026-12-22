@@ -1,120 +1,209 @@
 // La pantalla principal del Módulo A (openspec/changes/lavanderias-cercanas): a donde llega la persona al entrar.
-// Reemplaza al inicio provisional (C-225). Pide la ubicación solo mientras se usa, con su texto (cercanas-E03); con
-// ella consulta las lavanderías cercanas y centra el mapa (cercanas-E04); pinta un pin por lavandería, y al tocar uno
-// muestra su tarjeta, que abre el perfil (cercanas-E12); sin lavanderías lo dice, distinto si el punto está fuera de
-// la zona de servicio o en ella sin lavanderías todavía (cercanas-E14, E23 y E26; C-293); y "Pedido nuevo" abre la
-// lista para elegir lavandería (cercanas-E15).
+// Pide la ubicación solo mientras se usa, con su texto (cercanas-E03); con ella consulta las lavanderías cercanas y
+// centra el mapa (cercanas-E04); pinta un pin y una tarjeta por lavandería, y la tarjeta abre el perfil (cercanas-E12);
+// sin lavanderías lo dice, distinto si el punto está fuera de la zona de servicio o en ella sin lavanderías todavía
+// (cercanas-E14, E23 y E26; C-293); y "Pedido nuevo" abre la lista para elegir lavandería (cercanas-E15).
 //
-// La composición es la del tablero "Inicio" de la Propuesta 5 corregida y la imagen a03-principal-mapa de la Propuesta
-// 04 (C-230 y C-233): el título, el mapa en una tarjeta con cuántas hay, la tarjeta de la elegida y "Pedido nuevo"
-// abajo, a todo lo ancho. Del mock no entran: la barra inferior (Pedidos, Ayuda y Perfil aún no existen), "Filtrar"
-// (los filtros de la tarea 4.1, cercanas-E21, viven en la lista que abre "Pedido nuevo"), el pedido activo (DD-135), la campana y la búsqueda por nombre (DD-136), "Recoger en" (direcciones) y el
-// estado de disponibilidad de la tarjeta (cercanas-E13, DD-083 y DD-078).
+// La composición es la de la imagen a03-principal-mapa de la Propuesta 04 (cercanas-E28; C-329): el mapa de orilla a
+// orilla con el botón que lo centra; encima, una hoja con el pedido en curso y su barra de avance, "Pedido nuevo" y las
+// lavanderías en tarjetas que se recorren de lado; y abajo, la barra con Inicio, Pedidos, Ayuda y Perfil. Tocar un pin
+// lleva a su tarjeta. El mapa vuelve a encuadrar al regresar a la pantalla. Del mock no entran: "Filtrar" (los filtros de
+// cercanas-E21 viven en la lista que abre "Pedido nuevo"), la campana y la búsqueda por nombre (DD-136), "Recoger en"
+// (direcciones) y el estado de disponibilidad de la tarjeta (cercanas-E13, DD-083 y DD-078).
 //
-// Mientras no exista la barra inferior, "Mis pedidos" (historial-E01), "Mi perfil" y "Ayuda" (perfil-y-soporte) van
-// bajo el título, como enlaces.
-//
-// "Cerrar sesión" (registro-E13) queda abajo, provisional, hasta que exista el perfil (H7): es el de los demás módulos
-// (src/sesion/CerrarSesion.tsx), que pide confirmarlo antes de borrar el token del teléfono, pedir al servidor revocarlo
-// y llevar al inicio de sesión como primera pantalla (C-237; DD-131, punto 3; M1 de la auditoría del 2026-12-07, C-263).
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+// "Cerrar sesión" (registro-E13) está en el perfil.
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AvisoDeLaBusqueda } from '../src/cercanas/AvisoDeLaBusqueda';
 import { MapaDeLavanderias } from '../src/cercanas/MapaDeLavanderias';
 import { rutaDeLaLista, rutaDelPerfil } from '../src/cercanas/rutas';
-import { detalleDeLavanderia, mensajeDeLaFalla, resumenDeLasCercanas, TEXTOS } from '../src/cercanas/textos';
+import {
+  detalleDeLavanderia,
+  mensajeDeLaFalla,
+  resumenDeLasCercanas,
+  TEXTOS,
+  verPedidosEnCurso,
+} from '../src/cercanas/textos';
 import { useLavanderiasCercanas } from '../src/cercanas/useLavanderiasCercanas';
-import { RUTA_DEL_HISTORIAL } from '../src/historial/rutas';
-import { TEXTOS_DEL_HISTORIAL } from '../src/historial/textos';
-import { RUTA_DE_AYUDA, RUTA_DEL_PERFIL_DE_USUARIO } from '../src/perfil-usuario/rutas';
-import { TEXTOS_DEL_PERFIL_DE_USUARIO } from '../src/perfil-usuario/textos';
+import { PedidoEnCurso } from '../src/historial/PedidoEnCurso';
+import { RUTA_DEL_HISTORIAL, rutaDelSeguimiento } from '../src/historial/rutas';
+import { usePedidosEnCurso } from '../src/historial/usePedidosEnCurso';
+import { BarraInferior } from '../src/piezas/BarraInferior';
 import { Boton } from '../src/piezas/Boton';
 import { Enlace } from '../src/piezas/Enlace';
 import { FallaConReintento } from '../src/piezas/FallaConReintento';
+import { Icono } from '../src/piezas/Icono';
 import { Pantalla } from '../src/piezas/Pantalla';
 import { TarjetaDeLavanderia } from '../src/piezas/TarjetaDeLavanderia';
-import { Titulo } from '../src/piezas/Titulo';
-import { CerrarSesion } from '../src/sesion/CerrarSesion';
+import { TituloDeSeccion } from '../src/piezas/TituloDeSeccion';
 import { letra } from '../src/tema/letra';
-import { color, espaciado, radio, tipografia } from '../src/tema/theme';
+import { accesibilidad, color, elevacion, espaciado, grosor, radio, tipografia } from '../src/tema/theme';
+
+// Cada tarjeta deja ver el principio de la siguiente, para que se note que se recorren.
+const PARTE_DEL_ANCHO = 0.78;
+const ANCHO_MAXIMO_DE_LA_TARJETA = 340;
 
 export default function Inicio() {
   const router = useRouter();
+  const { width: ancho } = useWindowDimensions();
   const { estado, permitir, reintentar } = useLavanderiasCercanas();
+  const enCurso = usePedidosEnCurso();
   // La lavandería del pin que se tocó, por su id_publico.
   const [elegida, setElegida] = useState<string | null>(null);
+  const [vez, setVez] = useState(0);
+  const tarjetas = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  // Al regresar de otra pantalla, el mapa vuelve a encuadrar, por si se quedó lejos.
+  const yaSeVio = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (yaSeVio.current) {
+        setVez((anterior) => anterior + 1);
+      }
+      yaSeVio.current = true;
+    }, []),
+  );
 
   const lavanderias = estado.fase === 'lista' ? estado.lavanderias : [];
-  const lavanderiaElegida = lavanderias.find((lavanderia) => lavanderia.id_publico === elegida);
   const punto = 'punto' in estado ? estado.punto : null;
+  const anchoDeLaTarjeta =
+    lavanderias.length === 1
+      ? ancho - 2 * espaciado[4]
+      : Math.min(ancho * PARTE_DEL_ANCHO, ANCHO_MAXIMO_DE_LA_TARJETA);
+
+  function elegir(idPublico: string) {
+    setElegida(idPublico);
+    const lugar = lavanderias.findIndex((lavanderia) => lavanderia.id_publico === idPublico);
+    tarjetas.current?.scrollTo({ x: lugar * (anchoDeLaTarjeta + espaciado[3]), animated: true });
+  }
 
   return (
-    <Pantalla
-      acciones={
-        <>
-          <Boton onPress={() => router.push(rutaDeLaLista(punto))}>{TEXTOS.pedidoNuevo}</Boton>
-          <CerrarSesion />
-        </>
-      }
-    >
-      <Titulo alineacion="inicio">{TEXTOS.titulo}</Titulo>
-      <View style={estilos.cuenta}>
-        <Enlace texto={TEXTOS_DEL_HISTORIAL.misPedidos} alTocar={() => router.push(RUTA_DEL_HISTORIAL)} />
-        <Enlace
-          texto={TEXTOS_DEL_PERFIL_DE_USUARIO.miPerfil}
-          alTocar={() => router.push(RUTA_DEL_PERFIL_DE_USUARIO)}
-        />
-        <Enlace texto={TEXTOS_DEL_PERFIL_DE_USUARIO.ayuda} alTocar={() => router.push(RUTA_DE_AYUDA)} />
-      </View>
-      <View style={estilos.tarjetaDelMapa}>
+    <Pantalla alBorde barra={<BarraInferior actual="inicio" />}>
+      <View style={estilos.mapa}>
         {punto ? (
-          <MapaDeLavanderias centro={punto} lavanderias={lavanderias} alElegir={setElegida} elegida={elegida} />
+          <>
+            <MapaDeLavanderias
+              centro={punto}
+              lavanderias={lavanderias}
+              alElegir={elegir}
+              elegida={elegida}
+              vez={vez}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={TEXTOS.centrarElMapa}
+              onPress={() => setVez((anterior) => anterior + 1)}
+              style={({ pressed }) => [estilos.centrar, pressed ? estilos.presionado : null]}
+            >
+              <Icono nombre="centrar" tamano={espaciado[5]} />
+            </Pressable>
+          </>
         ) : (
           <AvisoDeLaBusqueda estado={estado} permitir={permitir} reintentar={reintentar} />
         )}
-        {estado.fase === 'lista' ? (
-          <Text style={[estilos.resumen, letra('cuerpo', 'regular')]}>{resumenDeLasCercanas(lavanderias.length, estado.enZonaDeServicio)}</Text>
-        ) : null}
       </View>
-      {estado.fase === 'error' ? (
-        <FallaConReintento texto={mensajeDeLaFalla(estado.falla)} alReintentar={reintentar} />
-      ) : null}
-      {lavanderiaElegida ? (
-        <TarjetaDeLavanderia
-          testID={`tarjeta-${lavanderiaElegida.id_publico}`}
-          nombre={lavanderiaElegida.nombre}
-          detalle={detalleDeLavanderia(lavanderiaElegida)}
-          alTocar={() => router.push(rutaDelPerfil(lavanderiaElegida.id_publico))}
-        />
-      ) : null}
+      <View style={estilos.hoja}>
+        <ScrollView testID="hoja" contentContainerStyle={estilos.contenido}>
+          {enCurso.length > 0 ? (
+            <PedidoEnCurso
+              pedido={enCurso[0]}
+              alTocar={() => router.push(rutaDelSeguimiento(enCurso[0].id_publico))}
+            />
+          ) : null}
+          {enCurso.length > 1 ? (
+            <Enlace texto={verPedidosEnCurso(enCurso.length)} alTocar={() => router.push(RUTA_DEL_HISTORIAL)} />
+          ) : null}
+          <Boton icono="mas" onPress={() => router.push(rutaDeLaLista(punto))}>
+            {TEXTOS.pedidoNuevo}
+          </Boton>
+          <View>
+            <TituloDeSeccion>{TEXTOS.titulo}</TituloDeSeccion>
+            {estado.fase === 'lista' ? (
+              <Text style={[estilos.resumen, letra('cuerpo', 'regular')]}>
+                {resumenDeLasCercanas(lavanderias.length, estado.enZonaDeServicio)}
+              </Text>
+            ) : null}
+          </View>
+          {estado.fase === 'error' ? (
+            <FallaConReintento texto={mensajeDeLaFalla(estado.falla)} alReintentar={reintentar} />
+          ) : null}
+          {lavanderias.length > 0 ? (
+            <ScrollView
+              ref={tarjetas}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={estilos.carrusel}
+              contentContainerStyle={estilos.tarjetas}
+              testID="tarjetas-de-las-lavanderias"
+            >
+              {lavanderias.map((lavanderia) => (
+                <View key={lavanderia.id_publico} style={{ width: anchoDeLaTarjeta }}>
+                  <TarjetaDeLavanderia
+                    testID={`tarjeta-${lavanderia.id_publico}`}
+                    nombre={lavanderia.nombre}
+                    detalle={detalleDeLavanderia(lavanderia)}
+                    elegida={lavanderia.id_publico === elegida}
+                    alTocar={() => router.push(rutaDelPerfil(lavanderia.id_publico))}
+                  />
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+        </ScrollView>
+      </View>
     </Pantalla>
   );
 }
 
 const estilos = StyleSheet.create({
-  // Las entradas a la cuenta, en una línea; si no caben, bajan a la siguiente.
-  cuenta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: espaciado[4],
-  },
-  // El mapa, o el aviso en su lugar, en una tarjeta que ocupa el alto que queda.
-  tarjetaDelMapa: {
+  // El mapa, o el aviso en su lugar, ocupa el alto que deja la hoja.
+  mapa: {
     flex: 1,
-    overflow: 'hidden',
-    borderWidth: 1,
+  },
+  // Arriba de la esquina redondeada de la hoja, que se encima sobre el mapa.
+  centrar: {
+    position: 'absolute',
+    right: espaciado[4],
+    bottom: radio.grande + espaciado[4],
+    width: accesibilidad.area_tactil_minima_dp,
+    height: accesibilidad.area_tactil_minima_dp,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: grosor.control,
     borderColor: color.semantico.borde,
-    borderRadius: radio.grande,
+    borderRadius: radio.pildora,
     backgroundColor: color.semantico.superficie,
+    boxShadow: elevacion[2],
+  },
+  presionado: {
+    backgroundColor: color.semantico.superficie_hundida,
+  },
+  // Hasta seis décimos del alto: el mapa siempre se ve, y si el contenido no cabe, la hoja se desplaza.
+  hoja: {
+    maxHeight: '62%',
+    marginTop: -radio.grande,
+    overflow: 'hidden',
+    borderTopLeftRadius: radio.grande,
+    borderTopRightRadius: radio.grande,
+    backgroundColor: color.semantico.fondo,
+    boxShadow: elevacion[3],
+  },
+  contenido: {
+    gap: espaciado[4],
+    padding: espaciado[4],
   },
   resumen: {
-    paddingHorizontal: espaciado[4],
-    paddingVertical: espaciado[3],
-    borderTopWidth: 1,
-    borderTopColor: color.semantico.borde,
     color: color.semantico.texto_suave,
-    fontSize: tipografia.escala.cuerpo,
+    fontSize: tipografia.escala.menor,
+  },
+  // Las tarjetas llegan a las orillas de la hoja y empiezan en su margen.
+  carrusel: {
+    marginHorizontal: -espaciado[4],
+  },
+  tarjetas: {
+    gap: espaciado[3],
+    paddingHorizontal: espaciado[4],
   },
 });

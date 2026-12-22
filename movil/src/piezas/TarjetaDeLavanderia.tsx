@@ -9,27 +9,36 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, radio, tipografia } from '../tema/theme';
+import { Medallon } from './Icono';
 
 interface Propiedades {
   nombre: string;
   /** La distancia y la calificación, ya en texto. */
   detalle: string;
   alTocar: () => void;
+  /** La del pin que se tocó en el mapa: con el borde de la acción (cercanas-E28). */
+  elegida?: boolean;
   testID?: string;
 }
 
-export function TarjetaDeLavanderia({ nombre, detalle, alTocar, testID }: Propiedades) {
+export function TarjetaDeLavanderia({ nombre, detalle, alTocar, elegida = false, testID }: Propiedades) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={alTocar}
       testID={testID}
-      style={({ pressed }) => [estilos.tarjeta, pressed && estilos.presionada]}
+      accessibilityState={{ selected: elegida }}
+      style={({ pressed }) => [estilos.tarjeta, elegida && estilos.elegida, pressed && estilos.presionada]}
     >
       {({ pressed }) => (
         <>
-          <Text style={[estilos.nombre, letra('titulares', 'fuerte')]}>{nombre}</Text>
-          <Text style={[estilos.detalle, letra('cuerpo', 'regular')]}>{detalle}</Text>
+          <View style={estilos.cabecera}>
+            <Medallon nombre="lavanderia" />
+            <View style={estilos.crece}>
+              <Text style={[estilos.nombre, letra('titulares', 'fuerte')]}>{nombre}</Text>
+              <Text style={[estilos.detalle, letra('cuerpo', 'regular')]}>{detalle}</Text>
+            </View>
+          </View>
           <View style={estilos.pie}>
             <Text style={[estilos.accion, letra('cuerpo', 'fuerte'), pressed && estilos.accionPresionada]}>Ver perfil</Text>
           </View>
@@ -53,13 +62,25 @@ const estilos = StyleSheet.create({
   presionada: {
     backgroundColor: color.semantico.superficie_hundida,
   },
+  elegida: {
+    borderColor: color.semantico.accion,
+  },
+  cabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado[3],
+  },
+  crece: {
+    flex: 1,
+    gap: espaciado[1],
+  },
   nombre: {
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo_grande,
   },
   detalle: {
     color: color.semantico.texto_suave,
-    fontSize: tipografia.escala.cuerpo,
+    fontSize: tipografia.escala.menor,
   },
   pie: {
     alignItems: 'flex-end',

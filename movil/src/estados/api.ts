@@ -259,7 +259,7 @@ export function leerEstado(datos: unknown): EstadoDelPedido | null {
   return { codigo: datos.codigo, nombre: datos.nombre, visible_usuario: datos.visible_usuario };
 }
 
-function leerPaso(fila: unknown): PasoDelSeguimiento | null {
+export function leerPaso(fila: unknown): PasoDelSeguimiento | null {
   if (!esObjeto(fila) || typeof fila.codigo !== 'string' || typeof fila.nombre !== 'string') {
     return null;
   }

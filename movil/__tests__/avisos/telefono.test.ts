@@ -39,6 +39,7 @@ import {
   type Lectura,
 } from '../apoyo/configuracion';
 import { DialogoDeLaApp } from '../../src/piezas/dialogoDeLaApp';
+import { botonDeCerrarSesion } from '../apoyo/perfil';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -279,7 +280,7 @@ describe('avisos-E05: al cerrar la sesión, la app manda el token del teléfono 
     await renderRouter(APP, { initialUrl: '/inicio' });
     await waitFor(() => expect(registros()).toHaveLength(1));
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await fireEvent.press(await botonDeCerrarSesion());
 
     await waitFor(() =>
       expect(peticionesA('/sesion', 'DELETE')).toEqual([
@@ -293,7 +294,7 @@ describe('avisos-E05: al cerrar la sesión, la app manda el token del teléfono 
     await renderRouter(APP, { initialUrl: '/inicio' });
     await waitFor(() => expect(registros()).toHaveLength(1));
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await fireEvent.press(await botonDeCerrarSesion());
     await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
     mensajeria.__renovarToken('token-fcm-renovado');
 
@@ -307,7 +308,7 @@ describe('avisos-E05: al cerrar la sesión, la app manda el token del teléfono 
     await renderRouter(APP, { initialUrl: '/inicio' });
     await waitFor(() => expect(mensajeria.hasPermission).toHaveBeenCalled());
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await fireEvent.press(await botonDeCerrarSesion());
 
     await waitFor(() =>
       expect(peticionesA('/sesion', 'DELETE')).toEqual([{ autorizacion: `Bearer ${TOKEN_GUARDADO}`, cuerpo: undefined }]),

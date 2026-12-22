@@ -10,6 +10,23 @@ export const TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA = {
   cargando: 'Cargando tus pedidos…',
   // La lista vacía: un mensaje neutro, como "Mis pedidos".
   sinPedidos: 'No tienes pedidos activos.',
+  // Los filtros (pedidos-lavanderia-E23) y lo que dice cada uno sin pedidos.
+  filtros: {
+    todos: 'Todos',
+    nuevos: 'Nuevos',
+    'sin-repartidor': 'Falta repartidor',
+    'en-proceso': 'En proceso',
+    rechazados: 'Rechazados',
+    cancelados: 'Cancelados',
+  },
+  sinPedidosEnElFiltro: {
+    todos: 'No tienes pedidos activos.',
+    nuevos: 'No tienes pedidos nuevos.',
+    'sin-repartidor': 'Todos tus pedidos ya tienen repartidor.',
+    'en-proceso': 'No tienes pedidos en proceso.',
+    rechazados: 'No has rechazado ningún pedido.',
+    cancelados: 'Ningún cliente ha cancelado.',
+  },
   // Las respuestas de la tarjeta (pedidos-lavanderia-E03), con la nota del componente 4 del design system.
   aceptar: 'Aceptar',
   rechazar: 'Rechazar',

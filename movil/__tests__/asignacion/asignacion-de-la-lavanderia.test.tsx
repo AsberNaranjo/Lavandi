@@ -113,7 +113,7 @@ describe('repartidor-E41 y E42: la lavandería asigna su pedido a uno de sus rep
     expect(asignaciones()).toEqual([{ repartidor: CARLA.id_publico }]);
   });
 
-  test('repartidor-E18 — el pedido que el repartidor rechazó dice quién y por qué, y se puede asignar otra vez', async () => {
+  test('repartidor-E18 y E54 — el pedido que el repartidor rechazó dice "Falta repartidor", quién y por qué; "Asignar a otro" abre la lista, que marca a quien lo rechazó', async () => {
     servidor().asignaciones.set(OTRO.id_publico, {
       id_publico: BETO.id_publico,
       nombre: 'Beto de prueba',
@@ -123,8 +123,14 @@ describe('repartidor-E41 y E42: la lavandería asigna su pedido a uno de sus rep
     await abrirLaLista('android');
 
     const otro = tarjeta(OTRO.id_publico);
-    expect(otro.getByText('Repartidor: Beto de prueba · lo rechazó: Se me ponchó la llanta.')).toBeOnTheScreen();
-    expect(otro.getByRole('link', { name: `Asignar repartidor al pedido ${OTRO.folio}` })).toBeOnTheScreen();
+    expect(otro.getByText('Falta repartidor')).toBeOnTheScreen();
+    expect(otro.getByText('Beto de prueba lo rechazó: Se me ponchó la llanta.')).toBeOnTheScreen();
+    await fireEvent.press(otro.getByRole('button', { name: `Asignar a otro el pedido ${OTRO.folio}` }));
+
+    await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_ASIGNACION));
+    const beto = within(await screen.findByTestId(`repartidor-${BETO.id_publico}`));
+    expect(beto.getByText('Rechazó este pedido')).toBeOnTheScreen();
+    expect(within(screen.getByTestId(`repartidor-${CARLA.id_publico}`)).queryByText('Rechazó este pedido')).toBeNull();
   });
 
   test('repartidor-E38 — con "Cancelar" en el diálogo no se manda nada', async () => {

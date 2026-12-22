@@ -65,6 +65,7 @@ export type CodigoOperativo =
   | 'confirmado'
   | 'aceptado'
   | 'rechazado'
+  | 'cancelado'
   | 'recolectado'
   | 'en_proceso'
   | 'listo'
@@ -79,6 +80,7 @@ export const NOMBRES: Record<CodigoOperativo, string> = {
   confirmado: 'Por aceptar',
   aceptado: 'Aceptado',
   rechazado: 'Rechazado',
+  cancelado: 'Cancelado',
   recolectado: 'Recolectado',
   en_proceso: 'En proceso',
   listo: 'Listo',
@@ -115,6 +117,8 @@ export interface DatosDelPedido {
   hora_inicio: string;
   hora_fin: string;
   servicio: { codigo: string; nombre: string };
+  /** Cuándo le llegó a la lavandería; por omisión, el mismo momento para todos. */
+  confirmado_en?: string;
   /** Lo que la persona dijo que lleva (C-298 y C-299): sus prendas y los kilos que se esperan. Sin ello, nada. */
   lleva?: { prendas: { nombre: string; variante: string; piezas: number }[]; kilos: string | null };
 }
@@ -220,7 +224,7 @@ export function pedidoEn(
   return {
     id_publico: datos.id_publico,
     folio: datos.folio,
-    confirmado_en: '2026-12-01T15:30:00Z',
+    confirmado_en: datos.confirmado_en ?? '2026-12-01T15:30:00Z',
     estado: { codigo, nombre: NOMBRES[codigo] },
     por_responder: codigo === 'confirmado',
     siguiente: siguiente ? { estado: siguiente, boton: NOMBRES[siguiente], ...fotos } : null,
@@ -540,6 +544,11 @@ export class ServidorDeLaLavanderia {
     if (metodo === 'GET' && ruta === '/lavanderia/pedidos') {
       const activos = [...this.estados.values()].filter(({ codigo }) => ACTIVOS.includes(codigo));
       return respuesta(200, { pedidos: activos.map(({ codigo, datos }) => this.comoSale(codigo, datos)) });
+    }
+    // Los que rechazó y los que su dueño canceló, del último al primero (pedidos-lavanderia-E22).
+    if (metodo === 'GET' && ruta === '/lavanderia/pedidos/cerrados') {
+      const cerrados = [...this.estados.values()].filter(({ codigo }) => codigo === 'rechazado' || codigo === 'cancelado');
+      return respuesta(200, { pedidos: cerrados.reverse().map(({ codigo, datos }) => this.comoSale(codigo, datos)) });
     }
     if (metodo === 'GET' && ruta === '/lavanderia/historial') {
       return respuesta(200, { pedidos: this.historial() });

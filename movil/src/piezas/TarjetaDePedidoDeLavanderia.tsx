@@ -13,13 +13,15 @@
 // mapa" (pedidos-lavanderia-E04, lectura provisional de DD-022; src/atencion/DatosDelCliente.tsx). Antes de aceptarlo,
 // la API no los manda. En la lista, además, quién lo reparte y "Asignar repartidor" o "Reasignar", que abre la
 // asignación a uno de sus repartidores (C-260; repartidor-E41 y E42; src/asignacion/QuienLoReparte.tsx); en el pedido que
-// espera su respuesta no se ofrece: primero se acepta.
+// espera su respuesta no se ofrece: primero se acepta. Si su repartidor lo rechazó, en su lugar va el aviso "Falta
+// repartidor" con "Asignar a otro" (repartidor-E54; src/asignacion/RechazoDelRepartidor.tsx).
 //
 // Del componente no entran: el monto y la calificación del pedido cerrado (historial-de-la-lavanderia, F-B04), ni el
 // peso (sin escenario). Colores y medidas de theme.ts (ADR-0013).
 import { StyleSheet, Text, View } from 'react-native';
 
 import { QuienLoReparte } from '../asignacion/QuienLoReparte';
+import { RechazoDelRepartidor } from '../asignacion/RechazoDelRepartidor';
 import { ContactoDelCliente, DireccionParaAtender } from '../atencion/DatosDelCliente';
 import { TEXTOS_DE_LA_ATENCION } from '../atencion/textos';
 
@@ -49,6 +51,9 @@ const TONO_OPERATIVO = new Map<string, string>([
   ['en_entrega', color.pedido.listo],
 ]);
 
+// Los cerrados sin entregar, en el color de error; solo salen en sus filtros (pedidos-lavanderia-E23).
+const CERRADOS = ['rechazado', 'cancelado'];
+
 export function colorDelEstadoOperativo(codigo: string): string {
   return TONO_OPERATIVO.get(codigo) ?? colorDelEstado(codigo);
 }
@@ -75,7 +80,7 @@ export function TarjetaDePedidoDeLavanderia({
   alAsignar,
   enviando = false,
 }: Propiedades) {
-  const { id_publico: idPublico, folio, estado, por_responder: porResponder, siguiente, cliente, recogida, entrega } =
+  const { id_publico: idPublico, folio, estado, por_responder: porResponder, siguiente, cliente, recogida, entrega, repartidor } =
     pedido;
   return (
     <View style={[estilos.tarjeta, porResponder ? estilos.porResponder : null]} testID={`pedido-${idPublico}`}>
@@ -85,7 +90,7 @@ export function TarjetaDePedidoDeLavanderia({
           codigo={estado.codigo}
           nombre={estado.nombre}
           forma="cuadrada"
-          tono={colorDelEstadoOperativo(estado.codigo)}
+          tono={CERRADOS.includes(estado.codigo) ? color.estado.error : colorDelEstadoOperativo(estado.codigo)}
           testID="estado-del-pedido"
         />
       </View>
@@ -108,7 +113,13 @@ export function TarjetaDePedidoDeLavanderia({
           </Text>
         </View>
       ) : null}
-      {alAsignar && !porResponder ? <QuienLoReparte pedido={pedido} alAsignar={alAsignar} /> : null}
+      {alAsignar && !porResponder ? (
+        repartidor?.asignacion === 'rechazado' && pedido.asignable ? (
+          <RechazoDelRepartidor pedido={{ ...pedido, repartidor }} alAsignar={alAsignar} />
+        ) : (
+          <QuienLoReparte pedido={pedido} alAsignar={alAsignar} />
+        )
+      ) : null}
       {porResponder && alAceptar && alRechazar ? (
         <>
           <View style={estilos.respuestas}>

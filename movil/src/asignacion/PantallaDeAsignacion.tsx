@@ -86,6 +86,7 @@ export function PantallaDeAsignacion<P extends PedidoQueSeAsigna>({
               key={repartidor.id_publico}
               repartidor={repartidor}
               propio={propios}
+              loRechazo={pedido.repartidor?.asignacion === 'rechazado' && pedido.repartidor.id_publico === repartidor.id_publico}
               loTiene={tieneRepartidor(pedido) && pedido.repartidor?.id_publico === repartidor.id_publico}
               enviando={enviando === repartidor.id_publico}
               bloqueado={enviando !== null}
@@ -127,6 +128,8 @@ interface PropiedadesDeLaFila {
   repartidor: RepartidorQueSeAsigna;
   /** Es de la lavandería que asigna: lleva la etiqueta "De tu lavandería". */
   propio: boolean;
+  /** Es quien lo rechazó la última vez: la fila lo dice, y se le puede volver a asignar (repartidor-E54). */
+  loRechazo: boolean;
   /** Ya lo tiene, por aceptar o aceptado: dice "Asignado" y no se toca. */
   loTiene: boolean;
   enviando: boolean;
@@ -135,7 +138,7 @@ interface PropiedadesDeLaFila {
   alElegir: () => void;
 }
 
-function FilaDelRepartidor({ repartidor, propio, loTiene, enviando, bloqueado, alElegir }: PropiedadesDeLaFila) {
+function FilaDelRepartidor({ repartidor, propio, loRechazo, loTiene, enviando, bloqueado, alElegir }: PropiedadesDeLaFila) {
   const nombre = repartidor.nombre ?? TEXTOS.sinNombre;
   return (
     <View style={[estilos.tarjeta, loTiene ? estilos.elegida : null]} testID={`repartidor-${repartidor.id_publico}`}>
@@ -148,6 +151,12 @@ function FilaDelRepartidor({ repartidor, propio, loTiene, enviando, bloqueado, a
             <View style={estilos.enLinea}>
               <Icono nombre="lavanderia" tamano={tipografia.escala.cuerpo} />
               <Text style={[estilos.etiqueta, letra('cuerpo', 'semifuerte')]}>{TEXTOS.deTuLavanderia}</Text>
+            </View>
+          ) : null}
+          {loRechazo ? (
+            <View style={estilos.enLinea}>
+              <Icono nombre="alerta" tamano={tipografia.escala.cuerpo} tono={color.estado.atencion} />
+              <Text style={[estilos.rechazo, letra('cuerpo', 'semifuerte')]}>{TEXTOS.rechazoEste}</Text>
             </View>
           ) : null}
         </View>
@@ -205,6 +214,10 @@ const estilos = StyleSheet.create({
   nombre: {
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo,
+  },
+  rechazo: {
+    color: color.estado.atencion,
+    fontSize: tipografia.escala.menor,
   },
   etiqueta: {
     color: color.semantico.accion,

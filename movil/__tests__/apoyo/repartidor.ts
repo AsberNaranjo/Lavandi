@@ -80,6 +80,7 @@ export const MENSAJES_SIN_ACCESO = {
 export type CodigoOperativo =
   | 'confirmado'
   | 'aceptado'
+  | 'cancelado'
   | 'recolectado'
   | 'en_proceso'
   | 'listo'
@@ -95,6 +96,7 @@ export type EstadoDeLaOferta = 'ofrecido' | 'aceptado' | 'rechazado';
 export const NOMBRES: Record<CodigoOperativo, string> = {
   confirmado: 'Confirmado',
   aceptado: 'Confirmado',
+  cancelado: 'Cancelado',
   recolectado: 'Recolectado',
   en_proceso: 'En proceso',
   listo: 'Listo',
@@ -156,6 +158,8 @@ export interface DatosDelPedido {
   fecha: string;
   hora_inicio: string;
   hora_fin: string;
+  /** Cuándo se le asignó; por omisión, el mismo momento para todos. */
+  ofrecido_en?: string;
   recogida: DireccionDePrueba;
   /** La entrega; sin entrega distinta, el servidor manda la misma de la recogida. */
   entrega: DireccionDePrueba;
@@ -280,7 +284,7 @@ export function pedidoDelRepartidor(
     estado: { codigo, nombre: NOMBRES[codigo] },
     asignacion: {
       estado: oferta,
-      ofrecido_en: '2026-12-01T15:40:00Z',
+      ofrecido_en: datos.ofrecido_en ?? '2026-12-01T15:40:00Z',
       respondido_en: oferta === 'ofrecido' ? null : AHORA,
     },
     por_responder: oferta === 'ofrecido',
@@ -534,6 +538,23 @@ export class ServidorDelRepartidor {
         entregas_sin_monto: 0,
         ...this.estadisticas,
         de_una_lavanderia: this.deUnaLavanderia,
+      });
+    }
+    // Los que rechazó y los que su dueño canceló (repartidor-E56).
+    if (metodo === 'GET' && ruta === '/repartidor/pedidos/cerrados') {
+      const cerrados = [...this.pedidos.values()].filter(
+        ({ codigo, oferta }) => oferta === 'rechazado' || codigo === 'cancelado',
+      );
+      return respuesta(200, {
+        pedidos: cerrados.reverse().map((guardado) => ({
+          id_publico: guardado.datos.id_publico,
+          folio: guardado.datos.folio,
+          situacion: guardado.oferta === 'rechazado' ? 'rechazado' : 'cancelado',
+          motivo: guardado.motivo,
+          cerrado_en: AHORA,
+          ventana: this.comoSale(guardado).ventana,
+          lavanderia: { nombre: guardado.datos.lavanderia.nombre },
+        })),
       });
     }
     const partes = /^\/repartidor\/pedidos\/([^/]+)(?:\/(aceptar|rechazar|estado))?$/.exec(ruta);

@@ -112,16 +112,16 @@ describe('pedidos-lavanderia-E03: cómo se ve cada pedido en la app', () => {
     },
   );
 
-  test('pedidos-lavanderia-E03 — los pedidos van en el orden en que los da el servidor, de la recolección más próxima a la más lejana', async () => {
+  test('pedidos-lavanderia-E23 — lo nuevo va hasta arriba y lo demás, de la recolección más próxima a la más lejana', async () => {
+    servidor().poner('listo', TERCERO);
     servidor().poner('en_proceso', NUEVO);
     servidor().poner('confirmado', OTRO);
-    servidor().poner('listo', TERCERO);
 
     await abrirLosPedidos('android');
 
     await screen.findByTestId(`pedido-${TERCERO.id_publico}`);
     const folios = screen.getAllByText(/^Pedido /).map((texto) => texto.props.children);
-    expect(folios).toEqual(['Pedido 7KQ2M9XA', 'Pedido 3HT8W2QZ', 'Pedido 9PL4X7RB']);
+    expect(folios).toEqual(['Pedido 3HT8W2QZ', 'Pedido 7KQ2M9XA', 'Pedido 9PL4X7RB']);
   });
 
   // La insignia cuadrada es la de un estado operativo del módulo; la píldora queda para los cinco que ve el usuario

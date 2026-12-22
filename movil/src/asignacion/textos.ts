@@ -19,6 +19,22 @@ export const TEXTOS_DE_LA_ASIGNACION = {
   sinNombre: 'Repartidor sin nombre',
   noSeAsigna: 'Este pedido ya no se puede asignar.',
   intentarDeNuevo: 'Intentar de nuevo',
+  // El pedido que su repartidor rechazó (repartidor-E54).
+  faltaRepartidor: 'Falta repartidor',
+  asignarAOtro: 'Asignar a otro',
+  rechazoEste: 'Rechazó este pedido',
+  // Varios pedidos a la vez (repartidor-E55).
+  asignarVarios: 'Asignar varios',
+  tituloDeVarios: 'Asignar varios pedidos',
+  queHacerConVarios: 'Marca los pedidos y elige quién los lleva. Puedes repetirlo con otro repartidor.',
+  pedidosSinRepartidor: 'Pedidos sin repartidor',
+  marcarTodos: 'Marcar todos',
+  quitarMarcas: 'Quitar marcas',
+  quienLosLleva: '¿Quién los lleva?',
+  marcaUnPedido: 'Marca al menos un pedido',
+  eligeAlRepartidor: 'Elige al repartidor',
+  todosTienen: 'Todos tus pedidos ya tienen repartidor.',
+  lesLlega: 'Le llegan para aceptarlos o rechazarlos.',
   // Lo que pasa al asignar, en el diálogo.
   leLlega: 'Le llega para aceptarlo o rechazarlo.',
   // La lista vacía: la administración ve los de la plaza; la lavandería, solo los suyos (C-260).
@@ -55,6 +71,34 @@ export function repartidorEnTexto(repartidor: RepartidorDelPedido | null): strin
 /** El botón del pedido: "Asignar repartidor", o "Reasignar" si ya hay alguien que lo lleva o que no responde. */
 export function botonDeLaAsignacion(pedido: Pick<PedidoQueSeAsigna, 'repartidor'>): string {
   return tieneRepartidor(pedido) ? TEXTOS_DE_LA_ASIGNACION.reasignar : TEXTOS_DE_LA_ASIGNACION.asignarRepartidor;
+}
+
+/** "Beto de prueba lo rechazó: Se me ponchó la llanta." */
+export function quienLoRechazo(repartidor: RepartidorDelPedido): string {
+  return `${nombreDe(repartidor)} lo rechazó${repartidor.motivo ? `: ${repartidor.motivo}` : '.'}`;
+}
+
+/** "1 pedido", "3 pedidos". */
+function cuantosPedidos(cuantos: number): string {
+  return cuantos === 1 ? '1 pedido' : `${cuantos} pedidos`;
+}
+
+/** El botón de varios: qué falta por elegir o "Asignar 3 pedidos a Beto" (repartidor-E55). */
+export function botonDeVarios(cuantos: number, repartidor: RepartidorQueSeAsigna | null): string {
+  if (cuantos === 0) {
+    return TEXTOS_DE_LA_ASIGNACION.marcaUnPedido;
+  }
+  return repartidor ? `Asignar ${cuantosPedidos(cuantos)} a ${nombreDe(repartidor)}` : TEXTOS_DE_LA_ASIGNACION.eligeAlRepartidor;
+}
+
+/** "Asignaste 3 pedidos a Beto." */
+export function asignasteVarios(cuantos: number, repartidor: RepartidorQueSeAsigna): string {
+  return `Asignaste ${cuantosPedidos(cuantos)} a ${nombreDe(repartidor)}.`;
+}
+
+/** "No se asignó el pedido 7KQ2M9XA: El pedido ya no se puede asignar." */
+export function noSeAsigno(folio: string, porque: string): string {
+  return `No se asignó el pedido ${folio}: ${porque}`;
 }
 
 /** "Motocicleta · Lavandería de prueba", o "Motocicleta · Independiente" si no es de ninguna lavandería. */

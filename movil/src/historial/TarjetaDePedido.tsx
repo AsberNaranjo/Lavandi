@@ -4,6 +4,8 @@
 // pantalla no tiene componente propio (design.md de historial-y-calificacion, Open Questions) y se arma con los tokens
 // (ADR-0013), como la tarjeta del mock A13 y la imagen a13-historial de la Propuesta 04.
 //
+// Un pedido en curso lleva además la barra de los cinco estados, la misma de su seguimiento (historial-E24).
+//
 // Abajo, las calificaciones (historial-E06, E11 y E14), solo donde el contrato de la API las permite, en la lectura
 // provisional de BR-25: "Calificaste 4 de 5" por el servicio ya calificado y "Al repartidor, 5 de 5" por el repartidor
 // ya calificado, una sola vez cada uno; y, si falta alguna en un pedido Entregado, el enlace que abre la calificación:
@@ -28,6 +30,7 @@ import { Enlace } from '../piezas/Enlace';
 import { InsigniaDeEstado } from '../piezas/InsigniaDeEstado';
 import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, grosor, radio, tipografia } from '../tema/theme';
+import { AvanceDelPedido } from './AvanceDelPedido';
 import { porCalificar, type PedidoDelHistorial } from './api';
 import {
   alRepartidorALaVista,
@@ -95,6 +98,7 @@ export function TarjetaDePedido({ pedido, alTocar, alCalificar, alPagar, alRepet
         </View>
         <Text style={[estilos.lavanderia, letra('cuerpo', 'semifuerte')]}>{lavanderia.nombre}</Text>
         <Text style={[estilos.fecha, letra('cuerpo', 'regular')]}>{fechaDelPedido(fecha)}</Text>
+        <AvanceDelPedido pedido={pedido} />
       </Pressable>
       {porPagar ? (
         <View style={estilos.pie} testID={`por-pagar-${idPublico}`}>

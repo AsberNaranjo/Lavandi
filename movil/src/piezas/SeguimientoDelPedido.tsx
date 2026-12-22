@@ -33,6 +33,7 @@ import {
 } from '../estados/textos';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
+import { BarraDeAvance } from './BarraDeAvance';
 import { colorDelEstado, InsigniaDeEstado } from './InsigniaDeEstado';
 
 interface Propiedades {
@@ -59,7 +60,7 @@ export function SeguimientoDelPedido({ folio, lavanderia, pasos, actualizadoEn =
         {/* El estado actual, con el punto y el nombre en el color del estado. */}
         {actual ? <InsigniaDeEstado codigo={actual.codigo} nombre={actual.nombre} testID="estado-actual" /> : null}
       </View>
-      <Barra pasos={pasos} />
+      <BarraDeAvance pasos={pasos} />
       {frase ? (
         <Text testID="frase-del-estado" style={[estilos.frase, letra('cuerpo', 'regular')]}>
           {frase}
@@ -93,44 +94,6 @@ function Paso({ paso, ultimo }: { paso: PasoALaVista; ultimo: boolean }) {
       </View>
     </View>
   );
-}
-
-// La barra de arriba: un tramo por estado, verde si está cumplido, con el color del estado si es el actual y gris si
-// está pendiente, con su nombre debajo y la palomita en los cumplidos (estados-E33). Repite la lista, así que el lector
-// de pantalla no la lee.
-function Barra({ pasos }: { pasos: readonly PasoALaVista[] }) {
-  return (
-    <View
-      testID="barra"
-      style={estilos.barra}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {pasos.map(({ codigo, nombre, situacion }) => (
-        <View key={codigo} style={estilos.columnaDeLaBarra}>
-          <View testID={`tramo-${codigo}`} style={[estilos.tramo, { backgroundColor: colorDelTramo(codigo, situacion) }]} />
-          <Text style={[estilos.palomitaDeLaBarra, letra('cuerpo', 'fuerte')]}>{situacion === 'cumplido' ? '✓' : ' '}</Text>
-          <Text
-            numberOfLines={2}
-            style={[estilos.nombreDelTramo, situacion === 'actual' ? letra('cuerpo', 'fuerte') : letra('cuerpo', 'regular')]}
-          >
-            {nombre}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function colorDelTramo(codigo: string, situacion: Situacion): string {
-  switch (situacion) {
-    case 'cumplido':
-      return color.estado.exito;
-    case 'actual':
-      return colorDelEstado(codigo);
-    case 'pendiente':
-      return color.semantico.borde;
-  }
 }
 
 const UN_SEGUNDO_MS = 1_000;
@@ -286,31 +249,6 @@ const estilos = StyleSheet.create({
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
     fontVariant: ['tabular-nums'],
-  },
-  barra: {
-    flexDirection: 'row',
-    gap: espaciado[1],
-  },
-  columnaDeLaBarra: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  tramo: {
-    alignSelf: 'stretch',
-    height: espaciado[1],
-    borderRadius: radio.pildora,
-  },
-  palomitaDeLaBarra: {
-    color: color.estado.exito,
-    fontSize: tipografia.escala.micro,
-    lineHeight: tipografia.escala.micro * tipografia.interlineado.apretado,
-    marginTop: espaciado[1],
-  },
-  nombreDelTramo: {
-    color: color.semantico.texto_suave,
-    fontSize: tipografia.escala.micro,
-    lineHeight: tipografia.escala.micro * tipografia.interlineado.apretado,
-    textAlign: 'center',
   },
   frase: {
     color: color.semantico.texto,

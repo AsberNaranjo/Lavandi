@@ -32,7 +32,7 @@ export function colorDelEstado(codigo: string): string {
  * El fondo suave de la insignia, como en la Propuesta 04 (C-325): su color muy diluido sobre blanco, que deja el texto con
  * contraste AA. El de acción no lo alcanzaría diluido y va sobre blanco.
  */
-function fondoDe(tono: string): string {
+export function fondoDe(tono: string): string {
   return tono === color.semantico.accion ? color.semantico.superficie : `${tono}1A`;
 }
 

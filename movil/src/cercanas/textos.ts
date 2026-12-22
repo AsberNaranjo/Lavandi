@@ -10,6 +10,7 @@ export const TEXTOS = {
   // La lista que abre "Pedido nuevo" (cercanas-E15), con el título del tablero "Búsqueda" de la Propuesta 5 corregida.
   tituloDeLaLista: 'Elige tu lavandería',
   pedidoNuevo: 'Pedido nuevo',
+  centrarElMapa: 'Centrar el mapa',
   // El estado vacío (cercanas-E14 y E26): el punto está fuera de la zona de servicio, o el servidor no lo dijo, y no
   // hay servicio ahí; o el punto está en la zona, pero todavía no hay lavanderías activas en ella (C-293).
   sinServicio: 'No hay servicio cerca de ti todavía.',
@@ -77,8 +78,8 @@ export function textoSinLavanderias(enZonaDeServicio: boolean | null): string {
 }
 
 /**
- * Cuántas lavanderías hay, bajo el mapa: sin ninguna, el estado vacío (cercanas-E14 y E26); con alguna, que se toque
- * un pin para ver su tarjeta (cercanas-E12). Siempre hay mapa: el nativo, o el alterno en Android sin la llave
+ * Cuántas lavanderías hay, sobre sus tarjetas: sin ninguna, el estado vacío (cercanas-E14 y E26); con alguna, que se toque
+ * un pin para ir a su tarjeta (cercanas-E12). Siempre hay mapa: el nativo, o el alterno en Android sin la llave
  * (src/cercanas/mapa.ts).
  */
 export function resumenDeLasCercanas(cuantas: number, enZonaDeServicio: boolean | null = null): string {
@@ -87,6 +88,11 @@ export function resumenDeLasCercanas(cuantas: number, enZonaDeServicio: boolean 
   }
   const hay = cuantas === 1 ? '1 lavandería cerca de ti.' : `${cuantas} lavanderías cerca de ti.`;
   return `${hay} ${cuantas === 1 ? 'Toca el pin.' : 'Toca un pin.'}`;
+}
+
+/** "Ver tus 3 pedidos en curso": cuando hay más de uno, debajo del más reciente (cercanas-E28). */
+export function verPedidosEnCurso(cuantos: number): string {
+  return `Ver tus ${cuantos} pedidos en curso`;
 }
 
 /** El mensaje de una consulta que no salió. Sin escenario propio: los mensajes generales de la app. */

@@ -231,8 +231,8 @@ describe('cercanas-E03: el permiso es solo mientras se usa', () => {
         expect(gps.getCurrentPositionAsync).not.toHaveBeenCalled();
         expect(gps.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
         expect(consultasDeCercanas()).toEqual([]);
-        // Lo que muestra en su lugar espera a cercanas-E05 (DD-083); mientras, la sesión se puede cerrar.
-        expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+        // Lo que muestra en su lugar espera a cercanas-E05 (DD-083); mientras, se puede pedir.
+        expect(screen.getByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
       },
     );
   });

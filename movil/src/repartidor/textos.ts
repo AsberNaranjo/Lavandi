@@ -59,6 +59,22 @@ export const TEXTOS_DEL_REPARTIDOR = {
   cargando: 'Cargando tus pedidos…',
   // La lista vacía: un mensaje neutro, como la de la lavandería.
   sinPedidos: 'No tienes pedidos asignados.',
+  // Los filtros (repartidor-E57) y lo que dice cada uno sin pedidos.
+  filtros: {
+    todos: 'Todos',
+    nuevos: 'Nuevos',
+    'en-curso': 'En curso',
+    rechazados: 'Rechazados',
+    cancelados: 'Cancelados',
+  },
+  sinPedidosEnElFiltro: {
+    todos: 'No tienes pedidos asignados.',
+    nuevos: 'No tienes pedidos nuevos.',
+    'en-curso': 'No llevas ningún pedido.',
+    rechazados: 'No has rechazado ningún pedido.',
+    cancelados: 'Ningún cliente ha cancelado.',
+  },
+  situaciones: { rechazado: 'Lo rechazaste', cancelado: 'Cancelado' },
   recoleccion: 'Recolección',
   recogerEn: 'Recoger en',
   entregarEn: 'Entregar en',

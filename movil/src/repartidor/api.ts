@@ -31,6 +31,8 @@ export const CONTRATO_DEL_REPARTIDOR = {
   /** GET: { "<lista>": PedidoDelRepartidor[] }, de la recolección más próxima a la más lejana (repartidor-E10). */
   pedidos: 'repartidor/pedidos',
   lista: 'pedidos',
+  /** GET pedidos/<cerrados>: los que rechazó y los que su dueño canceló, del último al primero (repartidor-E56). */
+  cerrados: 'cerrados',
   /** Lo que devuelven la lectura, aceptar y los botones: { "<pedido>": PedidoDelRepartidor }. */
   pedido: 'pedido',
   /** POST pedidos/<id_publico>/<aceptar>, sin cuerpo (repartidor-E15). */
@@ -218,6 +220,8 @@ export interface PedidoDelRepartidor {
   estado: EstadoOperativo;
   /** Su oferta: ofrecido mientras no responde, aceptado cuando la aceptó; null sin oferta. */
   oferta: string | null;
+  /** Cuándo se le asignó, ISO 8601 en UTC; null si el servidor no lo manda. */
+  ofrecido_en: string | null;
   /** true solo mientras la oferta espera su respuesta: la tarjeta ofrece Aceptar y Rechazar (repartidor-E15 y E16). */
   por_responder: boolean;
   /** null si no aceptó, si la lavandería todavía no acepta el pedido, entre Recolectado y Listo y tras Entregado. */
@@ -270,6 +274,59 @@ export async function consultarPedidosDelRepartidor(
     return { ok: false, motivo: 'servidor' };
   }
   return { ok: true, datos: pedidos as PedidoDelRepartidor[] };
+}
+
+/** Un pedido que ya no lleva sin haberlo entregado (repartidor-E56): lo rechazó él, o lo canceló su dueño. */
+export interface PedidoCerradoDelRepartidor {
+  id_publico: string;
+  folio: string;
+  situacion: 'rechazado' | 'cancelado';
+  /** El que él escribió al rechazar; null en el cancelado. */
+  motivo: string | null;
+  ventana: Ventana;
+  lavanderia: { nombre: string };
+}
+
+/** GET de los que rechazó y los que su dueño canceló, del último al primero, con la sesión (repartidor-E56). */
+export async function consultarCerradosDelRepartidor(
+  token: string,
+): Promise<ResultadoDelRepartidor<PedidoCerradoDelRepartidor[]>> {
+  const { pedidos: ruta, lista, cerrados } = CONTRATO_DEL_REPARTIDOR;
+  const resultado = await pedirDelRepartidor(`${ruta}/${cerrados}`, { metodo: 'GET', token });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const filas = esObjeto(resultado.datos) ? resultado.datos[lista] : null;
+  const pedidos = Array.isArray(filas) ? filas.map(leerCerrado) : null;
+  if (pedidos === null || !pedidos.every((pedido) => pedido !== null)) {
+    return { ok: false, motivo: 'servidor' };
+  }
+  return { ok: true, datos: pedidos as PedidoCerradoDelRepartidor[] };
+}
+
+function leerCerrado(datos: unknown): PedidoCerradoDelRepartidor | null {
+  if (
+    !esObjeto(datos) ||
+    typeof datos.id_publico !== 'string' ||
+    typeof datos.folio !== 'string' ||
+    (datos.situacion !== 'rechazado' && datos.situacion !== 'cancelado') ||
+    !(datos.motivo === null || typeof datos.motivo === 'string') ||
+    !esObjeto(datos.lavanderia) ||
+    typeof datos.lavanderia.nombre !== 'string'
+  ) {
+    return null;
+  }
+  const ventana = leerVentana(datos.ventana);
+  return ventana
+    ? {
+        id_publico: datos.id_publico,
+        folio: datos.folio,
+        situacion: datos.situacion,
+        motivo: datos.motivo,
+        ventana,
+        lavanderia: { nombre: datos.lavanderia.nombre },
+      }
+    : null;
 }
 
 /** POST de aceptar la oferta que espera su respuesta (repartidor-E15). El estado del pedido no cambia. */
@@ -564,6 +621,7 @@ export function leerPedidoDelRepartidor(datos: unknown): PedidoDelRepartidor | n
     folio: datos.folio,
     estado,
     oferta,
+    ofrecido_en: esObjeto(datos.asignacion) && typeof datos.asignacion.ofrecido_en === 'string' ? datos.asignacion.ofrecido_en : null,
     por_responder: datos.por_responder,
     siguiente,
     ventana,

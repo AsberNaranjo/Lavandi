@@ -14,6 +14,7 @@ import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken, leerToken } from '../../src/sesion/almacen';
 import { color } from '../../src/tema/theme';
 import { DialogoDeLaApp } from '../../src/piezas/dialogoDeLaApp';
+import { botonDeCerrarSesion } from '../apoyo/perfil';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -140,10 +141,11 @@ describe('registro-E11: al volver a abrir la app, sigue dentro', () => {
 
     await abrirLaApp();
 
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/inicio');
     expect(screen.queryByLabelText('Contraseña')).not.toBeOnTheScreen();
-    expect(peticiones()).toEqual(['GET /cuenta Bearer token-guardado']);
+    // La segunda, los pedidos en curso de la pantalla principal (cercanas-E28).
+    expect(peticiones()).toEqual(['GET /cuenta Bearer token-guardado', 'GET /pedidos Bearer token-guardado']);
   });
 
   test('registro-E11 — si el servidor ya no reconoce el token, lo borra del teléfono y lleva al inicio de sesión', async () => {
@@ -162,7 +164,7 @@ describe('registro-E11: al volver a abrir la app, sigue dentro', () => {
 
     await abrirLaApp();
 
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/inicio');
     await expect(leerToken()).resolves.toBe('token-guardado');
   });
@@ -175,7 +177,7 @@ describe('registro-E11: al volver a abrir la app, sigue dentro', () => {
 
     await abrirLaApp();
 
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/inicio');
     await expect(leerToken()).resolves.toBe('token-guardado');
   });
@@ -198,7 +200,7 @@ describe('registro-E13: cerrar la sesión la borra del teléfono', () => {
     const usuario = userEvent.setup();
     await abrirLaApp();
 
-    await usuario.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await usuario.press(await botonDeCerrarSesion());
 
     await esperarElInicioDeSesion();
     expect(peticiones()).toContain('DELETE /sesion Bearer token-guardado');
@@ -214,7 +216,7 @@ describe('registro-E13: cerrar la sesión la borra del teléfono', () => {
     const usuario = userEvent.setup();
     await abrirLaApp();
 
-    await usuario.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await usuario.press(await botonDeCerrarSesion());
 
     await esperarElInicioDeSesion();
     await expect(leerToken()).resolves.toBeNull();
@@ -234,7 +236,7 @@ describe('registro-E13: cerrar la sesión la borra del teléfono', () => {
     const usuario = userEvent.setup();
     await abrirLaApp();
 
-    await usuario.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await usuario.press(await botonDeCerrarSesion());
 
     await esperarElInicioDeSesion();
     expect(peticiones()).toContain('DELETE /sesion Bearer token-guardado');
@@ -248,7 +250,7 @@ describe('registro-E13: cerrar la sesión la borra del teléfono', () => {
     const usuario = userEvent.setup();
     await abrirLaApp();
 
-    await usuario.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await usuario.press(await botonDeCerrarSesion());
 
     await esperarElInicioDeSesion();
     await expect(leerToken()).resolves.toBeNull();
@@ -260,7 +262,7 @@ describe('registro-E13: cerrar la sesión la borra del teléfono', () => {
     servidor({ 'GET /cuenta': respuesta(200, { usuario: USUARIO }), 'DELETE /sesion': respuesta(204) });
     const usuario = userEvent.setup();
     await abrirLaApp();
-    const cerrar = await screen.findByRole('button', { name: 'Cerrar sesión' });
+    const cerrar = await botonDeCerrarSesion();
     jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('El almacén cifrado no respondió'));
 
     await usuario.press(cerrar);
@@ -295,7 +297,7 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     await usuario.type(await screen.findByLabelText('Correo electrónico'), 'persona@ejemplo.com');
     await usuario.type(screen.getByLabelText('Contraseña'), 'secreta123');
     await usuario.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
     return usuario;
   }
 
@@ -306,7 +308,7 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     await abrirEn('/inicio');
 
     await esperarElInicioDeSesion();
-    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Pedido nuevo' })).not.toBeOnTheScreen();
   });
 
   test('registro-E11 — si el servidor ya no reconoce el token, abrir el inicio directo lleva al inicio de sesión y lo borra', async () => {
@@ -316,7 +318,7 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     await abrirEn('/inicio');
 
     await esperarElInicioDeSesion();
-    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Pedido nuevo' })).not.toBeOnTheScreen();
     await expect(leerToken()).resolves.toBeNull();
   });
 
@@ -328,7 +330,7 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     // renderRouter usa el reloj falso de Jest: se adelanta un momento, menos que el plazo de la petición.
     await act(() => jest.advanceTimersByTimeAsync(100));
 
-    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Pedido nuevo' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Lavanderías cerca de ti' })).not.toBeOnTheScreen();
     // Lo único que se ve es el fondo de la app, como en las pantallas: sin el blanco de la vista nativa (ADR-0013).
     expect(screen.getByTestId('leyendo-la-sesion')).toHaveStyle({ flex: 1, backgroundColor: color.semantico.fondo });
@@ -341,7 +343,7 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     await abrirEn(ruta);
 
     await waitFor(() => expect(screen).toHavePathname('/inicio'));
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
   });
 
   test('registro-E09 — después de entrar, "atrás" no regresa al inicio de sesión', async () => {
@@ -373,7 +375,7 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     await usuario.type(screen.getByLabelText('Contraseña'), 'secreta123');
     await usuario.press(screen.getByRole('button', { name: 'Crear cuenta' }));
 
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/inicio');
     await waitFor(() => expect(router.canGoBack()).toBe(false));
     const dichos = [...avisos.mock.calls, ...advertencias.mock.calls].map((llamada) => llamada.map(String).join(' '));
@@ -389,7 +391,7 @@ describe('registro-E11, registro-E09 y registro-E13: las pantallas según la ses
     await abrirLaApp();
     const usuario = await iniciarSesion();
 
-    await usuario.press(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await usuario.press(await botonDeCerrarSesion());
 
     await esperarElInicioDeSesion();
     await waitFor(() => expect(router.canGoBack()).toBe(false));
