@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: B
-fuente: sesión de Arthur Naranjo del 2026-12-21; acta-2026-12-21-repartidores-y-entrada.md (C-320 a C-324)
+fuente: sesión de Arthur Naranjo del 2026-12-21; acta-2026-12-21-repartidores-y-entrada.md (C-320 a C-326)
 fecha: 2026-12-21
 dueño: Arthur Naranjo
 rama: feat/lavanderia-sus-repartidores
@@ -22,11 +22,12 @@ La rama sale de `feat/asuetos-borrado-y-tableta` ([[2026-12-19-arthur-asuetos-y-
 | Las confirmaciones (C-322) | Un diálogo de la app en lugar del de Android, en todos los módulos (estados-E35) |
 | Más amigable (C-323) | Íconos y tarjetas en los módulos de la lavandería y del repartidor; ADR-0013, adenda del 2026-12-21 |
 | De quién es cada repartidor (C-324) | "Tus repartidores" y "De tu lavandería" al asignar; "Independiente" en la administración (repartidor-E53) |
+| El estilo de los mocks (C-325) | La Propuesta 04 en los módulos de la lavandería y del repartidor; faltan el del usuario y la administración |
 
 **Falta.** Los íconos en el módulo del usuario y en la administración, según lo que Arthur opine de estos. Que la lavandería dé de baja o desligue a un repartidor sigue siendo de la administración: no se pidió.
 
-**En curso (C-322 a C-324).** El código está escrito y sin commit; la suite completa de la app está corriendo. En las pruebas
-afectadas fallaron 6 de 526, ya corregidas y por confirmar.
+**Comprobado (C-322 a C-325).** La suite completa de la app pasa: 3,029 de 3,029, con tipos y estilo limpios. Falta verlo en
+un teléfono.
 
 **Comprobado (C-320 y C-321).** Las suites completas del servidor y de la app corrieron. En la app fallaron 2 pruebas de 3,023: pedían que
 no hubiera botón para ver la contraseña. Se actualizaron por C-321 y su archivo pasa (33 de 33). En el servidor falló 1 de 2,097:

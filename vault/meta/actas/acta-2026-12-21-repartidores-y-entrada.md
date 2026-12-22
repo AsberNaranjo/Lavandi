@@ -31,6 +31,12 @@ C-319 y DD-158. Las declaraciones salieron mientras Arthur probaba la app en su 
 - C-324 (Arthur Naranjo). "Cuando voy a asignar un recolector sería importante tener un listado, porque si no, ¿cómo
   podemos diferenciar de los que se dan de alta con los que sí pertenecen a la lavandería? (las lavanderías pueden
   manejar repartidores propios)".
+- C-325 (Arthur Naranjo). "Se supone que tenemos los mocks en el proyecto; el chiste es no perder los colores del proyecto
+  que se asignaron en el contrato, pero sí mejorar la interfaz, que sea fresca y moderna, no que parezca el proyecto de
+  universidad o preparatoria, sino algo profesional". El contrato pide una paleta de 4 colores sin decir cuáles
+  (`NSV-2026-001-v8.pdf:14:ANEXO A, Sección A.1`); los de la app son los de la marca y no cambian.
+- C-326 (Arthur Naranjo). "Quisiera probar esto desde un iPhone también, no sé si podamos simular también uno". Es una
+  pregunta: sin Mac no hay simulador, y la cuenta de Apple es DD-069.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
@@ -41,6 +47,7 @@ C-319 y DD-158. Las declaraciones salieron mientras Arthur probaba la app en su 
 | 4 | Todas las confirmaciones salen en un diálogo propio de la app | Solo la de aceptar / todas | Arthur (C-322); el alcance, Claude | estados-E35 |
 | 5 | Íconos de `@expo/vector-icons` en los módulos de la lavandería y del repartidor | Los de la adenda | Arthur (C-323); el juego, Claude | ADR-0013, adenda del 2026-12-21 |
 | 6 | La asignación de la lavandería dice que solo trae a los suyos; los independientes los sigue asignando la administración (C-260) | Decirlo / mostrarle también a los independientes, que cambia C-260 | Arthur (C-324); la lectura, Claude | repartidor-E53 |
+| 7 | Los módulos de la lavandería y del repartidor siguen las imágenes de la Propuesta 04: botón de píldora, etiqueta con fondo suave, ícono en cada dato, franja en el pedido por aceptar y logotipo arriba. El botón y la etiqueta son de toda la app | El recuadro "Esta semana" del mock queda fuera: el inicio no recibe ese dato | Arthur (C-325); el detalle, Claude | `mocks/Lavandi - Propuesta 04/` |
 
 **Eso está fuera del contrato.** El Módulo B no tiene ninguna función de repartidores
 (`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`). Se construyó por C-320 en su propia rama,
