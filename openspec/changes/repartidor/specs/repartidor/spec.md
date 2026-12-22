@@ -470,3 +470,35 @@ Criterio: A43-6
 - **CUANDO** se guarda con un valor que no es un texto de pesos con dos decimales, como `{"pesos": 35}` o `{"pesos": "-5.00"}`
 - **ENTONCES** no se guarda y el error dice: La tarifa por entrega va en pesos con dos decimales, como {"pesos": "35.00"}.
 - **Y** `{"pesos": "35.00"}` sí se guarda
+
+### Requirement: La lavandería registra a sus repartidores
+La plataforma DEBE (MUST) dejar que la lavandería vea a los repartidores ligados a ella y registre a uno desde la app,
+con los mismos datos del registro del repartidor. El que registra la lavandería DEBE (MUST) quedar pendiente hasta que la
+administración lo dé de alta, y NO DEBE (MUST NOT) recibir pedidos antes.
+
+Cita: **fuera del contrato**, C → C-320 (`vault/meta/actas/acta-2026-12-21-repartidores-y-entrada.md`), opción B de
+DD-152; cómo se formaliza, DD-159. Conserva A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #1, "El alta,
+validación y autorización del repartidor corresponden a EL CLIENTE")
+
+#### Scenario: repartidor-E50 — La lavandería registra a su repartidor
+- **DADO** la sesión de una cuenta de socio lavandería
+- **CUANDO** desde "Mis repartidores" registra a uno con su nombre, su teléfono, su correo, una contraseña inicial, su
+  foto y su tipo de vehículo
+- **ENTONCES** queda una cuenta de repartidor pendiente, ligada a esa lavandería y en su plaza, y la sesión sigue siendo
+  la de la lavandería
+- **Y** el repartidor inicia sesión con ese correo y esa contraseña, y la app le dice que espera la autorización
+- **Y** cuando la administración lo da de alta, sale en la asignación de los pedidos de esa lavandería (repartidor-E41)
+- **Y** darlo de alta en una plaza que no es la de su lavandería se rechaza sin cambiar nada
+
+#### Scenario: repartidor-E51 — La lavandería ve a sus repartidores
+- **DADO** una lavandería con repartidores ligados a ella, y otros de su plaza que no lo están
+- **CUANDO** abre "Mis repartidores"
+- **ENTONCES** ve solo a los suyos, por nombre, con su vehículo, su teléfono y su estado: espera la autorización, activo
+  o suspendido
+- **Y** los de baja no salen
+
+#### Scenario: repartidor-E52 — Solo en su lavandería y con datos válidos
+- **DADO** la sesión de una cuenta de socio lavandería
+- **CUANDO** le falta un dato, o el correo ya tiene cuenta
+- **ENTONCES** la API responde 422 con el error en su campo, y no crea la cuenta ni guarda la foto
+- **Y** en la lavandería de otra cuenta responde 404, y a quien no es socio lavandería, 403

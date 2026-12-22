@@ -404,3 +404,26 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #2) · D �
   espacios, con "Escribe tu nombre." en el campo del nombre
 - **Y** la cuenta que nace al entrar con Google guarda el nombre de la cuenta de Google, si lo trae; sin él, la persona
   lo escribe en su perfil (perfil-usuario-E02)
+
+### Requirement: Ver la contraseña y volver a intentar sin conexión
+
+Todo campo de contraseña de la app DEBE (MUST) nacer oculto y dejar que la persona lo muestre y lo vuelva a ocultar. Si
+la app no llega al servidor, la pantalla DEBE (MUST) ofrecer "Intentar de nuevo".
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #2, el inicio de sesión) · C → C-321
+(`vault/meta/actas/acta-2026-12-21-repartidores-y-entrada.md`)
+
+#### Scenario: registro-E37 — El ojo de la contraseña
+
+- **DADO** un campo de contraseña, en el inicio de sesión o en un registro
+- **CUANDO** la persona toca el ojo
+- **ENTONCES** lo escrito se ve, y al tocarlo otra vez se oculta, sin perderse
+- **Y** el lector de pantalla lo anuncia como "Mostrar contraseña" u "Ocultar contraseña"
+
+#### Scenario: registro-E38 — Volver a intentar sin conexión
+
+- **DADO** la app sin poder llegar al servidor
+- **CUANDO** la persona inicia sesión, se registra, pide recuperar su contraseña o abre una pantalla que lee del servidor
+- **ENTONCES** ve el mensaje de que no se pudo conectar y el botón "Intentar de nuevo", que lo vuelve a pedir con lo que
+  esté escrito
+- **Y** con la contraseña equivocada no sale el botón: no hay nada que reintentar

@@ -67,6 +67,11 @@ fábrica.
 - [x] 4.9 A.4.3: el recorrido completo con la asignación de la operación nueva — test: `AsignacionTest.php`, `test_a43_el_recorrido_completo_con_la_asignacion` — tamaño S
 - [x] 4.10 pedidos-lavanderia-E04 y repartidor-E43: el cliente y las direcciones para quien atiende el pedido, con "Llamar" y "Abrir en el mapa" — tests: `servidor/tests/Feature/PedidosLavanderia/DatosDelClienteTest.php` y `movil/__tests__/asignacion/datos-del-cliente.test.tsx` — tamaño M
 
+## 5. Los repartidores de la lavandería (2026-12-21; C-320, fuera del contrato, DD-159)
+
+- [x] 5.1 repartidor-E50 a E52: la lista y el registro en la API, y el alta solo en la plaza de su lavandería — test: `servidor/tests/Feature/Repartidor/RepartidoresDeLaLavanderiaTest.php` — tamaño S
+- [x] 5.2 repartidor-E50 a E52: "Mis repartidores" en la app de la lavandería — test: `movil/__tests__/lavanderia/repartidores.test.tsx` — tamaño S
+
 ## Horas
 
 - **Este archivo:** 60 h listas para entrar y 25 h bloqueadas, 85 h en total.

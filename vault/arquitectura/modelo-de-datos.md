@@ -80,7 +80,8 @@ nueva, nunca un cambio de lo existente:
     del acta del 2026-11-20);
   - `reportes_soporte`: vacía solo si la cuenta no tiene de dónde tomarla; el reporte se guarda igual
     (perfil-usuario-E17, decisión 39);
-  - `repartidores`: vacía si el repartidor está `pendiente`, o si está de `baja` con `aprobado_en` vacía: el registro
+  - `repartidores`: vacía si el repartidor está `pendiente` y se registró solo (el que registra una lavandería nace
+    en la plaza de ella, repartidor-E50), o si está de `baja` con `aprobado_en` vacía: el registro
     que EL CLIENTE no autorizó (repartidor-E31);
   - `direcciones`: vacía si el punto no cae en ninguna zona. Cuando la tabla
   es hija de otra que ya la lleva, la llave foránea es compuesta, `(id_lavanderias, id_plazas)` contra
