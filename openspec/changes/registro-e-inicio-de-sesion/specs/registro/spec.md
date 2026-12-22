@@ -137,7 +137,7 @@ bienvenida-E01)
 - **CUANDO** la persona cierra la sesión
 - **ENTONCES** la app pide al servidor revocar el token
 - **Y** lo borra del teléfono y la lleva a la entrada
-- **Y** antes de cerrarla, en el inicio del usuario como en los demás módulos, la app pide confirmarlo ("¿Cerrar
+- **Y** antes de cerrarla, en el perfil del usuario como en los demás módulos, la app pide confirmarlo ("¿Cerrar
   sesión?"); con "Cancelar" sigue dentro (C-263; hallazgo M1 de la auditoría del 2026-12-07)
 
 ### Requirement: Autorización en un solo componente, con el rol de usuario

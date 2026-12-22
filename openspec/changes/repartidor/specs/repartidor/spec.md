@@ -151,6 +151,24 @@ sigue abierta para esa parte.
 
 Implementación provisional, recomendación de Claude en DD-054; la DD sigue abierta.
 
+#### Scenario: repartidor-E56 — La API da los pedidos que ya no lleva sin entregarlos
+- **DADO** un repartidor que rechazó un pedido y tenía otro que su dueño canceló
+- **CUANDO** consulta sus pedidos cerrados
+- **ENTONCES** recibe los suyos, del último al primero, con su folio, su ventana, su lavandería y si lo rechazó él, con su
+  motivo, o se canceló
+- **Y** no recibe ninguna dirección ni dato del cliente, ni pedidos de otro repartidor
+
+C → C-327
+
+#### Scenario: repartidor-E57 — Los filtros de sus pedidos y su orden
+- **DADO** un repartidor con pedidos por aceptar, en curso, rechazados y cancelados
+- **CUANDO** abre sus pedidos
+- **ENTONCES** ve primero los que esperan su respuesta, del último que se le asignó al primero, y después los que lleva, de
+  la recolección más próxima a la más lejana
+- **Y** los filtros Todos, Nuevos, En curso, Rechazados y Cancelados dicen cuántos hay y muestran los suyos
+
+C → C-327 y C-328
+
 ### Requirement: Solo se ofrecen pedidos con pago acreditado
 La API DEBE (MUST) ofrecerle al repartidor solo pedidos con su pago acreditado: un pedido que todavía no se confirma por su pago no aparece en su lista, no se le entrega por su identificador y no se puede aceptar.
 
@@ -512,3 +530,20 @@ validación y autorización del repartidor corresponden a EL CLIENTE")
 - **Y** en la de la administración, el que no es de ninguna lavandería dice "Independiente", y los demás, su lavandería
 
 C → C-324. Qué repartidores salen no cambia: repartidor-E41 (C-260).
+
+#### Scenario: repartidor-E54 — El pedido que su repartidor rechazó se nota en la lavandería
+- **DADO** un pedido aceptado que su repartidor rechazó con su motivo
+- **CUANDO** la lavandería ve sus pedidos
+- **ENTONCES** su tarjeta dice "Falta repartidor", quién lo rechazó y por qué, y ofrece "Asignar a otro"
+- **Y** en la asignación, quien lo rechazó dice "Rechazó este pedido"
+
+C → C-327. El rechazo es del repartidor, no del pedido, que sigue aceptado (repartidor-E18).
+
+#### Scenario: repartidor-E55 — La lavandería asigna varios pedidos a la vez
+- **DADO** una lavandería con dos o más pedidos sin repartidor
+- **CUANDO** toca "Asignar varios", marca unos, elige a uno de sus repartidores y lo confirma una vez
+- **ENTONCES** cada pedido marcado queda ofrecido a él, igual que si se asignara solo (repartidor-E38 y E41)
+- **Y** con los que quedan puede repetirlo con otro repartidor; si no queda ninguno, vuelve a sus pedidos
+- **Y** si alguno no se pudo asignar, los demás sí quedan y la pantalla dice cuál no y por qué
+
+C → C-327. A quién se asigna lo decide la persona: no hay asignación automática.

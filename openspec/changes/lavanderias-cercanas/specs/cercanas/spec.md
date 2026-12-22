@@ -139,7 +139,7 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3 y #5` y 
 - **DADO** que la consulta devuelve tres lavanderías de prueba
 - **CUANDO** se pinta la pantalla principal
 - **ENTONCES** hay tres pines, cada uno en la ubicación de su lavandería
-- **Y** al tocar un pin se ve la tarjeta de esa lavandería con su nombre, su distancia y su calificación
+- **Y** cada lavandería tiene su tarjeta, con su nombre, su distancia y su calificación; al tocar un pin se elige la suya
 - **Y** al tocar la tarjeta se abre el perfil de esa lavandería
 
 Criterio: A43-2 (tramo "elegir lavandería"), A43-6 (F-A03)
@@ -156,6 +156,17 @@ Criterio: A43-2 (tramo "elegir lavandería"), A43-6 (F-A03)
   pantalla dice el nombre de cada uno
 
 D → `design.md`, decisión 11 (P11 de la auditoría del 2026-12-15; E12 de la prueba como cliente nuevo)
+
+#### Scenario: cercanas-E28 — El pedido en curso, las tarjetas y la barra inferior en la pantalla principal
+
+- **DADO** una persona con un pedido en curso y lavanderías cerca
+- **CUANDO** abre la pantalla principal
+- **ENTONCES** ve su pedido en curso más reciente con la barra de los cinco estados, que abre su seguimiento, y si tiene
+  más, un enlace a "Mis pedidos"
+- **Y** "Centrar el mapa", o regresar a la pantalla, vuelve a encuadrar a la persona y sus lavanderías
+- **Y** la barra inferior abre Inicio, Pedidos, Ayuda y Perfil, y dice en cuál está; "Cerrar sesión" está en el perfil
+
+C → C-329; composición de `mocks/Lavandi - Propuesta 04/Usuario/android/a03-principal-mapa.png`
 
 #### Scenario: cercanas-E13 — El estado de disponibilidad en la tarjeta
 

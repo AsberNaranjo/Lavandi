@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: B
-fuente: sesión de Arthur Naranjo del 2026-12-21; acta-2026-12-21-repartidores-y-entrada.md (C-320 a C-326)
+fuente: sesión de Arthur Naranjo del 2026-12-21; acta-2026-12-21-repartidores-y-entrada.md (C-320 a C-329)
 fecha: 2026-12-21
 dueño: Arthur Naranjo
 rama: feat/lavanderia-sus-repartidores
@@ -22,9 +22,13 @@ La rama sale de `feat/asuetos-borrado-y-tableta` ([[2026-12-19-arthur-asuetos-y-
 | Las confirmaciones (C-322) | Un diálogo de la app en lugar del de Android, en todos los módulos (estados-E35) |
 | Más amigable (C-323) | Íconos y tarjetas en los módulos de la lavandería y del repartidor; ADR-0013, adenda del 2026-12-21 |
 | De quién es cada repartidor (C-324) | "Tus repartidores" y "De tu lavandería" al asignar; "Independiente" en la administración (repartidor-E53) |
-| El estilo de los mocks (C-325) | La Propuesta 04 en los módulos de la lavandería y del repartidor; faltan el del usuario y la administración |
+| El estilo de los mocks (C-325) | La Propuesta 04 en los módulos de la lavandería y del repartidor; faltan la administración y lo demás del usuario |
+| El rechazo del repartidor (C-327) | El pedido dice "Falta repartidor", quién lo rechazó y "Asignar a otro" (repartidor-E54) |
+| Asignar varios (C-327) | Varios pedidos a un repartidor con una confirmación (repartidor-E55) |
+| Filtros y orden (C-327 y C-328) | Con conteo en la lavandería y el repartidor; lo nuevo hasta arriba (pedidos-lavanderia-E22 y E23; repartidor-E56 y E57) |
+| El usuario (C-329) | La barra de avance en "Mis pedidos" y el inicio (historial-E24), y la pantalla principal nueva con barra inferior (cercanas-E28) |
 
-**Falta.** Los íconos en el módulo del usuario y en la administración, según lo que Arthur opine de estos. Que la lavandería dé de baja o desligue a un repartidor sigue siendo de la administración: no se pidió.
+**Falta.** El estilo nuevo en lo demás del usuario y en la administración, según lo que Arthur opine de este. Que la lavandería dé de baja o desligue a un repartidor sigue siendo de la administración: no se pidió.
 
 **Comprobado (C-322 a C-325).** La suite completa de la app pasa: 3,029 de 3,029, con tipos y estilo limpios. Falta verlo en
 un teléfono.

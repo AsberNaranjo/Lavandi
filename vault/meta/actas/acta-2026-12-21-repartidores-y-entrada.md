@@ -37,6 +37,19 @@ C-319 y DD-158. Las declaraciones salieron mientras Arthur probaba la app en su 
   (`NSV-2026-001-v8.pdf:14:ANEXO A, Sección A.1`); los de la app son los de la marca y no cambian.
 - C-326 (Arthur Naranjo). "Quisiera probar esto desde un iPhone también, no sé si podamos simular también uno". Es una
   pregunta: sin Mac no hay simulador, y la cuenta de Apple es DD-069.
+- C-327 (Arthur Naranjo). Como lavandería, "debería de tener algún asignar de manera masiva, y así decir: le asigno N a N
+  repartidor recolector". Al rechazar un pedido como repartidor: "¿en teoría no debería volver a la lavandería? Es decir,
+  rechazar ahí significa más bien que él no puede hacer ese pedido, así que sería que la lavandería lo asigne a alguien
+  más". Y "faltan filtros en el de lavandería, en repartidor recolector también", "como: nuevos, en proceso, rechazados,
+  cancelados (por temas de que cancele el cliente)".
+- C-328 (Arthur Naranjo). Pidió el orden de lo más nuevo a lo más viejo; a la propuesta de Claude de un orden mixto
+  respondió: "OK, sí, adelante el mixto, aunque sí prefiero también tener eso de lo nuevo hasta el top, para que siempre
+  esté vigente para ellos. Y en el de los repartidores recolectores igual".
+- C-329 (Arthur Naranjo). "En el del cliente siento que el estatus deberíamos manejar lo del detalle que tenemos también
+  por fuera, es decir en los 2 lados, para que el cliente vea en dónde está su pedido actualmente". Y "la parte del
+  cliente también siento que le falta modernizarse, ¿no crees? Esto siento que es como un Uber, Didi, Rappi, pero en lugar
+  de comida y viajes aquí es solo lavanderías y tintorerías como tal". La comparación se lee como diseño: no agrega
+  funciones.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
@@ -48,6 +61,15 @@ C-319 y DD-158. Las declaraciones salieron mientras Arthur probaba la app en su 
 | 5 | Íconos de `@expo/vector-icons` en los módulos de la lavandería y del repartidor | Los de la adenda | Arthur (C-323); el juego, Claude | ADR-0013, adenda del 2026-12-21 |
 | 6 | La asignación de la lavandería dice que solo trae a los suyos; los independientes los sigue asignando la administración (C-260) | Decirlo / mostrarle también a los independientes, que cambia C-260 | Arthur (C-324); la lectura, Claude | repartidor-E53 |
 | 7 | Los módulos de la lavandería y del repartidor siguen las imágenes de la Propuesta 04: botón de píldora, etiqueta con fondo suave, ícono en cada dato, franja en el pedido por aceptar y logotipo arriba. El botón y la etiqueta son de toda la app | El recuadro "Esta semana" del mock queda fuera: el inicio no recibe ese dato | Arthur (C-325); el detalle, Claude | `mocks/Lavandi - Propuesta 04/` |
+| 8 | Rechazar un pedido no lo cierra: vuelve a la lavandería con "Falta repartidor", quién lo rechazó y "Asignar a otro" | El servidor ya lo hacía (repartidor-E18); faltaba que se notara | Arthur (C-327); cómo se ve, Claude | repartidor-E54 |
+| 9 | "Asignar varios": se marcan pedidos, se elige a un repartidor y se confirma una vez; con otro repartidor se repite | Repartirlos solos entre varios: el contrato no pide asignación automática | Arthur (C-327); el recorrido, Claude | repartidor-E55 |
+| 10 | Filtros con cuántos hay. Lavandería: Todos, Nuevos, Falta repartidor, En proceso, Rechazados y Cancelados. Repartidor: Todos, Nuevos, En curso, Rechazados y Cancelados | Los 50 cerrados más recientes; los entregados siguen en su historial | Arthur (C-327); los nombres y el tope, Claude | pedidos-lavanderia-E22 y E23; repartidor-E56 y E57 |
+| 11 | Lo nuevo va hasta arriba, del último al primero; después lo que no tiene repartidor y lo que está en proceso, de la recolección más próxima a la más lejana | Todo de lo más nuevo a lo más viejo, que esconde lo que hay que recoger hoy | Arthur (C-328) | pedidos-lavanderia-E23; repartidor-E57 |
+| 12 | La barra de los cinco estados va también en "Mis pedidos" y en la pantalla principal, que se consultan cada 30 segundos | Solo en la lista / en los dos lados | Arthur (C-329); el inicio, Claude | historial-E24; cercanas-E28 |
+| 13 | La pantalla principal del usuario sigue la imagen a03-principal-mapa: mapa de orilla a orilla con "Centrar el mapa", hoja con las lavanderías en tarjetas y barra inferior. "Cerrar sesión" pasa al perfil | Del mock no entran la campana, la búsqueda por nombre ni "Recoger en", que no tienen escenario | Arthur (C-329); el detalle, Claude | cercanas-E28; `mocks/Lavandi - Propuesta 04/` |
+
+"Asignar varios" no está escrito en el contrato, que pide "Pedidos asignados" y que la lavandería o la administración
+los asigne a mano (C-260): es una comodidad de esa función y no la sustituye. Conviene que Nadir lo sepa.
 
 **Eso está fuera del contrato.** El Módulo B no tiene ninguna función de repartidores
 (`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`). Se construyó por C-320 en su propia rama,
