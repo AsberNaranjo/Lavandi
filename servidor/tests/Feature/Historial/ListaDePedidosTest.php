@@ -67,12 +67,24 @@ class ListaDePedidosTest extends TestCase
             ]),
             $this->elementoDe($segundo, '2026-12-05', $entregado),
             $this->elementoDe($primero, '2026-12-03', $entregado),
-        ]]);
+        ], 'seguimiento' => $this->losCincoEstados()]);
 
         // Los tres tienen su folio: el pago de cada uno ya está acreditado.
         foreach ([$primero, $segundo, $enProceso] as $pedido) {
             $this->assertNotNull($pedido->folio);
         }
+    }
+
+    #[TestDox('historial-E24: la lista trae una sola vez los cinco estados del contrato, con su nombre y en su orden, para pintar en qué va cada pedido')]
+    public function test_historial_e24_la_lista_trae_los_cinco_estados_en_su_orden(): void
+    {
+        $this->pedirHistorial($this->cuentaDeUsuario())->assertOk()->assertJsonPath('seguimiento', [
+            ['codigo' => 'confirmado', 'nombre' => 'Confirmado'],
+            ['codigo' => 'recolectado', 'nombre' => 'Recolectado'],
+            ['codigo' => 'en_proceso', 'nombre' => 'En proceso'],
+            ['codigo' => 'listo', 'nombre' => 'Listo'],
+            ['codigo' => 'entregado', 'nombre' => 'Entregado'],
+        ]);
     }
 
     #[TestDox('historial-E01: dos pedidos con la misma recolección salen del más nuevo al más viejo')]
@@ -142,7 +154,7 @@ class ListaDePedidosTest extends TestCase
     #[TestDox('historial-E01: el usuario sin pedidos recibe la lista vacía')]
     public function test_historial_e01_el_usuario_sin_pedidos_recibe_la_lista_vacia(): void
     {
-        $this->pedirHistorial($this->cuentaDeUsuario())->assertOk()->assertExactJson(['pedidos' => []]);
+        $this->pedirHistorial($this->cuentaDeUsuario())->assertOk()->assertExactJson(['pedidos' => [], 'seguimiento' => $this->losCincoEstados()]);
     }
 
     #[TestDox('historial-E02: con dos usuarios, cada uno con sus pedidos, la lista de cada uno trae solo los suyos y ningún dato de los del otro')]

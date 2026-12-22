@@ -542,6 +542,32 @@ final class Autorizacion
     }
 
     /**
+     * Las ofertas que el repartidor que opera rechazó, en su plaza (repartidor-E56). El pedido deja de ser visible para él
+     * al rechazarlo (repartidor-E16): de aquí solo sale su propia respuesta. Si después se le volvió a asignar, esa
+     * respuesta ya no cuenta: vale la última. Una oferta que quien asigna retiró sin que él respondiera no es rechazo.
+     *
+     * @return Builder<PedidoAsignacion>
+     */
+    public function ofertasQueRechazo(Repartidor $repartidor): Builder
+    {
+        $ofertas = PedidoAsignacion::query();
+
+        if (! $this->repartidorOpera($repartidor)) {
+            return $ofertas->whereRaw('false');
+        }
+
+        return $ofertas
+            ->where('pedido_asignaciones.id_plazas', $repartidor->id_plazas)
+            ->where('pedido_asignaciones.id_repartidores', $repartidor->getKey())
+            ->where('pedido_asignaciones.estado', PedidoAsignacion::RECHAZADO)
+            ->whereNotExists(fn ($posteriores) => $posteriores->selectRaw('1')
+                ->from('pedido_asignaciones as posterior')
+                ->whereColumn('posterior.id_pedidos', 'pedido_asignaciones.id_pedidos')
+                ->whereColumn('posterior.id_repartidores', 'pedido_asignaciones.id_repartidores')
+                ->whereColumn('posterior.id_pedido_asignaciones', '>', 'pedido_asignaciones.id_pedido_asignaciones'));
+    }
+
+    /**
      * Las entregas completadas del repartidor que opera: sus pedidos (pedidosDelRepartidor()) cuyo paso a Entregado marcó
      * él (openspec/changes/repartidor/design.md, lectura 5: "una entrega es completada cuando el repartidor marca
      * Entregado"). Su historial y sus estadísticas parten de aquí (repartidor-E25 y E28); la entrega de otro repartidor no

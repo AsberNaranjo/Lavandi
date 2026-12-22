@@ -60,6 +60,9 @@ class Pedido extends Modelo
         EstadoPedido::EN_ENTREGA,
     ];
 
+    /** Cuántos pedidos cerrados sin entregar dan las listas de la lavandería y del repartidor, los más recientes. */
+    public const CERRADOS_QUE_SE_MUESTRAN = 50;
+
     protected $table = 'pedidos';
 
     protected $primaryKey = 'id_pedidos';
@@ -141,6 +144,26 @@ class Pedido extends Modelo
             EstadoPedido::LISTO,
             EstadoPedido::EN_ENTREGA,
         ]));
+    }
+
+    /**
+     * Los pedidos que la lavandería ya no atiende porque los rechazó o porque su dueño los canceló, del que se cerró al
+     * último al primero (pedidos-lavanderia-E22): los más recientes, hasta CERRADOS_QUE_SE_MUESTRAN. El entregado va a
+     * su historial.
+     *
+     * @param  Builder<Pedido>  $consulta
+     */
+    public function scopeCerradosSinEntregar(Builder $consulta): void
+    {
+        $consulta->whereHas('estado', fn (Builder $estado) => $estado->whereIn('codigo', [
+            EstadoPedido::RECHAZADO,
+            EstadoPedido::CANCELADO,
+        ]))
+            // El último evento es el del cierre: un pedido rechazado o cancelado ya no cambia.
+            ->withMax('eventos as cerrado_en', 'ocurrido_en')
+            ->orderByDesc('cerrado_en')
+            ->orderByDesc($consulta->qualifyColumn('id_pedidos'))
+            ->limit(self::CERRADOS_QUE_SE_MUESTRAN);
     }
 
     /**

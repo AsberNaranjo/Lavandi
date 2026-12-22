@@ -227,6 +227,8 @@ Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('socio')->gr
 Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('lavanderia')->group(function () {
     // La lista en tiempo real de sus pedidos activos; la app la consulta cada 30 s (ADR-0007).
     Route::get('pedidos', [PedidosDeLaLavanderiaController::class, 'lista'])->name('lavanderia.pedidos.lista');
+    // Los rechazados y los cancelados, para sus filtros (pedidos-lavanderia-E22).
+    Route::get('pedidos/cerrados', [PedidosDeLaLavanderiaController::class, 'cerrados'])->name('lavanderia.pedidos.cerrados');
     Route::get('pedidos/{pedido}', [PedidosDeLaLavanderiaController::class, 'mostrar'])->name('lavanderia.pedidos.mostrar');
     Route::post('pedidos/{pedido}/aceptar', [PedidosDeLaLavanderiaController::class, 'aceptar'])
         ->name('lavanderia.pedidos.aceptar');
@@ -258,6 +260,8 @@ Route::middleware(['auth:sanctum', 'autorizar:repartidor'])->prefix('repartidor'
     // un valor que no es ULID responde el mismo 404 que un pedido ajeno.
     Route::middleware('repartidor-opera')->group(function () {
         Route::get('pedidos', [PedidosDelRepartidorController::class, 'lista'])->name('repartidor.pedidos.lista');
+        // Los que rechazó y los cancelados, para sus filtros (repartidor-E56).
+        Route::get('pedidos/cerrados', [PedidosDelRepartidorController::class, 'cerrados'])->name('repartidor.pedidos.cerrados');
         Route::get('pedidos/{pedido}', [PedidosDelRepartidorController::class, 'mostrar'])
             ->name('repartidor.pedidos.mostrar');
         Route::post('pedidos/{pedido}/aceptar', [PedidosDelRepartidorController::class, 'aceptar'])

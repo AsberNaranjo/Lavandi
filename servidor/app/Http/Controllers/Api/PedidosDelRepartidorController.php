@@ -13,6 +13,7 @@ use App\Models\Repartidor;
 use App\Pedidos\CambioDeEstado;
 use App\Pedidos\FotosDeEvidencia;
 use App\Pedidos\PedidoNoVisible;
+use App\Repartidores\PedidosCerradosDelRepartidor;
 use App\Repartidores\RespuestaDelRepartidor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,6 +38,14 @@ use Illuminate\Support\Str;
  *          historial), rechazado por la lavandería, que él rechazó, que tomó otro repartidor, de otra plaza o sin pago
  *          acreditado. De la recolección más próxima a la más lejana; con la misma, del más viejo al más nuevo. Sin
  *          paginación. Sin pedidos, "pedidos" llega vacía.
+ *
+ *     GET /api/repartidor/pedidos/cerrados           Los que rechazó y los que su dueño canceló (repartidor-E56)
+ *
+ *     200  { "pedidos": [ { "id_publico", "folio", "situacion": "rechazado" | "cancelado",
+ *                           "motivo": "…" | null,          el que él escribió al rechazar; null en el cancelado
+ *                           "cerrado_en": "…Z", "ventana": { … }, "lavanderia": { "nombre" } } ] }
+ *          Sin direcciones ni datos del cliente. Del último al primero, hasta Pedido::CERRADOS_QUE_SE_MUESTRAN de cada
+ *          uno. Uno que rechazó y se le volvió a asignar no sale aquí.
  *
  *     GET /api/repartidor/pedidos/{id_publico}       Un pedido suyo, en cualquier estado
  *
@@ -108,6 +117,14 @@ class PedidosDelRepartidorController extends Controller
         )->get();
 
         return response()->json(['pedidos' => PedidoDelRepartidorResource::deLaLista($pedidos)]);
+    }
+
+    /**
+     * Los que rechazó y los que su dueño canceló: para sus filtros "Rechazados" y "Cancelados" (repartidor-E56).
+     */
+    public function cerrados(Request $peticion, PedidosCerradosDelRepartidor $cerrados): JsonResponse
+    {
+        return response()->json(['pedidos' => $cerrados->de(RepartidorQueOpera::de($peticion))]);
     }
 
     public function mostrar(Request $peticion, string $pedido): JsonResponse

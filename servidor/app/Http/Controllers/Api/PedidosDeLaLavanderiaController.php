@@ -86,6 +86,14 @@ use Illuminate\Support\Str;
  *
  * ---------------------------------------------------------------------------------------------------------------------
  *
+ *     GET /api/lavanderia/pedidos/cerrados           Los que rechazó y los que su dueño canceló (pedidos-lavanderia-E22)
+ *
+ *     200  { "pedidos": [ { ...el pedido... } ] }
+ *          "estado.codigo" en "rechazado" o "cancelado", sin botones ni datos del cliente. Del que se cerró al último al
+ *          primero, hasta Pedido::CERRADOS_QUE_SE_MUESTRAN. Nunca uno entregado (va a su historial) ni uno sin pago.
+ *
+ * ---------------------------------------------------------------------------------------------------------------------
+ *
  *     GET /api/lavanderia/pedidos/{id_publico}       Un pedido de la lavandería, en cualquier estado (estados-E06 y E23)
  *
  *     200  { "pedido": { ...el pedido... } }
@@ -173,6 +181,19 @@ class PedidosDeLaLavanderiaController extends Controller
         $pedidos = $this->autorizacion->pedidosDeLaLavanderia($this->cuenta($peticion))
             ->activosDeLaLavanderia()
             ->deLaRecoleccionMasProxima()
+            ->with(PedidoDeLaLavanderiaResource::relaciones())
+            ->get();
+
+        return response()->json(['pedidos' => PedidoDeLaLavanderiaResource::collection($pedidos)]);
+    }
+
+    /**
+     * Los que rechazó o le cancelaron: para sus filtros "Rechazados" y "Cancelados" (pedidos-lavanderia-E22).
+     */
+    public function cerrados(Request $peticion): JsonResponse
+    {
+        $pedidos = $this->autorizacion->pedidosDeLaLavanderia($this->cuenta($peticion))
+            ->cerradosSinEntregar()
             ->with(PedidoDeLaLavanderiaResource::relaciones())
             ->get();
 

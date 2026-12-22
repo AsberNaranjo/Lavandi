@@ -4,6 +4,8 @@ namespace Tests\Feature\Repartidor;
 
 use App\Cobro\Desarrollo\CobroSimulado;
 use App\Models\EstadoPedido;
+use App\Models\Pedido;
+use App\Models\PedidoAsignacion;
 use App\Models\Repartidor;
 use App\Repartidores\EstadoDelRepartidor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,6 +114,46 @@ class PedidosAsignadosTest extends TestCase
             ->assertJsonPath('pedido.id_publico', $temprano->id_publico)
             ->assertJsonPath('pedido.folio', $temprano->folio)
             ->assertJsonPath('pedido.lavanderia.nombre', $this->lavanderia->nombre);
+    }
+
+    #[TestDox('repartidor-E56: los cerrados traen el que él rechazó, con su motivo, y el suyo que canceló su dueño, del último al primero, sin direcciones ni datos del cliente; nunca el que rechazó y se le volvió a asignar, el que se le retiró ni el de otro repartidor')]
+    public function test_repartidor_e56_los_que_rechazo_y_los_cancelados(): void
+    {
+        $repartidor = $this->repartidorActivo();
+        $otro = $this->repartidorActivo();
+        $cuenta = $this->cuentaDeUsuario();
+        [$rechazado, $cancelado, $otraVez, $retirado, $ajeno] = array_map(
+            fn (): Pedido => $this->pedidoConfirmadoEn($this->lavanderia, $cuenta, '11:00'), range(1, 5),
+        );
+        foreach ([$rechazado, $cancelado, $otraVez] as $pedido) {
+            $this->ofrecerA($pedido, $repartidor);
+        }
+        $this->ofrecerA($ajeno, $otro);
+        $this->ofrecerA($retirado, $repartidor)->forceFill(['estado' => PedidoAsignacion::RETIRADO, 'retirado_en' => now()])->save();
+        foreach ([[$otraVez, $repartidor], [$ajeno, $otro], [$rechazado, $repartidor]] as [$pedido, $quien]) {
+            $this->travel(1)->minutes();
+            $this->comoRepartidor($quien)
+                ->postJson("/api/repartidor/pedidos/{$pedido->id_publico}/rechazar", ['motivo' => 'Mi moto está en el taller.'])
+                ->assertOk();
+        }
+        $this->ofrecerA($otraVez, $repartidor);
+        $this->travel(1)->minutes();
+        $this->app['auth']->forgetGuards();
+        $this->cancelarComoElUsuario($cuenta, $cancelado->id_publico)->assertOk();
+
+        $respuesta = $this->comoRepartidor($repartidor)->getJson('/api/repartidor/pedidos/cerrados')->assertOk();
+
+        $this->assertSame([$cancelado->id_publico, $rechazado->id_publico], $this->idsDeLaListaDelRepartidor($respuesta));
+        $respuesta->assertJsonPath('pedidos.0.situacion', 'cancelado')
+            ->assertJsonPath('pedidos.0.motivo', null)
+            ->assertJsonPath('pedidos.1.situacion', 'rechazado')
+            ->assertJsonPath('pedidos.1.motivo', 'Mi moto está en el taller.')
+            ->assertJsonPath('pedidos.1.ventana.hora_inicio', '11:00')
+            ->assertJsonPath('pedidos.1.lavanderia', ['nombre' => $this->lavanderia->nombre]);
+        $this->assertSame(
+            ['id_publico', 'folio', 'situacion', 'motivo', 'cerrado_en', 'ventana', 'lavanderia'],
+            array_keys($respuesta->json('pedidos.0')),
+        );
     }
 
     #[TestDox('M6: antes de aceptar, el repartidor ve solo la colonia y el municipio de cada dirección, y la ventana; después de aceptar, la dirección completa, con número interior, referencias y coordenadas')]
