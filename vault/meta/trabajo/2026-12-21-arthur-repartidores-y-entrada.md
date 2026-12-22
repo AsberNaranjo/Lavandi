@@ -30,6 +30,11 @@ La rama sale de `feat/asuetos-borrado-y-tableta` ([[2026-12-19-arthur-asuetos-y-
 
 **Falta.** El estilo nuevo en lo demás del usuario y en la administración, según lo que Arthur opine de este. Que la lavandería dé de baja o desligue a un repartidor sigue siendo de la administración: no se pidió.
 
+**Comprobado (C-327 a C-329).** El servidor completo pasa: 2,101 de 2,101. La suite completa de la app corrió una vez,
+con 7 fallas de 3,047; se corrigieron y pasan sus archivos y los que tocan (383 y 351 pruebas), sin repetir la suite
+completa. Se vio en el emulador: los filtros, "Asignar varios", "Mis pedidos" y la pantalla principal. Falta mandar una
+asignación de varios contra el servidor real desde la app.
+
 **Comprobado (C-322 a C-325).** La suite completa de la app pasa: 3,029 de 3,029, con tipos y estilo limpios. Falta verlo en
 un teléfono.
 
