@@ -71,6 +71,7 @@ fábrica.
 
 - [x] 5.1 repartidor-E50 a E52: la lista y el registro en la API, y el alta solo en la plaza de su lavandería — test: `servidor/tests/Feature/Repartidor/RepartidoresDeLaLavanderiaTest.php` — tamaño S
 - [x] 5.2 repartidor-E50 a E52: "Mis repartidores" en la app de la lavandería — test: `movil/__tests__/lavanderia/repartidores.test.tsx` — tamaño S
+- [x] repartidor-E53: la asignación dice de quién es cada repartidor — test: `movil/__tests__/asignacion/` — tamaño S
 
 ## Horas
 

@@ -371,6 +371,16 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo A #12, y `NS
 - **Y** el pedido que espera su pago, el rechazado y el cancelado no llevan frase
 - **Y** el lector de pantalla no lee la barra: la lista de los cinco ya dice lo mismo
 
+#### Scenario: estados-E35 — La confirmación, con el diálogo de la app
+
+- **DADO** una acción que pide confirmarse, en cualquier módulo
+- **CUANDO** la persona toca su botón
+- **ENTONCES** la pregunta sale en un diálogo con la letra, los colores y los botones de la app, no en el del teléfono
+- **Y** la acción se hace una sola vez, al tocar su botón; el que quita algo va en rojo
+- **Y** "Cancelar", tocar fuera o el "atrás" de Android lo cierran sin hacer nada
+
+C → C-322 (`vault/meta/actas/acta-2026-12-21-repartidores-y-entrada.md`).
+
 #### Scenario: estados-E34 — Hace cuánto se consultó
 
 - **DADO** el seguimiento de un pedido abierto en la app

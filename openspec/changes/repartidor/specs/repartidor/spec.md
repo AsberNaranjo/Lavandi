@@ -503,3 +503,12 @@ validación y autorización del repartidor corresponden a EL CLIENTE")
 - **ENTONCES** la API responde 422 con el error en su campo, y no crea la cuenta ni guarda la foto
 - **Y** en la lavandería de otra cuenta responde 404, y a quien no es socio lavandería, 403
 - **Y** tras 10 registros de la misma cuenta en un minuto responde 429, aunque cambie el correo
+
+#### Scenario: repartidor-E53 — De quién es cada repartidor al asignar
+- **DADO** un pedido que se puede asignar
+- **CUANDO** la lavandería abre la asignación
+- **ENTONCES** la lista se llama "Tus repartidores", cada uno dice "De tu lavandería" y la pantalla avisa que solo salen
+  los suyos ya autorizados
+- **Y** en la de la administración, el que no es de ninguna lavandería dice "Independiente", y los demás, su lavandería
+
+C → C-324. Qué repartidores salen no cambia: repartidor-E41 (C-260).

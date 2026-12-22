@@ -85,3 +85,17 @@ vigente), se cargan en la app con `expo-font`, que es parte del SDK de Expo (ADR
 `SIN VERIFICAR` en esta sesión). La app no muestra su primera pantalla hasta que cargan, y si fallan sigue con la letra
 del sistema. La monoespaciada del token se sustituye en la app por la del sistema. Es DD-131, punto 1; la tomó Claude
 por delegación de Arthur Naranjo (C-236).
+
+## Adenda del 2026-12-21: los íconos de la app
+
+Arthur pidió íconos para que la app se vea más amigable e intuitiva (C-323). La app no tenía ninguno: las piezas se
+armaban con vistas y texto. Se agrega `@expo/vector-icons` 15.1.1, con licencia MIT (leída en su paquete), y de él solo
+el juego MaterialCommunityIcons, cuya fuente pesa 1.3 MB. Usa `expo-font`, que la app ya lleva, y no agrega código
+nativo. La licencia propia de esa fuente queda `SIN VERIFICAR` (grado E).
+
+- **Alternativas.** `react-native-svg` con dibujos propios: agrega código nativo y hay que dibujar cada uno. Seguir
+  dibujando con vistas, como el ojo de la contraseña: no alcanza para una moto o una lavadora.
+- **Un solo lugar.** `movil/src/piezas/Icono.tsx` lista los que se usan. Cambiar de juego cuesta ese archivo.
+- **Regla.** El ícono acompaña a un texto, nunca lo sustituye, y el lector de pantalla no lo lee.
+- **Alcance.** Los módulos de la lavandería y del repartidor, y el diálogo de toda la app. ADR-0022, que armó el tablero
+  de la administración sin íconos, sigue como está.
