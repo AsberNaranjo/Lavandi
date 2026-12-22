@@ -140,7 +140,7 @@ describe('repartidor-E41 y E42: la lavandería asigna su pedido a uno de sus rep
 
     expect(
       await screen.findByText(
-        'No tienes repartidores ligados a tu lavandería. Pide a la administración que ligue a tus repartidores.',
+        'No tienes repartidores activos. Regístralos en "Mis repartidores"; podrás asignarles pedidos cuando la administración los autorice.',
       ),
     ).toBeOnTheScreen();
   });

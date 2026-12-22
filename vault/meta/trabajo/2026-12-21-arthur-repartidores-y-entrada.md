@@ -22,5 +22,8 @@ La rama sale de `feat/asuetos-borrado-y-tableta` ([[2026-12-19-arthur-asuetos-y-
 
 **Falta.** Que la lavandería dé de baja o desligue a un repartidor sigue siendo de la administración: no se pidió.
 
-**Comprobado hasta ahora.** Pasan las pruebas nuevas: 5 del servidor y 15 de la app, más tipos y estilo de la app. Las
-suites completas estaban corriendo al escribir esto; el código se guarda cuando terminen, y después se arma la APK.
+**Comprobado.** Las suites completas del servidor y de la app corrieron. En la app fallaron 2 pruebas de 3,023: pedían que
+no hubiera botón para ver la contraseña. Se actualizaron por C-321 y su archivo pasa (33 de 33). En el servidor falló 1 de 2,097:
+el barrido contra fugas topó con el límite de intentos del registro nuevo, sin fuga de datos. El límite pasó a contar por
+cuenta; después corrieron solo esas pruebas y las de autorización (48 de 48), no la suite completa. Falta la APK y ver las
+pantallas nuevas en un teléfono.

@@ -9,9 +9,15 @@ export type ConReintento<T> = T & {
   reintentar: () => void;
 };
 
-/** La cuenta de intentos de una lectura: va en las dependencias de su efecto, y reintentar la sube. */
-export function useReintento(): { intento: number; reintentar: () => void } {
+/**
+ * La cuenta de intentos de una lectura: va en las dependencias de su efecto, y reintentar la sube. antes: lo que se hace
+ * al tocar el botón, como volver a "cargando", para que se vea que se está pidiendo; estable, o el gancho no lo es.
+ */
+export function useReintento(antes?: () => void): { intento: number; reintentar: () => void } {
   const [intento, setIntento] = useState(0);
-  const reintentar = useCallback(() => setIntento((anterior) => anterior + 1), []);
+  const reintentar = useCallback(() => {
+    antes?.();
+    setIntento((anterior) => anterior + 1);
+  }, [antes]);
   return { intento, reintentar };
 }

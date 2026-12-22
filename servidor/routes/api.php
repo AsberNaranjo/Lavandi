@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\PerfilDeLavanderiaController;
 use App\Http\Controllers\Api\RecuperacionController;
 use App\Http\Controllers\Api\RegistroController;
 use App\Http\Controllers\Api\RepartidorController;
+use App\Http\Controllers\Api\RepartidoresDeLaLavanderiaController;
 use App\Http\Controllers\Api\RepeticionesController;
 use App\Http\Controllers\Api\ReportesDeSoporteController;
 use App\Http\Controllers\Api\SesionConGoogleController;
@@ -211,6 +212,14 @@ Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('socio')->gr
     Route::put('lavanderias/{lavanderia}/asuetos/{fecha}', [AsuetosDeLaLavanderiaController::class, 'decidir'])
         ->whereUlid('lavanderia')
         ->name('socio.lavanderias.asuetos.decidir');
+    // Sus repartidores: verlos y registrar uno, que espera el alta de la administración (repartidor-E50 a E52; C-320).
+    Route::get('lavanderias/{lavanderia}/repartidores', [RepartidoresDeLaLavanderiaController::class, 'lista'])
+        ->whereUlid('lavanderia')
+        ->name('socio.lavanderias.repartidores.lista');
+    Route::post('lavanderias/{lavanderia}/repartidores', [RepartidoresDeLaLavanderiaController::class, 'registrar'])
+        ->whereUlid('lavanderia')
+        ->middleware('throttle:repartidores-de-la-lavanderia')
+        ->name('socio.lavanderias.repartidores.registrar');
 });
 
 // Con sesión de socio lavandería, el Módulo B (pedidos-de-la-lavanderia y estados-del-pedido). El contrato está en el

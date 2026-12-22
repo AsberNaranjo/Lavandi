@@ -126,7 +126,7 @@ export async function registrarRepartidor(datos: DatosDelRegistro): Promise<Resu
 
 // Los datos en un formulario multipart. Los textos van como se escribieron; la foto, con sus bytes, como la arma
 // src/configuracion/foto-del-formulario.ts. Sin foto, no va: el servidor dice que falta.
-function formularioDelRegistro({ foto, ...textos }: DatosDelRegistro): FormData {
+export function formularioDelRegistro({ foto, ...textos }: DatosDelRegistro): FormData {
   const formulario = new FormData();
   for (const [campo, valor] of Object.entries(textos)) {
     formulario.append(campo, valor);

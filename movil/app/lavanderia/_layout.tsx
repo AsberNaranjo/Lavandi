@@ -5,7 +5,7 @@
 //
 // Al entrar, el módulo lee la lavandería de la cuenta (src/alta-lavanderias/ProveedorDeLaLavanderia.tsx): sin ella, la
 // única pantalla es el registro (alta-lavanderias-E03); con ella, sus pedidos, su historial y sus estadísticas
-// (historial-de-la-lavanderia), su perfil y horarios (alta-lavanderias-E19) y sus días de asueto (agenda-E14), y el
+// (historial-de-la-lavanderia), su perfil y horarios (alta-lavanderias-E19), sus días de asueto (agenda-E14) y sus repartidores (repartidor-E50 y E51), y el
 // registro ya no se abre. Las pantallas de una y otra llevan a la que corresponde.
 // Mientras se lee no se muestra ninguna; si no llega, sin escenario propio, lo dice con los mensajes generales de la
 // app, deja intentarlo de nuevo y cerrar la sesión. La cuenta la crea la administración con su invitación por correo;
@@ -80,6 +80,8 @@ function PantallasDelModulo() {
         <Stack.Screen name="estadisticas" />
         <Stack.Screen name="perfil" />
         <Stack.Screen name="asuetos" />
+        <Stack.Screen name="repartidores/index" />
+        <Stack.Screen name="repartidores/nuevo" />
       </Stack.Protected>
       <Stack.Protected guard={!registrada} redirectTo={RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA}>
         <Stack.Screen name="registro" />

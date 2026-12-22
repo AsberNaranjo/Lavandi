@@ -19,7 +19,7 @@ export const TEXTOS_DE_LA_ASIGNACION = {
   // La lista vacía: la administración ve los de la plaza; la lavandería, solo los suyos (C-260).
   sinRepartidoresDeLaPlaza: 'No hay repartidores activos en la plaza de este pedido.',
   sinRepartidoresDeLaLavanderia:
-    'No tienes repartidores ligados a tu lavandería. Pide a la administración que ligue a tus repartidores.',
+    'No tienes repartidores activos. Regístralos en "Mis repartidores"; podrás asignarles pedidos cuando la administración los autorice.',
   // El 409 sin mensaje del servidor: el pedido o el repartidor ya cambiaron.
   yaCambio: 'El pedido ya cambió. Revisa cómo está.',
 } as const;

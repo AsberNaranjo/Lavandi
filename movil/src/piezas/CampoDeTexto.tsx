@@ -4,11 +4,13 @@
 // Colores y medidas de theme.ts (ADR-0013); el alto mínimo es el área táctil del design system y el borde, el grosor de
 // control. Con el foco, el borde pasa al grosor y al color de foco: "foco visible siempre", contorno de 3 px
 // (vault/design-system/componentes.md, reglas transversales; DD-133, punto 5).
+// Una contraseña lleva dentro del campo el ojo que la muestra y la vuelve a ocultar (registro-E37; C-321). Nace oculta.
 import { useState, type ComponentRef, type Ref } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { letra } from '../tema/letra';
 import { tema } from '../tema/theme';
+import { Ojo } from './Ojo';
 
 export type TipoDeCampo =
   | 'texto'
@@ -108,27 +110,43 @@ export function CampoDeTexto({
   referencia,
 }: Propiedades) {
   const [enfocado, setEnfocado] = useState(false);
+  const [aLaVista, setALaVista] = useState(false);
+  const esContrasena = POR_TIPO[tipo].secureTextEntry === true;
 
   return (
     <View style={estilos.contenedor} testID={`campo-${nombre}`}>
       <Text style={[estilos.etiqueta, letra('cuerpo', 'semifuerte')]}>{etiqueta}</Text>
-      <TextInput
-        {...POR_TIPO[tipo]}
-        ref={referencia}
-        accessibilityLabel={etiqueta}
-        value={valor}
-        onChangeText={alCambiar}
-        onFocus={() => setEnfocado(true)}
-        onBlur={() => setEnfocado(false)}
-        multiline={multilinea}
-        style={[
-          estilos.entrada,
-          multilinea ? estilos.multilinea : null,
-          letra('cuerpo', 'regular'),
-          error ? estilos.entradaConError : null,
-          enfocado ? estilos.entradaConFoco : null,
-        ]}
-      />
+      <View>
+        <TextInput
+          {...POR_TIPO[tipo]}
+          secureTextEntry={esContrasena && !aLaVista}
+          ref={referencia}
+          accessibilityLabel={etiqueta}
+          value={valor}
+          onChangeText={alCambiar}
+          onFocus={() => setEnfocado(true)}
+          onBlur={() => setEnfocado(false)}
+          multiline={multilinea}
+          style={[
+            estilos.entrada,
+            multilinea ? estilos.multilinea : null,
+            letra('cuerpo', 'regular'),
+            error ? estilos.entradaConError : null,
+            enfocado ? estilos.entradaConFoco : null,
+            esContrasena ? estilos.entradaConOjo : null,
+          ]}
+        />
+        {esContrasena ? (
+          <Pressable
+            role="button"
+            accessibilityLabel={aLaVista ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            onPress={() => setALaVista((anterior) => !anterior)}
+            style={estilos.ojo}
+          >
+            <Ojo tachado={aLaVista} />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? (
         <Text role="alert" accessibilityLiveRegion="polite" style={[estilos.error, letra('cuerpo', 'regular')]}>
           {error}
@@ -166,6 +184,19 @@ const estilos = StyleSheet.create({
     backgroundColor: color.semantico.superficie,
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo,
+  },
+  // El texto no pasa por debajo del ojo.
+  entradaConOjo: {
+    paddingRight: accesibilidad.area_tactil_minima_dp,
+  },
+  ojo: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: accesibilidad.area_tactil_minima_dp,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   multilinea: {
     minHeight: tipografia.escala.cuerpo * tipografia.interlineado.normal * LINEAS_A_LA_VISTA + espaciado[2] * 2,

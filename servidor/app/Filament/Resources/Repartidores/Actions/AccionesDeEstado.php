@@ -11,6 +11,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Las acciones de estado del repartidor en el panel, en la lista y en la página de cada uno (repartidor-E05, E06, E07
@@ -43,7 +44,7 @@ final class AccionesDeEstado
             ->schema([
                 Select::make('plaza')
                     ->label('Plaza')
-                    ->options(fn (): array => self::plazasActivas())
+                    ->options(fn (Repartidor $record): array => self::plazasDelAltaDe($record))
                     ->required(),
             ])
             ->visible(fn (Repartidor $record): bool => app(EstadoDelRepartidor::class)->puedeDarseDeAlta($record))
@@ -114,13 +115,18 @@ final class AccionesDeEstado
 
     /**
      * Las plazas del alta, las activas que ve la administración, por su llave: "Durango". Cuáles son lo dice
-     * App\Repartidores\PlazasDelAlta, que usa también la API de la administración.
+     * App\Repartidores\PlazasDelAlta, que usa también la API de la administración. Al que registró una lavandería, solo la
+     * de ella (repartidor-E50).
      *
      * @return array<int, string>
      */
-    private static function plazasActivas(): array
+    private static function plazasDelAltaDe(Repartidor $repartidor): array
     {
         return app(PlazasDelAlta::class)->de(self::cuenta())
+            ->when(
+                $repartidor->id_lavanderias !== null,
+                fn (Builder $plazas) => $plazas->whereKey($repartidor->id_plazas),
+            )
             ->orderBy('nombre')
             ->pluck('nombre', 'id_plazas')
             ->all();

@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Repartidor extends Modelo
 {
-    /** Registrado desde la app, todavía sin alta ni plaza (repartidor-E01). */
+    /** Registrado, todavía sin alta: sin plaza si se registró solo (E01); en la de su lavandería si ella lo registró (E50). */
     public const PENDIENTE = 'pendiente';
 
     /** Dado de alta en una plaza: ve y mueve los pedidos que se le asignan (repartidor-E05). */

@@ -16,6 +16,7 @@ import { fechaDelAsueto, paraAbrirElAsueto, TEXTOS_DE_LOS_ASUETOS as TEXTOS } fr
 import { useAsuetosDeLaLavanderia, type DiaDeAsueto } from '../../src/agenda/useAsuetosDeLaLavanderia';
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
 import { useRegresar } from '../../src/navegacion/regresar';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Interruptor } from '../../src/piezas/Interruptor';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
@@ -27,7 +28,7 @@ export default function DiasDeAsueto() {
   const regresar = useRegresar(RUTA_DEL_PERFIL_DE_LA_LAVANDERIA);
   const { estado: deLaCuenta } = useLavanderiaDeLaCuenta();
   const idPublico = deLaCuenta.fase === 'lista' ? deLaCuenta.lavanderia?.id_publico : undefined;
-  const { estado, decidir } = useAsuetosDeLaLavanderia(idPublico);
+  const { estado, reintentar, decidir } = useAsuetosDeLaLavanderia(idPublico);
 
   return (
     <Pantalla desplazable columnaDeLectura encabezado={{ titulo: TEXTOS.titulo, alRegresar: regresar }}>
@@ -44,7 +45,10 @@ export default function DiasDeAsueto() {
       {estado.fase === 'lista'
         ? estado.dias.map((dia) => <Renglon key={dia.fecha} dia={dia} alCambiar={(abre) => decidir(dia.fecha, abre)} />)
         : null}
-      <MensajeDeError texto={estado.fase === 'error' ? mensajeDeLaFalla(estado.falla) : undefined} />
+      <FallaConReintento
+        texto={estado.fase === 'error' ? mensajeDeLaFalla(estado.falla) : undefined}
+        alReintentar={reintentar}
+      />
     </Pantalla>
   );
 }

@@ -7,6 +7,7 @@ use App\Models\Plaza;
 use App\Models\Repartidor;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Los cambios de estado del repartidor que hace la administración desde el panel (NSV-2026-001-v8.pdf:19:ANEXO A,
@@ -30,6 +31,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class EstadoDelRepartidor
 {
+    public const OTRA_PLAZA = 'Es repartidor de una lavandería: dalo de alta en la plaza de ella.';
+
     public function __construct(private readonly SesionesDeLaCuenta $sesiones) {}
 
     public function puedeDarseDeAlta(Repartidor $repartidor): bool
@@ -59,10 +62,20 @@ final class EstadoDelRepartidor
     }
 
     /**
+     * El que registró una lavandería ya viene ligado a ella (repartidor-E50): su plaza es la de la lavandería, y la base
+     * no admite otra.
+     *
      * @throws TransicionNoPermitida
+     * @throws ValidationException En plaza, si no es la de su lavandería.
      */
     public function darDeAlta(Repartidor $repartidor, Plaza $plaza): void
     {
+        if ($this->puedeDarseDeAlta($repartidor)
+            && $repartidor->id_lavanderias !== null
+            && $repartidor->id_plazas !== $plaza->getKey()) {
+            throw ValidationException::withMessages(['plaza' => self::OTRA_PLAZA]);
+        }
+
         $this->cambiar($repartidor, 'dar de alta', $this->puedeDarseDeAlta(...), fn (): array => [
             'estado' => Repartidor::ACTIVO,
             'id_plazas' => $plaza->getKey(),

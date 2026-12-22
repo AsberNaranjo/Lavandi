@@ -20,7 +20,7 @@
 //
 // Bajo el título, las entradas a lo demás del Módulo B, como enlaces, igual que en el inicio del usuario mientras no
 // exista una barra inferior: el historial de pedidos (historial-lavanderia-E01), las estadísticas
-// (historial-lavanderia-E05) y el perfil y horarios (alta-lavanderias-E19).
+// (historial-lavanderia-E05), el perfil y horarios (alta-lavanderias-E19) y sus repartidores (repartidor-E51).
 //
 // "Cerrar sesión" va abajo, con la confirmación de la app (registro-E13). La composición sigue las imágenes del Módulo
 // B de la Propuesta 04: el título a la izquierda y las tarjetas debajo.
@@ -43,12 +43,17 @@ import { TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA as TEXTOS } from '../../../src/p
 import { useAccionesDeLaLavanderia } from '../../../src/pedidos-lavanderia/useAccionesDeLaLavanderia';
 import { usePedidosDeLaLavanderia } from '../../../src/pedidos-lavanderia/usePedidosDeLaLavanderia';
 import { Enlace } from '../../../src/piezas/Enlace';
+import { FallaConReintento } from '../../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
 import { Rejilla } from '../../../src/piezas/Rejilla';
 import { TarjetaDePedidoDeLavanderia } from '../../../src/piezas/TarjetaDePedidoDeLavanderia';
 import { Titulo } from '../../../src/piezas/Titulo';
+import {
+  RUTA_DE_MIS_REPARTIDORES,
+  TEXTOS_DE_LOS_REPARTIDORES,
+} from '../../../src/repartidores-lavanderia/textos';
 import { CerrarSesion } from '../../../src/sesion/CerrarSesion';
 import { letra } from '../../../src/tema/letra';
 import { color, espaciado, tipografia } from '../../../src/tema/theme';
@@ -77,6 +82,10 @@ export default function PedidosDeLaLavanderia() {
           texto={TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.perfilYHorarios}
           alTocar={() => router.push(RUTA_DEL_PERFIL_DE_LA_LAVANDERIA)}
         />
+        <Enlace
+          texto={TEXTOS_DE_LOS_REPARTIDORES.misRepartidores}
+          alTocar={() => router.push(RUTA_DE_MIS_REPARTIDORES)}
+        />
       </View>
       <MensajeDeError texto={acciones.aviso ?? undefined} />
       {pedidos === null && falla === null ? (
@@ -103,7 +112,10 @@ export default function PedidosDeLaLavanderia() {
           />
         ))}
       </Rejilla>
-      <MensajeDeError texto={mensajeDeLaLista && mensajeDeLaLista !== acciones.aviso ? mensajeDeLaLista : undefined} />
+      <FallaConReintento
+        texto={mensajeDeLaLista && mensajeDeLaLista !== acciones.aviso ? mensajeDeLaLista : undefined}
+        alReintentar={lista.consultarDeNuevo}
+      />
     </Pantalla>
   );
 }

@@ -14,7 +14,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { useRegresar } from '../../src/navegacion/regresar';
-import { MensajeDeError } from '../../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { consultarHistorialDelRepartidor } from '../../src/repartidor/api';
@@ -45,7 +45,10 @@ export default function HistorialDelRepartidor() {
         ? estado.datos.entregas.map((entrega) => <TarjetaDeEntrega key={entrega.id_publico} entrega={entrega} />)
         : null}
       {estado.fase === 'lista' ? <ElMontoInforma deUnaLavanderia={estado.datos.de_una_lavanderia} /> : null}
-      <MensajeDeError texto={estado.fase === 'error' ? mensajeDelRepartidor(estado.falla) : undefined} />
+      <FallaConReintento
+        texto={estado.fase === 'error' ? mensajeDelRepartidor(estado.falla) : undefined}
+        alReintentar={estado.reintentar}
+      />
     </Pantalla>
   );
 }

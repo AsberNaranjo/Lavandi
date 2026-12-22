@@ -20,7 +20,7 @@ import { TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA as TEXTOS } from '../../src/histo
 import { useLecturaDeLaLavanderia } from '../../src/historial-lavanderia/useLecturaDeLaLavanderia';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../src/pedidos-lavanderia/rutas';
-import { MensajeDeError } from '../../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { Rejilla } from '../../src/piezas/Rejilla';
@@ -47,7 +47,10 @@ export default function HistorialDeLaLavanderia() {
           ? estado.datos.map((pedido) => <TarjetaDePedidoEntregado key={pedido.id_publico} pedido={pedido} />)
           : null}
       </Rejilla>
-      <MensajeDeError texto={estado.fase === 'error' ? mensajeDeLaFalla(estado.falla) : undefined} />
+      <FallaConReintento
+        texto={estado.fase === 'error' ? mensajeDeLaFalla(estado.falla) : undefined}
+        alReintentar={estado.reintentar}
+      />
     </Pantalla>
   );
 }

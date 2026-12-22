@@ -31,6 +31,7 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
 import { Enlace } from '../../../src/piezas/Enlace';
+import { FallaConReintento } from '../../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
@@ -107,7 +108,10 @@ export default function PedidosDelRepartidor() {
           }}
         />
       ))}
-      <MensajeDeError texto={mensajeDeLaLista && mensajeDeLaLista !== acciones.aviso ? mensajeDeLaLista : undefined} />
+      <FallaConReintento
+        texto={mensajeDeLaLista && mensajeDeLaLista !== acciones.aviso ? mensajeDeLaLista : undefined}
+        alReintentar={lista.consultarDeNuevo}
+      />
     </Pantalla>
   );
 }

@@ -502,3 +502,4 @@ validación y autorización del repartidor corresponden a EL CLIENTE")
 - **CUANDO** le falta un dato, o el correo ya tiene cuenta
 - **ENTONCES** la API responde 422 con el error en su campo, y no crea la cuenta ni guarda la foto
 - **Y** en la lavandería de otra cuenta responde 404, y a quien no es socio lavandería, 403
+- **Y** tras 10 registros de la misma cuenta en un minuto responde 429, aunque cambie el correo

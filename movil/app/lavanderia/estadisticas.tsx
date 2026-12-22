@@ -24,7 +24,7 @@ import {
 import { useLecturaDeLaLavanderia } from '../../src/historial-lavanderia/useLecturaDeLaLavanderia';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../src/pedidos-lavanderia/rutas';
-import { MensajeDeError } from '../../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { TarjetaDeCifras } from '../../src/piezas/TarjetaDeCifras';
@@ -71,7 +71,10 @@ export default function EstadisticasDeLaLavanderia() {
           <Parrafo alineacion="inicio">{TEXTOS.delIngreso}</Parrafo>
         </>
       ) : null}
-      <MensajeDeError texto={estado.fase === 'error' ? mensajeDeLaFalla(estado.falla) : undefined} />
+      <FallaConReintento
+        texto={estado.fase === 'error' ? mensajeDeLaFalla(estado.falla) : undefined}
+        alReintentar={estado.reintentar}
+      />
     </Pantalla>
   );
 }

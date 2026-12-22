@@ -12,20 +12,21 @@
 // generales de la app.
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import type { ConReintento } from '../configuracion/reintento';
 import { mensajeDeLaFalla } from '../cercanas/textos';
 import type { Direccion } from '../direcciones/api';
 import { complementoEnTexto, senasEnTexto, TEXTOS_DE_DIRECCIONES } from '../direcciones/textos';
 import type { EstadoDeLasFavoritas } from '../direcciones/useFavoritas';
 import type { EstadoDeLasUsadasAntes } from '../direcciones/useUsadasAntes';
-import { MensajeDeError } from '../piezas/MensajeDeError';
+import { FallaConReintento } from '../piezas/FallaConReintento';
 import { TituloDeSeccion } from '../piezas/TituloDeSeccion';
 import { letra } from '../tema/letra';
 import { color, espaciado, radio, tipografia } from '../tema/theme';
 import { TEXTOS_DEL_PERFIL_DE_USUARIO } from './textos';
 
 interface Propiedades {
-  favoritas: EstadoDeLasFavoritas;
-  usadas: EstadoDeLasUsadasAntes;
+  favoritas: ConReintento<EstadoDeLasFavoritas>;
+  usadas: ConReintento<EstadoDeLasUsadasAntes>;
 }
 
 export function DireccionesGuardadas({ favoritas, usadas }: Propiedades) {
@@ -33,6 +34,7 @@ export function DireccionesGuardadas({ favoritas, usadas }: Propiedades) {
   const deUsadas = usadas.fase === 'listas' ? usadas.usadas.map(({ direccion }) => direccion) : [];
   // Un solo mensaje si alguna de las dos no llegó.
   const fallida = [favoritas, usadas].find((estado) => estado.fase === 'error');
+  const reintentar = () => [favoritas, usadas].forEach((estado) => estado.fase === 'error' && estado.reintentar());
   const listas = favoritas.fase === 'listas' && usadas.fase === 'listas';
   return (
     <View style={estilos.seccion} testID="direcciones-guardadas">
@@ -45,7 +47,9 @@ export function DireccionesGuardadas({ favoritas, usadas }: Propiedades) {
           </Text>
         </View>
       ) : null}
-      {fallida?.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(fallida.falla)} /> : null}
+      {fallida?.fase === 'error' ? (
+        <FallaConReintento texto={mensajeDeLaFalla(fallida.falla)} alReintentar={reintentar} />
+      ) : null}
       {listas && deFavoritas.length + deUsadas.length === 0 ? (
         <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DEL_PERFIL_DE_USUARIO.sinDirecciones}</Text>
       ) : null}

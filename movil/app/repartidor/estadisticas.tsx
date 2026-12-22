@@ -15,7 +15,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { pesosDelServidor, promedioEnTexto } from '../../src/historial-lavanderia/textos';
 import { useRegresar } from '../../src/navegacion/regresar';
-import { MensajeDeError } from '../../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { TarjetaDeCifras, type Cifra } from '../../src/piezas/TarjetaDeCifras';
@@ -55,7 +55,10 @@ export default function EstadisticasDelRepartidor() {
           <ElMontoInforma deUnaLavanderia={estado.datos.de_una_lavanderia} />
         </>
       ) : null}
-      <MensajeDeError texto={estado.fase === 'error' ? mensajeDelRepartidor(estado.falla) : undefined} />
+      <FallaConReintento
+        texto={estado.fase === 'error' ? mensajeDelRepartidor(estado.falla) : undefined}
+        alReintentar={estado.reintentar}
+      />
     </Pantalla>
   );
 }

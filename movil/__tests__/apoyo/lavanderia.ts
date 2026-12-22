@@ -188,6 +188,15 @@ export interface RepartidorDeLaLavanderiaDePrueba {
   lavanderia: string | null;
 }
 
+/** Uno de los suyos, como sale en "Mis repartidores" (repartidor-E51). */
+export interface RepartidorPropioDePrueba {
+  id_publico: string;
+  nombre: string;
+  telefono: string;
+  tipo_vehiculo: string;
+  estado: 'pendiente' | 'activo' | 'suspendido';
+}
+
 /** Los repartidores de la lavandería de prueba, ligados a ella (C-260). */
 export const REPARTIDORES_DE_LA_LAVANDERIA: RepartidorDeLaLavanderiaDePrueba[] = [
   { id_publico: '01jd8x6m3v2c9q4w5e7r8t0rp1', nombre: 'Beto de prueba', tipo_vehiculo: 'Motocicleta', lavanderia: 'Lavandería de prueba del socio' },
@@ -426,6 +435,8 @@ export class ServidorDeLaLavanderia {
   estadisticas: EstadisticasDePrueba = { pedidos_del_dia: 0, pedidos_de_la_semana: 0 };
   /** Los repartidores de la lavandería, los que da GET /api/lavanderia/pedidos/{id}/repartidores (repartidor-E41). */
   repartidores: RepartidorDeLaLavanderiaDePrueba[] = copia(REPARTIDORES_DE_LA_LAVANDERIA);
+  /** Los que da GET /api/socio/lavanderias/{id}/repartidores, con su estado (repartidor-E51). */
+  misRepartidores: RepartidorPropioDePrueba[] = [];
   /** Quién reparte cada pedido, por su id_publico. */
   readonly asignaciones = new Map<string, RepartidorDelPedidoDePrueba>();
   /** Los días de asueto de su lavandería (agenda-E14 a E16). */
@@ -682,6 +693,9 @@ export class ServidorDeLaLavanderia {
     if (seccion === 'asuetos') {
       return this.asuetosDeLaLavanderia(metodo, fecha, cuerpo);
     }
+    if (seccion === 'repartidores') {
+      return this.repartidoresDelSocio(metodo, cuerpo);
+    }
     // Con foto, la edición llega por POST con _method=PATCH, porque PHP solo lee los archivos de un POST.
     const edicion = metodo === 'PATCH' || (metodo === 'POST' && esObjeto(cuerpo) && cuerpo._method === 'PATCH');
     if (metodo === 'GET') {
@@ -692,6 +706,26 @@ export class ServidorDeLaLavanderia {
     }
     aplicar(propia, cuerpo);
     return respuesta(200, { lavanderia: propia });
+  }
+
+  // /api/socio/lavanderias/{id}/repartidores (servidor/app/Http/Controllers/Api/RepartidoresDeLaLavanderiaController.php):
+  // la lista, y el registro de uno, que queda pendiente.
+  private repartidoresDelSocio(metodo: string, cuerpo: unknown) {
+    if (metodo === 'GET') {
+      return respuesta(200, { repartidores: copia(this.misRepartidores) });
+    }
+    if (metodo !== 'POST' || !esObjeto(cuerpo)) {
+      throw new Error(`El servidor falso no esperaba ${metodo} …/repartidores`);
+    }
+    const nuevo: RepartidorPropioDePrueba = {
+      id_publico: '01jd8x6m3v2c9q4w5e7r8t0rp9',
+      nombre: String(cuerpo.nombre),
+      telefono: String(cuerpo.telefono),
+      tipo_vehiculo: String(cuerpo.tipo_vehiculo),
+      estado: 'pendiente',
+    };
+    this.misRepartidores.push(nuevo);
+    return respuesta(201, { repartidor: copia(nuevo) });
   }
 
   // /api/socio/lavanderias/{id}/asuetos (servidor/app/Http/Controllers/Api/AsuetosDeLaLavanderiaController.php): la

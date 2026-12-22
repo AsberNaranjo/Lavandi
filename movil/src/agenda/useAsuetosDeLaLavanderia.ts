@@ -3,10 +3,11 @@
 // mientras se manda, así un segundo toque no manda otra vez (agenda-E15). Si el servidor no lo guarda, el día vuelve a
 // como estaba y el aviso va junto a él: el de la fecha si es un 422, el del servidor si ya tiene pedidos ese día (409,
 // agenda-E16), o los mensajes generales de la app. El aviso se va con el siguiente cambio de ese día.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { mensajeDeLaFalla } from '../cercanas/textos';
 import type { Falla } from '../configuracion/api';
+import { useReintento } from '../configuracion/reintento';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 import {
   consultarAsuetosDeLaLavanderia,
@@ -28,6 +29,8 @@ export type EstadoDeLosAsuetos =
 
 export interface AsuetosDeLaLavanderia {
   estado: EstadoDeLosAsuetos;
+  /** Vuelve a pedir la lista que no llegó. */
+  reintentar: () => void;
   /** Abre (true) o vuelve a cerrar (false) ese día. */
   decidir: (fecha: string, abre: boolean) => void;
 }
@@ -45,6 +48,7 @@ function avisoDe(falla: FallaDelAsueto): string {
 export function useAsuetosDeLaLavanderia(idPublico: string | undefined): AsuetosDeLaLavanderia {
   const { token } = useSesion();
   const [estado, setEstado] = useState<EstadoDeLosAsuetos>({ fase: 'cargando' });
+  const { intento, reintentar } = useReintento(useCallback(() => setEstado({ fase: 'cargando' }), []));
   // Los días que se están mandando: ataja el segundo cambio antes de que el interruptor se bloquee.
   const enCamino = useRef(new Set<string>());
   // Si la respuesta llega después de salir de la pantalla, no se pinta.
@@ -74,7 +78,7 @@ export function useAsuetosDeLaLavanderia(idPublico: string | undefined): Asuetos
     return () => {
       vigente = false;
     };
-  }, [token, idPublico]);
+  }, [token, idPublico, intento]);
 
   function cambiarDia(fecha: string, cambio: Partial<DiaDeAsueto>) {
     setEstado((anterior) =>
@@ -104,5 +108,5 @@ export function useAsuetosDeLaLavanderia(idPublico: string | undefined): Asuetos
     );
   }
 
-  return { estado, decidir: (fecha, abre) => void decidir(fecha, abre) };
+  return { estado, reintentar, decidir: (fecha, abre) => void decidir(fecha, abre) };
 }

@@ -18,7 +18,7 @@
 // Arriba, el enlace a sus días de asueto, que son parte de sus ventanas de disponibilidad (agenda-E14; C-310). En una
 // tableta, el formulario y el botón van en la columna de lectura, de 640 dp como máximo (alta-lavanderias-E38; C-314).
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { consultarLavanderiaDelSocio, editarLavanderia } from '../../src/alta-lavanderias/api';
@@ -34,12 +34,14 @@ import { useLavanderiaDeLaCuenta } from '../../src/alta-lavanderias/ProveedorDeL
 import { RUTA_DE_LOS_ASUETOS_DE_LA_LAVANDERIA } from '../../src/alta-lavanderias/rutas';
 import { TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO as TEXTOS } from '../../src/alta-lavanderias/textos';
 import { TEXTOS_DE_LOS_ASUETOS } from '../../src/agenda/textos';
+import { useReintento } from '../../src/configuracion/reintento';
 import { mensajeDeLaFalla } from '../../src/cercanas/textos';
 import type { Falla } from '../../src/configuracion/api';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../src/pedidos-lavanderia/rutas';
 import { Boton } from '../../src/piezas/Boton';
 import { Enlace } from '../../src/piezas/Enlace';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { useSesion } from '../../src/sesion/ProveedorDeSesion';
@@ -66,6 +68,7 @@ export default function PerfilYHorarios() {
 
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   const [fallaDeLaLectura, setFallaDeLaLectura] = useState<Falla | null>(null);
+  const { intento, reintentar } = useReintento(useCallback(() => setFallaDeLaLectura(null), []));
   const [errores, setErrores] = useState<ErroresDelFormulario>(SIN_ERRORES);
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
@@ -92,7 +95,7 @@ export default function PerfilYHorarios() {
     return () => {
       vigente = false;
     };
-  }, [token, idPublico]);
+  }, [token, idPublico, intento]);
 
   // Lo que la persona cambia: el aviso de lo guardado se va con el primer cambio.
   function cambiar(cambio: SetStateAction<Formulario>) {
@@ -147,7 +150,9 @@ export default function PerfilYHorarios() {
           <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS.leyendo}</Text>
         </View>
       ) : null}
-      {fallaDeLaLectura ? <MensajeDeError texto={mensajeDeLaFalla(fallaDeLaLectura)} /> : null}
+      {fallaDeLaLectura ? (
+        <FallaConReintento texto={mensajeDeLaFalla(fallaDeLaLectura)} alReintentar={reintentar} />
+      ) : null}
       {edicion ? (
         <FormularioDeLaLavanderia
           formulario={edicion.actual}
