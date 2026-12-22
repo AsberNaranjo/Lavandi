@@ -54,6 +54,7 @@ export const TEXTOS_DEL_REPARTIDOR = {
   mientrasSuspendida: 'Mientras esté suspendida no puedes ver ni mover pedidos.',
   revisarDeNuevo: 'Revisar de nuevo',
   // Los pedidos asignados (repartidor-E10), con el título de la imagen c02-asignados y los datos del componente 5.
+  modulo: 'Repartidor',
   pedidosAsignados: 'Pedidos asignados',
   cargando: 'Cargando tus pedidos…',
   // La lista vacía: un mensaje neutro, como la de la lavandería.

@@ -24,7 +24,6 @@
 // (__tests__/apoyo/administracion/comisiones.ts); en administracion-app-E81, también las lavanderías con su estado, con
 // el manejador del contrato de LavanderiasController (__tests__/apoyo/administracion/lavanderias.ts).
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { leerRol, leerToken } from '../../src/sesion/almacen';
@@ -63,6 +62,7 @@ import {
   RUTA_DE_LAS_LAVANDERIAS,
   SUSPENDIDA,
 } from '../apoyo/administracion/lavanderias';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -75,8 +75,8 @@ const RUTA_DE_LAS_COMISIONES = '/administracion/comisiones';
 let dialogo: jest.SpyInstance;
 
 beforeEach(() => {
-  // Alert.alert puede ser ya una simulación de react-native que guarda las llamadas de todo el archivo.
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // El diálogo puede ser ya una simulación que guarda las llamadas de todo el archivo.
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
 });
 
@@ -155,16 +155,16 @@ function enlace(accion: string, lavanderia: Pick<LavanderiaGuardada, 'nombre'>) 
 }
 
 /** El título, el texto y los botones del último diálogo de confirmación. */
-function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: AlertButton[] } {
+function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: BotonDelDialogo[] } {
   const [titulo, texto, botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
     string,
     string | undefined,
-    AlertButton[],
+    BotonDelDialogo[],
   ];
   return { titulo, texto, botones };
 }
 
-async function tocar(botones: AlertButton[], texto: string) {
+async function tocar(botones: BotonDelDialogo[], texto: string) {
   const boton = botones.find((opcion) => opcion.text === texto);
   expect(boton).toBeDefined();
   await act(async () => {

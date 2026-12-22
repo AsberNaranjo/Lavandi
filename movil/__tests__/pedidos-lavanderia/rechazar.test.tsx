@@ -55,7 +55,8 @@ describe('pedidos-lavanderia-E12: la lavandería rechaza con motivo', () => {
       // El pedido que se rechaza, con la tarjeta del componente 4, sin sus botones.
       const pedido = within(screen.getByTestId(`pedido-${NUEVO.id_publico}`));
       expect(pedido.getByText('Pedido 7KQ2M9XA')).toBeOnTheScreen();
-      expect(pedido.getByText('Recolección jueves 3 de diciembre, 11:00 – 12:00 · Lavado estándar')).toBeOnTheScreen();
+      expect(pedido.getByText('Recolección jueves 3 de diciembre, 11:00 – 12:00')).toBeOnTheScreen();
+      expect(pedido.getByText('Lavado estándar')).toBeOnTheScreen();
       expect(pedido.queryByRole('button', { name: 'Aceptar' })).not.toBeOnTheScreen();
 
       await escribirElMotivo(`  ${MOTIVO} `);

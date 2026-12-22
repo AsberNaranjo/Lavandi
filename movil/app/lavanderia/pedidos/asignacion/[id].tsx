@@ -36,6 +36,7 @@ export default function AsignacionDeLaLavanderia() {
       alAsignar={alAsignar}
       alRegresar={regresar}
       sinRepartidores={TEXTOS_DE_LA_ASIGNACION.sinRepartidoresDeLaLavanderia}
+      propios
       columnaDeLectura
     />
   );

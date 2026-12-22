@@ -15,7 +15,6 @@
 // administración (__tests__/apoyo/administracion.ts) y los repartidores del contrato de RepartidoresController
 // (__tests__/apoyo/administracion/repartidores.ts).
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { leerToken } from '../../src/sesion/almacen';
@@ -51,6 +50,7 @@ import {
   type RepartidorGuardado,
 } from '../apoyo/administracion/repartidores';
 import { laSeccion } from '../apoyo/administracion/tablero';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -65,8 +65,8 @@ const TORREON = PLAZAS[1].nombre;
 let dialogo: jest.SpyInstance;
 
 beforeEach(() => {
-  // Alert.alert puede ser ya una simulación de react-native que guarda las llamadas de todo el archivo.
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // El diálogo puede ser ya una simulación que guarda las llamadas de todo el archivo.
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
 });
 
@@ -123,16 +123,16 @@ function botonDeLaFicha(nombre: string) {
 }
 
 /** El título, el texto y los botones del último diálogo de confirmación. */
-function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: AlertButton[] } {
+function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: BotonDelDialogo[] } {
   const [titulo, texto, botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
     string,
     string | undefined,
-    AlertButton[],
+    BotonDelDialogo[],
   ];
   return { titulo, texto, botones };
 }
 
-async function tocar(botones: AlertButton[], texto: string) {
+async function tocar(botones: BotonDelDialogo[], texto: string) {
   const boton = botones.find((opcion) => opcion.text === texto);
   expect(boton).toBeDefined();
   await act(async () => {

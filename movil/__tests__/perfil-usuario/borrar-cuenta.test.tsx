@@ -1,6 +1,6 @@
 // Spec: openspec/changes/perfil-y-soporte/specs/perfil-usuario/spec.md, perfil-usuario-E15 (tarea 2.6). Borrar la
 // cuenta desde "Mi perfil" (ADR-0005: "Borrar la cuenta se puede desde la app, como piden las dos tiendas"). La app pide
-// confirmación con el diálogo del sistema antes de llamar a DELETE /api/cuenta; con el 204, borra la sesión del teléfono
+// confirmación con el diálogo de la app antes de llamar a DELETE /api/cuenta; con el 204, borra la sesión del teléfono
 // como "Cerrar sesión" (registro-E13) y vuelve a la bienvenida como primera pantalla.
 //
 // Que la cuenta ya no pueda iniciar sesión, ni con correo ni con Google, y que sus tokens queden revocados en todos sus
@@ -14,11 +14,12 @@ import path from 'node:path';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Platform, type AlertButton } from 'react-native';
+import { Platform } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken, leerToken } from '../../src/sesion/almacen';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -97,13 +98,13 @@ async function abrirElPerfil(plataforma: Plataforma) {
 }
 
 // Toca "Eliminar mi cuenta" y devuelve los botones del diálogo de confirmación que abrió.
-async function pedirBorrarLaCuenta(): Promise<AlertButton[]> {
+async function pedirBorrarLaCuenta(): Promise<BotonDelDialogo[]> {
   await fireEvent.press(screen.getByRole('button', { name: 'Eliminar mi cuenta' }));
   expect(dialogo).toHaveBeenCalledTimes(1);
-  return dialogo.mock.calls[0][2] as AlertButton[];
+  return dialogo.mock.calls[0][2] as BotonDelDialogo[];
 }
 
-async function tocar(botones: AlertButton[], texto: string) {
+async function tocar(botones: BotonDelDialogo[], texto: string) {
   const boton = botones.find((opcion) => opcion.text === texto);
   expect(boton).toBeDefined();
   await act(async () => {
@@ -118,9 +119,9 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_NOMBRE_APP = 'Nombre de prueba perfil-borrar-cuenta';
   fetchFalso = jest.fn();
   global.fetch = fetchFalso as unknown as typeof fetch;
-  // Alert.alert puede ser ya una simulación de react-native que guarda las llamadas de todo el archivo: se vacía antes
+  // El diálogo puede ser ya una simulación que guarda las llamadas de todo el archivo: se vacía antes
   // de cada prueba.
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
   servidor();
 });

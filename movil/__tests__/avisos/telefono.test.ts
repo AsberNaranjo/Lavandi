@@ -23,7 +23,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { userEvent } from '@testing-library/react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
@@ -38,6 +38,7 @@ import {
   type ConfiguracionLeida,
   type Lectura,
 } from '../apoyo/configuracion';
+import { DialogoDeLaApp } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -263,9 +264,9 @@ describe('avisos-E03: la app registra el token del teléfono', () => {
 });
 
 
-// "Cerrar sesión" pide confirmarlo con el diálogo del sistema (M1 de la auditoría del 2026-12-07): aquí se confirma.
+// "Cerrar sesión" pide confirmarlo con el diálogo de la app (M1 de la auditoría del 2026-12-07): aquí se confirma.
 function confirmarElCierreDeSesion() {
-  jest.spyOn(Alert, 'alert').mockImplementation((_titulo, _texto, botones) => {
+  jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation((_titulo, _texto, botones) => {
     botones?.find(({ text }) => text === 'Cerrar sesión')?.onPress?.();
   });
 }

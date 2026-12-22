@@ -18,8 +18,8 @@
 // (pedidos-lavanderia-E04), y "Asignar repartidor", que abre la asignación a uno de sus repartidores (C-260;
 // repartidor-E41).
 //
-// Bajo el título, las entradas a lo demás del Módulo B, como enlaces, igual que en el inicio del usuario mientras no
-// exista una barra inferior: el historial de pedidos (historial-lavanderia-E01), las estadísticas
+// Bajo el título, las entradas a lo demás del Módulo B, cada una con su ícono (C-323), mientras no exista una
+// barra inferior: el historial de pedidos (historial-lavanderia-E01), las estadísticas
 // (historial-lavanderia-E05), el perfil y horarios (alta-lavanderias-E19) y sus repartidores (repartidor-E51).
 //
 // "Cerrar sesión" va abajo, con la confirmación de la app (registro-E13). La composición sigue las imágenes del Módulo
@@ -42,14 +42,14 @@ import { rutaDeLaAsignacion, rutaDeLaRecoleccion, rutaDelRechazo } from '../../.
 import { TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA as TEXTOS } from '../../../src/pedidos-lavanderia/textos';
 import { useAccionesDeLaLavanderia } from '../../../src/pedidos-lavanderia/useAccionesDeLaLavanderia';
 import { usePedidosDeLaLavanderia } from '../../../src/pedidos-lavanderia/usePedidosDeLaLavanderia';
-import { Enlace } from '../../../src/piezas/Enlace';
+import { CabezaDelModulo } from '../../../src/piezas/CabezaDelModulo';
+import { EntradasConIcono } from '../../../src/piezas/EntradasConIcono';
 import { FallaConReintento } from '../../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
 import { Rejilla } from '../../../src/piezas/Rejilla';
 import { TarjetaDePedidoDeLavanderia } from '../../../src/piezas/TarjetaDePedidoDeLavanderia';
-import { Titulo } from '../../../src/piezas/Titulo';
 import {
   RUTA_DE_MIS_REPARTIDORES,
   TEXTOS_DE_LOS_REPARTIDORES,
@@ -68,25 +68,31 @@ export default function PedidosDeLaLavanderia() {
 
   return (
     <Pantalla desplazable acciones={<CerrarSesion />}>
-      <Titulo alineacion="inicio">{TEXTOS.titulo}</Titulo>
-      <View style={estilos.entradas}>
-        <Enlace
-          texto={TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA.historial}
-          alTocar={() => router.push(RUTA_DEL_HISTORIAL_DE_LA_LAVANDERIA)}
-        />
-        <Enlace
-          texto={TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA.estadisticas}
-          alTocar={() => router.push(RUTA_DE_LAS_ESTADISTICAS_DE_LA_LAVANDERIA)}
-        />
-        <Enlace
-          texto={TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.perfilYHorarios}
-          alTocar={() => router.push(RUTA_DEL_PERFIL_DE_LA_LAVANDERIA)}
-        />
-        <Enlace
-          texto={TEXTOS_DE_LOS_REPARTIDORES.misRepartidores}
-          alTocar={() => router.push(RUTA_DE_MIS_REPARTIDORES)}
-        />
-      </View>
+      <CabezaDelModulo modulo={TEXTOS.modulo} titulo={TEXTOS.titulo} />
+      <EntradasConIcono
+        entradas={[
+          {
+            texto: TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA.historial,
+            icono: 'historial',
+            alTocar: () => router.push(RUTA_DEL_HISTORIAL_DE_LA_LAVANDERIA),
+          },
+          {
+            texto: TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA.estadisticas,
+            icono: 'estadisticas',
+            alTocar: () => router.push(RUTA_DE_LAS_ESTADISTICAS_DE_LA_LAVANDERIA),
+          },
+          {
+            texto: TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.perfilYHorarios,
+            icono: 'horarios',
+            alTocar: () => router.push(RUTA_DEL_PERFIL_DE_LA_LAVANDERIA),
+          },
+          {
+            texto: TEXTOS_DE_LOS_REPARTIDORES.misRepartidores,
+            icono: 'personas',
+            alTocar: () => router.push(RUTA_DE_MIS_REPARTIDORES),
+          },
+        ]}
+      />
       <MensajeDeError texto={acciones.aviso ?? undefined} />
       {pedidos === null && falla === null ? (
         <View style={estilos.cargando}>
@@ -121,12 +127,6 @@ export default function PedidosDeLaLavanderia() {
 }
 
 const estilos = StyleSheet.create({
-  // Las entradas a lo demás del módulo, en una línea; si no caben, bajan a la siguiente.
-  entradas: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: espaciado[4],
-  },
   cargando: {
     alignItems: 'center',
     gap: espaciado[3],

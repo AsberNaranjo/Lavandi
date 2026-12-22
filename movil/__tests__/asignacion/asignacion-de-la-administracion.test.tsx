@@ -40,7 +40,7 @@ async function abrirElMonitoreo(plataforma: (typeof PLATAFORMAS)[number]) {
 
 describe('repartidor-E38 y E42: la administración asigna desde el monitoreo de la app', () => {
   test.each(PLATAFORMAS)(
-    'repartidor-E38 — (%s) bajo el pedido, "Sin repartidor" y "Asignar repartidor"; en la asignación elige a uno de la plaza, lo confirma, y el monitoreo lo muestra "por aceptar"',
+    'repartidor-E38 y E53 — (%s) bajo el pedido, "Sin repartidor" y "Asignar repartidor"; en la asignación elige a uno de la plaza, lo confirma, y el monitoreo lo muestra "por aceptar"',
     async (plataforma) => {
       await abrirElMonitoreo(plataforma);
       expect(asignacionDe(EN_PROCESO.id_publico).getByText('Repartidor: Sin repartidor')).toBeOnTheScreen();
@@ -52,7 +52,7 @@ describe('repartidor-E38 y E42: la administración asigna desde el monitoreo de 
       await screen.findByTestId(`repartidor-${ANA.id_publico}`);
       // Los de la plaza, con su lavandería o sin ninguna.
       expect(within(screen.getByTestId(`repartidor-${ANA.id_publico}`)).getByText('Motocicleta · Lavandería de prueba Durango Norte')).toBeOnTheScreen();
-      expect(within(screen.getByTestId(`repartidor-${BETO.id_publico}`)).getByText('Bicicleta')).toBeOnTheScreen();
+      expect(within(screen.getByTestId(`repartidor-${BETO.id_publico}`)).getByText('Bicicleta · Independiente')).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Asignar a Ana de prueba' }));
 

@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import { letra } from '../tema/letra';
 import { tema } from '../tema/theme';
+import { Icono, type NombreDeIcono } from './Icono';
 
 interface Propiedades {
   texto: string;
@@ -17,6 +18,8 @@ interface Propiedades {
   alinear?: 'inicio' | 'centro' | 'fin';
   /** El tamaño menor, el de los enlaces legales del registro. */
   menor?: boolean;
+  /** El ícono a la izquierda del texto. */
+  icono?: NombreDeIcono;
   /**
    * Lo que lee el lector de pantalla en lugar del texto, cuando el texto solo no dice a qué lleva: "Calificar el pedido
    * 3HT8W2QZ" en una lista de pedidos que dicen "Calificar" (historial-E06).
@@ -30,15 +33,16 @@ const ALINEACION: Record<NonNullable<Propiedades['alinear']>, ViewStyle['alignSe
   fin: 'flex-end',
 };
 
-export function Enlace({ texto, alTocar, pregunta, alinear = 'inicio', menor = false, paraLeer }: Propiedades) {
+export function Enlace({ texto, alTocar, pregunta, alinear = 'inicio', menor = false, icono, paraLeer }: Propiedades) {
   const estiloDelEnlace = [estilos.texto, letra('cuerpo', 'semifuerte'), pregunta || menor ? estilos.menor : null];
   return (
     <Pressable
       role="link"
-      accessibilityLabel={paraLeer ?? (pregunta ? `${pregunta} ${texto}` : undefined)}
+      accessibilityLabel={paraLeer ?? (pregunta ? `${pregunta} ${texto}` : icono ? texto : undefined)}
       onPress={alTocar}
-      style={[estilos.enlace, { alignSelf: ALINEACION[alinear] }]}
+      style={[estilos.enlace, icono ? estilos.conIcono : null, { alignSelf: ALINEACION[alinear] }]}
     >
+      {icono ? <Icono nombre={icono} /> : null}
       {pregunta ? (
         <Text style={[estilos.pregunta, letra('cuerpo', 'regular'), estilos.menor]}>
           {pregunta}
@@ -52,12 +56,18 @@ export function Enlace({ texto, alTocar, pregunta, alinear = 'inicio', menor = f
   );
 }
 
-const { color, tipografia, accesibilidad } = tema;
+const { color, tipografia, accesibilidad, espaciado } = tema;
 
 const estilos = StyleSheet.create({
   enlace: {
     minHeight: accesibilidad.area_tactil_minima_dp,
     justifyContent: 'center',
+  },
+  conIcono: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: espaciado[1],
   },
   texto: {
     color: color.semantico.accion,

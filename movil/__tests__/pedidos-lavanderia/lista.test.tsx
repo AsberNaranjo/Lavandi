@@ -53,12 +53,14 @@ describe('pedidos-lavanderia-E03: cómo se ve cada pedido en la app', () => {
       expect(nuevo.getByText('Pedido 7KQ2M9XA')).toBeOnTheScreen();
       expect(within(nuevo.getByTestId('estado-del-pedido')).getByText('Por aceptar')).toBeOnTheScreen();
       // La ventana en la hora de la plaza, como la da el servidor, sin pasarla a la del teléfono.
-      expect(nuevo.getByText('Recolección jueves 3 de diciembre, 11:00 – 12:00 · Lavado estándar')).toBeOnTheScreen();
+      expect(nuevo.getByText('Recolección jueves 3 de diciembre, 11:00 – 12:00')).toBeOnTheScreen();
+      expect(nuevo.getByText('Lavado estándar')).toBeOnTheScreen();
 
       const aceptado = within(tarjeta(OTRO));
       expect(aceptado.getByText('Pedido 3HT8W2QZ')).toBeOnTheScreen();
       expect(within(aceptado.getByTestId('estado-del-pedido')).getByText('Aceptado')).toBeOnTheScreen();
-      expect(aceptado.getByText('Recolección viernes 4 de diciembre, 09:00 – 10:00 · Planchado')).toBeOnTheScreen();
+      expect(aceptado.getByText('Recolección viernes 4 de diciembre, 09:00 – 10:00')).toBeOnTheScreen();
+      expect(aceptado.getByText('Planchado')).toBeOnTheScreen();
     },
   );
 

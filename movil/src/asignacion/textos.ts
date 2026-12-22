@@ -9,6 +9,11 @@ export const TEXTOS_DE_LA_ASIGNACION = {
   asignar: 'Asignar',
   asignado: 'Asignado',
   repartidores: 'Repartidores',
+  tusRepartidores: 'Tus repartidores',
+  soloLosTuyos:
+    'Solo salen los repartidores de tu lavandería que ya están autorizados. A los independientes les asigna pedidos la administración.',
+  deTuLavanderia: 'De tu lavandería',
+  independiente: 'Independiente',
   cargando: 'Cargando los repartidores…',
   sinRepartidor: 'Sin repartidor',
   sinNombre: 'Repartidor sin nombre',
@@ -52,9 +57,9 @@ export function botonDeLaAsignacion(pedido: Pick<PedidoQueSeAsigna, 'repartidor'
   return tieneRepartidor(pedido) ? TEXTOS_DE_LA_ASIGNACION.reasignar : TEXTOS_DE_LA_ASIGNACION.asignarRepartidor;
 }
 
-/** "Motocicleta · Lavandería de prueba", o solo el vehículo si no es de ninguna lavandería. */
+/** "Motocicleta · Lavandería de prueba", o "Motocicleta · Independiente" si no es de ninguna lavandería. */
 export function detalleDelRepartidor(repartidor: RepartidorQueSeAsigna): string {
-  return [repartidor.tipo_vehiculo, repartidor.lavanderia].filter(Boolean).join(' · ');
+  return [repartidor.tipo_vehiculo, repartidor.lavanderia ?? TEXTOS_DE_LA_ASIGNACION.independiente].filter(Boolean).join(' · ');
 }
 
 /** "¿Asignar el pedido 7KQ2M9XA a Ana?" */

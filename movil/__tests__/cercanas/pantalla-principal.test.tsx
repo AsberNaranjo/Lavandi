@@ -11,11 +11,12 @@ import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Platform, type AlertButton } from 'react-native';
+import { Platform } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken } from '../../src/sesion/almacen';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -388,12 +389,12 @@ describe('cercanas-E02: en Android sin la llave de Google Maps, el mapa alterno'
 describe('registro-E13 y registro-E11 con la pantalla principal', () => {
   // "Cerrar sesión" pide confirmarlo, como en los demás módulos (M1 de la auditoría del 2026-12-07; C-263).
   test('registro-E13 y M1 — "Cerrar sesión" sigue en la pantalla principal, pide confirmarlo y lleva al inicio de sesión', async () => {
-    const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
     await abrirLaPantallaPrincipal('ios');
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
 
-    const [titulo, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, AlertButton[]];
+    const [titulo, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, BotonDelDialogo[]];
     expect(titulo).toBe('¿Cerrar sesión?');
     expect(botones.map(({ text, style }) => [text, style])).toEqual([
       ['Cancelar', 'cancel'],
@@ -405,11 +406,11 @@ describe('registro-E13 y registro-E11 con la pantalla principal', () => {
   });
 
   test('M1 — si no lo confirma, sigue en la pantalla principal con su sesión', async () => {
-    const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
     await abrirLaPantallaPrincipal('android');
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
-    const [, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, AlertButton[]];
+    const [, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, BotonDelDialogo[]];
     botones.find(({ text }) => text === 'Cancelar')?.onPress?.();
 
     expect(screen).toHavePathname('/inicio');

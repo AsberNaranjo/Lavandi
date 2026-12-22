@@ -27,12 +27,14 @@ import { marcarComo, pedidoConFolio } from '../estados/textos';
 import type { PedidoDeLaLavanderia } from '../pedidos-lavanderia/api';
 import {
   loQueLleva,
-  recoleccionYServicio,
+  recoleccionEnTexto,
+  servicioEnTexto,
   TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA as TEXTOS,
 } from '../pedidos-lavanderia/textos';
 import { letra } from '../tema/letra';
-import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
+import { color, elevacion, espaciado, grosor, radio, tipografia } from '../tema/theme';
 import { Boton } from './Boton';
+import { DatoConIcono } from './DatoConIcono';
 import { colorDelEstado, InsigniaDeEstado } from './InsigniaDeEstado';
 
 /**
@@ -76,9 +78,9 @@ export function TarjetaDePedidoDeLavanderia({
   const { id_publico: idPublico, folio, estado, por_responder: porResponder, siguiente, cliente, recogida, entrega } =
     pedido;
   return (
-    <View style={estilos.tarjeta} testID={`pedido-${idPublico}`}>
+    <View style={[estilos.tarjeta, porResponder ? estilos.porResponder : null]} testID={`pedido-${idPublico}`}>
       <View style={estilos.cabecera}>
-        <Text style={[estilos.folio, letra('cuerpo', 'semifuerte')]}>{pedidoConFolio(folio)}</Text>
+        <Text style={[estilos.folio, letra('titulares', 'fuerte')]}>{pedidoConFolio(folio)}</Text>
         <InsigniaDeEstado
           codigo={estado.codigo}
           nombre={estado.nombre}
@@ -87,11 +89,10 @@ export function TarjetaDePedidoDeLavanderia({
           testID="estado-del-pedido"
         />
       </View>
-      <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{recoleccionYServicio(pedido)}</Text>
+      <DatoConIcono icono="reloj" texto={recoleccionEnTexto(pedido)} />
+      <DatoConIcono icono="servicio" texto={servicioEnTexto(pedido)} />
       {loQueLleva(pedido) ? (
-        <Text style={[estilos.suave, letra('cuerpo', 'regular')]} testID="lo-que-lleva">
-          {loQueLleva(pedido)}
-        </Text>
+        <DatoConIcono icono="pedido" texto={loQueLleva(pedido) ?? ''} testID="lo-que-lleva" />
       ) : null}
       {cliente ? <ContactoDelCliente cliente={cliente} /> : null}
       {recogida ? (
@@ -112,12 +113,12 @@ export function TarjetaDePedidoDeLavanderia({
         <>
           <View style={estilos.respuestas}>
             <View>
-              <Boton variante="secundario" deshabilitado={enviando} onPress={alRechazar}>
+              <Boton variante="secundario" icono="rechazar" deshabilitado={enviando} onPress={alRechazar}>
                 {TEXTOS.rechazar}
               </Boton>
             </View>
             <View style={estilos.crece}>
-              <Boton ocupado={enviando} onPress={alAceptar}>
+              <Boton icono="aceptar" ocupado={enviando} onPress={alAceptar}>
                 {TEXTOS.aceptar}
               </Boton>
             </View>
@@ -126,7 +127,7 @@ export function TarjetaDePedidoDeLavanderia({
         </>
       ) : null}
       {siguiente && alAvanzar ? (
-        <Boton ocupado={enviando} onPress={alAvanzar}>
+        <Boton icono="avanzar" ocupado={enviando} onPress={alAvanzar}>
           {marcarComo(siguiente.boton)}
         </Boton>
       ) : null}
@@ -142,17 +143,20 @@ const estilos = StyleSheet.create({
     borderColor: color.semantico.borde,
     borderRadius: radio.grande,
     backgroundColor: color.semantico.superficie,
+    boxShadow: elevacion[1],
+  },
+  // El pedido que espera respuesta, con la franja de la acción arriba, como en la Propuesta 04.
+  porResponder: {
+    borderTopWidth: espaciado[1],
+    borderTopColor: color.semantico.accion,
   },
   cabecera: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: espaciado[3],
+    alignItems: 'flex-start',
+    gap: espaciado[2],
   },
   folio: {
-    flexShrink: 1,
     color: color.semantico.texto,
-    fontSize: tipografia.escala.menor,
+    fontSize: tipografia.escala.cuerpo_grande,
   },
   suave: {
     color: color.semantico.texto_suave,

@@ -34,6 +34,7 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View } from 'react-native';
 
 import { AvisosDelTelefono } from '../src/avisos/AvisosDelTelefono';
+import { Dialogo } from '../src/piezas/Dialogo';
 import { ProveedorDeSesion, useSesion } from '../src/sesion/ProveedorDeSesion';
 import { VigilanteDeLaSesion } from '../src/sesion/VigilanteDeLaSesion';
 import { useLetraLista } from '../src/tema/letra';
@@ -45,6 +46,7 @@ export default function Raiz() {
     <ProveedorDeSesion>
       <AvisosDelTelefono />
       <Pantallas letraLista={letraLista} />
+      <Dialogo />
       <StatusBar style="dark" />
     </ProveedorDeSesion>
   );

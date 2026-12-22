@@ -18,7 +18,6 @@
 // servidor simulado las responde como un servidor sin datos (design.md, sección 6). La edición (E14) está en
 // edicion-de-lavanderia.test.tsx.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
 
 import { leerRol, leerToken } from '../../src/sesion/almacen';
 import {
@@ -59,6 +58,7 @@ import {
   type LavanderiaDelServidor,
 } from '../apoyo/administracion/lavanderias';
 import { INDICADORES_DEL_TABLERO, PETICIONES_DEL_TABLERO } from '../apoyo/administracion/tablero';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -69,8 +69,8 @@ let dialogo: jest.SpyInstance;
 
 beforeEach(() => {
   lavanderias = new LavanderiasDelServidor(servidor());
-  // Alert.alert puede ser ya una simulación de react-native que guarda las llamadas de todo el archivo.
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // El diálogo puede ser ya una simulación que guarda las llamadas de todo el archivo.
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
 });
 
@@ -114,11 +114,11 @@ async function tocar(nombre: string) {
 }
 
 /** El diálogo de confirmación que se abrió: su título, su texto y sus botones. */
-function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: AlertButton[] } {
+function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: BotonDelDialogo[] } {
   const [titulo, texto, botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
     string,
     string | undefined,
-    AlertButton[],
+    BotonDelDialogo[],
   ];
   return { titulo, texto, botones };
 }

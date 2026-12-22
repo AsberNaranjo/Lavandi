@@ -30,13 +30,13 @@
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
-import { Enlace } from '../../../src/piezas/Enlace';
+import { CabezaDelModulo } from '../../../src/piezas/CabezaDelModulo';
+import { EntradasConIcono } from '../../../src/piezas/EntradasConIcono';
 import { FallaConReintento } from '../../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
 import { TarjetaDePedidoDeRepartidor } from '../../../src/piezas/TarjetaDePedidoDeRepartidor';
-import { Titulo } from '../../../src/piezas/Titulo';
 import { ESTADO_RECOLECTADO } from '../../../src/estados/fotosDeEvidencia';
 import { ESTADO_ENTREGADO, type PerfilDelRepartidor } from '../../../src/repartidor/api';
 import { useRepartidorDeLaCuenta } from '../../../src/repartidor/ProveedorDelRepartidor';
@@ -69,18 +69,22 @@ export default function PedidosDelRepartidor() {
 
   return (
     <Pantalla desplazable acciones={<CerrarSesion />}>
-      <Titulo alineacion="inicio">{TEXTOS.pedidosAsignados}</Titulo>
+      <CabezaDelModulo modulo={TEXTOS.modulo} titulo={TEXTOS.pedidosAsignados} />
       {estado.fase === 'listo' ? <DatosDelRepartidor repartidor={estado.repartidor} /> : null}
-      <View style={estilos.entradas}>
-        <Enlace
-          texto={TEXTOS.historialDeEntregas}
-          alTocar={() => router.push(RUTA_DEL_HISTORIAL_DEL_REPARTIDOR)}
-        />
-        <Enlace
-          texto={TEXTOS.misEstadisticas}
-          alTocar={() => router.push(RUTA_DE_LAS_ESTADISTICAS_DEL_REPARTIDOR)}
-        />
-      </View>
+      <EntradasConIcono
+        entradas={[
+          {
+            texto: TEXTOS.historialDeEntregas,
+            icono: 'historial',
+            alTocar: () => router.push(RUTA_DEL_HISTORIAL_DEL_REPARTIDOR),
+          },
+          {
+            texto: TEXTOS.misEstadisticas,
+            icono: 'estadisticas',
+            alTocar: () => router.push(RUTA_DE_LAS_ESTADISTICAS_DEL_REPARTIDOR),
+          },
+        ]}
+      />
       <MensajeDeError texto={acciones.aviso ?? undefined} />
       {pedidos === null && falla === null ? (
         <View style={estilos.cargando}>
@@ -188,11 +192,6 @@ const estilos = StyleSheet.create({
     fontSize: tipografia.escala.menor,
   },
   // Las entradas a lo demás del módulo, en una línea; si no caben, bajan a la siguiente.
-  entradas: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: espaciado[4],
-  },
   cargando: {
     alignItems: 'center',
     gap: espaciado[3],

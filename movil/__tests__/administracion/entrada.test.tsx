@@ -22,7 +22,6 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 import * as WebBrowser from 'expo-web-browser';
 import { NitroModules } from 'react-native-nitro-modules';
 
-import { Alert, type AlertButton } from 'react-native';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { leerRol, leerToken } from '../../src/sesion/almacen';
@@ -49,6 +48,7 @@ import {
   RUTA_DE_LOS_PEDIDOS as RUTA_DE_LOS_PEDIDOS_DEL_REPARTIDOR,
   ServidorDelRepartidor,
 } from '../apoyo/repartidor';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -411,7 +411,7 @@ describe('administracion-app-E03: el inicio del módulo es un tablero', () => {
   test.each(PLATAFORMAS)(
     'administracion-app-E04 — (%s) "Cerrar sesión", al final del desplazamiento, pide su confirmación; si no la da, sigue dentro, y si la da, revoca el token y vuelve a la entrada',
     async (plataforma) => {
-      const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
       await abrirLaAppConLaAdministracion(plataforma);
       await esperarElTableroCompleto();
 
@@ -420,7 +420,7 @@ describe('administracion-app-E03: el inicio del módulo es un tablero', () => {
       const [titulo, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
         string,
         string | undefined,
-        AlertButton[],
+        BotonDelDialogo[],
       ];
       expect(titulo).toBe('¿Cerrar sesión?');
       // Sin confirmarla, sigue dentro.

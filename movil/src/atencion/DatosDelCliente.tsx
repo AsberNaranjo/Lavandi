@@ -4,7 +4,7 @@
 // agrega el mapa). Las señas se escriben como en el resumen del pedido (senasEnTexto() y complementoEnTexto()).
 //
 // Son enlaces y no botones: el botón grande de la tarjeta es el del paso siguiente. Colores y medidas de theme.ts
-// (ADR-0013); sin librería ni íconos.
+// (ADR-0013); los íconos, de Icono.tsx.
 import { StyleSheet, Text, View } from 'react-native';
 
 import { complementoEnTexto, senasEnTexto } from '../direcciones/textos';
@@ -25,7 +25,7 @@ export function ContactoDelCliente({ cliente }: { cliente: ClienteDelPedido }) {
       {telefono ? (
         <View style={estilos.enLinea}>
           <Text style={[estilos.linea, letra('cuerpo', 'regular')]}>{telefono}</Text>
-          <Enlace texto={TEXTOS.llamar} menor paraLeer={`${TEXTOS.llamar} a ${nombre ?? TEXTOS.sinNombre}`} alTocar={() => abrir(enlaceDeLlamada(telefono))} />
+          <Enlace texto={TEXTOS.llamar} icono="telefono" menor paraLeer={`${TEXTOS.llamar} a ${nombre ?? TEXTOS.sinNombre}`} alTocar={() => abrir(enlaceDeLlamada(telefono))} />
         </View>
       ) : null}
     </View>
@@ -37,6 +37,7 @@ export function EnlaceAlMapa({ direccion, deQue }: { direccion: DireccionConPunt
   return (
     <Enlace
       texto={TEXTOS.abrirEnElMapa}
+      icono="mapa"
       menor
       paraLeer={`${TEXTOS.abrirEnElMapa}: ${deQue}`}
       alTocar={() => abrir(enlaceAlMapa(direccion.punto, `${senasEnTexto(direccion)}, ${direccion.municipio ?? ''}`))}

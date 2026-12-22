@@ -13,11 +13,12 @@ import path from 'node:path';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert, Platform, type AlertButton } from 'react-native';
+import { Platform } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken } from '../../src/sesion/almacen';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -129,13 +130,13 @@ function seccion() {
 }
 
 // Toca "Quitar" de esa tarjeta y devuelve los botones del diálogo de confirmación que abrió.
-async function pedirQuitar(nombre: string): Promise<AlertButton[]> {
+async function pedirQuitar(nombre: string): Promise<BotonDelDialogo[]> {
   await fireEvent.press(seccion().getByRole('button', { name: `Quitar ${nombre}` }));
   expect(dialogo).toHaveBeenCalledTimes(1);
-  return dialogo.mock.calls[0][2] as AlertButton[];
+  return dialogo.mock.calls[0][2] as BotonDelDialogo[];
 }
 
-async function tocar(botones: AlertButton[], texto: string) {
+async function tocar(botones: BotonDelDialogo[], texto: string) {
   const boton = botones.find((opcion) => opcion.text === texto);
   expect(boton).toBeDefined();
   await act(async () => {
@@ -151,7 +152,7 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_NOMBRE_APP = 'Nombre de prueba perfil-metodos-de-pago';
   fetchFalso = jest.fn();
   global.fetch = fetchFalso as unknown as typeof fetch;
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
   servidor();
 });

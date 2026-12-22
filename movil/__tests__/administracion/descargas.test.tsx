@@ -22,15 +22,7 @@ import { Directory } from 'expo-file-system';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { useState } from 'react';
-import {
-  Alert,
-  AppState,
-  Text,
-  View,
-  type AlertButton,
-  type AppStateStatus,
-  type NativeEventSubscription,
-} from 'react-native';
+import { AppState, Text, View, type AppStateStatus, type NativeEventSubscription } from 'react-native';
 
 import InicioDeSesion from '../../app/inicio-de-sesion';
 import { MENSAJES } from '../../src/acceso/mensajes';
@@ -73,6 +65,7 @@ import {
   usarLosReportesFinancieros,
 } from '../apoyo/administracion/reportes-financieros';
 import { PETICIONES_DEL_TABLERO } from '../apoyo/administracion/tablero';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -1056,11 +1049,11 @@ async function abrirLaConciliacion(plataforma: Plataforma) {
 
 /** Escribe el periodo, DD/MM/AAAA, toca "Conciliar un periodo", lo confirma en el diálogo y espera el reporte. */
 async function conciliar(desde: string, hasta: string) {
-  const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   await fireEvent.changeText(screen.getByLabelText('Desde'), desde);
   await fireEvent.changeText(screen.getByLabelText('Hasta'), hasta);
   await fireEvent.press(screen.getByRole('button', { name: 'Conciliar un periodo' }));
-  const botones = dialogo.mock.calls[dialogo.mock.calls.length - 1][2] as AlertButton[];
+  const botones = dialogo.mock.calls[dialogo.mock.calls.length - 1][2] as BotonDelDialogo[];
   await act(async () => {
     botones.find((boton) => boton.text === 'Conciliar')?.onPress?.();
   });

@@ -11,8 +11,7 @@
 // entre Recolectado y Listo, que le tocan a la lavandería, ninguno (repartidor-E20). Sin las acciones, como en el
 // rechazo y en la entrega, la tarjeta solo muestra el pedido.
 //
-// Del canvas no entran: el pin de la dirección (la app no tiene librería de íconos ni de SVG, y agregarla es una
-// dependencia nueva), la distancia (sin ubicación del teléfono: el Módulo C no la usa) ni el acumulado del día (DD-019 y
+// Del canvas no entran: el pin de la dirección (lo lleva "Abrir en el mapa"), la distancia (sin ubicación del teléfono: el Módulo C no la usa) ni el acumulado del día (DD-019 y
 // DD-013, repartidor-E29). De la cuenta que hizo el pedido, solo el nombre y el teléfono, con "Llamar", y solo en el
 // pedido que aceptó y que sigue en curso; con él, cada dirección lleva "Abrir en el mapa" (repartidor-E43;
 // src/atencion/DatosDelCliente.tsx). Colores y medidas de theme.ts (ADR-0013).
@@ -32,7 +31,7 @@ import {
   TEXTOS_DEL_REPARTIDOR as TEXTOS,
 } from '../repartidor/textos';
 import { letra } from '../tema/letra';
-import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
+import { color, elevacion, espaciado, grosor, radio, tipografia } from '../tema/theme';
 import { Boton } from './Boton';
 import { colorDelEstado, InsigniaDeEstado } from './InsigniaDeEstado';
 
@@ -68,9 +67,9 @@ interface Propiedades {
 export function TarjetaDePedidoDeRepartidor({ pedido, alAceptar, alRechazar, alAvanzar, enviando = false }: Propiedades) {
   const { id_publico: idPublico, folio, estado, lavanderia, por_responder: porResponder, siguiente } = pedido;
   return (
-    <View style={estilos.tarjeta} testID={`pedido-${idPublico}`}>
+    <View style={[estilos.tarjeta, porResponder ? estilos.porResponder : null]} testID={`pedido-${idPublico}`}>
       <View style={estilos.cabecera}>
-        <Text style={[estilos.folio, letra('cuerpo', 'semifuerte')]}>{pedidoConFolio(folio)}</Text>
+        <Text style={[estilos.folio, letra('titulares', 'fuerte')]}>{pedidoConFolio(folio)}</Text>
         <InsigniaDeEstado
           codigo={estado.codigo}
           nombre={estado.nombre}
@@ -107,12 +106,12 @@ export function TarjetaDePedidoDeRepartidor({ pedido, alAceptar, alRechazar, alA
         <>
           <View style={estilos.respuestas}>
             <View>
-              <Boton variante="secundario" deshabilitado={enviando} onPress={alRechazar}>
+              <Boton variante="secundario" icono="rechazar" deshabilitado={enviando} onPress={alRechazar}>
                 {TEXTOS.rechazar}
               </Boton>
             </View>
             <View style={estilos.crece}>
-              <Boton ocupado={enviando} onPress={alAceptar}>
+              <Boton icono="aceptar" ocupado={enviando} onPress={alAceptar}>
                 {TEXTOS.aceptar}
               </Boton>
             </View>
@@ -121,7 +120,7 @@ export function TarjetaDePedidoDeRepartidor({ pedido, alAceptar, alRechazar, alA
         </>
       ) : null}
       {siguiente && alAvanzar ? (
-        <Boton ocupado={enviando} onPress={alAvanzar}>
+        <Boton icono="avanzar" ocupado={enviando} onPress={alAvanzar}>
           {marcarComo(siguiente.boton)}
         </Boton>
       ) : null}
@@ -184,17 +183,20 @@ const estilos = StyleSheet.create({
     borderColor: color.semantico.borde,
     borderRadius: radio.grande,
     backgroundColor: color.semantico.superficie,
+    boxShadow: elevacion[1],
+  },
+  // El pedido que espera respuesta, con la franja de la acción arriba, como en la Propuesta 04.
+  porResponder: {
+    borderTopWidth: espaciado[1],
+    borderTopColor: color.semantico.accion,
   },
   cabecera: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: espaciado[3],
+    alignItems: 'flex-start',
+    gap: espaciado[2],
   },
   folio: {
-    flexShrink: 1,
     color: color.semantico.texto,
-    fontSize: tipografia.escala.menor,
+    fontSize: tipografia.escala.cuerpo_grande,
   },
   dato: {
     gap: espaciado[1],

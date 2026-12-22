@@ -12,6 +12,7 @@ import { useRegresar } from '../../../src/navegacion/regresar';
 import { RUTA_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../../../src/pedidos-lavanderia/rutas';
 import { Boton } from '../../../src/piezas/Boton';
 import { FallaConReintento } from '../../../src/piezas/FallaConReintento';
+import { iconoDelVehiculo, Medallon } from '../../../src/piezas/Icono';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
 import { consultarMisRepartidores } from '../../../src/repartidores-lavanderia/api';
@@ -21,7 +22,7 @@ import {
   TEXTOS_DE_LOS_REPARTIDORES as TEXTOS,
 } from '../../../src/repartidores-lavanderia/textos';
 import { letra } from '../../../src/tema/letra';
-import { color, espaciado, grosor, radio, tipografia } from '../../../src/tema/theme';
+import { color, elevacion, espaciado, grosor, radio, tipografia } from '../../../src/tema/theme';
 
 export default function MisRepartidores() {
   const router = useRouter();
@@ -37,7 +38,7 @@ export default function MisRepartidores() {
       desplazable
       columnaDeLectura
       encabezado={{ titulo: TEXTOS.misRepartidores, alRegresar: regresar }}
-      acciones={<Boton onPress={() => router.push(RUTA_DEL_REPARTIDOR_NUEVO)}>{TEXTOS.registrarRepartidor}</Boton>}
+      acciones={<Boton icono="agregarPersona" onPress={() => router.push(RUTA_DEL_REPARTIDOR_NUEVO)}>{TEXTOS.registrarRepartidor}</Boton>}
     >
       {estado.fase === 'cargando' ? (
         <View style={estilos.cargando}>
@@ -53,11 +54,14 @@ export default function MisRepartidores() {
       {estado.fase === 'lista'
         ? estado.datos.map((repartidor) => (
             <View key={repartidor.id_publico} style={estilos.tarjeta} testID={`repartidor-${repartidor.id_publico}`}>
+              <Medallon nombre={iconoDelVehiculo(repartidor.tipo_vehiculo)} />
+              <View style={estilos.datos}>
               <Text style={[estilos.nombre, letra('cuerpo', 'semifuerte')]}>{repartidor.nombre ?? TEXTOS.sinNombre}</Text>
               <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>
                 {[repartidor.tipo_vehiculo, repartidor.telefono].filter(Boolean).join(' · ')}
               </Text>
               <Text style={[estilos.nombre, letra('cuerpo', 'regular')]}>{estadoEnTexto(repartidor.estado)}</Text>
+              </View>
             </View>
           ))
         : null}
@@ -76,13 +80,19 @@ const estilos = StyleSheet.create({
     paddingVertical: espaciado[5],
   },
   tarjeta: {
-    gap: espaciado[1],
-    paddingHorizontal: espaciado[4],
-    paddingVertical: espaciado[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado[3],
+    padding: espaciado[4],
     borderWidth: grosor.control,
     borderColor: color.semantico.borde,
     borderRadius: radio.grande,
     backgroundColor: color.semantico.superficie,
+    boxShadow: elevacion[1],
+  },
+  datos: {
+    flex: 1,
+    gap: espaciado[1],
   },
   nombre: {
     color: color.semantico.texto,

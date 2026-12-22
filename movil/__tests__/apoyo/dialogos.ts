@@ -1,11 +1,11 @@
-// Apoyo de las pruebas: el diálogo de confirmación del sistema (src/piezas/confirmar.ts) en los botones de los pedidos de
+// Apoyo de las pruebas: el diálogo de confirmación de la app (src/piezas/confirmar.ts) en los botones de los pedidos de
 // la lavandería y del repartidor (estados-E27, pedidos-lavanderia-E19 y repartidor-E37). No es una prueba: Jest no lo
 // corre como tal (testPathIgnorePatterns en package.json).
 //
-// En Jest no hay diálogo del sistema. Aquí se guarda cada diálogo de un pedido, con su título, su texto y sus botones, y
+// En Jest no hay diálogo de la app. Aquí se guarda cada diálogo de un pedido, con su título, su texto y sus botones, y
 // la persona toca enseguida el botón que la prueba diga: por omisión, el de la acción. Los demás diálogos de la app, como
 // el de "Cerrar sesión", no se tocan: siguen como antes, sin respuesta.
-import { Alert, type AlertButton } from 'react-native';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 /** Un diálogo que se mostró, como lo lee la persona. */
 export interface Dialogo {
@@ -26,7 +26,7 @@ export function usarLosDialogosDeLosPedidos(): void {
   beforeEach(() => {
     mostrados = [];
     respuesta = 'confirmar';
-    jest.spyOn(Alert, 'alert').mockImplementation((titulo, texto, botones: AlertButton[] = []) => {
+    jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation((titulo, texto, botones: BotonDelDialogo[] = []) => {
       if (!titulo || !DE_UN_PEDIDO.test(titulo)) {
         return;
       }

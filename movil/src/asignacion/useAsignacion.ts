@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MENSAJES } from '../acceso/mensajes';
 import { mensajeDeLaFalla } from '../cercanas/textos';
 import { confirmar } from '../piezas/confirmar';
+import { iconoDelVehiculo } from '../piezas/Icono';
 import {
   CAMPO_DEL_REPARTIDOR,
   type AsignacionDelPedido,
@@ -139,6 +140,7 @@ export function useAsignacion<P extends PedidoQueSeAsigna>(
         titulo: confirmarLaAsignacion(asignacion.pedido.folio, repartidor),
         texto: queCambiaAlAsignar(asignacion.pedido, repartidor),
         accion: TEXTOS.asignar,
+        icono: iconoDelVehiculo(repartidor.tipo_vehiculo),
         alConfirmar: () => void mandar(repartidor),
       });
     },

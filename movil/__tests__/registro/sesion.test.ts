@@ -8,12 +8,12 @@ import * as SecureStore from 'expo-secure-store';
 import { act, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken, leerToken } from '../../src/sesion/almacen';
 import { color } from '../../src/tema/theme';
+import { DialogoDeLaApp } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -182,9 +182,9 @@ describe('registro-E11: al volver a abrir la app, sigue dentro', () => {
 });
 
 
-// "Cerrar sesión" pide confirmarlo con el diálogo del sistema (M1 de la auditoría del 2026-12-07): aquí se confirma.
+// "Cerrar sesión" pide confirmarlo con el diálogo de la app (M1 de la auditoría del 2026-12-07): aquí se confirma.
 function confirmarElCierreDeSesion() {
-  jest.spyOn(Alert, 'alert').mockImplementation((_titulo, _texto, botones) => {
+  jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation((_titulo, _texto, botones) => {
     botones?.find(({ text }) => text === 'Cerrar sesión')?.onPress?.();
   });
 }

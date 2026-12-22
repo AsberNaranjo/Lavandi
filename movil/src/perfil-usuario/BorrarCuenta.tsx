@@ -1,7 +1,7 @@
 // "Eliminar mi cuenta" al final de "Mi perfil" (perfil-usuario-E15; ADR-0005: "Borrar la cuenta se puede desde la app,
-// como piden las dos tiendas"). Antes de borrar nada pide confirmación con el diálogo del sistema de cada teléfono, como
+// como piden las dos tiendas"). Antes de borrar nada pide confirmación con el diálogo de la app (src/piezas/Dialogo.tsx), como
 // la imagen a15-perfil-eliminar de la Propuesta 04: "¿Eliminar tu cuenta?", "No se puede deshacer.", "Cancelar" y
-// "Eliminar". El design system no tiene un diálogo propio y el del sistema no necesita uno.
+// "Eliminar".
 //
 // Al confirmar, DELETE /api/cuenta con la sesión. Con el 204, la sesión se borra del teléfono como en "Cerrar sesión"
 // (registro-E13; su pedido de revocar el token ya revocado responde 401 y no se espera) y la app abre la bienvenida como
@@ -11,12 +11,13 @@
 // generales. En los dos casos la sesión sigue como estaba. Qué pasa con los datos de la cuenta es perfil-usuario-E16
 // (C-313), en el servidor.
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { MENSAJES } from '../acceso/mensajes';
 import type { Falla } from '../configuracion/api';
 import { useAbrirComoPrimera } from '../navegacion/regresar';
 import { Boton } from '../piezas/Boton';
+import { DialogoDeLaApp } from '../piezas/dialogoDeLaApp';
 import { MensajeDeError } from '../piezas/MensajeDeError';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 import { espaciado } from '../tema/theme';
@@ -30,7 +31,7 @@ export function BorrarCuenta() {
   const [falla, setFalla] = useState<Falla | null>(null);
 
   function pedirConfirmacion() {
-    Alert.alert(TEXTOS.confirmarEliminar, TEXTOS.noSePuedeDeshacer, [
+    DialogoDeLaApp.alert(TEXTOS.confirmarEliminar, TEXTOS.noSePuedeDeshacer, [
       { text: TEXTOS.cancelar, style: 'cancel' },
       { text: TEXTOS.eliminar, style: 'destructive', onPress: () => void borrar() },
     ]);
