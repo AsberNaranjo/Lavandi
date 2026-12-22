@@ -162,11 +162,10 @@ const estilos = StyleSheet.create({
   mapa: {
     flex: 1,
   },
-  // Arriba de la esquina redondeada de la hoja, que se encima sobre el mapa.
   centrar: {
     position: 'absolute',
     right: espaciado[4],
-    bottom: radio.grande + espaciado[4],
+    bottom: espaciado[6],
     width: accesibilidad.area_tactil_minima_dp,
     height: accesibilidad.area_tactil_minima_dp,
     alignItems: 'center',
@@ -180,10 +179,10 @@ const estilos = StyleSheet.create({
   presionado: {
     backgroundColor: color.semantico.superficie_hundida,
   },
-  // Hasta seis décimos del alto: el mapa siempre se ve, y si el contenido no cabe, la hoja se desplaza.
+  // Debajo del mapa y no encima: el alterno lleva abajo el crédito de OpenStreetMap, que debe verse. Hasta seis décimos
+  // del alto: el mapa siempre se ve, y si el contenido no cabe, la hoja se desplaza.
   hoja: {
     maxHeight: '62%',
-    marginTop: -radio.grande,
     overflow: 'hidden',
     borderTopLeftRadius: radio.grande,
     borderTopRightRadius: radio.grande,

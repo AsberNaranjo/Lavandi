@@ -27,7 +27,7 @@ export function PedidoEnCurso({ pedido, alTocar }: { pedido: PedidoDelHistorial;
         </View>
         <InsigniaDeEstado codigo={estado.codigo} nombre={estado.nombre} testID="estado-del-pedido" />
       </View>
-      <AvanceDelPedido pedido={pedido} />
+      <AvanceDelPedido pedido={pedido} conFrase={false} />
     </Pressable>
   );
 }
