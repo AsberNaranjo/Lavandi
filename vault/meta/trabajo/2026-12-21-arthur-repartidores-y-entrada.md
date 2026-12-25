@@ -49,6 +49,9 @@ que en PDF. Son 14 láminas con pantallas reales de la app y de la página, en `
 No se ha enviado: falta que Nadir la apruebe (`CLAUDE.md` §5). Usa el conteo del 2026-12-19 (16, 57 y 3 de 76) y enseña la
 Propuesta 08 como diseño sin construir. No menciona la fecha del contrato.
 
+**Enviadas a Nadir (2026-12-25).** Arthur dijo que ya le mandó todo a Nadir. Falta su respuesta: si aprueba mandarlas al
+cliente, y qué comisión vale (DD-153).
+
 **Comprobado (C-322 a C-325).** La suite completa de la app pasa: 3,029 de 3,029, con tipos y estilo limpios. Falta verlo en
 un teléfono.
 
