@@ -44,6 +44,11 @@ que Nadir respondió en su rama `cliente/reunion-2026-12-03` (C-269 a C-273 y C-
 años para fundadoras, que no coincide con la corregida (DD-153). Sigue por definir qué recibe la lavandería por el envío
 cuando reparte su gente (DD-019).
 
+**Presentación de avance para el cliente (2026-12-25).** Arthur la pidió en PowerPoint porque el cliente entiende mejor así
+que en PDF. Son 14 láminas con pantallas reales de la app y de la página, en `notas-locales/presentacion-avance-2026-12-25/`.
+No se ha enviado: falta que Nadir la apruebe (`CLAUDE.md` §5). Usa el conteo del 2026-12-19 (16, 57 y 3 de 76) y enseña la
+Propuesta 08 como diseño sin construir. No menciona la fecha del contrato.
+
 **Comprobado (C-322 a C-325).** La suite completa de la app pasa: 3,029 de 3,029, con tipos y estilo limpios. Falta verlo en
 un teléfono.
 
