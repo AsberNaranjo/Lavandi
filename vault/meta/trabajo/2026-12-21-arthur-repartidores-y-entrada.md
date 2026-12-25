@@ -30,10 +30,14 @@ La rama sale de `feat/asuetos-borrado-y-tableta` ([[2026-12-19-arthur-asuetos-y-
 
 **Falta.** El estilo nuevo en lo demás del usuario y en la administración, según lo que Arthur opine de este. Que la lavandería dé de baja o desligue a un repartidor sigue siendo de la administración: no se pidió.
 
-**Comprobado (C-327 a C-329).** El servidor completo pasa: 2,101 de 2,101. La suite completa de la app corrió una vez,
-con 7 fallas de 3,047; se corrigieron y pasan sus archivos y los que tocan (383 y 351 pruebas), sin repetir la suite
-completa. Se vio en el emulador: los filtros, "Asignar varios", "Mis pedidos" y la pantalla principal. Falta mandar una
-asignación de varios contra el servidor real desde la app.
+**Comprobado (C-327 a C-329).** El servidor completo pasa: 2,101 de 2,101. La app completa pasa: 3,047 de 3,047 (corrida
+del 2026-12-25, después de corregir las 7 fallas de la primera). Se vio en el emulador: los filtros, "Asignar varios",
+"Mis pedidos" y la pantalla principal. Falta mandar una asignación de varios contra el servidor real desde la app.
+
+**Presentación para lavanderías (2026-12-25, a petición de Arthur).** Se rehízo en PowerPoint editable y PDF la
+presentación corregida de 17 láminas (C-308), con el texto que se ve en ella. Vive fuera del repositorio, en
+`notas-locales/presentacion-lavanderias-2026-12-25/`. No se ha enviado. Conserva "0.005 %" para fundadoras y "5 %" regular,
+que siguen sin confirmarse (DD-153, en la rama `repartidores-de-la-lavanderia/lavandi`).
 
 **Comprobado (C-322 a C-325).** La suite completa de la app pasa: 3,029 de 3,029, con tipos y estilo limpios. Falta verlo en
 un teléfono.
