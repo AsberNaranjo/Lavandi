@@ -39,6 +39,11 @@ presentación corregida de 17 láminas (C-308), con el texto que se ve en ella. 
 `notas-locales/presentacion-lavanderias-2026-12-25/`. No se ha enviado. Conserva "0.005 %" para fundadoras y "5 %" regular,
 que siguen sin confirmarse (DD-153, en la rama `repartidores-de-la-lavanderia/lavandi`).
 
+En la misma carpeta quedaron actualizadas las tres del 2026-12-07 (C-262: normal, de barrio y con reparto propio), con lo
+que Nadir respondió en su rama `cliente/reunion-2026-12-03` (C-269 a C-273 y C-275). Dicen 20 % regular y 10 % por tres
+años para fundadoras, que no coincide con la corregida (DD-153). Sigue por definir qué recibe la lavandería por el envío
+cuando reparte su gente (DD-019).
+
 **Comprobado (C-322 a C-325).** La suite completa de la app pasa: 3,029 de 3,029, con tipos y estilo limpios. Falta verlo en
 un teléfono.
 
