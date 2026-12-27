@@ -1,5 +1,5 @@
 ---
-estado: borrador
+estado: vigente
 grado: B
 fuente: pedido de la sesión del 2026-12-27 (ZIP y comentario ejecutivo para EL CLIENTE); cliente/recibido/2026-12-27/indice.md; DD-152; plantilla-nota-ejecutiva-cliente.md
 fecha: 2026-12-27
@@ -7,7 +7,7 @@ dueño: Nadir Hadad Navarrete
 ---
 # Envío de las presentaciones con las correcciones del cliente
 
-**No se ha enviado.** Lo manda Nadir por WhatsApp, junto con `cliente/envios/Lavandi - Presentaciones actualizadas.zip`:
+**Enviado el 2026-12-27,** según lo dicho en la sesión de ese día; se espera respuesta. Fue con `cliente/envios/Lavandi - Presentaciones actualizadas.zip`:
 la presentación completa, las cinco por tipo de negocio (PDF y PowerPoint) y qué decir en cada lámina. No lleva el resto
 del kit, que sigue con las condiciones anteriores. Este envío sirve para que confirme la comisión ([[DD-152]]).
 
@@ -37,7 +37,7 @@ Nadir
 
 | Campo | Valor |
 |---|---|
-| Enviada el | |
+| Enviada el | 2026-12-27 (dicho en la sesión; la hora no consta) |
 | Canal | WhatsApp |
 | Destinatario | interlocutor único (Alfredo Navarrete) |
 | Respuesta recibida el | |
