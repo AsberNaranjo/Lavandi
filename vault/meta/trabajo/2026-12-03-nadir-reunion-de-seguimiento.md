@@ -30,6 +30,9 @@ El 2026-12-16: [[acta-2026-12-16-notas-de-conversacion]] y DD-149 a DD-151.
 C-305 a C-326, porque chocaban con las de Arthur. Se corrigieron las citas de `main` que apuntaban a ellas: DD-020,
 DD-122, DD-147, la lista de precios y `openspec/changes/administracion/design.md`.
 
+También el 2026-12-27: la pieza 12 se rehízo con el PDF que corrigió EL CLIENTE (`cliente/recibido/2026-12-27/`) y se
+abrió DD-152 por la comisión. Falta: que la persona de la sesión la revise y pasar el diseño a las demás piezas.
+
 **Pull request.** https://github.com/nhadadn/Lavandi/pull/8 (abierto el 2026-12-03; sin revisor asignado porque
 Arthur no es colaborador del repositorio de Nadir).
 

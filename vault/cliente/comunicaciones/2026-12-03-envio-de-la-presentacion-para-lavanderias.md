@@ -10,6 +10,11 @@ dueño: Nadir Hadad Navarrete
 **No se ha enviado.** Lo envía Nadir, por WhatsApp. Reemplaza los dos borradores anteriores de esta nota (pieza 12
 sola, y luego las presentaciones por pieza), que no se enviaron: ahora va todo junto y con los datos llenos.
 
+> **En pausa desde el 2026-12-27.** EL CLIENTE ya devolvió corregida la presentación completa
+> (`cliente/recibido/2026-12-27/indice.md`), así que alguna versión sí le llegó; cuándo, no consta aquí. La pieza 12 ya
+> trae sus cambios, pero las demás piezas, el paquete «Material completo» y los mensajes de abajo siguen con las
+> condiciones anteriores. No se manda nada hasta que se confirme la comisión ([[DD-152]]) y todo el kit diga lo mismo.
+
 ## Por qué existe (no se envía)
 
 EL CLIENTE pidió diapositivas para prospectar lavanderías (C-308), cada pieza del kit en diapositivas (C-315) y

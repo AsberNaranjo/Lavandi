@@ -153,3 +153,15 @@ adicional, fuera del contrato y del límite de C-119 y C-127.
 | Qué lleva | Láminas de la presentación completa (pieza 12), elegidas por tipo, más una portada y una lámina "lo que le importa" por tipo. Las notas del orador suman quién decide, qué no decirle y por dónde entrar |
 | De dónde sale lo propio de cada tipo | `GUIA_TIPOS` de `piezas.py` (pieza 11) y lo que la app hace para la lavandería por contrato (O-14). Lo que la pieza 11 dice que le importa y que no se puede prometer, se deja fuera: llenar las máquinas (nueva), que nadie le compita (cadena), qué pasa si se daña una prenda (tintorería: se dice que quedará por escrito) |
 | Si cambia la pieza 12 o la 11 | Se vuelve a correr este generador: toma sus láminas y sus textos |
+
+## Ajuste del 2026-12-27, pieza 12 con el diseño que corrigió EL CLIENTE
+
+La pieza 12 se rehízo con el diseño, los textos y la letra (Lato) del PDF que corrigió EL CLIENTE
+(`cliente/recibido/2026-12-27/indice.md`).
+
+| Qué | Cómo |
+|---|---|
+| Generador | `herramientas/kit-de-prospeccion/presentacion_lato.py`. `presentacion_completa.py` queda solo como base de las piezas que faltan |
+| Pantallas | `herramientas/kit-de-prospeccion/pantallas/`, recortadas de ese PDF. El fondo durazno es del kit, no de la app |
+| Condiciones | Las del PDF, sin confirmar (DD-152). Viven en el generador hasta que cambien todas las piezas |
+| Las demás piezas | Esperan: 00 a 11, las diapositivas por pieza, la 13 y el paquete siguen con el diseño y las condiciones anteriores |

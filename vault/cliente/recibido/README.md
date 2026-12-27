@@ -66,3 +66,4 @@ vale es siempre `D:\Proyectos\nsv-lavanderia\vault\cliente\recibido\`**, la que 
 | 2026-11-14 | Seis fotos de una libreta de precios (Tintorería y Lavandería y planchaduría) y un video promocional de 61 s, por WhatsApp. Evidencia de C-172 y C-173 | `2026-11-14/indice.md` |
 | 2026-11-18 | Dos notas de voz de WhatsApp dirigidas a Nadir, sobre los pedidos de noche y un día para lavar. Evidencia de C-178 y C-179 | `2026-11-18/indice.md` |
 | 2026-12-13 | Dos notas de voz de WhatsApp dirigidas a Nadir: que la lavandería se comprometa a la hora en que tiene listo el pedido y entregue al día siguiente en una ventana. Los audios quedan en `notas-locales/` porque el repositorio es público. Evidencia de C-282 | `2026-12-13/indice.md` |
+| 2026-12-27 | La presentación completa (pieza 12) corregida por EL CLIENTE: diseño, textos y comisión. Abre DD-152 | `2026-12-27/indice.md` |

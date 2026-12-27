@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Pieza 12 del kit: la presentación completa para visitar lavanderías, con las pantallas de la app.
+"""Láminas y diseño anteriores de la pieza 12. Desde el 2026-12-27 la pieza 12 la genera presentacion_lato.py; este
+archivo se queda solo porque presentaciones_por_pieza.py y presentaciones_por_tipo.py toman de aquí sus láminas, hasta
+que también pasen al diseño nuevo. Correrlo directo ya no escribe nada.
+
+Lo que hacía: la presentación completa para visitar lavanderías, con las pantallas de la app.
 
     python herramientas/kit-de-prospeccion/presentacion_completa.py
 
@@ -348,4 +352,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit('La pieza 12 se genera con presentacion_lato.py; este archivo es la base de las piezas que faltan.')
