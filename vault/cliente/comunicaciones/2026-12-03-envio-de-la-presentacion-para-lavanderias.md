@@ -11,8 +11,8 @@ dueño: Nadir Hadad Navarrete
 sola, y luego las presentaciones por pieza), que no se enviaron: ahora va todo junto y con los datos llenos.
 
 > **En pausa desde el 2026-12-27.** EL CLIENTE ya devolvió corregida la presentación completa
-> (`cliente/recibido/2026-12-27/indice.md`), así que alguna versión sí le llegó; cuándo, no consta aquí. La pieza 12 ya
-> trae sus cambios, pero las demás piezas, el paquete «Material completo» y los mensajes de abajo siguen con las
+> (`cliente/recibido/2026-12-27/indice.md`), así que alguna versión sí le llegó; cuándo, no consta aquí. Las piezas 12 y 13
+> ya traen sus cambios, pero las demás piezas, el paquete «Material completo» y los mensajes de abajo siguen con las
 > condiciones anteriores. No se manda nada hasta que se confirme la comisión ([[DD-152]]) y todo el kit diga lo mismo.
 
 ## Por qué existe (no se envía)

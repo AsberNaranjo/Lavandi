@@ -164,4 +164,5 @@ La pieza 12 se rehízo con el diseño, los textos y la letra (Lato) del PDF que 
 | Generador | `herramientas/kit-de-prospeccion/presentacion_lato.py`. `presentacion_completa.py` queda solo como base de las piezas que faltan |
 | Pantallas | `herramientas/kit-de-prospeccion/pantallas/`, recortadas de ese PDF. El fondo durazno es del kit, no de la app |
 | Condiciones | Las del PDF, sin confirmar (DD-152). Viven en el generador hasta que cambien todas las piezas |
-| Las demás piezas | Esperan: 00 a 11, las diapositivas por pieza, la 13 y el paquete siguen con el diseño y las condiciones anteriores |
+| Pieza 13, por tipo | Las cinco pasaron al mismo diseño y condiciones. `presentaciones_por_tipo.py` toma láminas y armado de `presentacion_lato.py`. La de tintorerías ya no dice "lavado por kilo": recibe lavandería, tintorería y planchaduría según lo que ofrece, como en la lámina 17 del PDF |
+| Las demás piezas | Esperan: 00 a 11, las diapositivas por pieza y el paquete siguen con el diseño y las condiciones anteriores. La 11 todavía dice que a la tintorería se le invita por su lavado por kilo |

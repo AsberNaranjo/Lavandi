@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """Láminas y diseño anteriores de la pieza 12. Desde el 2026-12-27 la pieza 12 la genera presentacion_lato.py; este
-archivo se queda solo porque presentaciones_por_pieza.py y presentaciones_por_tipo.py toman de aquí sus láminas, hasta
-que también pasen al diseño nuevo. Correrlo directo ya no escribe nada.
+archivo se queda solo porque presentaciones_por_pieza.py toma de aquí su diseño, hasta que también pase al nuevo. Correrlo directo ya no escribe nada.
 
 Lo que hacía: la presentación completa para visitar lavanderías, con las pantallas de la app.
 

@@ -12,7 +12,8 @@ Lato se usa solo en el kit; el manual de marca y la app siguen con Nunito y Sour
 se recortaron del PDF del cliente: su fondo durazno es del kit, no un cambio de la app.
 
 Las condiciones comerciales van aquí y no en pendientes.json, porque las demás piezas todavía no se actualizan. Al
-pasarles este diseño, se mueven a pendientes.json.
+pasarles este diseño, se mueven a pendientes.json. La pieza 13 (presentaciones_por_tipo.py) toma de aquí las láminas,
+las condiciones y el armado.
 """
 import base64
 import io
@@ -220,6 +221,8 @@ html, body { margin: 0; width: 1280px; background: #F7F4EF; }
 .azul, .cielo { border-radius: 30px; padding: 42px 38px; display: flex; flex-direction: column; gap: 20px; font-size: 27px; line-height: 1.35; }
 .azul { background: var(--agua-profundo); color: #fff; justify-content: space-between; }
 .azul h1 { font-size: 56px; }
+.azul .para { font-weight: 700; font-size: 22px; color: var(--limon); }
+.azul:has(.para) h1 { font-size: 50px; }
 .cielo { background: #E3F0F5; min-height: 0; }
 .cielo:has(ol) { padding: 32px 38px; gap: 16px; }
 .cielo ol { list-style: none; display: grid; gap: 9px; }
@@ -279,10 +282,9 @@ def con_lato(html):
     return html.replace('</head>', FUENTE + '</head>', 1) if '</head>' in html else FUENTE + html
 
 
-def html_laminas(desde=1, hasta=None):
-    lista = laminas()
+def html_laminas(lista, titulo, desde=1, hasta=None):
     hasta = hasta or len(lista)
-    return con_lato(documento('Lavandi para lavanderías y tintorerías', [
+    return con_lato(documento(titulo, [
         '<section class="lam"><div class="fr"></div><header><div class="marca-l">%s<span>%s</span></div><span class="sec">%s</span></header>'
         '<main>%s</main><footer><span>LAVANDI / LAVANDERÍA Y TINTORERÍA</span><span>%02d / %d</span></footer></section>'
         % (lockup(), e(LEMA), e(sec), cuerpo, n, len(lista))
@@ -312,21 +314,19 @@ def chrome(temporal, nombre, html, *args):
                    check=True, capture_output=True, timeout=240)
 
 
-def main():
+def generar(nombre, titulo, lista, carpeta):
+    """El PDF y el PowerPoint (una imagen por lámina, con las notas del orador) de una lista de láminas."""
     from PIL import Image
     from pptx import Presentation
     from pptx.util import Inches
 
-    lista = laminas()
     total, por_tira = len(lista), 6  # Chrome corta imágenes muy altas: se toman tiras de seis láminas
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporal:
         tiras = [(d, min(d + por_tira - 1, total)) for d in range(1, total + 1, por_tira)]
-        with ThreadPoolExecutor(3) as grupo:
-            tareas = [grupo.submit(chrome, temporal, 'todas', html_laminas(), '--no-pdf-header-footer',
-                                   '--print-to-pdf=' + os.path.join(SALIDA, NOMBRE + '.pdf')),
-                      grupo.submit(chrome, temporal, 'notas', html_notas(), '--no-pdf-header-footer',
-                                   '--print-to-pdf=' + os.path.join(SALIDA, '12-notas-para-presentar.pdf'))]
-            tareas += [grupo.submit(chrome, temporal, 'tira-%d' % d, html_laminas(d, h), '--hide-scrollbars',
+        with ThreadPoolExecutor(4) as grupo:
+            tareas = [grupo.submit(chrome, temporal, 'todas', html_laminas(lista, titulo), '--no-pdf-header-footer',
+                                   '--print-to-pdf=' + os.path.join(carpeta, nombre + '.pdf'))]
+            tareas += [grupo.submit(chrome, temporal, 'tira-%d' % d, html_laminas(lista, titulo, d, h), '--hide-scrollbars',
                                     '--force-device-scale-factor=1.5', '--window-size=1280,%d' % (720 * (h - d + 1)),
                                     '--screenshot=' + os.path.join(temporal, 'tira-%d.png' % d)) for d, h in tiras]
             for t in tareas:
@@ -344,10 +344,18 @@ def main():
                     s = prs.slides.add_slide(prs.slide_layouts[6])
                     s.shapes.add_picture(png, 0, 0, width=prs.slide_width, height=prs.slide_height).name = 'Lámina %d' % n
                     s.notes_slide.notes_text_frame.text = lista[n - 1][2]
-        prs.core_properties.title = 'Lavandi para lavanderías y tintorerías'
+        prs.core_properties.title = titulo
         prs.core_properties.author = 'Lavandi'
-        prs.save(os.path.join(SALIDA, NOMBRE + '.pptx'))
-    print('Pieza 12: PDF, PowerPoint y notas (%d láminas)' % total)
+        prs.save(os.path.join(carpeta, nombre + '.pptx'))
+    print('PDF y PPTX', nombre, '(%d láminas)' % total)
+
+
+def main():
+    generar(NOMBRE, 'Lavandi para lavanderías y tintorerías', laminas(), SALIDA)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporal:
+        chrome(temporal, 'notas', html_notas(), '--no-pdf-header-footer',
+               '--print-to-pdf=' + os.path.join(SALIDA, '12-notas-para-presentar.pdf'))
+    print('PDF 12-notas-para-presentar')
 
 
 if __name__ == '__main__':
