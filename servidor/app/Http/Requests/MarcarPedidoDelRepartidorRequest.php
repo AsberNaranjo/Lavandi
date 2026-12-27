@@ -65,6 +65,6 @@ class MarcarPedidoDelRepartidorRequest extends FormRequest
             ? $this->file('fotos')
             : [];
 
-        return is_array($fotos) ? array_values(array_filter($fotos, fn (mixed $foto): bool => $foto instanceof UploadedFile)) : [];
+        return is_array($fotos) ? array_values($fotos) : [];
     }
 }
