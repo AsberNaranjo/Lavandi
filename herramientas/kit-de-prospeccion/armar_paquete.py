@@ -2,7 +2,8 @@
 """Arma el paquete que Nadir le manda a EL CLIENTE con el kit: la lista de lavanderías y todo el kit en un solo archivo
 comprimido, con nombres claros y ordenado por uso.
 
-    python herramientas/kit-de-prospeccion/armar_paquete.py
+    python herramientas/kit-de-prospeccion/armar_paquete.py                  # los dos paquetes del kit
+    python herramientas/kit-de-prospeccion/armar_paquete.py presentaciones   # solo las piezas 12 y 13
 
 Antes hay que correr construir_kit.py y version_cliente.py, y recalcular los dos Excel. Deja en vault/cliente/envios/
 el archivo «Lavandi - Kit actualizado.zip» (solo el kit) y «Lavandi - Material completo.zip» (todo, con las
@@ -13,6 +14,7 @@ archivo y «Lavandi - Propuesta del kit.pdf» quedan como registro de lo que se 
 Desde el ajuste del 2026-11-05 (lo que dejó la recalibración) el paquete no lleva la propuesta, que el cliente ya revisó.
 """
 import os
+import sys
 import zipfile
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -70,6 +72,16 @@ COMPLETO = (
 )
 
 
+# Solo las piezas que ya llevan las correcciones de EL CLIENTE del 2026-12-27. No se mezclan con las demás, que siguen
+# con las condiciones anteriores (DD-152).
+ZIP_PRESENTACIONES = os.path.join(SALIDA, 'Lavandi - Presentaciones actualizadas.zip')
+PRESENTACIONES = (
+    [('1 Presentación completa/Presentación completa.' + x, '12-presentacion-completa.' + x) for x in ('pdf', 'pptx')]
+    + [('2 Por tipo de negocio/%s.%s' % (n, x), 'por-tipo/13-presentacion-%s.%s' % (c, x)) for c, n in TIPOS for x in ('pdf', 'pptx')]
+    + [('3 Para quien presenta/Qué decir en cada lámina.pdf', '12-notas-para-presentar.pdf')]
+)
+
+
 def empaquetar(destino_zip, contenido):
     os.makedirs(SALIDA, exist_ok=True)
     with zipfile.ZipFile(destino_zip, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -81,10 +93,14 @@ def empaquetar(destino_zip, contenido):
     print('ZIP', destino_zip, '·', len(contenido), 'archivos ·', os.path.getsize(destino_zip) // 1024, 'KB')
 
 
-def main():
+def main(cuales):
+    if cuales == ['presentaciones']:
+        return empaquetar(ZIP_PRESENTACIONES, PRESENTACIONES)
+    if cuales:
+        raise SystemExit('Solo se acepta: presentaciones')
     empaquetar(ZIP, CONTENIDO)
     empaquetar(ZIP_COMPLETO, COMPLETO)
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv[1:])
