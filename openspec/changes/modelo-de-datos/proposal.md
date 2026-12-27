@@ -29,8 +29,7 @@ de `registro-e-inicio-de-sesion`, que crea las primeras tablas.
 
 - No se crea ninguna tabla del negocio. Cada cambio crea las suyas con su migración; la tabla de quién crea qué está
   en `vault/arquitectura/modelo-de-datos.md`, columna "Nace en".
-- No se integra ninguna pasarela: Conekta, la del contrato, entra con el cambio `pago`; el posible cambio de pasarela
-  es DD-079.
+- No se integra ninguna pasarela: entra con el cambio `pago`. Es Stripe desde el 2026-12-12 (C-254, C-277; ADR-0024).
 - Las tablas del framework conservan su nombre (`migrations`, `jobs`, `cache`, `sessions`,
   `personal_access_tokens`): la prueba de esquema las excluye.
 

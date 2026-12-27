@@ -45,7 +45,6 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #15, "dire
 - **DADO** un usuario con dos direcciones guardadas y otro usuario con una
 - **CUANDO** el primero abre su perfil
 - **ENTONCES** ve sus dos direcciones y no la del otro usuario
-- **Y** desde cada una abre su edición, que es la del cambio `direcciones`
 
 Criterio: SEG-3
 
@@ -63,12 +62,35 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo A #15, "mét
 Criterio: SEG-4
 
 #### Scenario: perfil-usuario-E07 — Tarjeta guardada como referencia de la pasarela
-- **DADO** un usuario que ya pagó con tarjeta en la pasarela
+- **DADO** un usuario que guardó una tarjeta en la pasarela, al pagar o desde su perfil
 - **CUANDO** abre los métodos de pago de su perfil
-- **ENTONCES** ve, guarda o elimina la referencia de su tarjeta según fije la respuesta pendiente
+- **ENTONCES** ve cada tarjeta guardada con su marca, sus últimos cuatro dígitos y su vencimiento, que el servidor le pide a la pasarela
+- **Y** ninguna tabla guarda la tarjeta: la plataforma solo guarda la referencia del cliente de la pasarela de su cuenta
+- **Y** sin ninguna guardada, la sección dice cómo guardar una, y dice que el efectivo en OXXO no se guarda
 
-SIN RESPUESTA — bloquea: perfil-usuario-E07 (DD-055: Nadir dijo que sí, se guarda solo la referencia, C-198; falta si el checkout de Conekta, o el de la
-elegida si se firma el cambio (DD-079), permite reutilizarla; ADR-0010, punto 5: si no lo permite, la v1 cobra cada vez)
+Implementación provisional, recomendación de Claude; DD-055 sigue abierta. Nadir dijo que sí a guardar solo la referencia
+(C-198); cómo se guarda y se muestra es grado D, en la adenda del 2026-12-15 de ADR-0024 (la de los métodos de pago).
+
+#### Scenario: perfil-usuario-E18 — El usuario quita una tarjeta guardada
+- **DADO** un usuario con una tarjeta guardada en la pasarela
+- **CUANDO** toca "Quitar" en esa tarjeta y lo confirma
+- **ENTONCES** la pasarela la quita de su cliente y la lista ya no la trae
+- **Y** si cancela la confirmación, no se quita nada
+
+#### Scenario: perfil-usuario-E19 — El usuario agrega una tarjeta en la página de la pasarela
+- **DADO** un usuario en los métodos de pago de su perfil
+- **CUANDO** toca "Agregar tarjeta"
+- **ENTONCES** la app abre, dentro de ella, la página de la pasarela para guardar una tarjeta, sin cobrarle, con el cliente de su cuenta, que se crea si no tenía
+- **Y** la tarjeta se escribe en la página de la pasarela, nunca en una pantalla de la app
+- **Y** al volver, la app vuelve a pedir la lista
+
+#### Scenario: perfil-usuario-E20 — Nadie ve ni quita las tarjetas de otra cuenta
+- **DADO** dos usuarios, cada uno con una tarjeta guardada
+- **CUANDO** el primero pide sus tarjetas, o pide quitar la del segundo
+- **ENTONCES** su lista no trae la del segundo
+- **Y** quitar la del segundo responde 404, igual que una que no existe, y la pasarela no la quita
+
+Criterio: SEG-3
 
 ### Requirement: Notificaciones en el perfil
 El perfil DEBE (MUST) mostrar si los avisos de la app están activos en el teléfono y, si no lo están, ofrecer activarlos.
@@ -128,13 +150,28 @@ Criterio: A43-6
 
 Criterio: SEG-3
 
+#### Scenario: perfil-usuario-E17 — El reporte de una cuenta sin plaza
+- **DADO** un usuario sin pedidos ni direcciones guardadas con plaza
+- **CUANDO** envía un reporte con una descripción
+- **ENTONCES** el reporte queda guardado con el usuario, la descripción y la fecha, sin plaza
+- **Y** la app confirma que se recibió, como con cualquier otro reporte
+- **Y** de las cuentas, solo la administración, que ve todas las plazas, lo recibe del servidor; ninguna otra, tampoco
+  la de un socio de una plaza
+
+El Módulo A #16 pide el "formulario de reporte" sin condiciones (`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`): un
+reporte no se rechaza por no tener de dónde tomar su plaza. A quién le llega es perfil-usuario-E14 (DD-108).
+
 #### Scenario: perfil-usuario-E14 — A quién le llega el reporte
 - **DADO** un reporte guardado
 - **CUANDO** llega
 - **ENTONCES** lo recibe quien fije la respuesta pendiente, la administración o un correo de EL CLIENTE
 - **Y** se le responde a la persona por el medio que fije esa misma respuesta
 
-SIN RESPUESTA — bloquea: perfil-usuario-E14 (BR-25: a quién le llega el formulario de reporte y cómo se responde; DD-108)
+Implementación provisional del 2026-12-15, recomendación de Claude: el reporte le llega a la administración, que lo ve
+en el panel y en la app y lo marca atendido (administracion-E40 y E41; administracion-app-E90 a E92; hallazgo M13).
+Cómo se le responde a la persona, y si además llega a un correo de EL CLIENTE, sigue sin respuesta.
+
+SIN RESPUESTA — bloquea: perfil-usuario-E14 en cómo se le responde a la persona (BR-25; DD-108)
 
 ### Requirement: Borrar la cuenta desde la app
 La app DEBE (MUST) dejar al usuario borrar su cuenta desde el perfil, con una confirmación previa. Después, la cuenta DEBE (MUST) no poder iniciar sesión, y sus sesiones abiertas DEBEN (MUST) cerrarse.

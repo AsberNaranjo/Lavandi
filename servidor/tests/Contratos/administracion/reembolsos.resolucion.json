@@ -1,0 +1,24 @@
+{
+    "peticion": "POST /api/administracion/reembolsos/{reembolso}/resolucion",
+    "estado": 200,
+    "cuerpo": {
+        "reembolso": {
+            "id_publico": "01m9wp6ee8xprr549d6ghft0yw",
+            "estado": "reembolsado",
+            "razon": null,
+            "monto": "180.00",
+            "metodo": "efectivo",
+            "motivo": "Prueba.",
+            "creado_en": "2026-12-03T15:30:00Z",
+            "resuelto_en": "2026-12-03T15:30:00Z",
+            "nota": "Transferencia SPEI de prueba, folio 123.",
+            "pedido": {
+                "id_publico": "01m9wp6e4qn7eff87y10esnqdg",
+                "folio": "TKGFT3JE"
+            },
+            "plaza": {
+                "nombre": "Plaza de prueba 1"
+            }
+        }
+    }
+}

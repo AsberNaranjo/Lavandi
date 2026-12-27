@@ -1,0 +1,7 @@
+{
+    "peticion": "POST /api/administracion/reembolsos/{reembolso}/resolucion",
+    "estado": 404,
+    "cuerpo": {
+        "message": "No existe el reembolso."
+    }
+}

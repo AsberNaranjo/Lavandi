@@ -28,11 +28,16 @@ Criterio: A43-6
 - **Y** si el servidor rechaza un dato, la app lo muestra junto al campo que corresponde
 
 #### Scenario: alta-lavanderias-E04 — Cómo llega la lavandería a su registro
-- **DADO** una persona que quiere registrar su lavandería desde la app
-- **CUANDO** busca dónde hacerlo
-- **ENTONCES** llega al registro de lavandería por la entrada, con la cuenta y con el rol que fije DD-053
+- **DADO** una persona con la cuenta de socio lavandería que le creó la administración (E32) y la contraseña que fijó
+  con el enlace de su correo (E33)
+- **CUANDO** inicia sesión en la app con su correo y esa contraseña
+- **ENTONCES** la app la lleva a su módulo por su rol y, mientras la cuenta no tenga lavandería, al registro de la
+  lavandería (E03)
+- **Y** el registro de la entrada no ofrece la lavandería: su nota dice que la cuenta la da la administración
+  (registro-E35)
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E04 (DD-053)
+Implementación provisional, recomendación de Claude; DD-053 sigue abierta. Sigue a C-256: las lavanderías se unen desde
+la administración, no desde el registro de la app. Si DD-053 decide otra entrada, cambian este escenario y E32 a E35.
 
 ### Requirement: Servicios y precio por kilo
 El registro DEBE (MUST) indicar cuáles de los tres tipos de servicio del contrato ofrece la lavandería —lavado
@@ -56,9 +61,13 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y #6`; A
 #### Scenario: alta-lavanderias-E07 — Precio del lavado en seco
 - **DADO** el registro de una lavandería que ofrece lavado en seco
 - **CUANDO** captura el precio de ese servicio
-- **ENTONCES** el servidor lo guarda en la unidad que fije DD-010: por kilo o por prenda
+- **ENTONCES** el servidor lo guarda por kilo, como el lavado estándar y el lavado con planchado
+- **Y** el perfil de la lavandería lo muestra con su precio y la unidad "kilo"
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E07 (DD-010; BR-16)
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5` ("precios por kilo") y `#6` (los tres tipos
+estándar). La libreta de EL CLIENTE da el lavado en seco por pieza; esa diferencia es la pregunta 6 de la lista para
+EL CLIENTE (DD-010, BR-16). Si su respuesta cambia la unidad, cambia este escenario; mientras tanto se sigue el contrato
+(`design.md`, «El lavado en seco, por kilo»).
 
 #### Scenario: alta-lavanderias-E08 — Reglas del precio
 - **DADO** un precio que la lavandería captura o edita
@@ -71,10 +80,13 @@ SIN RESPUESTA — bloquea: alta-lavanderias-E08 (DD-010; BR-46)
 ### Requirement: Plaza de la lavandería según su dirección
 El servidor DEBE (MUST) geocodificar una sola vez la dirección de la lavandería, asignarle la plaza de la zona de
 servicio que la contiene y rechazar una dirección que quede fuera de las zonas del territorio inicial o que no se pueda
-ubicar.
+ubicar. Una dirección nueva, editada desde la app o desde el panel, que caiga en la zona de servicio de otra plaza DEBE
+(MUST) rechazarse: la lavandería no cambia de plaza.
 
 Cita: A → `NSV-2026-001-v8.pdf:4:Cláusula I` (el alta de socios lavandería se desarrolla exclusivamente para el
-TERRITORIO INICIAL); D → `ADR-0004`; D → `ADR-0009` (una geocodificación por dirección)
+TERRITORIO INICIAL); A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #6`; A →
+`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1`; D → `ADR-0004`; D → `ADR-0009` (una geocodificación por
+dirección); D → `ADR-0016` (la plaza viaja en las llaves compuestas de sus hijas, modelo-E06)
 
 #### Scenario: alta-lavanderias-E09 — Dirección dentro de una zona de servicio
 - **DADO** las zonas de servicio del territorio inicial cargadas
@@ -88,6 +100,14 @@ TERRITORIO INICIAL); D → `ADR-0004`; D → `ADR-0009` (una geocodificación po
 - **ENTONCES** el servidor rechaza el registro y lo indica en el campo de la dirección
 - **Y** no guarda nada
 
+#### Scenario: alta-lavanderias-E25 — Una dirección nueva en otra plaza no cambia la plaza
+- **DADO** una lavandería registrada en una plaza
+- **CUANDO** cambia su dirección, desde la app o desde el panel, a una que cae en una zona de servicio de otra plaza
+- **ENTONCES** el servidor rechaza la edición y lo indica en el campo de la dirección, con el motivo `en_otra_plaza`
+- **Y** la lavandería conserva su plaza, su dirección y su ubicación
+
+Criterio: A43-6
+
 ### Requirement: Alta de la lavandería desde el panel
 El panel web de administración DEBE (MUST) permitir dar de alta una lavandería, y solo una lavandería con alta DEBE
 (MUST) aparecer al usuario y recibir pedidos.
@@ -97,11 +117,12 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1`; A →
 
 #### Scenario: alta-lavanderias-E11 — La administración da de alta una lavandería
 - **DADO** una lavandería que envió su registro completo desde la app
-- **CUANDO** la administración le da de alta en el panel
+- **CUANDO** la administración le da de alta en el panel, con su confirmación
 - **ENTONCES** la lavandería queda activa y puede recibir pedidos
+- **Y** guarda cuándo tuvo el alta: si después se suspende, al levantar la suspensión vuelve a activa
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E11 (DD-053: si el registro espera la aprobación del Módulo D, o si el alta
-la captura la administración)
+Desbloqueado el 2026-12-07: la administración gestiona y aprueba a las lavanderías (C-256), y el alta se construye con
+el hallazgo A9 de la auditoría (C-263). Cómo obtiene su cuenta el socio sigue en DD-053.
 
 #### Scenario: alta-lavanderias-E12 — Lavandería registrada sin alta
 - **DADO** una lavandería registrada a la que la administración no ha dado de alta
@@ -109,12 +130,13 @@ la captura la administración)
 - **ENTONCES** la lavandería no aparece
 - **Y** el servidor no le crea pedidos
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E12 (DD-053)
+Desbloqueado el 2026-12-07 con C-256 y el hallazgo A9 de la auditoría (C-263): el usuario solo ve las activas, y la
+revisión es del servidor (`Lavanderia::visiblesParaElUsuario()`), que también usa la creación del pedido.
 
 ### Requirement: Edición de la lavandería desde el panel
 El panel DEBE (MUST) mostrar las lavanderías con su estado y su plaza, y permitir a la administración editar los datos
-de registro de cualquiera de ellas —nombre, dirección, foto, servicios, precios y horario— con las mismas validaciones
-del registro.
+de cualquiera de ellas —nombre, dirección, foto, servicios, precios, horario, descripción y fotos— con las mismas
+validaciones del registro.
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` ("edición de socios"); A →
 `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1`; D → `ADR-0003`
@@ -151,10 +173,33 @@ Criterio: A43-6
 #### Scenario: alta-lavanderias-E16 — Pedidos en curso al suspender o dar de baja
 - **DADO** una lavandería con pedidos aceptados que aún no llegan a Entregado
 - **CUANDO** la administración la suspende o le da de baja
-- **ENTONCES** esos pedidos siguen la regla que se fije: terminarse, pasar a otra lavandería o cancelarse con reembolso
-- **Y** la lavandería ve en su app lo que esa misma regla fije
+- **ENTONCES** esos pedidos no se pierden ni cambian de estado: el monitoreo de la administración, en el panel y en la
+  app, los marca "Para reasignar"
+- **Y** su socio ya no los ve en su app; al levantar la suspensión, los vuelve a ver y dejan de estar para reasignar
 
-SIN RESPUESTA — bloquea: alta-lavanderias-E16 (DD-104)
+Implementación provisional, recomendación de Claude; DD-104 sigue abierta. Si EL CLIENTE decide que se terminan, pasan
+a otra lavandería o se cancelan con reembolso, cambia este escenario. Reasignarlos es otra pieza (M8 de la auditoría
+del 2026-12-07). Ver `design.md`, «La suspensión y la baja de un socio».
+
+#### Scenario: alta-lavanderias-E36 — El socio de una lavandería suspendida o de baja no entra
+- **DADO** el socio de una lavandería activa, con su sesión abierta en la app
+- **CUANDO** la administración suspende su lavandería, o le da de baja, en el panel o en la app
+- **ENTONCES** su sesión abierta deja de servir, en todos sus teléfonos
+- **Y** al intentar entrar, con su correo o con Google, la app le dice por qué no entra: "Tu lavandería está
+  suspendida…" o "Tu lavandería está dada de baja."
+- **Y** al levantar la suspensión vuelve a entrar con su contraseña
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` ("Alta, baja, suspensión"). Implementación
+provisional, recomendación de Claude; DD-104 sigue abierta. Una cuenta de socio sin lavanderías, recién invitada, o con
+una pendiente, sí entra.
+
+#### Scenario: alta-lavanderias-E37 — El socio con otra lavandería activa sigue entrando
+- **DADO** un socio con dos lavanderías activas y su sesión abierta
+- **CUANDO** la administración suspende una de ellas
+- **ENTONCES** su sesión sigue abierta y sigue entrando
+- **Y** los pedidos de la suspendida ya no le salen ni los puede mover; los de la activa, sí
+
+Implementación provisional, recomendación de Claude; DD-104 sigue abierta.
 
 ### Requirement: Baja de una lavandería
 El panel DEBE (MUST) permitir dar de baja una lavandería sin borrar sus datos ni su historial de pedidos. Una
@@ -201,6 +246,63 @@ Criterio: A43-6
 
 Criterio: SEG-3
 
+### Requirement: Descripción y fotos del perfil de la lavandería
+La lavandería DEBE (MUST) poder escribir una descripción opcional y mantener varias fotos ordenadas de su perfil desde
+Perfil y horarios, y la administración DEBE (MUST) poder hacer lo mismo desde el panel con las mismas reglas. El
+registro sigue pidiendo una sola foto.
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5` ("Fotos, descripción"); A →
+`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #6` ("Edición de información de la lavandería"); A →
+`NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` ("edición de socios"); D → `ADR-0006`
+
+#### Scenario: alta-lavanderias-E26 — La lavandería escribe su descripción
+- **DADO** una lavandería registrada sin descripción
+- **CUANDO** escribe su descripción en Perfil y horarios y guarda
+- **ENTONCES** el servidor la guarda
+- **Y** el perfil que ve el usuario la muestra (perfil-lavanderia-E01)
+- **Y** si la deja vacía, el perfil queda sin descripción
+
+Criterio: A43-6
+
+#### Scenario: alta-lavanderias-E27 — Agregar una foto
+- **DADO** una lavandería con menos fotos que el máximo de la configuración
+- **CUANDO** agrega una foto, tomada o elegida y comprimida como la del registro (E03), y guarda
+- **ENTONCES** la foto queda al final de su orden
+- **Y** el perfil del usuario la muestra en ese lugar
+
+Criterio: A43-6
+
+#### Scenario: alta-lavanderias-E28 — Quitar una foto
+- **DADO** una lavandería con dos fotos o más
+- **CUANDO** quita una y guarda
+- **ENTONCES** esa foto deja de estar en su perfil y su archivo se borra del almacenamiento
+- **Y** la última foto no se puede quitar, porque el registro pide una (Módulo B #1)
+
+Criterio: A43-6
+
+#### Scenario: alta-lavanderias-E29 — Cambiar el orden
+- **DADO** una lavandería con tres fotos
+- **CUANDO** pasa la tercera antes de la segunda y guarda
+- **ENTONCES** el perfil del usuario las muestra en el orden nuevo
+- **Y** la primera es la principal
+
+Criterio: A43-6
+
+#### Scenario: alta-lavanderias-E30 — El máximo de fotos
+- **DADO** una lavandería con el máximo de fotos de la configuración
+- **CUANDO** intenta agregar otra
+- **ENTONCES** la app no ofrece agregarla
+- **Y** el servidor rechaza una lista con más fotos que el máximo, con un mensaje que lo dice, y nada cambia
+
+Criterio: A43-6
+
+#### Scenario: alta-lavanderias-E31 — El panel edita la descripción y las fotos
+- **DADO** una lavandería
+- **CUANDO** la administración cambia su descripción o sus fotos desde el panel
+- **ENTONCES** se guardan con las reglas de E26 a E30
+
+Criterio: A43-6
+
 ### Requirement: Ventanas de disponibilidad
 La lavandería DEBE (MUST) poder definir, para cada día de la semana, las ventanas de una hora en que tiene
 disponibilidad, y el servidor DEBE (MUST) rechazar una ventana que no dure exactamente una hora.
@@ -212,6 +314,9 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #6` ("venta
 - **DADO** una lavandería registrada
 - **CUANDO** marca para los jueves las ventanas de 10:00 a 11:00 y de 11:00 a 12:00, y guarda
 - **ENTONCES** el servidor guarda esas dos ventanas para los jueves
+- **Y** en la app no las marca hora por hora: elige el jueves entre los siete días, que hay recolección y el rango
+  "Desde 10:00" "Hasta 12:00", con "Copiar a todos los días" para repetirlo; la app lo manda en esas dos ventanas de una
+  hora, como antes (C-263; hallazgo M15 de la auditoría del 2026-12-07)
 
 Criterio: A43-6
 
@@ -236,3 +341,45 @@ SIN RESPUESTA — bloquea: alta-lavanderias-E23 (BR-17; DD-099)
   cliente
 
 SIN RESPUESTA — bloquea: alta-lavanderias-E24 (DD-078)
+
+### Requirement: Alta del socio lavandería por la administración
+La administración, y solo ella, DEBE (MUST) poder dar de alta al socio lavandería, desde el panel y desde la
+administración en la app: el servidor DEBE (MUST) crear su cuenta con el rol de socio lavandería, sin contraseña, y
+mandarle por correo el enlace para fijarla. La lavandería la registra el socio desde la app (E01 y E04).
+
+Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` ("Alta, baja, suspensión y edición de socios."); A
+→ `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1`; A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` (los
+cuatro módulos accesibles); C → C-256 (las lavanderías se unen desde la administración); D → `design.md`, «La
+invitación del socio» (lectura provisional de DD-053)
+
+#### Scenario: alta-lavanderias-E32 — La administración invita al socio
+- **DADO** un correo sin cuenta
+- **CUANDO** la administración invita al socio con ese correo y, si quiere, su nombre
+- **ENTONCES** queda una cuenta con el rol de socio lavandería, ese correo y ese nombre, sin contraseña y sin lavandería
+- **Y** sale a ese correo el mensaje de la invitación: que lo dieron de alta como socio lavandería, el enlace para crear
+  su contraseña con el plazo de la recuperación, y que después registra su lavandería en la app; el nombre del producto
+  sale de la configuración
+
+Criterio: A43-6
+
+#### Scenario: alta-lavanderias-E33 — El socio fija su contraseña y entra
+- **DADO** la cuenta que creó la invitación
+- **CUANDO** el socio abre el enlace, fija su contraseña en la página de la recuperación e inicia sesión en la app
+- **ENTONCES** entra con el rol de socio lavandería y su cuenta no tiene lavandería
+- **Y** al registrarla, la lavandería queda pendiente, a nombre de su cuenta, y la administración la ve para darle de
+  alta (E11)
+- **Y** sin fijar su contraseña, la cuenta no inicia sesión
+
+#### Scenario: alta-lavanderias-E34 — Invitar otra vez, y los correos que no se pueden invitar
+- **DADO** una cuenta de socio lavandería con un correo
+- **CUANDO** la administración invita otra vez ese correo
+- **ENTONCES** no se crea otra cuenta: le vuelve a salir el enlace y, si llegó el nombre, se actualiza
+- **Y** el correo de una cuenta de otro rol, o de una cuenta borrada, se rechaza en el campo del correo, sin cambiar nada
+  ni mandar correo; también uno vacío o que no es correo, y un nombre de más de 255 caracteres
+
+#### Scenario: alta-lavanderias-E35 — Solo la administración invita
+- **DADO** una cuenta de usuario, de socio lavandería o de socio repartidor
+- **CUANDO** intenta invitar a un socio, por el panel o por la API
+- **ENTONCES** se le rechaza, sin cambiar nada ni mandar correo
+- **Y** ningún registro de la app crea una cuenta de socio lavandería (registro-E01)
+

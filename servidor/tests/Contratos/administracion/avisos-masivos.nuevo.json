@@ -1,0 +1,18 @@
+{
+    "peticion": "POST /api/administracion/avisos-masivos",
+    "estado": 201,
+    "cuerpo": {
+        "aviso": {
+            "titulo": "Mantenimiento de prueba",
+            "mensaje": "La app no estará disponible el domingo de 2 a 4 de la mañana. Gracias, eñe.",
+            "enviado_en": "2026-12-15T13:13:58Z",
+            "enviado_por_esta_cuenta": true,
+            "segmento": {
+                "papel": null,
+                "plaza": null
+            },
+            "cuentas": null,
+            "destinatarios": null
+        }
+    }
+}

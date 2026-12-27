@@ -1,0 +1,7 @@
+{
+    "peticion": "GET /api/administracion/reportes-de-soporte/{reporte}",
+    "estado": 404,
+    "cuerpo": {
+        "message": "No existe el reporte."
+    }
+}

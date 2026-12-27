@@ -1,0 +1,7 @@
+{
+    "peticion": "GET /api/administracion/reembolsos",
+    "estado": 200,
+    "cuerpo": {
+        "reembolsos": []
+    }
+}

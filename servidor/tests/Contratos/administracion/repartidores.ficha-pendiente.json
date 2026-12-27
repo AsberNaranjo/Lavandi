@@ -1,0 +1,22 @@
+{
+    "peticion": "GET /api/administracion/repartidores/{repartidor}",
+    "estado": 200,
+    "cuerpo": {
+        "repartidor": {
+            "id_publico": "01m9y6pqz8nkwr35j5h34rwha0",
+            "nombre": "Repartidor de prueba 231454",
+            "telefono": "6180000000",
+            "correo": "schmidt.pinkie@example.net",
+            "foto": null,
+            "tipo_vehiculo": "Motocicleta",
+            "estado": "pendiente",
+            "plaza": null,
+            "calificacion_promedio": null,
+            "numero_de_calificaciones": 0,
+            "transiciones": [
+                "dar_de_alta",
+                "dar_de_baja"
+            ]
+        }
+    }
+}

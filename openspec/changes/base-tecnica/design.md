@@ -41,6 +41,22 @@ Lo que sigue son detalles de implementación, no decisiones:
   resultante, no el mecanismo.
 - La app lee su configuración de las variables del entorno, a través de la configuración de Expo.
 
+**Decisión del 2026-12-15, grado D (base-E12 y base-E13).** La tomó Claude por encargo, con el paquete P11 de la
+auditoría de esa noche (UX-01 y UX-02 de la reauditoría del 2026-12-08, y E11 de la prueba como cliente nuevo); la
+revisa Arthur.
+
+1. **El teclado (base-E12).** Con la app de borde a borde, Android ya no achica la ventana cuando sale el teclado. La
+   pieza de pantalla común (`movil/src/piezas/Pantalla.tsx`) lleva todo el marco en un `KeyboardAvoidingView` con
+   `padding` en las dos plataformas, y en las desplazables, al salir el teclado y cada vez que el desplazamiento cambia
+   de alto con el teclado abierto, recorre lo justo para dejar el campo con el foco encima del teclado
+   (`TextInput.State.currentlyFocusedInput` y `measureInWindow`). Sin librería nueva: `react-native-keyboard-controller`
+   lo haría, pero pide un módulo nativo y otra compilación. Se revisa en un teléfono real.
+2. **"Intentar de nuevo" (base-E13).** Una pieza, `FallaConReintento` (el mensaje y el botón secundario), y una cuenta de
+   intentos (`movil/src/configuracion/reintento.ts`) que cada gancho de lectura pone en las dependencias de su efecto. Los
+   ganchos que ya devolvían el estado lo devuelven igual, con `reintentar` además, para no tocar a quien solo lee la
+   fase. No entran las pantallas del pedido nuevo que llevan otros cambios de esa noche: el servicio, el resumen, el
+   pago, la confirmación y las direcciones.
+
 ## Tablas y migración
 
 - **No crea tablas del negocio.** El modelo de datos aprobado (ADR-0016, C-193; `vault/arquitectura/modelo-de-datos.md`)

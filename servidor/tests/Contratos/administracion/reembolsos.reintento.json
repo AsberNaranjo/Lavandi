@@ -1,0 +1,24 @@
+{
+    "peticion": "POST /api/administracion/reembolsos/{reembolso}/reintento",
+    "estado": 200,
+    "cuerpo": {
+        "reembolso": {
+            "id_publico": "01m9wp6kmemr7shmp33cbhcaar",
+            "estado": "reembolsado",
+            "razon": null,
+            "monto": "180.00",
+            "metodo": "tarjeta",
+            "motivo": "Prueba.",
+            "creado_en": "2026-12-03T15:30:00Z",
+            "resuelto_en": null,
+            "nota": null,
+            "pedido": {
+                "id_publico": "01m9wp6k8a2zr7h43vrvww6mb9",
+                "folio": "KNMPFR8C"
+            },
+            "plaza": {
+                "nombre": "Plaza de prueba 1"
+            }
+        }
+    }
+}

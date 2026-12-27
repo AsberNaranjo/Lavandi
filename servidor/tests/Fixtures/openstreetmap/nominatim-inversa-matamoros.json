@@ -1,0 +1,32 @@
+{
+  "place_id": 315537758,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 147101010,
+  "lat": "25.5285937",
+  "lon": "-103.2296779",
+  "category": "highway",
+  "type": "residential",
+  "place_rank": 26,
+  "importance": 0.053380806439307205,
+  "addresstype": "residential",
+  "name": "Avenida Miguel Hidalgo",
+  "display_name": "Avenida Miguel Hidalgo, Ejidal, Matamoros, Coahuila, 27448, México",
+  "address": {
+    "road": "Avenida Miguel Hidalgo",
+    "hamlet": "Ejidal",
+    "town": "Matamoros",
+    "county": "Matamoros",
+    "state": "Coahuila",
+    "ISO3166-2-lvl4": "MX-COA",
+    "postcode": "27448",
+    "country": "México",
+    "country_code": "mx"
+  },
+  "boundingbox": [
+    "25.5261272",
+    "25.5309756",
+    "-103.2392859",
+    "-103.2195107"
+  ]
+}

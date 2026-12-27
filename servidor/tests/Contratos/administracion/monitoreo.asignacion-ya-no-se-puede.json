@@ -1,0 +1,7 @@
+{
+    "peticion": "POST /api/administracion/monitoreo/{pedido}/asignacion",
+    "estado": 409,
+    "cuerpo": {
+        "message": "El pedido ya no se puede asignar."
+    }
+}

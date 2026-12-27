@@ -24,7 +24,7 @@ presentan como diseño.
 | RN-07 | Comunicaciones cifradas entre teléfono y servidor | p. 20, A.3 |
 | RN-08 | Contraseñas no recuperables ni siquiera por quien administra el sistema | p. 20, A.3 |
 | RN-09 | Separación por tipo de usuario: un socio lavandería no puede consultar datos de otro socio ni de usuarios que no le han hecho pedidos | p. 20, A.3 |
-| RN-10 | Los números de tarjeta nunca se guardan en la plataforma; los procesa y resguarda Conekta | p. 20, A.3 |
+| RN-10 | Los números de tarjeta nunca se guardan en la plataforma; los procesa y resguarda Conekta. Desde el 2026-12-12, Stripe, por la misma Orden de Cambio que RN-28 (C-254, C-277; ADR-0024) | p. 20, A.3 |
 | RN-11 | Sin tratamiento de datos personales sensibles; sin verificación documental, biométricos, antecedentes ni validación contra bases externas. Y a la vez: su incorporación futura se prevé por Orden de Cambio, así que la arquitectura no debe imposibilitarla | p. 10, Cláusula X; p. 18, Módulo C |
 | RN-12 | Sin asignación automática de pedidos, sin optimización de rutas, sin GPS continuo fuera de un pedido activo, sin liquidaciones ni dispersión automática a repartidores | p. 18, Módulo C |
 | RN-13 | Reportes exportables en CSV y Excel para cualquier rango de fechas | p. 22, A.5; p. 21, A.4.4 |
@@ -47,7 +47,7 @@ presentan como diseño.
 
 | # | Restricción | Cita (A) | Nota |
 |---|---|---|---|
-| RN-28 | Pasarela de pago: Conekta, con tarjeta de crédito o débito y OXXO Pay, en modo producción | p. 16, A.3 #10; p. 19; p. 21, A.4.3 | La forma de integrarla es decisión de la Fase 6. La vigencia del producto OXXO Pay en Conekta se verifica (grado E) antes del ADR |
+| RN-28 | Pasarela de pago: Conekta, con tarjeta de crédito o débito y OXXO Pay, en modo producción | p. 16, A.3 #10; p. 19; p. 21, A.4.3 | **Reemplazada por Stripe** (tarjeta y OXXO, en producción) por la Orden de Cambio que Arthur declara autorizada por EL CLIENTE (C-254, del 2026-12-07; C-277, del 2026-12-12; `NSV-2026-001-v8.pdf:8:Cláusula IV`). Se construye así: ADR-0024. El documento firmado de la Orden de Cambio todavía no está en el repositorio; lo archiva Nadir en `vault/cliente/ordenes-de-cambio/` (DD-079). `legal/` no cambia. Antes: la forma de integrar Conekta fue ADR-0010, ya superseded |
 | RN-29 | Mapas de Google en Android y mapas de Apple en iPhone | p. 19, A.3 | Restringe el SDK de mapa; no restringe geocodificación ni autocompletado, que son decisiones de la Fase 5 |
 | RN-30 | Avisos al celular con "el servicio gratuito de Google" | p. 19, A.3; p. 30, B.5 | Firebase Cloud Messaging, que en iPhone se apoya en el servicio de Apple; decisión de integración en Fase 6 |
 | RN-31 | Medición: Google Analytics 4, Meta Pixel, Google Tag Manager, Search Console | p. 15, A.2; p. 21, A.4.2 | Cuentas del cliente (B.11) |

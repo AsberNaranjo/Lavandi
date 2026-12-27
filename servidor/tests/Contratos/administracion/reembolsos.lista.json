@@ -1,0 +1,62 @@
+{
+    "peticion": "GET /api/administracion/reembolsos",
+    "estado": 200,
+    "cuerpo": {
+        "reembolsos": [
+            {
+                "id_publico": "01m9wp6bqp0zs572ja5qnef6fc",
+                "estado": "pendiente",
+                "razon": "efectivo",
+                "monto": "180.00",
+                "metodo": "efectivo",
+                "motivo": "Prueba.",
+                "creado_en": "2026-12-03T15:30:00Z",
+                "resuelto_en": null,
+                "nota": null,
+                "pedido": {
+                    "id_publico": "01m9wp6bcvd5fvfh9mt4tr5cr4",
+                    "folio": "SATBVNTE"
+                },
+                "plaza": {
+                    "nombre": "Plaza de prueba 1"
+                }
+            },
+            {
+                "id_publico": "01m9wp6c0mznf171edm6ym831p",
+                "estado": "pendiente",
+                "razon": "sin_respuesta",
+                "monto": "180.00",
+                "metodo": "tarjeta",
+                "motivo": "Prueba.",
+                "creado_en": "2026-12-03T15:30:00Z",
+                "resuelto_en": null,
+                "nota": null,
+                "pedido": {
+                    "id_publico": "01m9wp6btpvw8jharwqc1mebeh",
+                    "folio": "RTQBAQ4J"
+                },
+                "plaza": {
+                    "nombre": "Plaza de prueba 1"
+                }
+            },
+            {
+                "id_publico": "01m9wp6c996rtdhddfaeasj8rb",
+                "estado": "fallido",
+                "razon": "fallido",
+                "monto": "180.00",
+                "metodo": "tarjeta",
+                "motivo": "Prueba.",
+                "creado_en": "2026-12-03T15:30:00Z",
+                "resuelto_en": null,
+                "nota": null,
+                "pedido": {
+                    "id_publico": "01m9wp6c33gnx6k0xqb803wxen",
+                    "folio": "ETE9CDW0"
+                },
+                "plaza": {
+                    "nombre": "Plaza de prueba 1"
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,130 @@
+{
+  "id": "evt_3UmUEOPdOjLo8Wgd1lJ6iAzb",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": 1797235421,
+  "data": {
+    "object": {
+      "id": "pi_3UmUEOPdOjLo8Wgd16H6tg9L",
+      "object": "payment_intent",
+      "allowed_payment_method_types": [
+        "card",
+        "oxxo"
+      ],
+      "amount": 9000,
+      "amount_capturable": 0,
+      "amount_details": {
+        "shipping": {
+          "amount": 0,
+          "from_postal_code": null,
+          "to_postal_code": null
+        },
+        "tax": {
+          "total_tax_amount": 0
+        },
+        "tip": {}
+      },
+      "amount_received": 0,
+      "application": null,
+      "application_fee_amount": null,
+      "automatic_payment_methods": null,
+      "canceled_at": null,
+      "cancellation_reason": null,
+      "capture_method": "automatic_async",
+      "client_secret": "pi_3UmUEOPdOjLo8Wgd16H6tg9L_secret_FNzDOQdkpFFOPn3uFVMJ26eKr",
+      "confirmation_method": "automatic",
+      "created": 1797235416,
+      "currency": "mxn",
+      "customer": null,
+      "customer_account": null,
+      "description": null,
+      "excluded_payment_method_types": null,
+      "last_payment_error": {
+        "code": "payment_intent_payment_attempt_expired",
+        "decline_code": "",
+        "doc_url": "https://stripe.com/docs/error-codes/payment-intent-payment-attempt-expired",
+        "message": "The latest payment attempt of this PaymentIntent has expired. You can provide payment_method_data or a new PaymentMethod to attempt to fulfill this PaymentIntent again.",
+        "payment_method": {
+          "id": "pm_1UmUEOPdOjLo8WgdS0ixAg8x",
+          "object": "payment_method",
+          "allow_redisplay": "limited",
+          "billing_details": {
+            "address": {
+              "city": null,
+              "country": null,
+              "line1": null,
+              "line2": null,
+              "postal_code": null,
+              "state": null
+            },
+            "email": "expire_immediately@ejemplo.com",
+            "name": "Persona de Prueba",
+            "phone": null,
+            "tax_id": null
+          },
+          "created": 1797235416,
+          "customer": null,
+          "customer_account": null,
+          "livemode": false,
+          "metadata": {},
+          "oxxo": {},
+          "shared_payment_granted_token": null,
+          "type": "oxxo"
+        },
+        "payment_method_type": "oxxo",
+        "type": "card_error"
+      },
+      "latest_charge": null,
+      "livemode": false,
+      "managed_payments": {
+        "enabled": false
+      },
+      "metadata": {
+        "pago": "01m9ss7yf7vr4mz0r12a60br1r"
+      },
+      "next_action": null,
+      "on_behalf_of": null,
+      "payment_details": {
+        "customer_reference": null,
+        "order_reference": "cs_test_a08XnIGhkDZBbXmy0v8LtVFMPWxBmR0RXmLv5fzwi8k5pm3dEjn1BShVVo"
+      },
+      "payment_method": null,
+      "payment_method_configuration_details": null,
+      "payment_method_options": {
+        "card": {
+          "installments": null,
+          "mandate_options": null,
+          "network": null,
+          "request_three_d_secure": "automatic"
+        },
+        "oxxo": {
+          "expires_after_days": 3
+        }
+      },
+      "payment_method_types": [
+        "card",
+        "oxxo"
+      ],
+      "payment_record": null,
+      "processing": null,
+      "receipt_email": null,
+      "review": null,
+      "setup_future_usage": null,
+      "shared_payment_granted_token": null,
+      "shipping": null,
+      "source": null,
+      "statement_descriptor": null,
+      "statement_descriptor_suffix": null,
+      "status": "requires_payment_method",
+      "transfer_data": null,
+      "transfer_group": null
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 0,
+  "request": {
+    "id": null,
+    "idempotency_key": null
+  },
+  "type": "payment_intent.payment_failed"
+}

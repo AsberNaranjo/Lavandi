@@ -1,0 +1,32 @@
+{
+    "peticion": "GET /api/administracion/avisos-masivos",
+    "estado": 200,
+    "cuerpo": {
+        "avisos": [
+            {
+                "titulo": "Mantenimiento de prueba",
+                "mensaje": "La app no estará disponible el domingo de 2 a 4 de la mañana. Gracias, eñe.",
+                "enviado_en": "2026-12-15T13:13:57Z",
+                "enviado_por_esta_cuenta": true,
+                "segmento": {
+                    "papel": null,
+                    "plaza": null
+                },
+                "cuentas": null,
+                "destinatarios": null
+            },
+            {
+                "titulo": "Aviso de prueba de otra cuenta",
+                "mensaje": "Texto de prueba de otra cuenta.",
+                "enviado_en": "2026-12-15T13:13:57Z",
+                "enviado_por_esta_cuenta": false,
+                "segmento": {
+                    "papel": null,
+                    "plaza": null
+                },
+                "cuentas": 3,
+                "destinatarios": 3
+            }
+        ]
+    }
+}

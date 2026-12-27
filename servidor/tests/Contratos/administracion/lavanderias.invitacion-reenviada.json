@@ -1,0 +1,11 @@
+{
+    "peticion": "POST /api/administracion/lavanderias/invitaciones",
+    "estado": 200,
+    "cuerpo": {
+        "invitacion": {
+            "correo": "socio.nuevo@ejemplo.com",
+            "nombre": null,
+            "cuenta_nueva": false
+        }
+    }
+}

@@ -1,0 +1,32 @@
+{
+  "place_id": 314555484,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 256977074,
+  "lat": "25.5414733",
+  "lon": "-103.4068315",
+  "category": "man_made",
+  "type": "works",
+  "place_rank": 30,
+  "importance": 5.340886549167647e-05,
+  "addresstype": "man_made",
+  "name": "Cerveceria Corona",
+  "display_name": "Cerveceria Corona, Avenida Allende, Torreón, Coahuila, 27289, México",
+  "address": {
+    "man_made": "Cerveceria Corona",
+    "road": "Avenida Allende",
+    "city": "Torreón",
+    "county": "Torreón",
+    "state": "Coahuila",
+    "ISO3166-2-lvl4": "MX-COA",
+    "postcode": "27289",
+    "country": "México",
+    "country_code": "mx"
+  },
+  "boundingbox": [
+    "25.5400905",
+    "25.5428562",
+    "-103.4078434",
+    "-103.4058196"
+  ]
+}

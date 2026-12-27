@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "plaza": {
+    "nombre": "Plaza de prueba Durango",
+    "zona_horaria": "America/Mexico_City",
+    "activa": true
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Zona de prueba Durango Centro",
+        "activa": true
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-104.7400, 23.9400],
+            [-104.5100, 23.9400],
+            [-104.5100, 24.1000],
+            [-104.7400, 24.1000],
+            [-104.7400, 23.9400]
+          ]
+        ]
+      }
+    }
+  ]
+}

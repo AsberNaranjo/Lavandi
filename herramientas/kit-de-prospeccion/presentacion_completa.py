@@ -10,7 +10,7 @@ Sale en tres archivos dentro de vault/cliente/kit-de-prospeccion/:
   computadora aunque no tenga las letras de la marca. Lo que se dice en cada lámina va en las notas del orador.
 - 12-notas-para-presentar.pdf: las mismas notas en papel, para quien presenta.
 
-Lo pidió Nadir el 2026-12-03 (C-259). Las pantallas son el diseño de la app (mocks/Lavandi - Propuesta 04), no
+Lo pidió Nadir el 2026-12-03 (C-310). Las pantallas son el diseño de la app (mocks/Lavandi - Propuesta 04), no
 capturas de la app compilada: cada lámina con pantallas lo dice. Los datos que decide EL CLIENTE salen de
 pendientes.json; mientras falten, se ven en amarillo y la presentación no sale a una lavandería (regla 3 del encargo).
 """

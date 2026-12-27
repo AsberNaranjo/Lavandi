@@ -1,0 +1,44 @@
+{
+    "peticion": "GET /api/administracion/monitoreo/{pedido}/repartidores",
+    "estado": 200,
+    "cuerpo": {
+        "pedido": {
+            "id_publico": "01m9x20z7y2t110shre22ytbs4",
+            "folio": "7QTTTQJ7",
+            "estado": {
+                "codigo": "confirmado",
+                "nombre": "Confirmado"
+            },
+            "plaza": "Plaza de prueba 1",
+            "para_reasignar": false,
+            "ventana": {
+                "inicio": "2026-12-03T11:00:00-06:00",
+                "fin": "2026-12-03T12:00:00-06:00",
+                "fecha": "2026-12-03",
+                "hora_inicio": "11:00",
+                "hora_fin": "12:00"
+            },
+            "repartidor": {
+                "id_publico": "01m9x20ze1gw1fzag6j4dsqw8c",
+                "nombre": "Repartidor de prueba 275225",
+                "asignacion": "rechazado",
+                "motivo": "No llego a esa hora."
+            },
+            "asignable": true
+        },
+        "repartidores": [
+            {
+                "id_publico": "01m9x20ze1gw1fzag6j4dsqw8c",
+                "nombre": "Repartidor de prueba 275225",
+                "tipo_vehiculo": "Motocicleta",
+                "lavanderia": null
+            },
+            {
+                "id_publico": "01m9x20zdjfvcryjjwswz6ke3f",
+                "nombre": "Repartidor de prueba 386927",
+                "tipo_vehiculo": "Motocicleta",
+                "lavanderia": "Lavandería de prueba 153409"
+            }
+        ]
+    }
+}

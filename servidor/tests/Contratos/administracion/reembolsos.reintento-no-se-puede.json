@@ -1,0 +1,7 @@
+{
+    "peticion": "POST /api/administracion/reembolsos/{reembolso}/reintento",
+    "estado": 409,
+    "cuerpo": {
+        "message": "Este reembolso no se puede reintentar en la pasarela."
+    }
+}

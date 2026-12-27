@@ -1,0 +1,9 @@
+hoja,tipo,categoria,variante,peso_kg,precio_libreta,precio_final,revisar,nota
+Lavandería y planchaduría,"por prenda, con peso",Prenda de prueba A,Normal,0.325,10,,,Inventada para las pruebas
+Lavandería y planchaduría,"por prenda, con peso",Prenda de prueba A,Gruesa,0.6,12,,,
+Lavandería y planchaduría,"por prenda, con peso",Prenda de prueba B,,1,15,,,
+Lavandería y planchaduría,por pieza,Pieza de prueba C,Grande,,80,95,,El precio final manda sobre el de la libreta
+Lavandería y planchaduría,"por prenda, con peso",Prenda de prueba sin precio,,0.45,0,0,sí,Con peso y sin precio: no se carga
+Tintorería,precio por prenda,Prenda de tintorería D,Normal,,117,,,
+Tintorería,precio por prenda,,Sin nombre,,50,,,
+Tintorería,precio por prenda,Prenda de tintorería sin precio,,,,0,sí,

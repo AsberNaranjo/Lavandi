@@ -1,0 +1,12 @@
+{
+    "peticion": "POST /api/administracion/reembolsos/{reembolso}/resolucion",
+    "estado": 422,
+    "cuerpo": {
+        "message": "Escribe cómo se devolvió el dinero.",
+        "errors": {
+            "nota": [
+                "Escribe cómo se devolvió el dinero."
+            ]
+        }
+    }
+}

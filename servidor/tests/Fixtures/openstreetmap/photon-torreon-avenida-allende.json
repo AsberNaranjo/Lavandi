@@ -1,0 +1,155 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 1111811399,
+        "osm_key": "highway",
+        "osm_value": "tertiary",
+        "type": "street",
+        "name": "Avenida Allende",
+        "city": "Torreón",
+        "county": "Torreón",
+        "state": "Coahuila",
+        "country": "México",
+        "postcode": "27289",
+        "countrycode": "MX",
+        "extent": [
+          -103.4058327,
+          25.5409538,
+          -103.4049531,
+          25.5409435
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -103.4053929,
+          25.5409487
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 251405298,
+        "osm_key": "highway",
+        "osm_value": "tertiary",
+        "type": "street",
+        "name": "Avenida Allende",
+        "city": "Torreón",
+        "county": "Torreón",
+        "state": "Coahuila",
+        "country": "México",
+        "postcode": "27085",
+        "countrycode": "MX",
+        "extent": [
+          -103.3885436,
+          25.5407847,
+          -103.3876172,
+          25.5407726
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -103.3880804,
+          25.5407794
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 226424063,
+        "osm_key": "highway",
+        "osm_value": "residential",
+        "type": "street",
+        "name": "Avenida Allende",
+        "city": "Torreón",
+        "county": "Torreón",
+        "state": "Coahuila",
+        "country": "México",
+        "postcode": "27085",
+        "countrycode": "MX",
+        "extent": [
+          -103.370522,
+          25.5404254,
+          -103.3668317,
+          25.5403743
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -103.3686768,
+          25.5403999
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 226424062,
+        "osm_key": "highway",
+        "osm_value": "residential",
+        "type": "street",
+        "name": "Avenida Allende",
+        "city": "Torreón",
+        "county": "Torreón",
+        "state": "Coahuila",
+        "country": "México",
+        "postcode": "27083",
+        "countrycode": "MX",
+        "extent": [
+          -103.3694306,
+          25.540516,
+          -103.363818,
+          25.5404551
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -103.3666243,
+          25.5404915
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_type": "W",
+        "osm_id": 301685960,
+        "osm_key": "highway",
+        "osm_value": "residential",
+        "type": "street",
+        "name": "Avenida Allende",
+        "city": "Torreón",
+        "county": "Torreón",
+        "state": "Coahuila",
+        "country": "México",
+        "postcode": "27297",
+        "countrycode": "MX",
+        "extent": [
+          -103.3743927,
+          25.5029661,
+          -103.3697504,
+          25.4999777
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -103.3720715,
+          25.5014719
+        ]
+      }
+    }
+  ]
+}

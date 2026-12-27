@@ -1,0 +1,12 @@
+{
+    "peticion": "POST /api/administracion/monitoreo/{pedido}/asignacion",
+    "estado": 422,
+    "cuerpo": {
+        "message": "Ese repartidor no se puede asignar a este pedido. Elige otro de la lista.",
+        "errors": {
+            "repartidor": [
+                "Ese repartidor no se puede asignar a este pedido. Elige otro de la lista."
+            ]
+        }
+    }
+}

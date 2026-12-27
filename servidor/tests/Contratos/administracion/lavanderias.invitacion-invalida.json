@@ -1,0 +1,12 @@
+{
+    "peticion": "POST /api/administracion/lavanderias/invitaciones",
+    "estado": 422,
+    "cuerpo": {
+        "message": "Escribe el correo del socio.",
+        "errors": {
+            "correo": [
+                "Escribe el correo del socio."
+            ]
+        }
+    }
+}

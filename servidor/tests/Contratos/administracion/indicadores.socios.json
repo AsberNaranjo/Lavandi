@@ -1,0 +1,88 @@
+{
+    "peticion": "GET /api/administracion/indicadores/{categoria}",
+    "estado": 200,
+    "cuerpo": {
+        "categoria": "socios",
+        "rango": {
+            "desde": "2026-11-30",
+            "hasta": "2026-12-06",
+            "granularidad": "dia",
+            "descripcion": "Del 30/11/2026 al 06/12/2026, por día"
+        },
+        "refresco": "30s",
+        "indicadores": {
+            "activas_frente_a_registradas": {
+                "activas": 5,
+                "registradas": 5,
+                "pendientes": 0,
+                "suspendidas": 0
+            },
+            "calificacion_por_lavanderia": {
+                "semaforo_configurado": true,
+                "cortes": {
+                    "alto": 4.5,
+                    "bajo": 4,
+                    "provisionales": false
+                },
+                "lavanderias": [
+                    {
+                        "id_publico": "01m9wbzcyz2yngfptyc0bdczc6",
+                        "lugar": 1,
+                        "lavanderia": "Lavandería de cuatro ocho",
+                        "promedio": 4.8,
+                        "semaforo": "verde",
+                        "semaforo_texto": "Verde"
+                    },
+                    {
+                        "id_publico": "01m9wbzd0b9v23909jstn9hegk",
+                        "lugar": 2,
+                        "lavanderia": "Lavandería de cuatro dos",
+                        "promedio": 4.2,
+                        "semaforo": "amarillo",
+                        "semaforo_texto": "Amarillo"
+                    },
+                    {
+                        "id_publico": "01m9wbzczncta5t8d11pgvh6m3",
+                        "lugar": 3,
+                        "lavanderia": "Lavandería de tres nueve",
+                        "promedio": 3.9,
+                        "semaforo": "rojo",
+                        "semaforo_texto": "Rojo"
+                    },
+                    {
+                        "id_publico": "01m9wbzctv935sdjkqt4ep9yvk",
+                        "lugar": null,
+                        "lavanderia": "Lavandería de prueba 800759",
+                        "promedio": null,
+                        "semaforo": null,
+                        "semaforo_texto": null
+                    },
+                    {
+                        "id_publico": "01m9wbzd11t7dpbxkjp0sk7y9s",
+                        "lugar": null,
+                        "lavanderia": "Lavandería sin calificar",
+                        "promedio": null,
+                        "semaforo": null,
+                        "semaforo_texto": null
+                    }
+                ]
+            },
+            "entregas_por_repartidor": {
+                "repartidores": [
+                    {
+                        "id_publico": "01m9wbzdm2w6qeka17qsj0k45r",
+                        "repartidor": "Repartidor de prueba con dos",
+                        "plaza": "Plaza de prueba 1",
+                        "entregas": 2
+                    },
+                    {
+                        "id_publico": "01m9wbzdnyppcky9w99wpvjgcy",
+                        "repartidor": "Repartidor de prueba con una",
+                        "plaza": "Plaza de prueba 1",
+                        "entregas": 1
+                    }
+                ]
+            }
+        }
+    }
+}

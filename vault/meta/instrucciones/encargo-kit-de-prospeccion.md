@@ -102,7 +102,7 @@ cuánto menor es la comisión de las fundadoras, el contacto y el aviso de priva
 
 ## Ajuste del 2026-12-03: la presentación completa (pieza 12)
 
-Nadir pidió "una versión mucho más completa en base a nuestro avance con la app" (C-259), porque el cliente quiere
+Nadir pidió "una versión mucho más completa en base a nuestro avance con la app" (C-310), porque el cliente quiere
 diapositivas para prospectar y material. Es **cortesía adicional**: pasa el límite de C-119 y C-127, y no entra al
 contrato.
 
@@ -129,7 +129,7 @@ falte, solo la marca Lavandi.
 
 ## Ajuste del 2026-12-04: una presentación por pieza
 
-EL CLIENTE quiere mostrar cada pieza del kit en diapositivas (C-264); Nadir eligió una presentación por pieza (C-265).
+EL CLIENTE quiere mostrar cada pieza del kit en diapositivas (C-315); Nadir eligió una presentación por pieza (C-316).
 Es **cortesía adicional**, fuera del contrato y del límite de C-119 y C-127.
 
 | Qué | Cómo |
@@ -143,7 +143,7 @@ Es **cortesía adicional**, fuera del contrato y del límite de C-119 y C-127.
 
 ## Ajuste del 2026-12-04, pieza 13: una presentación por tipo de lavandería
 
-EL CLIENTE quiere material para cada público (C-267); Nadir eligió una presentación por tipo (C-268). Cortesía
+EL CLIENTE quiere material para cada público (C-318); Nadir eligió una presentación por tipo (C-319). Cortesía
 adicional, fuera del contrato y del límite de C-119 y C-127.
 
 | Qué | Cómo |

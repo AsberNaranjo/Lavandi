@@ -1,0 +1,48 @@
+{
+    "peticion": "GET /api/administracion/reportes-de-soporte",
+    "estado": 200,
+    "cuerpo": {
+        "reportes": [
+            {
+                "id_publico": "01m9wpmkp53xxeh6harpggd89r",
+                "descripcion": "No me llega el correo.",
+                "estado": "recibido",
+                "recibido_en": "2026-12-02T17:30:00Z",
+                "atendido_en": null,
+                "usuario": {
+                    "id_publico": "01m9wpmkfhqrm8p97wm2dgtphj",
+                    "correo": "beto@ejemplo.com",
+                    "nombre": null,
+                    "telefono": null
+                },
+                "pedido": null,
+                "plaza": null
+            },
+            {
+                "id_publico": "01m9wpmkma0fvwyheyka6mwk3f",
+                "descripcion": "La camisa azul llegó con una mancha.",
+                "estado": "recibido",
+                "recibido_en": "2026-12-01T16:00:00Z",
+                "atendido_en": null,
+                "usuario": {
+                    "id_publico": "01m9wpmkecxvs7pzg84c423qdc",
+                    "correo": "ana@ejemplo.com",
+                    "nombre": "Ana Pruebas",
+                    "telefono": "6181234567"
+                },
+                "pedido": {
+                    "id_publico": "01m9wpmkgs3cnjbzt5xdetzycj",
+                    "folio": null
+                },
+                "plaza": "Plaza de prueba Durango"
+            }
+        ],
+        "pagina": {
+            "actual": 1,
+            "ultima": 1,
+            "por_pagina": 25,
+            "total": 2
+        },
+        "estado": null
+    }
+}

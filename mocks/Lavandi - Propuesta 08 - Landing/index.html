@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lavandi Landing P08</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Propuesta 08 · La landing de Lavandi como "el tiempo de vuelta": la ropa hace un viaje de ida y vuelta.
+   Hero asimétrico con la app de verdad, una ruta de cuatro paradas, mosaico de beneficios y mapa del territorio.
+   Colores y letras de vault/design-system/tokens.json (capa semántica, modo claro). Solo modo claro, como los mocks (C-141). */
+:root {
+  --fondo: #F7F4EF;          /* semantico.claro.fondo (Hueso) */
+  --superficie: #FFFFFF;     /* semantico.claro.superficie */
+  --hundida: #EDE9E2;        /* semantico.claro.superficie_hundida */
+  --texto: #171C21;          /* semantico.claro.texto (Tinta) */
+  --suave: #515A64;          /* semantico.claro.texto_suave */
+  --borde: #DCE0E5;          /* semantico.claro.borde */
+  --accion: #297899;         /* semantico.claro.accion (Agua Profundo) */
+  --accion-hover: #1F5A73;   /* semantico.claro.accion_hover */
+  --agua: #2E86AB;           /* marca.primario: solo fondos grandes e ilustración, nunca texto */
+  --agua-claro: #A8D5E2;     /* marca.claro */
+  --limon: #E8C547;          /* marca.acento: solo fondo, con Tinta encima */
+  --noche: #1F5A73;          /* franja oscura: accion_hover, blanco encima 7.3:1 */
+  --inverso: #FFFFFF;
+  --p-confirmado: #1F5C8C; --p-recolectado: #5A4B8A; --p-proceso: #8A5A00; --p-listo: #1E6F45; --p-entregado: #515A64;
+  --f-titulo: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-cuerpo: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-chico: 8px; --r-medio: 12px; --r-mayor: 16px; --r-grande: 28px;
+  --sombra: 0 1px 2px rgba(23, 28, 33, .06), 0 10px 30px -12px rgba(23, 28, 33, .18);
+  --ancho: 1180px;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 400 1.0625rem/1.6 var(--f-cuerpo); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: var(--fondo); }
+img, svg { max-width: 100%; }
+h1, h2, h3 { font-family: var(--f-titulo); line-height: 1.1; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--accion); }
+:focus-visible { outline: 3px solid var(--accion); outline-offset: 3px; border-radius: 6px; }
+.envoltura { width: 100%; max-width: calc(var(--ancho) + 64px); margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 720px) { .envoltura { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); } }
+.seccion { padding-block: clamp(64px, 9vw, 120px); }
+.ceja { display: inline-flex; align-items: center; gap: 8px; font: 800 .78rem/1 var(--f-titulo); letter-spacing: .12em; text-transform: uppercase; color: var(--accion); }
+.ceja::before { content: ""; width: 22px; height: 3px; border-radius: 2px; background: var(--limon); }
+.titulo-seccion { font-size: clamp(2rem, 1.3rem + 2.4vw, 3rem); font-weight: 900; letter-spacing: -.02em; margin-top: 14px; }
+.entrada { color: var(--suave); font-size: 1.125rem; max-width: 60ch; margin-top: 16px; }
+.subrayado { background: linear-gradient(transparent 60%, var(--limon) 60% 90%, transparent 90%); padding-inline: 2px; }
+
+/* Botones */
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 999px; font: 800 1rem/1 var(--f-titulo); text-decoration: none; border: 2px solid transparent; cursor: pointer; transition: background-color .2s, transform .2s, border-color .2s; }
+.boton svg { width: 20px; height: 20px; flex: none; }
+.boton-principal { background: var(--accion); color: var(--inverso); }
+.boton-principal:hover { background: var(--accion-hover); transform: translateY(-1px); }
+.boton-secundario { background: transparent; color: var(--texto); border-color: var(--texto); }
+.boton-secundario:hover { background: var(--texto); color: var(--inverso); }
+.boton-limon { background: var(--limon); color: var(--texto); }
+.boton-limon:hover { background: #D9B637; }
+
+/* Cinta del mock y encabezado */
+.cinta-mock { background: var(--texto); color: var(--fondo); font-size: .82rem; text-align: center; padding: 8px 16px; }
+.cinta-mock strong { color: var(--limon); font-weight: 700; }
+.encabezado { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; background: rgba(247, 244, 239, .9); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid transparent; transition: border-color .2s, box-shadow .2s; }
+.encabezado.con-sombra { border-bottom-color: var(--borde); box-shadow: 0 6px 20px -16px rgba(23, 28, 33, .5); }
+.encabezado__fila { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
+.marca { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--texto); font: 900 1.45rem/1 var(--f-titulo); letter-spacing: -.01em; }
+.monograma { width: 38px; height: 38px; border-radius: 12px; background: var(--agua); color: var(--inverso); display: grid; place-items: center; font: 900 1.25rem/1 var(--f-titulo); position: relative; }
+.monograma::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--limon); border: 2px solid var(--fondo); }
+.nav { display: none; align-items: center; gap: 4px; }
+.nav a { color: var(--texto); text-decoration: none; font-weight: 600; padding: 10px 12px; border-radius: 999px; }
+.nav a:hover { background: var(--hundida); }
+.encabezado__acciones { display: flex; align-items: center; gap: 8px; }
+.encabezado .boton { min-height: 44px; padding: 0 18px; font-size: .95rem; }
+.boton-menu { width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--borde); background: var(--superficie); display: grid; place-items: center; cursor: pointer; }
+.boton-menu svg { width: 22px; height: 22px; }
+.menu-movil { border-top: 1px solid var(--borde); background: var(--fondo); }
+.menu-movil ul { list-style: none; margin: 0; padding: 8px 0 16px; display: grid; }
+.menu-movil a { display: block; padding: 14px 4px; color: var(--texto); text-decoration: none; font: 700 1.1rem/1.2 var(--f-titulo); border-bottom: 1px solid var(--borde); }
+.solo-escritorio { display: none; }
+@media (min-width: 980px) {
+  .nav { display: flex; }
+  .boton-menu, .menu-movil { display: none !important; }
+  .solo-escritorio { display: inline-flex; }
+}
+
+/* Hero */
+.hero { padding-block: clamp(40px, 6vw, 88px) clamp(56px, 8vw, 104px); overflow: hidden; }
+.hero__rejilla { display: grid; gap: 48px; align-items: center; }
+@media (min-width: 980px) { .hero__rejilla { grid-template-columns: 1.08fr .92fr; gap: 32px; } }
+.chip-zona { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px; background: var(--superficie); border: 1px solid var(--borde); font-weight: 600; font-size: .95rem; }
+.chip-zona svg { width: 18px; height: 18px; color: var(--agua); }
+.hero h1 { font-size: clamp(2.5rem, 1.3rem + 4.2vw, 4.1rem); font-weight: 900; letter-spacing: -.03em; margin-top: 22px; max-width: 13.5ch; }
+.hero__sub { font-size: clamp(1.1rem, 1rem + .4vw, 1.3rem); color: var(--suave); max-width: 46ch; margin-top: 22px; }
+.puertas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.promesas { list-style: none; padding: 0; margin: 36px 0 0; display: grid; gap: 14px; }
+@media (min-width: 620px) { .promesas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.promesas li { display: flex; gap: 12px; align-items: flex-start; font-size: .98rem; line-height: 1.4; }
+.promesas .icono { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--agua-claro); color: var(--texto); }
+.promesas .icono svg { width: 20px; height: 20px; }
+.promesas strong { display: block; font-family: var(--f-titulo); font-weight: 800; }
+
+/* Escena del hero: la puerta de la lavadora, el teléfono y el ticket */
+.escena { position: relative; display: grid; place-items: center; min-height: 560px; }
+.puerta { position: absolute; width: min(520px, 108%); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--agua-claro) 0 54%, var(--fondo) 54.5% 58%, var(--agua-claro) 58.5% 63%, transparent 63.5%); }
+.puerta::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 2px dashed rgba(23, 28, 33, .18); }
+.telefono { position: relative; width: 268px; border-radius: 42px; background: var(--texto); padding: 11px; box-shadow: 0 40px 80px -30px rgba(23, 28, 33, .55); z-index: 2; }
+.telefono__pantalla { border-radius: 32px; background: var(--fondo); overflow: hidden; min-height: 520px; display: flex; flex-direction: column; }
+.telefono__barra { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px 6px; font: 700 .72rem/1 var(--f-cuerpo); }
+.telefono__isla { width: 84px; height: 22px; border-radius: 12px; background: var(--texto); }
+.app { padding: 10px 16px 16px; display: grid; gap: 12px; }
+.app__arriba { display: flex; justify-content: space-between; align-items: baseline; }
+.app__arriba h3 { font-size: 1.15rem; font-weight: 900; }
+.app__folio { font: 700 .72rem/1 var(--f-cuerpo); color: var(--suave); }
+.app__tarjeta { background: var(--superficie); border-radius: 16px; padding: 12px 14px; border: 1px solid var(--borde); }
+.app__lavanderia { display: flex; align-items: center; gap: 10px; font-size: .82rem; line-height: 1.25; }
+.app__lavanderia .foto { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--agua) 0 50%, var(--agua-claro) 50%); flex: none; }
+.app__lavanderia strong { display: block; font-family: var(--f-titulo); font-size: .9rem; }
+.pasos-app { list-style: none; margin: 0; padding: 0; display: grid; }
+.pasos-app li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: center; padding: 7px 0; font-size: .86rem; color: var(--suave); position: relative; }
+.pasos-app li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 29px; width: 2px; height: 18px; background: var(--borde); }
+.punto { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--borde); background: var(--superficie); display: grid; place-items: center; transition: background-color .35s, border-color .35s; }
+.punto svg { width: 12px; height: 12px; color: var(--inverso); opacity: 0; transition: opacity .35s; }
+.pasos-app li.hecho .punto, .pasos-app li.actual .punto { border-color: var(--c); background: var(--c); }
+.pasos-app li.hecho .punto svg, .pasos-app li.actual .punto svg { opacity: 1; }
+.pasos-app li.hecho, .pasos-app li.actual { color: var(--texto); }
+.pasos-app li.actual { font-weight: 700; }
+.pasos-app li.actual .punto { box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 22%, transparent); }
+.pasos-app li.hecho::after { background: var(--c); }
+.app__aviso-mock { margin-top: auto; padding: 10px 16px 18px; font-size: .7rem; color: var(--suave); text-align: center; }
+.flotante { position: absolute; z-index: 3; background: var(--superficie); border-radius: 18px; box-shadow: var(--sombra); padding: 12px 14px; display: flex; gap: 12px; align-items: center; font-size: .86rem; line-height: 1.3; animation: flotar 6s ease-in-out infinite; }
+.flotante strong { display: block; font-family: var(--f-titulo); font-size: .95rem; }
+.flotante .icono { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.flotante .icono svg { width: 20px; height: 20px; }
+.flotante--ventana { left: max(0px, 50% - 300px); bottom: 26px; }
+.flotante--ventana .icono { background: var(--limon); color: var(--texto); }
+.flotante--aviso { right: max(0px, 50% - 340px); top: -22px; animation-delay: -3s; max-width: 250px; }
+.flotante--aviso .icono { background: var(--agua); color: var(--inverso); }
+.ticket { border-left: 2px dashed var(--borde); padding-left: 12px; margin-left: 2px; }
+@keyframes flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (max-width: 520px) {
+  .escena { min-height: 600px; }
+  .flotante--ventana { left: 0; bottom: 18px; }
+  .flotante--aviso { right: 0; top: 0; }
+}
+
+/* Cómo funciona: la ruta de cuatro paradas */
+.ruta { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 16px; position: relative; counter-reset: parada; }
+@media (min-width: 900px) {
+  .ruta { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .ruta::before { content: ""; position: absolute; left: 6%; right: 6%; top: 34px; border-top: 3px dashed var(--agua); opacity: .55; }
+}
+@media (max-width: 899px) {
+  .ruta { grid-auto-flow: column; grid-auto-columns: minmax(78%, 1fr); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; scrollbar-width: thin; }
+  .ruta > li { scroll-snap-align: start; }
+}
+.parada { position: relative; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-grande); padding: 24px 22px 26px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.parada__cabeza { display: flex; align-items: center; justify-content: space-between; }
+.parada__numero { counter-increment: parada; width: 46px; height: 46px; border-radius: 50%; background: var(--limon); display: grid; place-items: center; font: 900 1.15rem/1 var(--f-titulo); position: relative; z-index: 1; }
+.parada__numero::before { content: counter(parada); }
+.parada__icono { width: 46px; height: 46px; color: var(--accion); }
+.parada h3 { font-size: 1.5rem; font-weight: 900; }
+.parada p { color: var(--suave); font-size: 1rem; }
+.parada__dato { margin-top: 4px; display: inline-flex; gap: 8px; align-items: center; font-size: .85rem; font-weight: 600; color: var(--texto); background: var(--hundida); border-radius: 999px; padding: 6px 12px; justify-self: start; }
+.desliza { margin-top: 10px; font-size: .9rem; color: var(--suave); }
+@media (min-width: 900px) { .desliza { display: none; } }
+
+/* Beneficios: mosaico */
+.mosaico { display: grid; gap: 16px; margin-top: 44px; }
+@media (min-width: 900px) { .mosaico { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(0, auto); } }
+.pieza { border-radius: var(--r-grande); padding: clamp(22px, 3vw, 32px); display: grid; gap: 14px; align-content: start; min-width: 0; }
+.pieza h3 { font-size: 1.6rem; font-weight: 900; }
+.pieza p { color: var(--suave); }
+.pieza--comodidad { background: var(--agua-claro); }
+.pieza--comodidad p { color: var(--texto); }
+.pieza--precio { background: var(--superficie); border: 1px solid var(--borde); }
+.pieza--confianza { background: var(--superficie); border: 1px solid var(--borde); }
+.pieza--pago { background: var(--texto); color: var(--inverso); }
+.pieza--pago p { color: #D3D8DE; }
+@media (min-width: 900px) {
+  .pieza--comodidad { grid-column: span 3; grid-row: span 2; }
+  .pieza--precio, .pieza--confianza { grid-column: span 3; }
+  .pieza--pago { grid-column: span 6; grid-template-columns: 1.2fr 1fr; align-items: center; }
+}
+.etiqueta-pieza { font: 800 .75rem/1 var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; }
+.ventanas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ventanas span { padding: 10px 14px; border-radius: 12px; background: var(--superficie); font-weight: 700; font-size: .92rem; border: 2px solid transparent; }
+.ventanas span.elegida { border-color: var(--texto); background: var(--limon); }
+.ventanas span.llena { color: var(--suave); text-decoration: line-through; background: rgba(255, 255, 255, .55); }
+.mini-ticket { background: var(--fondo); border-radius: 16px; padding: 16px; display: grid; gap: 8px; font-size: .95rem; border: 1px dashed var(--borde); }
+.mini-ticket div { display: flex; justify-content: space-between; gap: 12px; }
+.mini-ticket .total { border-top: 1px dashed var(--borde); padding-top: 10px; font-weight: 700; }
+.nota-mock { font-size: .8rem; color: var(--suave); }
+.direcciones { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.direcciones li { display: flex; align-items: center; gap: 12px; background: var(--superficie); border-radius: 14px; padding: 12px 14px; font-size: .92rem; color: var(--suave); }
+.direcciones li svg { width: 20px; height: 20px; color: var(--accion); flex: none; }
+.direcciones strong { display: block; color: var(--texto); font-family: var(--f-titulo); }
+.chips-estado { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips-estado span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: .82rem; font-weight: 700; background: var(--hundida); }
+.chips-estado span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.formas-pago { display: flex; flex-wrap: wrap; gap: 12px; }
+.forma-pago { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 16px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); font-weight: 600; }
+.forma-pago svg { width: 26px; height: 26px; color: var(--limon); }
+
+/* Descarga */
+.descarga { background: var(--noche); color: var(--inverso); position: relative; overflow: hidden; }
+.descarga::before { content: ""; position: absolute; right: -180px; top: -180px; width: 520px; height: 520px; border-radius: 50%; border: 60px solid rgba(168, 213, 226, .12); }
+.descarga__rejilla { display: grid; gap: 40px; align-items: center; position: relative; }
+@media (min-width: 900px) { .descarga__rejilla { grid-template-columns: 1.1fr .9fr; } }
+.descarga .ceja { color: var(--agua-claro); }
+.descarga .entrada { color: #DCE8EE; }
+.tiendas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.tienda { display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px 10px 14px; min-height: 56px; border-radius: 14px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .35); color: var(--inverso); text-decoration: none; }
+.tienda svg { width: 26px; height: 26px; }
+.tienda small { display: block; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--limon); font-weight: 700; }
+.tienda strong { font: 800 1.05rem/1.1 var(--f-titulo); }
+.qr { display: none; margin-top: 28px; gap: 16px; align-items: center; }
+.qr__cuadro { width: 96px; height: 96px; border-radius: 12px; border: 2px dashed rgba(255, 255, 255, .5); display: grid; place-items: center; font-size: .72rem; text-align: center; color: #DCE8EE; padding: 8px; }
+.qr p { font-size: .95rem; color: #DCE8EE; max-width: 28ch; }
+@media (min-width: 900px) { .qr { display: flex; } }
+.lista-app { padding: 6px 16px 16px; display: grid; gap: 10px; }
+.lista-app h3 { font-size: 1.1rem; font-weight: 900; color: var(--texto); }
+.mapa-app { height: 120px; border-radius: 16px; background: linear-gradient(0deg, transparent 49%, rgba(46, 134, 171, .25) 49% 51%, transparent 51%), linear-gradient(90deg, transparent 39%, rgba(46, 134, 171, .25) 39% 41%, transparent 41%), var(--agua-claro); position: relative; }
+.mapa-app i { position: absolute; width: 14px; height: 14px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--accion); border: 2px solid var(--inverso); }
+.lav-app { display: flex; gap: 10px; align-items: center; background: var(--superficie); border-radius: 14px; padding: 10px; font-size: .8rem; color: var(--suave); border: 1px solid var(--borde); }
+.lav-app strong { display: block; color: var(--texto); font-family: var(--f-titulo); font-size: .88rem; }
+.lav-app .foto { width: 34px; height: 34px; border-radius: 10px; flex: none; background: var(--hundida); }
+
+/* Lavanderías partner */
+.partner { display: grid; gap: 40px; align-items: start; }
+@media (min-width: 980px) { .partner { grid-template-columns: 1fr minmax(360px, .85fr); gap: 56px; } }
+.que-sigue { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 0; }
+.que-sigue li { display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--borde); }
+.que-sigue li:last-child { border-bottom: 1px solid var(--borde); }
+.que-sigue .num { width: 44px; height: 44px; border-radius: 12px; background: var(--hundida); display: grid; place-items: center; font: 900 1.05rem/1 var(--f-titulo); }
+.que-sigue strong { font-family: var(--f-titulo); font-size: 1.1rem; display: block; }
+.que-sigue span { color: var(--suave); }
+.que-sigue strong { color: var(--texto); }
+.formulario { background: var(--superficie); border-radius: var(--r-grande); padding: clamp(22px, 3vw, 34px); box-shadow: var(--sombra); border: 1px solid var(--borde); display: grid; gap: 16px; }
+.formulario h3 { font-size: 1.45rem; font-weight: 900; }
+.campo { display: grid; gap: 6px; }
+.campo label { font-weight: 700; font-size: .95rem; }
+.campo input, .campo textarea { font: inherit; min-height: 52px; border-radius: 12px; border: 1.5px solid var(--borde); background: var(--fondo); padding: 12px 14px; color: var(--texto); width: 100%; }
+.campo textarea { min-height: 120px; resize: vertical; }
+.campo input:focus, .campo textarea:focus { outline: none; border-color: var(--accion); box-shadow: 0 0 0 4px rgba(41, 120, 153, .18); }
+.aviso-datos { font-size: .85rem; color: var(--suave); }
+.confirmacion { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px; background: #E7F3EC; color: var(--p-listo); font-weight: 600; }
+.confirmacion svg { width: 22px; height: 22px; flex: none; }
+
+/* Beneficios para socios */
+.socios { background: var(--hundida); }
+.socios__rejilla { display: grid; gap: 16px; margin-top: 44px; }
+@media (min-width: 900px) { .socios__rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.beneficio-socio { background: var(--superficie); border-radius: var(--r-grande); padding: 28px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.beneficio-socio .icono { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--agua-claro); }
+.beneficio-socio:nth-child(2) .icono { background: var(--limon); }
+.beneficio-socio:nth-child(3) .icono { background: var(--texto); color: var(--limon); }
+.beneficio-socio .icono svg { width: 28px; height: 28px; }
+.beneficio-socio h3 { font-size: 1.45rem; font-weight: 900; }
+.beneficio-socio p { color: var(--suave); }
+
+/* Cobertura */
+.cobertura { display: grid; gap: 40px; align-items: center; margin-top: 44px; }
+@media (min-width: 980px) { .cobertura { grid-template-columns: 1.15fr .85fr; } }
+.mapa { background: var(--superficie); border-radius: var(--r-grande); border: 1px solid var(--borde); padding: clamp(12px, 2vw, 24px); position: relative; }
+.mapa svg { width: 100%; height: auto; display: block; }
+.mapa .estado-durango { fill: var(--agua-claro); stroke: var(--accion); stroke-width: 2; }
+.mapa .estado-vecino { fill: var(--hundida); stroke: var(--borde); stroke-width: 1.5; }
+.mapa .municipio-coahuila { fill: var(--agua-claro); stroke: var(--accion); stroke-width: 2; }
+.mapa .rotulo { font: 900 15px var(--f-titulo); fill: var(--accion); letter-spacing: .18em; }
+.mapa .rotulo-vecino { font: 800 11px var(--f-titulo); fill: var(--suave); letter-spacing: .16em; }
+.alfiler circle.halo { fill: var(--accion); opacity: 0; transition: opacity .25s; }
+.alfiler circle.centro { fill: var(--texto); stroke: var(--inverso); stroke-width: 2; transition: fill .25s; }
+.alfiler.activa circle.halo { opacity: .22; }
+.alfiler.activa circle.centro { fill: var(--limon); stroke: var(--texto); }
+.alfiler text { font: 700 11px var(--f-cuerpo); fill: var(--texto); paint-order: stroke; stroke: var(--superficie); stroke-width: 3px; }
+.mapa__leyenda { display: flex; flex-wrap: wrap; gap: 16px; font-size: .85rem; color: var(--suave); margin-top: 8px; }
+.mapa__leyenda span { display: inline-flex; gap: 8px; align-items: center; }
+.mapa__leyenda i { width: 14px; height: 14px; border-radius: 4px; background: var(--agua-claro); border: 2px solid var(--accion); }
+.municipios h3 { font-size: 1.15rem; font-weight: 900; margin-top: 24px; }
+.municipios h3:first-child { margin-top: 0; }
+.lista-municipios { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.lista-municipios button { font: 600 .95rem/1 var(--f-cuerpo); min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--borde); background: var(--superficie); color: var(--texto); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.lista-municipios button:hover, .lista-municipios button.activa { border-color: var(--texto); background: var(--limon); }
+.lista-municipios small { font-size: .72rem; color: var(--suave); }
+.lista-municipios button.activa small { color: var(--texto); }
+.sin-municipio { margin-top: 24px; padding: 18px; border-radius: 16px; background: var(--superficie); border: 1px dashed var(--borde); font-size: .98rem; }
+
+/* Testimonios */
+.testimonios { display: grid; gap: 16px; margin-top: 44px; }
+@media (min-width: 900px) { .testimonios { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.testimonio { border-radius: var(--r-grande); padding: 28px; background: var(--superficie); border: 1px dashed #B9C0C8; display: grid; gap: 18px; align-content: start; min-width: 0; }
+.testimonio .comillas { font: 900 4rem/0.6 var(--f-titulo); color: var(--agua-claro); height: 30px; }
+.testimonio p { color: var(--suave); font-size: 1.05rem; }
+.testimonio .quien { display: flex; align-items: center; gap: 12px; }
+.testimonio .quien i { width: 40px; height: 40px; border-radius: 50%; background: var(--hundida); }
+.testimonio .quien span { display: grid; gap: 6px; }
+.testimonio .quien b { display: block; width: 120px; height: 10px; border-radius: 5px; background: var(--hundida); }
+.testimonio .quien b + b { width: 80px; }
+
+/* Preguntas frecuentes */
+.faq { display: grid; gap: 40px; }
+@media (min-width: 980px) { .faq { grid-template-columns: .8fr 1.2fr; gap: 64px; } }
+.faq__lado p { margin-top: 18px; color: var(--suave); }
+.acordeon { display: grid; gap: 10px; }
+.acordeon details { background: var(--superficie); border-radius: 16px; border: 1px solid var(--borde); }
+.acordeon summary { list-style: none; cursor: pointer; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font: 800 1.08rem/1.3 var(--f-titulo); min-height: 56px; }
+.acordeon summary::-webkit-details-marker { display: none; }
+.acordeon summary::after { content: ""; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--hundida) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171C21' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center / 14px no-repeat; transition: transform .25s; }
+.acordeon details[open] summary::after { transform: rotate(45deg); background-color: var(--limon); }
+.acordeon details p { padding: 0 20px 20px; color: var(--suave); }
+
+/* Prensa */
+.prensa { display: grid; gap: 24px; align-items: center; padding: clamp(28px, 4vw, 44px); border-radius: var(--r-grande); background: var(--superficie); border: 1px solid var(--borde); }
+@media (min-width: 900px) { .prensa { grid-template-columns: 1fr 1.2fr; } }
+.huecos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.huecos span { height: 56px; border-radius: 12px; border: 1.5px dashed var(--borde); }
+
+/* Contacto */
+.contacto { display: grid; gap: 40px; align-items: start; }
+@media (min-width: 980px) { .contacto { grid-template-columns: 1fr minmax(360px, .9fr); gap: 56px; } }
+.canales { display: grid; gap: 12px; margin-top: 32px; }
+.canal { display: flex; gap: 16px; align-items: center; padding: 18px; border-radius: 18px; background: var(--superficie); border: 1px solid var(--borde); }
+.canal .icono { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--agua-claro); }
+.canal .icono svg { width: 24px; height: 24px; }
+.canal strong { display: block; font-family: var(--f-titulo); font-size: 1.05rem; }
+.marcador { display: inline-block; margin-top: 4px; font-size: .88rem; font-style: italic; color: var(--suave); border: 1.5px dashed #B9C0C8; border-radius: 8px; padding: 4px 8px; }
+
+/* Pie */
+.pie { background: var(--texto); color: #C9CFD6; padding-block: 64px 32px; }
+.pie a { color: var(--inverso); text-decoration: none; }
+.pie a:hover { text-decoration: underline; }
+.pie__rejilla { display: grid; gap: 32px; }
+@media (min-width: 900px) { .pie__rejilla { grid-template-columns: 1.4fr 1fr 1fr; } }
+.pie .marca { color: var(--inverso); }
+.pie .monograma::after { border-color: var(--texto); }
+.pie h4 { font: 800 .8rem/1 var(--f-titulo); letter-spacing: .12em; text-transform: uppercase; color: var(--agua-claro); margin: 0 0 14px; }
+.pie ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pie__legal { border-top: 1px solid #2C333B; margin-top: 48px; padding-top: 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font-size: .9rem; }
+.pie .marcador { color: #C9CFD6; border-color: #4A535D; }
+
+/* Barra fija del teléfono */
+.barra-fija { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; background: var(--superficie); border-top: 1px solid var(--borde); box-shadow: 0 -10px 30px -18px rgba(23, 28, 33, .45); padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; gap: 10px; transform: translateY(110%); transition: transform .3s ease; }
+.barra-fija.visible { transform: translateY(0); }
+.barra-fija .boton { flex: 1; }
+.barra-fija .boton-whats { flex: none; width: 52px; padding: 0; background: var(--hundida); color: var(--texto); }
+@media (min-width: 980px) { .barra-fija { display: none; } }
+@media (max-width: 979px) { .pie { padding-bottom: 110px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-pasos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><path d="M10 6h10M10 18h10M5 8v8"/></symbol>
+  <symbol id="i-tarjeta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></symbol>
+  <symbol id="i-tienda" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-celular" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-camion" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h24v20H4zM28 19h8l6 7v6H28z"/><circle cx="13" cy="35" r="4"/><circle cx="34" cy="35" r="4"/></symbol>
+  <symbol id="i-lavadora" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="8" y="5" width="32" height="38" rx="5"/><path d="M8 13h32"/><circle cx="24" cy="28" r="9"/><path d="M18.5 29c2 1.6 4 1.6 5.5 0s3.5-1.6 5.5 0"/><circle cx="14" cy="9" r="1"/></symbol>
+  <symbol id="i-pedir" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="4" width="24" height="40" rx="5"/><path d="M19 16h10M19 22h10M19 28h6M21 38h6"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22 24 7l18 15M11 19v22h26V19"/><path d="M20 41V30h8v11"/></symbol>
+  <symbol id="i-gente" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/></symbol>
+  <symbol id="i-recibo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5 5.3 16A8 8 0 1 1 8.4 18.8Z"/><path d="M9 10.5h6M9 13.5h4"/></symbol>
+  <symbol id="i-correo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-manzana" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7ZM14.2 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 3.3c-.3.3-.5.8-.5 1.4v14.6c0 .6.2 1.1.5 1.4l8.2-8.7zM16 8.8 6.2 3.2l7.6 7.9zm0 6.4-2.2-2.3-7.6 7.9 9.8-5.6zm1.2-5.7 3 1.7c.9.5.9 1.3 0 1.8l-3 1.7-2.5-2.6z"/></symbol>
+</svg>
+
+<div class="cinta-mock"><strong>Propuesta 08 · Mock</strong> con textos y datos de ejemplo. No es la página publicada.</div>
+
+<header class="encabezado" id="encabezado">
+  <div class="envoltura encabezado__fila">
+    <a class="marca" href="#inicio" aria-label="Lavandi, inicio"><span class="monograma" aria-hidden="true">L</span><span data-marca>Lavandi</span></a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#beneficios">Beneficios</a>
+      <a href="#lavanderias">Lavanderías</a>
+      <a href="#cobertura">Cobertura</a>
+      <a href="#preguntas">Preguntas</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <div class="encabezado__acciones">
+      <a class="boton boton-principal solo-escritorio" href="#descarga"><svg><use href="#i-celular"/></svg>Descarga la app</a>
+      <button class="boton-menu" id="boton-menu" type="button" aria-expanded="false" aria-controls="menu-movil" aria-label="Abrir el menú"><svg><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+  <div class="menu-movil" id="menu-movil" hidden>
+    <ul class="envoltura">
+      <li><a href="#como-funciona">Cómo funciona</a></li>
+      <li><a href="#beneficios">Beneficios</a></li>
+      <li><a href="#descarga">Descarga la app</a></li>
+      <li><a href="#lavanderias">Tengo una lavandería</a></li>
+      <li><a href="#cobertura">Cobertura</a></li>
+      <li><a href="#preguntas">Preguntas frecuentes</a></li>
+      <li><a href="#contacto">Contacto</a></li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- 1 · Hero / Encabezado -->
+<section class="hero" id="inicio">
+  <div class="envoltura hero__rejilla">
+    <div>
+      <span class="chip-zona"><svg><use href="#i-pin"/></svg>Durango · Torreón · Matamoros</span>
+      <h1>Con seguridad y <span class="subrayado">puntualidad</span>, de tu cel a tu closet.</h1>
+      <p class="hero__sub">Pide desde tu celular, elige el día y la hora en que pasamos por tu ropa y síguela paso a paso hasta que vuelva a tu closet.</p>
+      <div class="puertas">
+        <a class="boton boton-principal" href="#descarga"><svg><use href="#i-celular"/></svg>Descarga la app</a>
+        <a class="boton boton-secundario" href="#lavanderias">Tengo una lavandería<svg><use href="#i-flecha"/></svg></a>
+      </div>
+      <ul class="promesas">
+        <li><span class="icono"><svg><use href="#i-reloj"/></svg></span><span><strong>Ventanas de 1 hora</strong>Tú eliges cuándo pasamos.</span></li>
+        <li><span class="icono"><svg><use href="#i-pasos"/></svg></span><span><strong>Paso a paso</strong>Ves tu pedido en la app.</span></li>
+        <li><span class="icono"><svg><use href="#i-tarjeta"/></svg></span><span><strong>Tarjeta u OXXO</strong>Pagas dentro de la app.</span></li>
+      </ul>
+    </div>
+
+    <div class="escena" aria-label="Ejemplo de un pedido en la app">
+      <div class="puerta" aria-hidden="true"></div>
+      <div class="telefono">
+        <div class="telefono__pantalla">
+          <div class="telefono__barra"><span>10:24</span><span class="telefono__isla"></span><span>5G</span></div>
+          <div class="app">
+            <div class="app__arriba"><h3>Tu pedido</h3><span class="app__folio">Folio EJ-000123</span></div>
+            <div class="app__tarjeta app__lavanderia"><span class="foto"></span><span><strong>Lavandería Ejemplo Centro</strong>Lavado y planchado · 5 kg</span></div>
+            <div class="app__tarjeta">
+              <ol class="pasos-app" id="pasos-app">
+                <li style="--c: var(--p-confirmado)"><span class="punto"><svg><use href="#i-check"/></svg></span>Confirmado</li>
+                <li style="--c: var(--p-recolectado)"><span class="punto"><svg><use href="#i-check"/></svg></span>Recolectado</li>
+                <li style="--c: var(--p-proceso)"><span class="punto"><svg><use href="#i-check"/></svg></span>En proceso</li>
+                <li style="--c: var(--p-listo)"><span class="punto"><svg><use href="#i-check"/></svg></span>Listo</li>
+                <li style="--c: var(--p-entregado)"><span class="punto"><svg><use href="#i-check"/></svg></span>Entregado</li>
+              </ol>
+            </div>
+            <div class="app__tarjeta app__lavanderia"><span class="foto" style="background: var(--limon)"></span><span><strong>Entrega</strong>Hoy, 18:00 – 19:00</span></div>
+          </div>
+          <p class="app__aviso-mock">Mock · datos de ejemplo</p>
+        </div>
+      </div>
+      <div class="flotante flotante--ventana"><span class="icono"><svg><use href="#i-reloj"/></svg></span><span class="ticket"><strong>Recolección</strong>Hoy, 10:00 – 11:00</span></div>
+      <div class="flotante flotante--aviso"><span class="icono"><svg><use href="#i-campana"/></svg></span><span><strong id="aviso-titulo">Tu pedido está En proceso</strong>Te avisamos en cada paso.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · Cómo funciona -->
+<section class="seccion" id="como-funciona" style="padding-top: 0">
+  <div class="envoltura">
+    <span class="ceja">Cómo funciona</span>
+    <h2 class="titulo-seccion">Tu ropa hace un viaje de ida y vuelta.</h2>
+    <p class="entrada">Cuatro paradas, y en cada una sabes dónde está.</p>
+    <ol class="ruta">
+      <li class="parada"><div class="parada__cabeza"><span class="parada__numero" aria-hidden="true"></span><svg class="parada__icono"><use href="#i-pedir"/></svg></div><h3>Pide</h3><p>Elige una lavandería cerca de ti, el servicio que necesitas y el día y la hora en que pasamos por tu ropa.</p><span class="parada__dato"><svg width="16" height="16"><use href="#i-celular"/></svg>Desde la app</span></li>
+      <li class="parada"><div class="parada__cabeza"><span class="parada__numero" aria-hidden="true"></span><svg class="parada__icono"><use href="#i-camion"/></svg></div><h3>Recogemos</h3><p>Pasamos por tu ropa a la dirección que elegiste, en la ventana de una hora que reservaste.</p><span class="parada__dato"><svg width="16" height="16"><use href="#i-reloj"/></svg>Ventana de 1 hora</span></li>
+      <li class="parada"><div class="parada__cabeza"><span class="parada__numero" aria-hidden="true"></span><svg class="parada__icono"><use href="#i-lavadora"/></svg></div><h3>Lavamos</h3><p>Tu lavandería la lava como lo pediste. En la app ves cuándo está En proceso y cuándo está Lista.</p><span class="parada__dato"><svg width="16" height="16"><use href="#i-pasos"/></svg>Lo ves en la app</span></li>
+      <li class="parada"><div class="parada__cabeza"><span class="parada__numero" aria-hidden="true"></span><svg class="parada__icono"><use href="#i-casa"/></svg></div><h3>Entregamos</h3><p>Te llevamos tu ropa limpia a la dirección que indicaste. Al final, calificas el servicio.</p><span class="parada__dato"><svg width="16" height="16"><use href="#i-check"/></svg>Calificas al final</span></li>
+    </ol>
+    <p class="desliza">Desliza para ver las cuatro paradas →</p>
+  </div>
+</section>
+
+<!-- 3 · Beneficios para usuarios -->
+<section class="seccion" id="beneficios" style="padding-top: 0">
+  <div class="envoltura">
+    <span class="ceja">Beneficios para ti</span>
+    <h2 class="titulo-seccion">Menos vueltas a la lavandería.</h2>
+    <div class="mosaico">
+      <article class="pieza pieza--comodidad">
+        <span class="etiqueta-pieza">Comodidad</span>
+        <h3>Tú eliges la hora. Nosotros llegamos.</h3>
+        <p>Pide desde tu celular, elige la ventana de una hora que te acomode y guarda tus direcciones favoritas.</p>
+        <div class="ventanas" aria-label="Ejemplo de ventanas de recolección">
+          <span class="llena">8:00</span><span>9:00</span><span class="elegida">10:00</span><span>11:00</span><span>12:00</span><span class="llena">13:00</span><span>16:00</span><span>17:00</span>
+        </div>
+        <ul class="direcciones" aria-label="Ejemplo de direcciones guardadas">
+          <li><svg><use href="#i-pin"/></svg><span><strong>Casa</strong>Calle Ejemplo 123, Col. Centro</span></li>
+          <li><svg><use href="#i-pin"/></svg><span><strong>Trabajo</strong>Av. Ejemplo 45, Col. Jardines</span></li>
+        </ul>
+        <p class="nota-mock">Ejemplo de cómo se eligen la ventana y la dirección en la app.</p>
+      </article>
+      <article class="pieza pieza--precio">
+        <span class="etiqueta-pieza" style="color: var(--accion)">Precio</span>
+        <h3>Sabes cuánto pagas antes de confirmar.</h3>
+        <p>Ves el precio por kilo de cada lavandería y el total estimado antes de confirmar.</p>
+        <div class="mini-ticket"><div><span>Lavado y planchado</span><span>$ — /kg</span></div><div><span>Envío</span><span>$ —</span></div><div class="total"><span>Total estimado</span><span>$ —</span></div></div>
+        <p class="nota-mock">Los precios los fija cada lavandería; todavía no hay.</p>
+      </article>
+      <article class="pieza pieza--confianza">
+        <span class="etiqueta-pieza" style="color: var(--accion)">Confianza</span>
+        <h3>Sabes en qué va tu ropa, siempre.</h3>
+        <p>Cada lavandería muestra su calificación y sus reseñas, y sigues tu pedido de Confirmado a Entregado.</p>
+        <div class="chips-estado"><span style="--c: var(--p-confirmado)">Confirmado</span><span style="--c: var(--p-recolectado)">Recolectado</span><span style="--c: var(--p-proceso)">En proceso</span><span style="--c: var(--p-listo)">Listo</span><span style="--c: var(--p-entregado)">Entregado</span></div>
+      </article>
+      <article class="pieza pieza--pago">
+        <div><span class="etiqueta-pieza" style="color: var(--limon)">Así pagas</span><h3 style="margin-top: 10px">Con tarjeta o en efectivo, en OXXO.</h3><p style="margin-top: 10px">Pagas dentro de la app. La app nunca guarda los datos de tu tarjeta.</p></div>
+        <div class="formas-pago"><span class="forma-pago"><svg><use href="#i-tarjeta"/></svg>Tarjeta de crédito o débito</span><span class="forma-pago"><svg><use href="#i-tienda"/></svg>Efectivo en tienda OXXO</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Descarga la app -->
+<section class="seccion descarga" id="descarga">
+  <div class="envoltura descarga__rejilla">
+    <div>
+      <span class="ceja">Descarga la app</span>
+      <h2 class="titulo-seccion">Tu lavandería, en el bolsillo.</h2>
+      <p class="entrada">Pide tu servicio, paga y sigue tu pedido desde la app, para iPhone y Android.</p>
+      <div class="tiendas">
+        <a class="tienda" href="#descarga" aria-disabled="true"><svg><use href="#i-manzana"/></svg><span><small>Próximamente</small><strong>App Store</strong></span></a>
+        <a class="tienda" href="#descarga" aria-disabled="true"><svg><use href="#i-play"/></svg><span><small>Próximamente</small><strong>Google Play</strong></span></a>
+      </div>
+      <div class="qr"><div class="qr__cuadro">QR para bajar la app</div><p>En la computadora, escanea el código con tu celular cuando la app esté publicada.</p></div>
+    </div>
+    <div class="escena" style="min-height: 0">
+      <div class="telefono" style="transform: rotate(3deg)">
+        <div class="telefono__pantalla" style="min-height: 470px">
+          <div class="telefono__barra"><span>10:24</span><span class="telefono__isla"></span><span>5G</span></div>
+          <div class="lista-app">
+            <h3>Lavanderías cerca de ti</h3>
+            <div class="mapa-app"><i style="left: 22%; top: 30%"></i><i style="left: 58%; top: 22%"></i><i style="left: 70%; top: 58%"></i></div>
+            <div class="lav-app"><span class="foto" style="background: var(--agua-claro)"></span><span><strong>Lavandería Ejemplo Centro</strong>Lavado · Planchado</span></div>
+            <div class="lav-app"><span class="foto" style="background: var(--limon)"></span><span><strong>Lavandería Ejemplo Norte</strong>Lavado</span></div>
+            <div class="lav-app"><span class="foto"></span><span><strong>Lavandería Ejemplo Sur</strong>Lavado · Planchado</span></div>
+          </div>
+          <p class="app__aviso-mock">Mock · datos de ejemplo</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Lavanderías partner -->
+<section class="seccion" id="lavanderias">
+  <div class="envoltura partner">
+    <div>
+      <span class="ceja">Lavanderías partner</span>
+      <h2 class="titulo-seccion">Más clientes para su lavandería, sin cambiar cómo trabaja.</h2>
+      <p class="entrada">¿Tiene una lavandería en el estado de Durango, en Torreón o en Matamoros? Súmese a la app: le acercamos clientes de su zona y usted sigue lavando como sabe.</p>
+      <ol class="que-sigue">
+        <li><span class="num">1</span><span><strong>Nos deja sus datos</strong><span>Con el formulario de esta página: le toma un minuto.</span></span></li>
+        <li><span class="num">2</span><span><strong>Le escribimos</strong><span>Le explicamos cómo funciona y resolvemos sus dudas.</span></span></li>
+        <li><span class="num">3</span><span><strong>Damos de alta su lavandería</strong><span>Desde ese momento aparece en la app y recibe pedidos.</span></span></li>
+      </ol>
+    </div>
+    <form class="formulario" id="form-interes" novalidate>
+      <h3>Quiero sumar mi lavandería</h3>
+      <div class="campo"><label for="interes-nombre">Su nombre</label><input id="interes-nombre" name="nombre" autocomplete="name" required></div>
+      <div class="campo"><label for="interes-lavanderia">Nombre de la lavandería</label><input id="interes-lavanderia" name="lavanderia" autocomplete="organization" required></div>
+      <div class="campo"><label for="interes-correo">Correo electrónico</label><input id="interes-correo" name="correo" type="email" autocomplete="email" inputmode="email" required></div>
+      <p class="aviso-datos">Cómo se tratan los datos personales: <a href="#pie">Aviso de privacidad</a></p>
+      <button class="boton boton-principal" type="submit">Quiero sumar mi lavandería</button>
+      <div class="confirmacion" id="confirmacion-interes" hidden><svg><use href="#i-check"/></svg><span>Mock: así se ve la confirmación. Gracias, le escribimos pronto.</span></div>
+    </form>
+  </div>
+</section>
+
+<!-- 6 · Beneficios para socios -->
+<section class="seccion socios" id="socios">
+  <div class="envoltura">
+    <span class="ceja">Beneficios para socios</span>
+    <h2 class="titulo-seccion">Usted lava. La app hace lo demás.</h2>
+    <div class="socios__rejilla">
+      <article class="beneficio-socio"><span class="icono"><svg><use href="#i-gente"/></svg></span><h3>Más clientes</h3><p>Su lavandería aparece en la app para las personas de su zona que buscan dónde lavar su ropa.</p></article>
+      <article class="beneficio-socio"><span class="icono"><svg><use href="#i-candado"/></svg></span><h3>Pagos seguros</h3><p>Sus clientes pagan dentro de la app, con tarjeta o en OXXO. La app nunca guarda los datos de la tarjeta.</p></article>
+      <article class="beneficio-socio"><span class="icono"><svg><use href="#i-recibo"/></svg></span><h3>Cero gestión de cobranza</h3><p>La app cobra por usted: no tiene que perseguir pagos ni cobrar en la puerta.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Cobertura -->
+<section class="seccion" id="cobertura">
+  <div class="envoltura">
+    <span class="ceja">Cobertura</span>
+    <h2 class="titulo-seccion">Arrancamos en Durango y en la Laguna.</h2>
+    <p class="entrada">Todo el estado de Durango, más Torreón y Matamoros, Coahuila. Vamos activando zona por zona: toca un municipio para verlo en el mapa.</p>
+    <div class="cobertura">
+      <div class="mapa">
+        <svg viewBox="0 0 400 380" role="img" aria-labelledby="mapa-titulo">
+          <title id="mapa-titulo">Mapa del territorio inicial de Lavandi: el estado de Durango y los municipios de Torreón y Matamoros, Coahuila</title>
+          <path class="estado-vecino" d="M300.8 99.2 L290 70.4 L250.4 48.8 L300 20 L392 20 L392 230 L326 167.6 L310.2 131.6 L310.2 119.4 Z"/>
+          <text class="rotulo-vecino" x="316" y="62">COAHUILA</text>
+          <path class="estado-durango" d="M45.2 95.6 L84.8 59.6 L135.2 38 L200 30.8 L250.4 48.8 L290 70.4 L300.8 99.2 L310.2 119.4 L310.2 131.6 L326 167.6 L304.4 196.4 L275.6 221.6 L272 264.8 L254 308 L239.6 347.6 L207.2 354.8 L178.4 333.2 L156.8 300.8 L131.6 275.6 L113.6 246.8 L92 214.4 L74 182 L56 142.4 Z"/>
+          <path class="municipio-coahuila" d="M311 118 L322 113 L333 117 L340 125 L336 134 L324 137 L313 133 Z"/>
+          <text class="rotulo" x="100" y="100">DURANGO</text>
+          <g class="alfiler" data-ciudad="durango"><circle class="halo" cx="224" cy="235" r="18"/><circle class="centro" cx="224" cy="235" r="6"/><text x="234" y="250">Durango</text></g>
+          <g class="alfiler" data-ciudad="gomez"><circle class="halo" cx="306" cy="124" r="16"/><circle class="centro" cx="306" cy="124" r="5"/><text x="222" y="106">Gómez Palacio</text></g>
+          <g class="alfiler" data-ciudad="lerdo"><circle class="halo" cx="300" cy="131" r="16"/><circle class="centro" cx="300" cy="131" r="5"/><text x="270" y="148">Lerdo</text></g>
+          <g class="alfiler" data-ciudad="torreon"><circle class="halo" cx="316" cy="125" r="16"/><circle class="centro" cx="316" cy="125" r="5"/><text x="318" y="108">Torreón</text></g>
+          <g class="alfiler" data-ciudad="matamoros"><circle class="halo" cx="330" cy="127" r="16"/><circle class="centro" cx="330" cy="127" r="5"/><text x="336" y="148">Matamoros</text></g>
+          <g class="alfiler" data-ciudad="santiago"><circle class="halo" cx="170" cy="161" r="16"/><circle class="centro" cx="170" cy="161" r="5"/><text x="100" y="152">Santiago Papasquiaro</text></g>
+          <g class="alfiler" data-ciudad="canatlan"><circle class="halo" cx="216" cy="199" r="16"/><circle class="centro" cx="216" cy="199" r="5"/><text x="150" y="204">Canatlán</text></g>
+          <g class="alfiler" data-ciudad="salto"><circle class="halo" cx="174" cy="252" r="16"/><circle class="centro" cx="174" cy="252" r="5"/><text x="120" y="272">El Salto</text></g>
+          <g class="alfiler" data-ciudad="cuencame"><circle class="halo" cx="294" cy="171" r="16"/><circle class="centro" cx="294" cy="171" r="5"/><text x="302" y="176">Cuencamé</text></g>
+        </svg>
+        <div class="mapa__leyenda"><span><i></i>Territorio inicial</span><span>Mapa ilustrativo del mock: la página usa los polígonos reales (ADR-0009).</span></div>
+      </div>
+      <div class="municipios">
+        <h3>Durango</h3>
+        <ul class="lista-municipios">
+          <li><button type="button" data-ciudad="durango">Durango <small>Próximamente</small></button></li>
+          <li><button type="button" data-ciudad="gomez">Gómez Palacio <small>Próximamente</small></button></li>
+          <li><button type="button" data-ciudad="lerdo">Lerdo <small>Próximamente</small></button></li>
+          <li><button type="button" data-ciudad="santiago">Santiago Papasquiaro <small>Próximamente</small></button></li>
+          <li><button type="button" data-ciudad="canatlan">Canatlán <small>Próximamente</small></button></li>
+          <li><button type="button" data-ciudad="salto">El Salto <small>Próximamente</small></button></li>
+          <li><button type="button" data-ciudad="cuencame">Cuencamé <small>Próximamente</small></button></li>
+        </ul>
+        <h3>Coahuila</h3>
+        <ul class="lista-municipios">
+          <li><button type="button" data-ciudad="torreon">Torreón <small>Próximamente</small></button></li>
+          <li><button type="button" data-ciudad="matamoros">Matamoros <small>Próximamente</small></button></li>
+        </ul>
+        <p class="sin-municipio"><strong>¿No ves tu municipio?</strong> Escríbenos por WhatsApp y te avisamos cuando lleguemos. <span class="marcador">Contenido de prueba: número de WhatsApp Business</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Testimonios -->
+<section class="seccion" id="testimonios" style="padding-top: 0">
+  <div class="envoltura">
+    <span class="ceja">Testimonios</span>
+    <h2 class="titulo-seccion">Pronto, la palabra de nuestros primeros clientes.</h2>
+    <p class="entrada">Aquí verás lo que opinan las primeras personas que usen Lavandi, siempre con su autorización.</p>
+    <div class="testimonios">
+      <figure class="testimonio" style="margin: 0"><span class="comillas" aria-hidden="true">“</span><p>Aquí va la opinión de una persona que ya usó la app, con su autorización.</p><figcaption class="quien"><i></i><span><b></b><b></b></span></figcaption></figure>
+      <figure class="testimonio" style="margin: 0"><span class="comillas" aria-hidden="true">“</span><p>Aquí va la opinión de una persona que ya usó la app, con su autorización.</p><figcaption class="quien"><i></i><span><b></b><b></b></span></figcaption></figure>
+      <figure class="testimonio" style="margin: 0"><span class="comillas" aria-hidden="true">“</span><p>Aquí va la opinión de una persona que ya usó la app, con su autorización.</p><figcaption class="quien"><i></i><span><b></b><b></b></span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · Preguntas frecuentes -->
+<section class="seccion" id="preguntas" style="padding-top: 0">
+  <div class="envoltura faq">
+    <div class="faq__lado">
+      <span class="ceja">Preguntas frecuentes</span>
+      <h2 class="titulo-seccion">Lo que más nos preguntan.</h2>
+      <p>¿No encuentras tu respuesta? <a href="#contacto">Escríbenos</a>.</p>
+    </div>
+    <div class="acordeon">
+      <details><summary>¿Cómo hago un pedido?</summary><p>Descarga la app y crea tu cuenta con tu correo o con tu cuenta de Google. Elige una lavandería cercana y el servicio, y reserva el día y la ventana de una hora en que pasamos por tu ropa.</p></details>
+      <details><summary>¿Qué servicios puedo pedir?</summary><p>Lavado y lavado con planchado. Cada lavandería muestra en la app los servicios que ofrece.</p></details>
+      <details><summary>¿Cuánto cuesta?</summary><p>El precio por kilo de cada lavandería está en su perfil, y antes de confirmar la app te muestra el total estimado de tu pedido.</p></details>
+      <details><summary>¿Cómo pago?</summary><p>Desde la app, con tarjeta de crédito o de débito, o en efectivo en una tienda OXXO.</p></details>
+      <details><summary>¿Cómo sé en qué va mi pedido?</summary><p>En la app ves cada paso: Confirmado, Recolectado, En proceso, Listo y Entregado. También te avisamos en tu celular.</p></details>
+      <details><summary>¿Dónde tienen servicio?</summary><p>En las zonas que ves en el mapa de Cobertura de esta página. Si tu colonia todavía no aparece, escríbenos.</p></details>
+      <details><summary>Tengo una lavandería, ¿cómo me sumo?</summary><p>Llene el formulario de Lavanderías partner con sus datos y le escribimos para explicarle cómo funciona.</p></details>
+      <details><summary>¿Cómo elimino mi cuenta?</summary><p>Desde la app, al final de Mi perfil, o pidiéndolo por correo o por WhatsApp. Los pasos están en la página Eliminar tu cuenta, al pie de esta página.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · Prensa -->
+<section class="seccion" id="prensa" style="padding-top: 0">
+  <div class="envoltura">
+    <div class="prensa">
+      <div>
+        <span class="ceja">Prensa</span>
+        <h2 class="titulo-seccion" style="font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem)">¿Escribes sobre Lavandi?</h2>
+        <p class="entrada" style="font-size: 1rem">Este espacio es para los medios y los reconocimientos que vayan llegando. Para entrevistas o información, escríbenos. <span class="marcador">Contenido de prueba: correo de contacto</span></p>
+      </div>
+      <div class="huecos" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · Contacto y soporte -->
+<section class="seccion" id="contacto" style="padding-top: 0">
+  <div class="envoltura contacto">
+    <div>
+      <span class="ceja">Contacto y soporte</span>
+      <h2 class="titulo-seccion">¿Algo salió mal con tu pedido? Te ayudamos.</h2>
+      <p class="entrada">Escríbenos por WhatsApp, por correo o con este formulario.</p>
+      <div class="canales">
+        <div class="canal"><span class="icono"><svg><use href="#i-chat"/></svg></span><span><strong>WhatsApp Business</strong><span class="marcador">Contenido de prueba: número de WhatsApp Business</span></span></div>
+        <div class="canal"><span class="icono" style="background: var(--limon)"><svg><use href="#i-correo"/></svg></span><span><strong>Correo</strong><span class="marcador">Contenido de prueba: correo de contacto</span></span></div>
+      </div>
+    </div>
+    <form class="formulario" id="form-contacto" novalidate>
+      <h3>Formulario de contacto</h3>
+      <div class="campo"><label for="contacto-nombre">Tu nombre</label><input id="contacto-nombre" name="nombre" autocomplete="name" required></div>
+      <div class="campo"><label for="contacto-correo">Correo electrónico</label><input id="contacto-correo" name="correo" type="email" autocomplete="email" inputmode="email" required></div>
+      <div class="campo"><label for="contacto-mensaje">Mensaje</label><textarea id="contacto-mensaje" name="mensaje" required></textarea></div>
+      <p class="aviso-datos">Cómo se tratan los datos personales: <a href="#pie">Aviso de privacidad</a></p>
+      <button class="boton boton-principal" type="submit">Enviar mensaje</button>
+      <div class="confirmacion" id="confirmacion-contacto" hidden><svg><use href="#i-check"/></svg><span>Mock: así se ve la confirmación. Recibimos tu mensaje.</span></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<!-- 12 · Footer legal -->
+<footer class="pie" id="pie">
+  <div class="envoltura">
+    <div class="pie__rejilla">
+      <div>
+        <a class="marca" href="#inicio"><span class="monograma" aria-hidden="true">L</span><span data-marca>Lavandi</span></a>
+        <p style="margin-top: 16px; max-width: 34ch">Lavandería a domicilio en Durango, Torreón y Matamoros.</p>
+      </div>
+      <div><h4>La página</h4><ul><li><a href="#como-funciona">¿Cómo funciona?</a></li><li><a href="#descarga">Descarga la app</a></li><li><a href="#lavanderias">Lavanderías partner</a></li><li><a href="#preguntas">Preguntas frecuentes</a></li><li><a href="#contacto">Contacto y soporte</a></li></ul></div>
+      <div><h4>Legal</h4><ul><li><a href="#pie">Aviso de privacidad</a></li><li><a href="#pie">Términos y condiciones</a></li><li><a href="#pie">Eliminar tu cuenta</a></li></ul></div>
+    </div>
+    <div class="pie__legal"><span class="marcador">Contenido de prueba: titular y año del aviso de derechos de autor</span><span>Propuesta 08 · Mock</span></div>
+  </div>
+</footer>
+
+<div class="barra-fija" id="barra-fija" aria-hidden="true">
+  <a class="boton boton-principal" id="barra-accion" href="#descarga"><svg><use href="#i-celular"/></svg><span id="barra-texto">Descarga la app</span></a>
+  <a class="boton boton-whats" href="#contacto" aria-label="Contacto por WhatsApp"><svg><use href="#i-chat"/></svg></a>
+</div>
+
+<script>
+(function () {
+  var reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // El pedido de ejemplo avanza de estado en el teléfono del hero.
+  var pasos = Array.prototype.slice.call(document.querySelectorAll('#pasos-app li'));
+  var titulo = document.getElementById('aviso-titulo');
+  var nombres = ['Confirmado', 'Recolectado', 'En proceso', 'Listo', 'Entregado'];
+  var actual = 2;
+  function pintar() {
+    pasos.forEach(function (li, i) {
+      li.classList.toggle('hecho', i < actual);
+      li.classList.toggle('actual', i === actual);
+    });
+    if (titulo) titulo.textContent = actual === 4 ? 'Tu pedido fue Entregado' : 'Tu pedido está ' + nombres[actual];
+  }
+  pintar();
+  if (!reducido) setInterval(function () { actual = (actual + 1) % pasos.length; pintar(); }, 2400);
+
+  // Menú del teléfono.
+  var boton = document.getElementById('boton-menu');
+  var menu = document.getElementById('menu-movil');
+  function cerrarMenu() { menu.hidden = true; boton.setAttribute('aria-expanded', 'false'); boton.innerHTML = '<svg><use href="#i-menu"/></svg>'; boton.setAttribute('aria-label', 'Abrir el menú'); }
+  boton.addEventListener('click', function () {
+    var abrir = menu.hidden;
+    menu.hidden = !abrir;
+    boton.setAttribute('aria-expanded', String(abrir));
+    boton.setAttribute('aria-label', abrir ? 'Cerrar el menú' : 'Abrir el menú');
+    boton.innerHTML = abrir ? '<svg><use href="#i-cerrar"/></svg>' : '<svg><use href="#i-menu"/></svg>';
+  });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a')) cerrarMenu(); });
+
+  // Sombra del encabezado al bajar.
+  var encabezado = document.getElementById('encabezado');
+  function sombra() { encabezado.classList.toggle('con-sombra', window.scrollY > 8); }
+  window.addEventListener('scroll', sombra, { passive: true });
+  sombra();
+
+  // Barra fija del teléfono: aparece al pasar el hero y cambia a "socio" en las secciones de lavanderías.
+  var barra = document.getElementById('barra-fija');
+  var barraAccion = document.getElementById('barra-accion');
+  var barraTexto = document.getElementById('barra-texto');
+  if ('IntersectionObserver' in window) {
+    var heroVisible = true, enSocios = false;
+    function actualizar() {
+      barra.classList.toggle('visible', !heroVisible);
+      barra.setAttribute('aria-hidden', String(heroVisible));
+      barraTexto.textContent = enSocios ? 'Quiero ser socio' : 'Descarga la app';
+      barraAccion.setAttribute('href', enSocios ? '#lavanderias' : '#descarga');
+    }
+    new IntersectionObserver(function (e) { heroVisible = e[0].isIntersecting; actualizar(); }, { threshold: 0.05 }).observe(document.getElementById('inicio'));
+    var vistas = {};
+    var obs = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (en) { vistas[en.target.id] = en.isIntersecting; });
+      enSocios = !!(vistas.lavanderias || vistas.socios);
+      actualizar();
+    }, { rootMargin: '-40% 0px -40% 0px' });
+    ['lavanderias', 'socios'].forEach(function (id) { obs.observe(document.getElementById(id)); });
+  }
+
+  // Mapa de cobertura: el municipio se ilumina en el mapa y en la lista.
+  var alfileres = document.querySelectorAll('.alfiler');
+  var botones = document.querySelectorAll('.lista-municipios button');
+  function marcar(ciudad) {
+    alfileres.forEach(function (a) { a.classList.toggle('activa', a.getAttribute('data-ciudad') === ciudad); });
+    botones.forEach(function (b) { b.classList.toggle('activa', b.getAttribute('data-ciudad') === ciudad); b.setAttribute('aria-pressed', String(b.getAttribute('data-ciudad') === ciudad)); });
+  }
+  botones.forEach(function (b) {
+    b.addEventListener('click', function () { marcar(b.getAttribute('data-ciudad')); });
+    b.addEventListener('mouseenter', function () { marcar(b.getAttribute('data-ciudad')); });
+    b.addEventListener('focus', function () { marcar(b.getAttribute('data-ciudad')); });
+  });
+  alfileres.forEach(function (a) { a.addEventListener('click', function () { marcar(a.getAttribute('data-ciudad')); }); });
+  marcar('durango');
+
+  // Formularios del mock: no se mandan a ningún lado.
+  [['form-interes', 'confirmacion-interes'], ['form-contacto', 'confirmacion-contacto']].forEach(function (par) {
+    var form = document.getElementById(par[0]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      document.getElementById(par[1]).hidden = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -42,7 +42,7 @@ CONTENIDO = [
     (CARPETA + '/4 Para comprobar el negocio/Libro de resultados.xlsx', '10-libro-de-resultados.xlsx'),
 ]
 
-# El paquete con todo el material, ordenado por uso (C-264 a C-275, 2026-12-04). Deja «Lavandi - Material completo.zip».
+# El paquete con todo el material, ordenado por uso (C-315 a C-326, 2026-12-04). Deja «Lavandi - Material completo.zip».
 ZIP_COMPLETO = os.path.join(SALIDA, 'Lavandi - Material completo.zip')
 TIPOS = [('de-barrio', 'Lavanderías de barrio'), ('establecida', 'Lavanderías establecidas'), ('nueva', 'Lavanderías nuevas'),
          ('cadena', 'Cadenas'), ('tintoreria', 'Tintorerías y planchadurías')]

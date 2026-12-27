@@ -1,0 +1,7 @@
+{
+    "peticion": "POST /api/administracion/reembolsos/{reembolso}/resolucion",
+    "estado": 409,
+    "cuerpo": {
+        "message": "Este reembolso ya no está por atender."
+    }
+}
