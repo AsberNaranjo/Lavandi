@@ -60,3 +60,11 @@ no hubiera botón para ver la contraseña. Se actualizaron por C-321 y su archiv
 el barrido contra fugas topó con el límite de intentos del registro nuevo, sin fuga de datos. El límite pasó a contar por
 cuenta; después corrieron solo esas pruebas y las de autorización (48 de 48), no la suite completa. Falta la APK y ver las
 pantallas nuevas en un teléfono.
+
+**Para el PR (2026-12-27).** Arthur pidió subirlo. A la rama se le unieron `ci/analisis-estatico` (parches de seguridad y
+análisis estático) y `repartidores-de-la-lavanderia/lavandi` (acta del 2026-12-18 y DD-152 a DD-154). Se actualizaron 4
+paquetes más de PHP con avisos de seguridad y `composer audit` queda sin avisos. El servidor completo pasa, 2,101 de
+2,101; después se quitó un filtro sobrante en las fotos del repartidor y se repitieron solo sus pruebas (132 de 132). El
+análisis estático y el estilo pasan. La app no cambió desde su corrida del 2026-12-25 (3,047 de 3,047). Queda fuera
+`kit/presentaciones-lavandi`, que choca con el PR #8 de Nadir. "Asignar varios" (C-327) no está literal en el contrato:
+falta decírselo a Nadir.
