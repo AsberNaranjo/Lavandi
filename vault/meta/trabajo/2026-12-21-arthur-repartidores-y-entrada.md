@@ -68,3 +68,9 @@ paquetes más de PHP con avisos de seguridad y `composer audit` queda sin avisos
 análisis estático y el estilo pasan. La app no cambió desde su corrida del 2026-12-25 (3,047 de 3,047). Queda fuera
 `kit/presentaciones-lavandi`, que choca con el PR #8 de Nadir. "Asignar varios" (C-327) no está literal en el contrato:
 falta decírselo a Nadir.
+
+**Vista previa de la landing (2026-12-27).** Arthur pidió subirla y la autorizó. Es una copia fija en su cuenta de Cloudflare
+(Workers, sin costo), con los formularios desactivados, el mapa marcado como de ejemplo y fuera de los buscadores. No
+es la publicación del contrato: no usa `lavandi.mx` ni la cuenta de EL CLIENTE, y no cierra DD-070 ni DD-023. La copia y
+su configuración están en `notas-locales/landing-vista-previa-2026-12-27/`. Falta corregir en el servidor: el texto de
+"Pagos seguros" todavía nombra a Conekta (`servidor/config/landing.php:246`).
