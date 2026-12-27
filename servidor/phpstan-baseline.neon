@@ -1,0 +1,271 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Avisos/SegmentoDelAviso.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Avisos/SegmentoDelAviso.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>nombre" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Avisos/SegmentoDelAviso.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pedido\:\:\$entregado_por_su_repartidor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Calificaciones/CalificacionDelRepartidor.php
+
+		-
+			message: '#^Method App\\Cobro\\EfectoDelAviso\:\:rechazar\(\) never returns string so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Cobro/EfectoDelAviso.php
+
+		-
+			message: '#^Method App\\Direcciones\\AutocompletadoDeGoogle\:\:fuente\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Direcciones/AutocompletadoDeGoogle.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Direccion\:\:\$latitud\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Direcciones/ZonaDeServicio.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Direccion\:\:\$longitud\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Direcciones/ZonaDeServicio.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pedido\:\:\$para_reasignar\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Pages/MonitoreoDePedidos.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:paraReasignar\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Pages/MonitoreoDePedidos.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>nombre" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Filament/Pages/MonitoreoDePedidos.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Filament/Widgets/Indicadores/IngresosBrutosGrafica.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<int\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Filament/Widgets/Indicadores/PedidosTotalesGrafica.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Filament/Widgets/Indicadores/PedidosTotalesGrafica.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<int\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Filament/Widgets/Indicadores/UsuariosActivosGrafica.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Filament/Widgets/Indicadores/UsuariosActivosGrafica.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Fotos/ReglasDeLaFoto.php
+
+		-
+			message: '#^Call to an undefined static method Filament\\Actions\\Exports\\Exporter\:\:diasDelArchivo\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Administracion/DescargasController.php
+
+		-
+			message: '#^Call to an undefined static method Filament\\Actions\\Exports\\Exporter\:\:titulo\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Administracion/DescargasController.php
+
+		-
+			message: '#^Instanceof between Illuminate\\Http\\UploadedFile and Illuminate\\Http\\UploadedFile will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Http/Requests/MarcarPedidoRequest.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Administracion\\PedidoDelMonitoreoResource\:\:\$para_reasignar\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Administracion/PedidoDelMonitoreoResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Administracion\\ReporteDeSoporteDeLaAdministracionResource\:\:\$id_publico\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Administracion/ReporteDeSoporteDeLaAdministracionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DireccionResource\:\:\$latitud\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DireccionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DireccionResource\:\:\$longitud\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DireccionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PedidoDeLaListaResource\:\:\$entregado_por_su_repartidor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PedidoDeLaListaResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:conCoordenadas\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/PedidoDelRepartidorResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PedidoEntregadoDeLaLavanderiaResource\:\:\$comision\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PedidoEntregadoDeLaLavanderiaResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PedidoEntregadoDeLaLavanderiaResource\:\:\$lavado\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PedidoEntregadoDeLaLavanderiaResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PedidoEntregadoDeLaLavanderiaResource\:\:\$neto\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PedidoEntregadoDeLaLavanderiaResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PedidoEntregadoResource\:\:\$entregado_en\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/PedidoEntregadoResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PedidoDireccion\:\:\$latitud\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PedidoResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PedidoDireccion\:\:\$longitud\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PedidoResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>codigo" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Resources/PedidoResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:conCorreo\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Identidad/RecuperacionDeContrasena.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Lavanderias/EdicionDeLavanderia.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<Illuminate\\Http\\UploadedFile\|int\|string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: app/Lavanderias/FotosDeLaLavanderia.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Lavanderias/FotosDeLaLavanderia.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Models/Reembolso.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int\<0, max\> and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Models/Reembolso.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\<0, max\> and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/Reembolso.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:conCoordenadas\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Pedidos/DatosParaAtenderElPedido.php
+
+		-
+			message: '#^Method App\\Pedidos\\DatosParaAtenderElPedido\:\:relaciones\(\) should return array\<string, mixed\> but returns array\<int\|string, \(Closure\)\|string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Pedidos/DatosParaAtenderElPedido.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{0\: array\{pedido\: string, folio\: string, estado\: string, plaza\: string, tipo\: string, etiqueta\: string, latitud\: float, longitud\: float\}, 1\?\: array\{pedido\: string, folio\: string, estado\: string, plaza\: string, tipo\: string, etiqueta\: string, latitud\: float, longitud\: float\}\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Pedidos/MarcadoresDelMonitoreo.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{prenda\: string, piezas\: int\|string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Pedidos/PrendasDelPedido.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id_plazas" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Soporte/RecepcionDeReporte.php

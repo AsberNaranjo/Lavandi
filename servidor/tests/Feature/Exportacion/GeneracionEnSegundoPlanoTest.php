@@ -121,6 +121,8 @@ class GeneracionEnSegundoPlanoTest extends TestCase
         $exportacion = Exportacion::sole();
 
         foreach ([Rol::ADMINISTRACION, Rol::USUARIO, Rol::LAVANDERIA, Rol::REPARTIDOR] as $rol) {
+            // Cada cuenta con su propia sesión: Filament cierra la que traía la contraseña de otra cuenta.
+            $this->flushSession();
             $this->actingAs(Usuario::factory()->conRol($rol)->create(), 'web');
 
             foreach (['csv', 'xlsx'] as $formato) {
@@ -133,6 +135,7 @@ class GeneracionEnSegundoPlanoTest extends TestCase
         $this->abrirEnlace($exportacion, 'csv')->assertUnauthorized();
 
         // La dueña sí lo baja.
+        $this->flushSession();
         $this->actingAs($duena, 'web');
         $this->abrirEnlace($exportacion, 'csv')->assertOk();
         $this->abrirEnlace($exportacion, 'xlsx')->assertOk();
