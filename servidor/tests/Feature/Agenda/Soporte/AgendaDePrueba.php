@@ -67,6 +67,21 @@ trait AgendaDePrueba
         ];
     }
 
+    /**
+     * El calendario de asuetos de la plaza (agenda-E18 y agenda-E19): el de un país, o ninguno con null, y los días que
+     * la plaza agrega, cada uno ['fecha' => 'AAAA-MM-DD', 'nombre' => '...'].
+     *
+     * @param  list<array{fecha: string, nombre: string}>  $agregados
+     */
+    protected function calendarioDeAsuetos(Plaza $plaza, ?string $pais = 'MX', array $agregados = []): ParametroPlaza
+    {
+        return $plaza->parametros()->create([
+            'clave' => ParametrosDeAgenda::CALENDARIO_DE_ASUETOS,
+            'valor' => ['pais' => $pais, 'agregados' => $agregados],
+            'vigente_desde' => '2026-01-01 00:00:00+00',
+        ]);
+    }
+
     protected function anticipacionMinima(
         Plaza $plaza,
         int $minutos,

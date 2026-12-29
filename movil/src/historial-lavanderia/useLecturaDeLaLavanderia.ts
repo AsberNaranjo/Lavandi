@@ -3,11 +3,14 @@
 // que lo que se entregó mientras tanto aparezca (useFocusEffect de expo-router). Sin consulta periódica: el contrato pide
 // "en tiempo real" solo la lista de pedidos activos (Módulo B #2; ADR-0007).
 //
+// Si no llegó, reintentar la vuelve a pedir (registro-E38).
+//
 // Mientras llega la nueva, se queda la que había; si llegara una respuesta después de salir de la pantalla, no se pinta.
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import type { Falla } from '../configuracion/api';
+import { useReintento, type ConReintento } from '../configuracion/reintento';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 
 /**
@@ -19,9 +22,10 @@ export type EstadoDeLaLectura<T, F = Falla> = { fase: 'cargando' } | { fase: 'li
 /** consultar debe ser estable: una función del módulo, no una creada en cada render. */
 export function useLecturaDeLaLavanderia<T, F extends { ok: false } = Falla>(
   consultar: (token: string) => Promise<{ ok: true; datos: T } | F>,
-): EstadoDeLaLectura<T, F> {
+): ConReintento<EstadoDeLaLectura<T, F>> {
   const { token } = useSesion();
   const [estado, setEstado] = useState<EstadoDeLaLectura<T, F>>({ fase: 'cargando' });
+  const { intento, reintentar } = useReintento(useCallback(() => setEstado({ fase: 'cargando' }), []));
 
   useFocusEffect(
     useCallback(() => {
@@ -38,8 +42,10 @@ export function useLecturaDeLaLavanderia<T, F extends { ok: false } = Falla>(
       return () => {
         vigente = false;
       };
-    }, [token, consultar]),
+      // intento: cada "Intentar de nuevo" vuelve a pedir.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token, consultar, intento]),
   );
 
-  return estado;
+  return { ...estado, reintentar };
 }

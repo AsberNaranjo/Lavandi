@@ -28,6 +28,9 @@
 |   foto, como la evidencia de entrega. 5 por omisión, el mismo tope que el perfil de una lavandería: alcanza para las
 |   bolsas y un acercamiento, y con la compresión de la app son unos cientos de KB cada una. Es un valor técnico, que
 |   cambia sin tocar el código; la app lo recibe del servidor, en el paso siguiente del pedido.
+| - maximo_por_entrega: cuántas fotos de evidencia puede mandar el repartidor al marcar Entregado; el mínimo es una
+|   (C-263). 3 por omisión: lo pidió Arthur al probar la app en su teléfono (C-305; repartidor-E45). Como el de la
+|   recolección, la app lo recibe del servidor en el paso siguiente del pedido.
 |
 */
 
@@ -49,5 +52,7 @@ return [
     'maximo_por_lavanderia' => (int) env('FOTOS_MAXIMO_POR_LAVANDERIA', 5),
 
     'maximo_por_recoleccion' => (int) env('FOTOS_MAXIMO_POR_RECOLECCION', 5),
+
+    'maximo_por_entrega' => (int) env('FOTOS_MAXIMO_POR_ENTREGA', 3),
 
 ];

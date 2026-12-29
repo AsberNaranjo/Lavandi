@@ -15,7 +15,7 @@
 // administración (__tests__/apoyo/administracion.ts).
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { useState } from 'react';
-import { Alert, Pressable, Text, View, type AlertButton } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import InicioDeSesion from '../../app/inicio-de-sesion';
 import { useApiDeLaAdministracion, type ResultadoDeLaAdministracion } from '../../src/administracion/api';
@@ -33,6 +33,7 @@ import {
   type Plataforma,
 } from '../apoyo/administracion';
 import { PETICIONES_DEL_TABLERO } from '../apoyo/administracion/tablero';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -42,8 +43,8 @@ const servidor = usarElServidorDeLaAdministracion('administracion-sesion');
 let dialogo: jest.SpyInstance;
 
 beforeEach(() => {
-  // Alert.alert puede ser ya una simulación de react-native que guarda las llamadas de todo el archivo.
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // El diálogo puede ser ya una simulación que guarda las llamadas de todo el archivo.
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
 });
 
@@ -61,16 +62,16 @@ async function esperarElInicioDelModulo() {
 }
 
 /** Los botones del diálogo de confirmación que se abrió, y su título y su texto. */
-function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: AlertButton[] } {
+function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: BotonDelDialogo[] } {
   const [titulo, texto, botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
     string,
     string | undefined,
-    AlertButton[],
+    BotonDelDialogo[],
   ];
   return { titulo, texto, botones };
 }
 
-async function tocar(botones: AlertButton[], texto: string) {
+async function tocar(botones: BotonDelDialogo[], texto: string) {
   const boton = botones.find((opcion) => opcion.text === texto);
   expect(boton).toBeDefined();
   await act(async () => {
@@ -222,7 +223,7 @@ describe('administracion-app-E05: la sesión vence o se revoca', () => {
       await abrirLaAppConLaAdministracion(plataforma);
 
       await esperarElInicioDelModulo();
-      // La cuenta, y las siete rutas del tablero del inicio (administracion-app-E03 y E70), con el mismo token: ningún 401.
+      // La cuenta, y las ocho rutas del tablero del inicio (administracion-app-E03 y E70), con el mismo token: ningún 401.
       await waitFor(() =>
         expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
           'GET /cuenta',
@@ -395,7 +396,7 @@ describe('ADR-0022, decisiones 7 y 9: lo que el cliente del módulo da a las pan
     await expect(leerToken()).resolves.toBe(TOKEN_DE_LA_ADMINISTRACION);
   });
 
-  test('ADR-0022 — una acción se confirma con el diálogo del sistema: el título, el texto, "Cancelar" y la acción; con "Cancelar" no pasa nada', async () => {
+  test('ADR-0022 — una acción se confirma con el diálogo de la app: el título, el texto, "Cancelar" y la acción; con "Cancelar" no pasa nada', async () => {
     await abrirLaPantallaDePrueba();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));

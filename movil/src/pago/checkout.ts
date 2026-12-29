@@ -4,7 +4,10 @@
 //
 // - Con la dirección de regreso, openAuthSessionAsync de expo-web-browser: ASWebAuthenticationSession en iPhone, con
 //   preferEphemeralSession para que no salga el aviso de inicio de sesión del sistema ni se compartan las cookies de
-//   Safari; en Android, la pestaña de Chrome (Custom Tabs), que la librería cierra al recibir el enlace de regreso.
+//   Safari; en Android, la pestaña de Chrome (Custom Tabs) con createTask: false, que la abre en la misma ventana de la
+//   app. La librería no puede cerrar esa pestaña: como viene por omisión, en una ventana aparte, la página de pago seguía
+//   abierta por detrás después de pagar, con la tarjeta escrita (visto en el emulador el 2026-12-17). En la misma
+//   ventana, Android la cierra al volver a la app (design.md de pago, decisión 16).
 // - Sin ella (el servidor no tiene PASARELA_REGRESO), openBrowserAsync, la alternativa que nombra la adenda: la persona
 //   cierra la vista al terminar.
 //
@@ -25,5 +28,5 @@ export async function abrirCheckout({ url, regreso }: Checkout): Promise<void> {
     await WebBrowser.openAuthSessionAsync(url, regreso, { preferEphemeralSession: true });
     return;
   }
-  await WebBrowser.openAuthSessionAsync(url, regreso);
+  await WebBrowser.openAuthSessionAsync(url, regreso, { createTask: false });
 }

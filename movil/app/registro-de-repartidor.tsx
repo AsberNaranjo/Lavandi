@@ -18,45 +18,28 @@
 // La composición es la de la imagen c01-registro de la Propuesta 04: el título, "Tus datos" con la foto de perfil arriba,
 // y "Enviar registro". La contraseña no está en el mock: la pide ADR-0005. No tiene componente en el design system
 // (design.md, Open Questions): se arma con las piezas y los tokens (ADR-0013).
-import { useState } from 'react';
-
 import { EleccionDeRegistro } from '../src/acceso/EleccionDeRegistro';
 import { useEntrada } from '../src/acceso/useEntrada';
 import { useRegresar } from '../src/navegacion/regresar';
 import { Boton } from '../src/piezas/Boton';
-import { CampoDeFoto } from '../src/piezas/CampoDeFoto';
-import { CampoDeTexto, type TipoDeCampo } from '../src/piezas/CampoDeTexto';
-import { MensajeDeError } from '../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../src/piezas/FallaConReintento';
 import { Pantalla } from '../src/piezas/Pantalla';
 import { Parrafo } from '../src/piezas/Parrafo';
 import { TituloDeSeccion } from '../src/piezas/TituloDeSeccion';
-import { CAMPOS_DEL_REGISTRO, registrarRepartidor, type DatosDelRegistro } from '../src/repartidor/api';
+import { CAMPOS_DEL_REGISTRO, registrarRepartidor } from '../src/repartidor/api';
+import { FormularioDelRepartidor, useDatosDelRepartidor } from '../src/repartidor/FormularioDelRepartidor';
 import { TEXTOS_DEL_REPARTIDOR as TEXTOS } from '../src/repartidor/textos';
-
-type DatoDeTexto = Exclude<keyof DatosDelRegistro, 'foto'>;
-
-// Los datos de texto, en el orden de la imagen c01-registro, con la contraseña después del correo.
-const CAMPOS: { campo: DatoDeTexto; etiqueta: string; tipo: TipoDeCampo }[] = [
-  { campo: 'nombre', etiqueta: TEXTOS.nombre, tipo: 'texto' },
-  { campo: 'telefono', etiqueta: TEXTOS.telefono, tipo: 'telefono' },
-  { campo: 'correo', etiqueta: TEXTOS.correo, tipo: 'correo' },
-  { campo: 'password', etiqueta: TEXTOS.contrasena, tipo: 'contrasena-nueva' },
-  { campo: 'tipo_vehiculo', etiqueta: TEXTOS.tipoDeVehiculo, tipo: 'texto' },
-];
-
-const VACIO: Record<DatoDeTexto, string> = { nombre: '', telefono: '', correo: '', password: '', tipo_vehiculo: '' };
 
 export default function RegistroDelRepartidor() {
   const regresar = useRegresar('/inicio-de-sesion');
-  const { enviando, errorGeneral, errorDe, entrarCon } = useEntrada(CAMPOS_DEL_REGISTRO);
-  const [datos, setDatos] = useState(VACIO);
-  const [foto, setFoto] = useState<string | null>(null);
+  const { enviando, sinConexion, errorGeneral, errorDe, entrarCon } = useEntrada(CAMPOS_DEL_REGISTRO);
+  const [datos, setDatos] = useDatosDelRepartidor();
 
   function enviar() {
     if (enviando) {
       return;
     }
-    void entrarCon(() => registrarRepartidor({ ...datos, foto: foto ? { uri: foto } : null }));
+    void entrarCon(() => registrarRepartidor(datos));
   }
 
   return (
@@ -64,34 +47,14 @@ export default function RegistroDelRepartidor() {
       <EleccionDeRegistro elegida="repartir" />
       <Parrafo alineacion="inicio">{TEXTOS.queSigue}</Parrafo>
       <TituloDeSeccion>{TEXTOS.tusDatos}</TituloDeSeccion>
-      <CampoDeFoto
-        nombre="foto"
-        forma="circulo"
-        textos={{
-          titulo: TEXTOS.fotoDePerfil,
-          laFoto: TEXTOS.tuFotoDePerfil,
-          tomarFoto: TEXTOS.tomarFoto,
-          elegirDeLaGaleria: TEXTOS.elegirDeLaGaleria,
-          sinPermisoDeLaCamara: TEXTOS.sinPermisoDeLaCamara,
-          fotoNoPreparada: TEXTOS.fotoNoPreparada,
-        }}
-        foto={foto}
-        alCambiar={setFoto}
-        error={errorDe('foto')}
-        deshabilitado={enviando}
+      <FormularioDelRepartidor
+        datos={datos}
+        alCambiar={setDatos}
+        errorDe={errorDe}
+        enviando={enviando}
+        laFoto={TEXTOS.tuFotoDePerfil}
       />
-      {CAMPOS.map(({ campo, etiqueta, tipo }) => (
-        <CampoDeTexto
-          key={campo}
-          nombre={campo}
-          etiqueta={etiqueta}
-          tipo={tipo}
-          valor={datos[campo]}
-          alCambiar={(texto) => setDatos((anteriores) => ({ ...anteriores, [campo]: texto }))}
-          error={errorDe(campo)}
-        />
-      ))}
-      <MensajeDeError texto={errorGeneral} />
+      <FallaConReintento texto={errorGeneral} alReintentar={sinConexion ? enviar : undefined} />
       <Boton ocupado={enviando} onPress={enviar}>
         {TEXTOS.enviarRegistro}
       </Boton>

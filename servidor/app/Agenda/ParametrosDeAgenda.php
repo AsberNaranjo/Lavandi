@@ -7,6 +7,7 @@ use App\Models\Plaza;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 /**
  * La configuración de la agenda de una plaza: la anticipación mínima y los días hacia adelante, dos claves de
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\Validator;
  *     agenda_anticipacion_minima   {"minutos": 120}   entero de 0 en adelante
  *     agenda_dias_hacia_adelante   {"dias": 3}        entero de 0 en adelante; 0 es solo hoy
  *
+ * Y una tercera, opcional, el calendario de asuetos de la plaza (CalendarioDeAsuetos; agenda-E18 a agenda-E20): sin
+ * ella, la plaza no tiene días de asueto, pero la agenda funciona.
+ *
  * Las dos se validan al guardarse (ParametroPlaza) y otra vez al leerse, por si una fila entró sin el modelo.
  */
 final readonly class ParametrosDeAgenda
@@ -26,6 +30,8 @@ final readonly class ParametrosDeAgenda
     public const ANTICIPACION_MINIMA = 'agenda_anticipacion_minima';
 
     public const DIAS_HACIA_ADELANTE = 'agenda_dias_hacia_adelante';
+
+    public const CALENDARIO_DE_ASUETOS = 'agenda_calendario_de_asuetos';
 
     public function __construct(
         public int $anticipacionMinutos,
@@ -74,16 +80,57 @@ final readonly class ParametrosDeAgenda
         return match ($clave) {
             self::ANTICIPACION_MINIMA => self::entero('minutos', 'La anticipación mínima va en minutos: un número entero de 0 en adelante.'),
             self::DIAS_HACIA_ADELANTE => self::entero('dias', 'Los días hacia adelante van como un número entero de 0 en adelante.'),
+            self::CALENDARIO_DE_ASUETOS => self::calendario(),
             default => null,
         };
     }
 
-    private static function valorValido(ParametroPlaza $parametro): bool
+    public static function valorValido(ParametroPlaza $parametro): bool
     {
         $validacion = self::validacion($parametro->clave);
 
         return $validacion !== null
             && Validator::make(['valor' => $parametro->valor], $validacion['reglas'])->passes();
+    }
+
+    /**
+     * El calendario de asuetos (agenda-E20): el país, uno de CalendarioDeAsuetos::PAISES o null, y la lista de días que
+     * la plaza agrega, cada uno con su fecha AAAA-MM-DD y su nombre.
+     *
+     * @return array{reglas: array<string, list<mixed>>, mensajes: array<string, string>}
+     */
+    private static function calendario(): array
+    {
+        $forma = 'El calendario va como {"pais": "MX" o null, "agregados": [{"fecha": "AAAA-MM-DD", "nombre": "..."}]}.';
+        $pais = 'El país del calendario es MX, o null para no usar el de ningún país.';
+        $fecha = 'Cada día agregado lleva su fecha como AAAA-MM-DD.';
+        $nombre = 'Cada día agregado lleva su nombre, de hasta 80 caracteres.';
+
+        return [
+            'reglas' => [
+                'valor' => ['required', 'array:pais,agregados'],
+                'valor.pais' => ['present', 'nullable', Rule::in(CalendarioDeAsuetos::PAISES)],
+                'valor.agregados' => ['sometimes', 'array', 'list'],
+                'valor.agregados.*' => ['array:fecha,nombre'],
+                'valor.agregados.*.fecha' => ['required', 'string', 'date_format:Y-m-d'],
+                'valor.agregados.*.nombre' => ['required', 'string', 'max:80'],
+            ],
+            'mensajes' => [
+                'valor.required' => $forma,
+                'valor.array' => $forma,
+                'valor.pais.present' => $pais,
+                'valor.pais.in' => $pais,
+                'valor.agregados.array' => $forma,
+                'valor.agregados.list' => $forma,
+                'valor.agregados.*.array' => $forma,
+                'valor.agregados.*.fecha.required' => $fecha,
+                'valor.agregados.*.fecha.string' => $fecha,
+                'valor.agregados.*.fecha.date_format' => $fecha,
+                'valor.agregados.*.nombre.required' => $nombre,
+                'valor.agregados.*.nombre.string' => $nombre,
+                'valor.agregados.*.nombre.max' => $nombre,
+            ],
+        ];
     }
 
     /**

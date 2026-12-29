@@ -5,6 +5,7 @@
 // perfil y el módulo lo lleva a la espera.
 import { useEffect } from 'react';
 
+import type { ConReintento } from '../configuracion/reintento';
 import { useLecturaDeLaLavanderia, type EstadoDeLaLectura } from '../historial-lavanderia/useLecturaDeLaLavanderia';
 import type { FallaDelRepartidor, ResultadoDelRepartidor } from './api';
 import { useRepartidorDeLaCuenta } from './ProveedorDelRepartidor';
@@ -12,7 +13,7 @@ import { useRepartidorDeLaCuenta } from './ProveedorDelRepartidor';
 /** consultar debe ser estable: una función del módulo, no una creada en cada render. */
 export function useLecturaDelRepartidor<T>(
   consultar: (token: string) => Promise<ResultadoDelRepartidor<T>>,
-): EstadoDeLaLectura<T, FallaDelRepartidor> {
+): ConReintento<EstadoDeLaLectura<T, FallaDelRepartidor>> {
   const { leerDeNuevo } = useRepartidorDeLaCuenta();
   const estado = useLecturaDeLaLavanderia<T, FallaDelRepartidor>(consultar);
   const sinAcceso = estado.fase === 'error' && estado.falla.motivo === 'sin-acceso';

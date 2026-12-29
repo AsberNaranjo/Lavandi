@@ -60,6 +60,8 @@ interface Subida {
   subir: () => Promise<unknown>;
   /** Los campos de texto que la subida manda junto a la foto, en orden. */
   textos: [string, string][];
+  /** El campo de la foto; "foto" si no se dice. */
+  campoDeLaFoto?: string;
 }
 
 const SUBIDAS: Subida[] = [
@@ -126,22 +128,23 @@ const SUBIDAS: Subida[] = [
   {
     escenario: 'repartidor-E23',
     que: 'la evidencia de entrega',
-    subir: () => entregarPedidoDelRepartidor(TOKEN, '01jd0000000000000000000pd1', FOTO),
+    subir: () => entregarPedidoDelRepartidor(TOKEN, '01jd0000000000000000000pd1', [FOTO]),
     textos: [['estado', 'entregado']],
+    campoDeLaFoto: 'fotos[0]',
   },
 ];
 
 describe('las fotos salen del teléfono como las arma expo/fetch', () => {
   test.each(SUBIDAS)(
     '$escenario — $que: convertFormDataAsync arma el cuerpo sin fallar, la foto va como foto.jpg en image/jpeg con los bytes del archivo, y los textos van igual',
-    async ({ subir, textos }) => {
+    async ({ subir, textos, campoDeLaFoto = 'foto' }) => {
       await subir();
 
       const cuerpo = cuerpoMandado();
       expect(esFormulario(cuerpo)).toBe(true);
       await expect(leerFormulario(cuerpo as FormData)).resolves.toEqual([
         ...textos.map(([campo, texto]) => ({ campo, texto })),
-        { campo: 'foto', archivo: { nombre: 'foto.jpg', tipo: 'image/jpeg', contenido: contenidoDelArchivo(FOTO.uri) } },
+        { campo: campoDeLaFoto, archivo: { nombre: 'foto.jpg', tipo: 'image/jpeg', contenido: contenidoDelArchivo(FOTO.uri) } },
       ]);
     },
   );

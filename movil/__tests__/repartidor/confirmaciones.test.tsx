@@ -1,13 +1,13 @@
 // Spec: openspec/changes/repartidor/specs/repartidor/spec.md, repartidor-E37 (tarea 2.11). En la tarjeta del pedido,
-// "Aceptar" y "Marcar como en tránsito" dicen la acción y piden confirmación con el folio del pedido, con el diálogo del
-// sistema (src/piezas/confirmar.ts), antes de mandar el cambio; con "Cancelar" no pasa nada. "Marcar como recolectado" y
+// "Aceptar" y "Marcar como en tránsito" dicen la acción y piden confirmación con el folio del pedido, con el diálogo de
+// la app (src/piezas/confirmar.ts), antes de mandar el cambio; con "Cancelar" no pasa nada. "Marcar como recolectado" y
 // "Marcar como entregado" no la piden aparte: abren la pantalla de sus fotos, que ya es su confirmación (repartidor-E32
 // y E23).
 //
 // Es el hallazgo M2 de la auditoría de la app del 2026-12-07 (vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md,
 // rama del reporte al cliente), que Arthur pidió arreglar (C-263). Se abre la app real con la sesión de una cuenta de
-// repartidor activo, en iPhone y en Android, con el servidor simulado (__tests__/apoyo/repartidor.ts) y el diálogo del
-// sistema simulado (__tests__/apoyo/dialogos.ts).
+// repartidor activo, en iPhone y en Android, con el servidor simulado (__tests__/apoyo/repartidor.ts) y el diálogo de
+// la app simulado (__tests__/apoyo/dialogos.ts).
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 
 import { dialogosDeLosPedidos, responderLosDialogos } from '../apoyo/dialogos';

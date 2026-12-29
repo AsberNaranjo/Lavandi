@@ -12,7 +12,6 @@
 // funciones de ../fechas.ts.
 import { CADA_CUANTO_SE_CONSULTA_MS } from '../../estados/useConsultaPeriodica';
 import { TEXTOS_DE_LAS_LAVANDERIAS } from '../lavanderias/textos';
-import { DD_DE_LOS_INDICADORES } from '../indicadores/textos';
 import { DDS_DEL_RECHAZADO, pedidosActivos, TEXTOS_DEL_MONITOREO } from '../monitoreo/textos';
 import { TEXTOS_DE_LA_ADMINISTRACION } from '../textos';
 
@@ -33,14 +32,11 @@ export const TEXTOS_DEL_TABLERO = {
   pedidos: 'Pedidos',
   ingresos: TEXTOS_DE_LA_ADMINISTRACION.secciones.ingresos,
   usuariosActivos: 'Usuarios activos',
-  sinCifraDeUsuarios: 'Sin cifra hasta que se defina qué actividad cuenta.',
-  // Lo que lee el lector de pantalla en la tarjeta de usuarios activos, como la maqueta (P7-01), sin el número de la
-  // decisión que espera (M17 de la auditoría del 2026-12-07).
-  usuariosActivosParaLeer: 'Usuarios activos: sin cifra. Qué actividad cuenta: todavía no está definido.',
   // Mientras llega cada tarjeta (P7-02; la de pedidos activos, la del monitoreo) y si falla (P7-03).
   cargandoLosPedidosActivos: TEXTOS_DEL_MONITOREO.cargando,
   cargandoLosPedidosDelMes: 'Cargando los pedidos del mes…',
   cargandoLosIngresos: 'Cargando los ingresos…',
+  cargandoLosUsuariosActivos: 'Cargando los usuarios activos del mes…',
   noSePudoCargarEstaCifra: TEXTOS_DE_LAS_LAVANDERIAS.noSePudoCargarEstaCifra,
   intentarDeNuevo: TEXTOS_DEL_MONITOREO.intentarDeNuevo,
   // Provisional: adónde lleva cada tarjeta y cada renglón de "Para atender", para el lector de pantalla. La maqueta no
@@ -48,6 +44,7 @@ export const TEXTOS_DEL_TABLERO = {
   // esperan que Arthur los apruebe (design.md, sección 5, «Lo que se decide aquí», punto 26).
   abreElMonitoreo: 'Abre el monitoreo de pedidos',
   abreLosIndicadores: 'Abre los indicadores de operaciones',
+  abreLosUsuariosActivos: 'Abre los indicadores de usuarios',
   abreLosIngresos: 'Abre los ingresos',
   // "Para atender" y "Esperan una decisión" (ListaParaAtender; administracion-app-E65 a E67).
   paraAtender: 'Para atender',
@@ -79,12 +76,10 @@ export const TEXTOS_DEL_TABLERO = {
   noSePudieronCargarLosPedidosActivos: 'No se pudieron cargar los pedidos activos.',
 } as const;
 
-/** Las DD que espera cada renglón de "Esperan una decisión" y la tarjeta de usuarios activos. */
+/** Las DD que espera cada renglón de "Esperan una decisión". */
 export const DDS_DEL_TABLERO = {
   /** Qué pasa con el pedido rechazado que sigue activo (administracion-app-E66). */
   pedidoRechazado: DDS_DEL_RECHAZADO,
-  /** Qué actividad cuenta para los usuarios activos (administracion-app-E64 y E74). */
-  usuariosActivos: DD_DE_LOS_INDICADORES.queActividadCuenta,
 } as const;
 
 /** "Todas las plazas · al día a las 10:42", con la hora del teléfono en que llegó la última respuesta (P7-01). */
@@ -134,6 +129,16 @@ export function periodoHastaHoy(periodo: string): string {
 /** "Ingresos de noviembre, hasta hoy: $7,750.00, 31 pagos confirmados" (P7-01). */
 export function ingresosParaLeer(mes: string, total: string, pagos: number): string {
   return `${TEXTOS_DEL_TABLERO.ingresos} de ${mes}, hasta hoy: ${total}, ${pagosConfirmados(pagos)}`;
+}
+
+/** "Noviembre, hasta hoy · personas distintas": el detalle de la tarjeta de Usuarios activos (administracion-app-E74). */
+export function detalleDeLosUsuarios(mes: string): string {
+  return `${hastaHoy(mes)} · personas distintas`;
+}
+
+/** "Usuarios activos de noviembre 2026, hasta hoy: 18": lo que lee el lector de pantalla (administracion-app-E74). */
+export function usuariosActivosParaLeer(periodo: string, cifra: string): string {
+  return `${TEXTOS_DEL_TABLERO.usuariosActivos} de ${periodo}, hasta hoy: ${cifra}`;
 }
 
 /**

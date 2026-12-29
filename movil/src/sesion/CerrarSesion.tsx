@@ -1,16 +1,16 @@
 // "Cerrar sesión" con la confirmación de la app (registro-E13 y registro-E33): antes de cerrar nada pregunta con el
-// diálogo del sistema de cada teléfono, como "Eliminar mi cuenta" (src/perfil-usuario/BorrarCuenta.tsx): "¿Cerrar
-// sesión?", "Cancelar" y "Cerrar sesión". El design system no tiene un diálogo propio y el del sistema no necesita uno.
+// diálogo de la app (src/piezas/Dialogo.tsx), como "Eliminar mi cuenta" (src/perfil-usuario/BorrarCuenta.tsx): "¿Cerrar
+// sesión?", "Cancelar" y "Cerrar sesión".
 //
 // Al confirmar, borra la sesión del teléfono, pide al servidor revocar el token sin esperarlo y abre el inicio de
 // sesión como primera pantalla (C-237; DD-131, punto 3). Lo usan los módulos de la lavandería, del repartidor y de la
-// administración (administracion-app-E04), y el inicio del usuario (app/inicio.tsx; M1 de la auditoría del 2026-12-07,
+// administración (administracion-app-E04), y el perfil del usuario (app/perfil/index.tsx; M1 de la auditoría del 2026-12-07,
 // C-263).
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { useAbrirComoPrimera } from '../navegacion/regresar';
 import { Boton } from '../piezas/Boton';
+import { DialogoDeLaApp } from '../piezas/dialogoDeLaApp';
 import { useSesion } from './ProveedorDeSesion';
 
 export const TEXTOS_DEL_CIERRE = {
@@ -25,7 +25,7 @@ export function CerrarSesion() {
   const [cerrando, setCerrando] = useState(false);
 
   function pedirConfirmacion() {
-    Alert.alert(TEXTOS_DEL_CIERRE.confirmar, undefined, [
+    DialogoDeLaApp.alert(TEXTOS_DEL_CIERRE.confirmar, undefined, [
       { text: TEXTOS_DEL_CIERRE.cancelar, style: 'cancel' },
       { text: TEXTOS_DEL_CIERRE.cerrarSesion, style: 'destructive', onPress: () => void cerrarSesion() },
     ]);
@@ -43,7 +43,7 @@ export function CerrarSesion() {
   }
 
   return (
-    <Boton variante="secundario" ocupado={cerrando} onPress={pedirConfirmacion}>
+    <Boton variante="secundario" icono="salir" ocupado={cerrando} onPress={pedirConfirmacion}>
       {TEXTOS_DEL_CIERRE.cerrarSesion}
     </Boton>
   );

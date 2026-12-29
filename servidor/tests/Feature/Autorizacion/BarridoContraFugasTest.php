@@ -325,6 +325,8 @@ class BarridoContraFugasTest extends TestCase
         $publicos = [
             ...($esUsuario ? ['lavanderia' => $otraPlaza['lavanderia']->id_publico] : []),
             'codigo_postal' => '00000',
+            // Un día de asueto, el {fecha} de las rutas de asuetos del Módulo B (agenda-E15).
+            'fecha' => '2026-12-25',
             'categoria' => 'operaciones',
             'formato' => 'csv',
         ];

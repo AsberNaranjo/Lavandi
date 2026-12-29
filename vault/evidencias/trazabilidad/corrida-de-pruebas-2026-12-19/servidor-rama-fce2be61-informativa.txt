@@ -1,0 +1,38 @@
+
+   PASS  Tests\Feature\Estados\RecorridoCompletoTest
+  ✓ estados e21 el ciclo completo del pedido                                                                     4.72s
+
+   PASS  Tests\Feature\Avisos\MomentosDelPedidoTest
+  ✓ avisos e09 al confirmarse el pedido llega el aviso de confirmacion                                           0.84s
+  ✓ avisos e09 un aviso repetido del cobro no avisa dos veces                                                    0.63s
+  ✓ avisos e10 al pasar a recolectado llega el aviso de recoleccion                                              0.66s
+  ✓ avisos e11 al pasar a listo llega el aviso de listo para entrega                                             0.66s
+  ✓ avisos e12 al pasar a entregado llega el aviso y a ningun telefono de otra cuenta                            0.79s
+  ✓ avisos e09 a e12 el aviso llega solo a los telefonos de la cuenta duena                                      0.98s
+  ✓ avisos e09 a e12 sin telefono registrado no se manda nada                                                    0.60s
+  ✓ avisos e09 a e12 los momentos viven en una sola lista                                                        0.27s
+  ✓ avisos e09 a e12 el paso a en proceso no lleva aviso visible                                                 0.63s
+  ✓ avisos e09 a e12 un momento que se agrega a la lista avisa                                                   0.65s
+
+   PASS  Tests\Feature\Avisos\CanalDeAvisosTest
+  ✓ avisos e01 un aviso sale por fcm dirigido al token del telefono                                              0.88s
+  ✓ avisos e01 el token de acceso sale de la cuenta de servicio                                                  0.61s
+  ✓ avisos e01 el token de acceso se pide una vez                                                                0.57s
+  ✓ avisos e01 sin la cuenta de servicio no sale nada                                                            0.56s
+  ✓ avisos e02 con fcm sin responder el cambio se guarda y el fallo queda en la bitacora                         0.61s
+  ✓ avisos e02 si fcm responde con un error el cambio se guarda                                                  0.63s
+  ✓ avisos e02 sin la cuenta de servicio el cambio se guarda                                                     0.63s
+  ✓ avisos e02 con fcm sin responder la confirmacion se guarda                                                   0.84s
+  ✓ avisos e02 el envio que fallo vuelve a la cola con su espera                                                 0.58s
+  ✓ avisos e16 el aviso de cada momento trae la parte de android y la de iphone                                  0.56s
+  ✓ avisos e16 el texto sale de la configuracion con el folio                                                    0.56s
+  ✓ avisos e16 el mensaje lleva el pedido y el estado                                                            0.54s
+
+   PASS  Tests\Feature\Publicacion\PasarelaEnProduccionTest
+  ✓ publicacion e14 la orden va a stripe con la llave de produccion                                              0.46s
+  ✓ publicacion e14 en produccion no cobra una llave de prueba                                                   0.53s
+  ✓ publicacion e14 el aviso de produccion va por https y con su firma                                           0.55s
+
+  Tests:    26 passed (211 assertions)
+  Duration: 21.17s
+

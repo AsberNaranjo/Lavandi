@@ -9,7 +9,7 @@
 // 11). La regla es la del panel (administracion-E17): las cifras, el rango ajustado y sus textos los da el servidor, y la
 // app no calcula ninguno. La pantalla es la P7-09 de la Propuesta 7 (C-249; design.md, sección 4, F-D06, "Los ingresos
 // con la Propuesta 7"), con la hoja del rango de la imagen 42 de la Propuesta 6 sin "Este mes" ni "Mes anterior". Los
-// reembolsos y ajustes (administracion-app-E39; DD-012 y DD-016) solo dejan su lugar, sin cifra ni descarga. Las
+// reembolsos y ajustes (administracion-app-E39; DD-012) solo dejan su lugar, sin cifra ni descarga. Las
 // comisiones del periodo (administracion-app-E40) traen su cifra, con su regla por confirmar (lectura provisional de
 // DD-020). No se pone al día sola.
 //

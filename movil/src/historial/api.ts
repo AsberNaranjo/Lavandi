@@ -9,7 +9,7 @@
 // openspec/changes/historial-y-calificacion/design.md. Como las demás consultas, nunca lanza: devuelve un Resultado.
 import { pedir, pedirConEstado, type Falla, type Resultado } from '../configuracion/api';
 import { esObjeto } from '../configuracion/lectura';
-import { leerEstado, type EstadoDelPedido } from '../estados/api';
+import { CANCELADO, leerEstado, leerPaso, RECHAZADO, type EstadoDelPedido, type PasoDelSeguimiento } from '../estados/api';
 import { leerPorPagar, type PagoPorHacer } from '../pago/porPagar';
 
 /**
@@ -21,6 +21,8 @@ import { leerPorPagar, type PagoPorHacer } from '../pago/porPagar';
 export const CONTRATO_DEL_HISTORIAL = {
   ruta: 'pedidos',
   clave: 'pedidos',
+  // Los cinco estados del contrato, en orden, una sola vez para toda la lista: { "codigo", "nombre" } (historial-E24).
+  seguimiento: 'seguimiento',
   desde: 'desde',
   hasta: 'hasta',
   // POST <ruta>/<id_publico>/<calificacion>, con { estrellas, comentario }; responde { "<calificacion>": … } con 201.
@@ -50,7 +52,7 @@ export const CALIFICADOS = ['servicio', 'repartidor'] as const;
 export type Calificado = (typeof CALIFICADOS)[number];
 
 // El estado en que el pedido se puede calificar, en la lectura provisional de BR-25 (design.md, decisión 6).
-const SE_CALIFICA_EN = 'entregado';
+const ENTREGADO = 'entregado';
 
 /** Un rango de días de la plaza, AAAA-MM-DD, los dos incluidos (historial-E03). */
 export interface RangoDeFechas {
@@ -68,6 +70,8 @@ export interface PedidoDelHistorial {
   lavanderia: { id_publico: string; nombre: string };
   /** Con visible_usuario en false, la app no lo nombra. */
   estado: EstadoDelPedido;
+  /** Los cinco estados, para su barra de avance (historial-E24); vacío si el servidor no los manda. */
+  seguimiento: PasoDelSeguimiento[];
   /** null mientras no se califica (historial-E06). Un servidor que todavía no lo manda cuenta como sin calificar. */
   calificacion: CalificacionDelPedido | null;
   /** El pago que espera, si espera uno (pago-E31); null si ya se pagó o el servidor no lo manda. */
@@ -90,7 +94,7 @@ export interface PedidoDelHistorial {
  * calificó; y el repartidor que lo entregó, si lo tiene y no lo calificó (historial-E11, E15 y E16).
  */
 export function porCalificar({ estado, calificacion, repartidor }: PedidoDelHistorial): Calificado[] {
-  if (estado.codigo !== SE_CALIFICA_EN) {
+  if (estado.codigo !== ENTREGADO) {
     return [];
   }
   const falta: Calificado[] = [];
@@ -110,7 +114,7 @@ export async function consultarHistorial(
   token: string,
   rango: RangoDeFechas | null = null,
 ): Promise<Resultado<PedidoDelHistorial[]>> {
-  const { ruta, clave, desde, hasta } = CONTRATO_DEL_HISTORIAL;
+  const { ruta, clave, seguimiento, desde, hasta } = CONTRATO_DEL_HISTORIAL;
   const consulta = rango
     ? `?${desde}=${encodeURIComponent(rango.desde)}&${hasta}=${encodeURIComponent(rango.hasta)}`
     : '';
@@ -119,7 +123,8 @@ export async function consultarHistorial(
     return resultado;
   }
   const filas = esObjeto(resultado.datos) ? resultado.datos[clave] : null;
-  const pedidos = Array.isArray(filas) ? filas.map(leerPedido) : null;
+  const losCinco = leerLosCinco(esObjeto(resultado.datos) ? resultado.datos[seguimiento] : null);
+  const pedidos = Array.isArray(filas) ? filas.map((fila) => leerPedido(fila, losCinco)) : null;
   // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
   if (pedidos === null || !pedidos.every((pedido) => pedido !== null)) {
     return { ok: false, motivo: 'servidor' };
@@ -127,7 +132,20 @@ export async function consultarHistorial(
   return { ok: true, datos: pedidos as PedidoDelHistorial[] };
 }
 
-function leerPedido(datos: unknown): PedidoDelHistorial | null {
+// Los cinco sin su hora, que solo da el seguimiento de cada pedido. Si no llegan bien, la lista va sin barra.
+function leerLosCinco(datos: unknown): PasoDelSeguimiento[] {
+  const pasos = Array.isArray(datos)
+    ? datos.map((paso) => leerPaso(esObjeto(paso) ? { ...paso, ocurrido_en: null } : paso))
+    : [];
+  return pasos.every((paso) => paso !== null) ? (pasos as PasoDelSeguimiento[]) : [];
+}
+
+/** Si el pedido está en curso: confirmado y todavía sin entregarse, cancelarse ni rechazarse. */
+export function estaEnCurso({ estado }: Pick<PedidoDelHistorial, 'estado'>): boolean {
+  return estado.visible_usuario && ![ENTREGADO, CANCELADO, RECHAZADO].includes(estado.codigo);
+}
+
+function leerPedido(datos: unknown, seguimiento: PasoDelSeguimiento[]): PedidoDelHistorial | null {
   if (
     !esObjeto(datos) ||
     typeof datos.id_publico !== 'string' ||
@@ -152,6 +170,7 @@ function leerPedido(datos: unknown): PedidoDelHistorial | null {
     fecha: datos.fecha,
     lavanderia: { id_publico: datos.lavanderia.id_publico, nombre: datos.lavanderia.nombre },
     estado,
+    seguimiento,
     calificacion,
     por_pagar: leerPorPagar(datos.por_pagar),
     repartidor,

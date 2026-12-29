@@ -96,6 +96,7 @@ import { Pantalla } from '../../src/piezas/Pantalla';
 import { Pestanas } from '../../src/piezas/Pestanas';
 import { anunciar, Selector, type OpcionDelSelector } from '../../src/piezas/Selector';
 import { useSesion } from '../../src/sesion/ProveedorDeSesion';
+import { letra } from '../../src/tema/letra';
 import { color, espaciado, tipografia } from '../../src/tema/theme';
 
 type Forma = 'escrita' | 'mapa';
@@ -384,7 +385,7 @@ export default function PantallaDeDireccionNueva() {
           error={error}
         />
         {nota ? (
-          <Text accessibilityLiveRegion="polite" style={estilos.texto}>
+          <Text accessibilityLiveRegion="polite" style={[estilos.texto, letra('cuerpo', 'regular')]}>
             {nota}
           </Text>
         ) : null}
@@ -574,20 +575,20 @@ function ElMapa({ inicio, alMover }: { inicio: ReturnType<typeof usePuntoDeInici
       return (
         <View style={estilos.aviso}>
           <ActivityIndicator color={color.semantico.accion} />
-          <Text style={estilos.texto}>{TEXTOS_DE_DIRECCIONES.buscandoTuUbicacion}</Text>
+          <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{TEXTOS_DE_DIRECCIONES.buscandoTuUbicacion}</Text>
         </View>
       );
     case 'sin-ubicacion':
       return (
         <View style={estilos.aviso}>
-          <Text style={estilos.texto}>{TEXTOS_DE_DIRECCIONES.sinUbicacionParaElMapa}</Text>
+          <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{TEXTOS_DE_DIRECCIONES.sinUbicacionParaElMapa}</Text>
         </View>
       );
     case 'listo':
       return (
         <View style={estilos.mapa}>
           <MapaParaMarcar centro={inicio.punto} alMover={alMover} />
-          <Text style={estilos.texto}>{TEXTOS_DE_DIRECCIONES.instruccionDelMapa}</Text>
+          <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{TEXTOS_DE_DIRECCIONES.instruccionDelMapa}</Text>
         </View>
       );
   }

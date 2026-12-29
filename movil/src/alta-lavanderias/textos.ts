@@ -29,6 +29,8 @@ export const TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO = {
   // Sin escenario propio: como en la dirección del pedido (direcciones-E17), sin lista no hay texto libre.
   municipiosNoDisponibles: 'No pudimos cargar la lista de municipios. Intenta de nuevo.',
   foto: 'Foto',
+  // Qué foto tomar en el registro (alta-lavanderias-E39). Es una indicación: no se rechaza ninguna por lo que muestra.
+  instruccionDeLaFoto: 'Que se vea la fachada. Después, en tu perfil, puedes agregar el interior y tus equipos.',
   fotoDeLaLavanderia: 'Foto de la lavandería',
   tomarFoto: 'Tomar foto',
   elegirDeLaGaleria: 'Elegir de la galería',
@@ -86,9 +88,9 @@ export function moverAntesLaFoto(numero: number): string {
   return `${TEXTOS_DE_LA_LAVANDERIA_DEL_SOCIO.moverAntes} la foto ${numero}`;
 }
 
-/** Lo que dice la sección de fotos del perfil: cuál es la principal y el máximo que da el servidor (E29 y E30). */
+/** Lo que dice la sección de fotos del perfil: cuál es la principal y el máximo que da el servidor (E29 y E30), y qué mostrar (E39). */
 export function instruccionDeLasFotos(maximo: number): string {
-  return `La primera es la principal. Puedes tener hasta ${maximo}.`;
+  return `Muestra la fachada, el interior y tus equipos. La primera es la principal. Puedes tener hasta ${maximo}.`;
 }
 
 /** "Sin horario", "1 hora", "3 horas": cuántas horas de recolección tiene un día, sin decir "ventana" (B11). */

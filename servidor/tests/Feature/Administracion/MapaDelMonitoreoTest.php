@@ -199,7 +199,7 @@ class MapaDelMonitoreoTest extends TestCase
 
         $marcadores = $this->marcadoresDelMapa(Livewire::test(MonitoreoDePedidos::class));
 
-        // Los mismos que la tabla (administracion-E06): el rechazado sigue activo mientras DD-103 y DD-016 no digan otra cosa.
+        // Los mismos que la tabla (administracion-E06): el rechazado sigue activo mientras DD-103 no diga otra cosa.
         $this->assertEqualsCanonicalizing([$activo->id_publico, $rechazado->id_publico], array_column($marcadores, 'pedido'));
         $this->assertNotContains($entregado->id_publico, array_column($marcadores, 'pedido'));
 

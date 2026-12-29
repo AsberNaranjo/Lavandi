@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ServicioDeLavanderia } from '../perfil/api';
 import { precioEnTexto } from '../perfil/textos';
+import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, radio, tipografia } from '../tema/theme';
 
 interface Propiedades {
@@ -31,8 +32,8 @@ export function OpcionDeServicio({ servicio, elegida, alElegir }: Propiedades) {
         {elegida ? <View style={estilos.punto} /> : null}
       </View>
       <View style={estilos.textos}>
-        <Text style={estilos.nombre}>{servicio.nombre}</Text>
-        <Text style={estilos.precio}>{precio}</Text>
+        <Text style={[estilos.nombre, letra('cuerpo', 'semifuerte')]}>{servicio.nombre}</Text>
+        <Text style={[estilos.precio, letra('cuerpo', 'regular')]}>{precio}</Text>
       </View>
     </Pressable>
   );
@@ -83,7 +84,6 @@ const estilos = StyleSheet.create({
   nombre: {
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo,
-    fontWeight: tipografia.peso.semifuerte,
   },
   precio: {
     color: color.semantico.texto_suave,

@@ -5,7 +5,7 @@
 // del color (design system, reglas transversales).
 //
 // En tarjeta, como el filtro de usuarios activos de la lista (DD-111, imagen 21 de la Propuesta 06); sin ella, como lo
-// que pasa con un pedido en curso al bloquear, sobre el botón de la ficha (DD-016, imágenes 22 y 23).
+// que pasa con un pedido en curso al bloquear, sobre el botón de la ficha (DD-158, imágenes 22 y 23).
 import { StyleSheet, Text, View } from 'react-native';
 
 import { letra } from '../../tema/letra';

@@ -213,14 +213,14 @@ describe('registro-E04 (tarea 2.3): el registro con el aspecto de la Propuesta 0
     expect(screen.getByText('Inicia sesión')).toHaveStyle({ color: color.semantico.accion });
   });
 
-  test('registro-E04 y registro-E29 — no trae lo que el mock dibuja sin cita: ni "Nombre", ni la casilla de aceptación, ni el botón para ver la contraseña, ni Apple', async () => {
+  test('registro-E04 y registro-E29 — no trae lo que el mock dibuja sin cita: ni "Nombre", ni la casilla de aceptación, ni Apple', async () => {
     await abrir('/registro');
     await screen.findByLabelText('Correo electrónico');
 
     expect(screen.queryByLabelText('Nombre')).not.toBeOnTheScreen();
     expect(screen.queryByRole('checkbox')).not.toBeOnTheScreen();
     expect(screen.queryByText(/Acepto/)).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /contraseña/ })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Mostrar contraseña' })).toBeOnTheScreen();
     expect(screen.queryByText(/Apple/)).not.toBeOnTheScreen();
   });
 });
@@ -285,11 +285,11 @@ describe('registro-E09 (tarea 2.3): el inicio de sesión con el aspecto de la Pr
     expect(estiloPlano(screen.getByRole('link', { name: '¿No tienes cuenta? Regístrate' })).alignSelf).toBe('center');
   });
 
-  test('registro-E09 — no trae el botón para ver la contraseña: es un comportamiento que la spec no pide', async () => {
+  test('registro-E37 — trae el ojo del mock para ver la contraseña (C-321)', async () => {
     await abrir('/inicio-de-sesion');
     await screen.findByLabelText('Contraseña');
 
-    expect(screen.queryByRole('button', { name: /contraseña/ })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Mostrar contraseña' })).toBeOnTheScreen();
   });
 });
 

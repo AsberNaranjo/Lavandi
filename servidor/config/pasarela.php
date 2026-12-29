@@ -26,7 +26,7 @@ return [
      * autorizada (C-254, C-277). En local y en prueba, las llaves del sandbox; en producción, las de la cuenta de EL
      * CLIENTE (ADR-0012; NSV-2026-001-v8.pdf:34:ANEXO B, Sección B.11).
      * - llave: la secreta (o una restringida con los permisos de Checkout), que autentica cada petición a su API. Sin
-     *   ella, Stripe no crea sesiones.
+     *   ella, o con una de prueba en producción, Stripe no crea sesiones (publicacion-E14).
      * - llave_avisos: la de firma del endpoint de avisos, con la que se comprueba la cabecera Stripe-Signature de cada
      *   aviso (pago-E09). Sin ella, ningún aviso es auténtico y el webhook responde 503.
      * La llave publicable no se usa: la tarjeta se escribe en el checkout de Stripe, no en la app.

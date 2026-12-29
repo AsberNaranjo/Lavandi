@@ -8,6 +8,7 @@ use App\Http\Requests\RegistroDeRepartidorRequest;
 use App\Http\Requests\SesionConGoogleRequest;
 use App\Http\Requests\SubirFotoDePerfilRequest;
 use App\Lavanderias\ReglasDeLaLavanderia;
+use App\Models\EstadoPedido;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -78,14 +79,18 @@ class MensajesEnEspanolTest extends TestCase
     #[TestDox('B6: las fotos de evidencia, al recolectar y al entregar, tampoco dicen "KB"')]
     public function test_b6_las_fotos_de_evidencia_no_dicen_kb(): void
     {
-        $delRepartidor = (new MarcarPedidoDelRepartidorRequest)->messages();
-        $deLaLavanderia = (new MarcarPedidoRequest)->messages();
+        // El repartidor manda sus fotos en el mismo campo al recolectar y al entregar (C-305).
+        $mensajesDeCadaPaso = [
+            'el repartidor, al recolectar' => (new MarcarPedidoDelRepartidorRequest(['estado' => EstadoPedido::RECOLECTADO]))->messages(),
+            'el repartidor, al entregar' => (new MarcarPedidoDelRepartidorRequest(['estado' => EstadoPedido::ENTREGADO]))->messages(),
+            'la lavandería, al recolectar' => (new MarcarPedidoRequest)->messages(),
+        ];
 
-        foreach ([...array_values($delRepartidor), ...array_values($deLaLavanderia)] as $mensaje) {
-            $this->assertDoesNotMatchRegularExpression('/\bKB\b/i', $mensaje);
+        foreach ($mensajesDeCadaPaso as $paso => $mensajes) {
+            foreach ($mensajes as $mensaje) {
+                $this->assertDoesNotMatchRegularExpression('/\bKB\b/i', $mensaje, $paso);
+            }
+            $this->assertSame('La foto es muy pesada. Toma otra.', $mensajes['fotos.*.max'], $paso);
         }
-        $this->assertSame('La foto es muy pesada. Toma otra.', $delRepartidor['foto.max']);
-        $this->assertSame('La foto es muy pesada. Toma otra.', $delRepartidor['fotos.*.max']);
-        $this->assertSame('La foto es muy pesada. Toma otra.', $deLaLavanderia['fotos.*.max']);
     }
 }

@@ -3,11 +3,12 @@
 // del design system: se arma con los tokens (ADR-0013), como las demás piezas.
 import { StyleSheet, Text } from 'react-native';
 
+import { letra } from '../tema/letra';
 import { color, tipografia } from '../tema/theme';
 
 export function TituloDeSeccion({ children }: { children: string }) {
   return (
-    <Text accessibilityRole="header" style={estilos.titulo}>
+    <Text accessibilityRole="header" style={[estilos.titulo, letra('titulares', 'fuerte')]}>
       {children}
     </Text>
   );
@@ -17,7 +18,6 @@ const estilos = StyleSheet.create({
   titulo: {
     color: color.semantico.texto,
     fontSize: tipografia.escala.titulo_menor,
-    fontWeight: tipografia.peso.fuerte,
     lineHeight: tipografia.escala.titulo_menor * tipografia.interlineado.apretado,
     letterSpacing: tipografia.escala.titulo_menor * tipografia.espaciado_letra.titular,
   },

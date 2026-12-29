@@ -13,8 +13,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * La fecha es la del paso a Entregado en la hora de la plaza (design.md, decisiones 1 y 3). La calificación es la de
  * quien ve el historial: el usuario califica a la lavandería y al repartidor (C-200; M12 de la auditoría del
- * 2026-12-07, C-263). No lleva el monto, que espera DD-013, DD-020 y DD-012 (historial-lavanderia-E03), ni datos del
- * usuario ni quién calificó, ni la llave interna ni la plaza.
+ * 2026-12-07, C-263). No lleva el monto: cada historial agrega el suyo (PedidoEntregadoDeLaLavanderiaResource y
+ * PedidoEntregadoDelRepartidorResource). Tampoco datos del usuario ni quién calificó, ni la llave interna ni la plaza.
  *
  * Espera el pedido leído con Pedido::entregados(), que trae entregado_en, su plaza cargada y sus calificaciones cargadas
  * solo con las de quien ve el historial (calificacionesDe() en cada controlador).

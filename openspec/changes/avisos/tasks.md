@@ -26,7 +26,7 @@
 - [ ] 5.1 avisos-E13: el quinto momento en la lista (DD-011) — test: `servidor/tests/Feature/Avisos/MomentosDelPedidoTest.php` — tamaño S
 - [ ] 5.2 avisos-E18: la configuración de iPhone en el development build y la captura del aviso en iPhone (DD-069, DD-017, DD-084) — test: `movil/__tests__/avisos/telefono.test.ts` — tamaño S
 - [ ] 5.3 avisos-E19: el aviso a la lavandería de un pedido nuevo (DD-054) — test: `servidor/tests/Feature/Avisos/AvisosASociosTest.php` — tamaño S
-- [ ] 5.4 avisos-E20: el aviso al repartidor de un pedido asignado (DD-054, DD-014) — test: `servidor/tests/Feature/Avisos/AvisosASociosTest.php` — tamaño S
+- [x] 5.4 avisos-E20: el aviso al repartidor de un pedido asignado (implementación provisional de DD-054; la DD sigue abierta) — test: `servidor/tests/Feature/Repartidor/AvisoDeAsignacionTest.php` — tamaño S
 
 ## 6. El aviso y el correo del pedido rechazado (lectura provisional de DD-103, 2026-12-15)
 

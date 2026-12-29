@@ -22,6 +22,7 @@ fábrica.
 - [x] 1.10 repartidor-E34, repartidor-E35 y repartidor-E36: Recolectado del repartidor solo con sus fotos de evidencia, guardadas en el bucket privado y ligadas al pedido en `evidencias` con `tipo = 'recoleccion'`, en la misma transacción que el cambio de estado, que las exige en `App\Pedidos\CambioDeEstado`; la migración hacia adelante que admite ese tipo, y el máximo en `config/fotos.php` (C-257, DD-110) — test: `servidor/tests/Feature/Repartidor/EvidenciaDeRecoleccionTest.php` y `servidor/tests/Feature/Repartidor/MigracionTest.php` — tamaño M
 - [x] 1.12 repartidor-E06, repartidor-E07 y repartidor-E44: la suspensión cierra sus sesiones y no lo deja entrar, con su motivo, y sus pedidos en curso y sus ofertas abiertas quedan para reasignar, con la lectura provisional de DD-104 (la DD sigue abierta; P9 c de la auditoría del 2026-12-15) — test: `servidor/tests/Feature/Socios/AccesoDeLosSociosTest.php` y `servidor/tests/Feature/Repartidor/GestionEnElPanelTest.php` — tamaño M
 - [x] 1.11 repartidor-E23 y repartidor-E24: la foto de la entrega, obligatoria (C-263, que con C-257 cierra DD-110): Entregado sin foto se rechaza con 422 en la petición y en `App\Pedidos\CambioDeEstado`, y la foto y el cambio van en la misma transacción (`App\Pedidos\FotosDeEvidencia`, que reemplaza a `EvidenciaDeEntrega`) — test: `servidor/tests/Feature/Repartidor/EvidenciaDeEntregaTest.php` — tamaño S
+- [x] 1.13 repartidor-E23, repartidor-E24 y repartidor-E45: Entregado con `fotos[0]`… de una a `config/fotos.php` `maximo_por_entrega` (3), como Recolectado, y `siguiente.fotos` también cuando el paso siguiente es Entregado (C-305) — test: `servidor/tests/Feature/Repartidor/EvidenciaDeEntregaTest.php` — tamaño S
 
 ## 2. App (`movil/`)
 
@@ -36,6 +37,7 @@ fábrica.
 - [x] 2.9 repartidor-E32, repartidor-E33, repartidor-E34 y repartidor-E36: "Recolectado" abre la evidencia de la recolección, solo con la cámara, con sus miniaturas, quitar y tomar otra, de una al máximo que da el servidor, y "Terminar" que sube las fotos y marca Recolectado; si falla, el pedido no cambia y las fotos se quedan (C-257, DD-110). La pantalla, la pieza `CampoDeFotos` y `RecoleccionConFotos` las comparte la lavandería (estados-E25) — test: `movil/__tests__/repartidor/recoleccion.test.tsx` — tamaño M
 - [x] 2.10 repartidor-E23 y repartidor-E24: "Marcar entregado" solo con la foto, solo de la cámara; sin ella, el botón no se puede tocar y dice qué falta (C-263) — test: `movil/__tests__/repartidor/evidencia.test.tsx` — tamaño S
 - [x] 2.11 repartidor-E37: "Aceptar" y "Marcar como en tránsito" dicen la acción y piden confirmación con el folio (`src/piezas/confirmar.ts`); "Marcar como recolectado" y "Marcar como entregado" abren la pantalla de sus fotos (auditoría de la app, hallazgo M2; C-263) — test: `movil/__tests__/repartidor/confirmaciones.test.tsx` — tamaño S
+- [x] 2.12 repartidor-E45: la entrega usa la pieza de varias fotos de la recolección; "Tomar otra foto" agrega hasta el máximo que da el servidor, no reemplaza (C-305) — test: `movil/__tests__/repartidor/evidencia.test.tsx` — tamaño S
 
 ## 3. Bloqueadas: no entran al sprint hasta cerrar su fila
 
@@ -43,12 +45,12 @@ fábrica.
 - [x] 3.2 repartidor-E04, con la lectura provisional de DD-053: la entrada al registro del repartidor en la app, con la pestaña "Repartir" de "¿Quieres pedir o repartir?" (C-256; A8 de la auditoría del 2026-12-07) — test: `movil/__tests__/registro/eleccion.test.tsx` y `movil/__tests__/repartidor/registro.test.tsx` — tamaño S
 - [x] 3.3 repartidor-E13 (en parte, C-260; lo demás, lectura provisional de DD-014): asignar un pedido a un repartidor, a mano y sin algoritmo — entró con las tareas 4.1 a 4.9 — tamaño M
 - [x] 3.4 repartidor-E14 (lectura provisional de DD-054): aviso FCM al repartidor cuando se le asigna un pedido — test: `servidor/tests/Feature/Repartidor/AvisoDeAsignacionTest.php` — tamaño S
-- [ ] 3.5 repartidor-E14 (bloqueada: DD-054): recibir el aviso y abrir la lista — test: `movil/__tests__/repartidor/aviso-de-asignacion.test.tsx` — tamaño S
+- [x] 3.5 repartidor-E14 (implementación provisional de DD-054; la DD sigue abierta): recibir el aviso y, al tocarlo, abrir la lista. Verlo en un teléfono espera las llaves de Firebase (avisos-E17) — test: `movil/__tests__/repartidor/aviso-de-asignacion.test.tsx` — tamaño S
 - [x] 3.6 repartidor-E18 (lectura provisional de DD-014): el pedido rechazado queda para asignar, con quién lo rechazó y por qué — test: `servidor/tests/Feature/Repartidor/AsignacionTest.php` — tamaño S
 - [ ] 3.7 repartidor-E22 (bloqueada: DD-022 y DD-140): mapear los estados del repartidor a los cinco del usuario en 60 s o menos — test: `servidor/tests/Feature/Repartidor/ReflejoEnElUsuarioTest.php` — tamaño S
 - [x] 3.8 repartidor-E24: desbloqueada por C-263, que con C-257 cierra DD-110 (foto obligatoria al recolectar y al entregar, solo con la cámara); entró con las tareas 1.11 y 2.10, sin tamaño propio
-- [ ] 3.9 repartidor-E26 y repartidor-E29 (bloqueadas: DD-019 y DD-013): monto por entrega e ingreso total acumulado — test: `servidor/tests/Feature/Repartidor/MontosTest.php` — tamaño S
-- [ ] 3.10 repartidor-E26 y repartidor-E29 (bloqueadas: DD-019 y DD-013): mostrar el monto y el ingreso — test: `movil/__tests__/repartidor/montos.test.tsx` — tamaño S
+- [x] 3.9 repartidor-E26, E29 y E46 a E49 (implementación provisional del 2026-12-19, C-318, decisión 5 del acta del 2026-12-19; DD-019 y DD-013 siguen abiertas): la tarifa por entrega de la plaza en `parametros_plaza`, el monto fijado al aceptar en `pedidos.monto_repartidor`, y el monto y el ingreso total acumulado en el historial y las estadísticas — test: `servidor/tests/Feature/Repartidor/MontosTest.php` — tamaño S
+- [x] 3.10 repartidor-E26, E29, E46 y E48 (implementación provisional del 2026-12-19, C-318; DD-019 y DD-013 siguen abiertas): mostrar el monto de cada entrega, el ingreso total acumulado, las entregas sin monto y que el monto es informativo — test: `movil/__tests__/repartidor/montos.test.tsx` — tamaño S
 - [x] 3.11 repartidor-E27 (desbloqueada el 2026-12-07: C-200; M12 de la auditoría, C-263): calificación recibida por entrega y su promedio — test: `servidor/tests/Feature/HistorialLavanderia/CalificacionRecibidaTest.php` — tamaño S. El usuario califica al repartidor desde el 2026-12-15 (historial-E14; `servidor/tests/Feature/Historial/QuienRecibeLaCalificacionTest.php`)
 - [x] 3.12 repartidor-E27 (desbloqueada el 2026-12-07: C-200; M12 de la auditoría, C-263): mostrar la calificación recibida y el promedio — test: `movil/__tests__/repartidor/historial.test.tsx` y `estadisticas.test.tsx` — tamaño S
 
@@ -64,6 +66,12 @@ fábrica.
 - [x] 4.8 repartidor-E41 y E42: la asignación en la app de la lavandería, desde sus pedidos — test: `movil/__tests__/asignacion/asignacion-de-la-lavanderia.test.tsx` — tamaño M
 - [x] 4.9 A.4.3: el recorrido completo con la asignación de la operación nueva — test: `AsignacionTest.php`, `test_a43_el_recorrido_completo_con_la_asignacion` — tamaño S
 - [x] 4.10 pedidos-lavanderia-E04 y repartidor-E43: el cliente y las direcciones para quien atiende el pedido, con "Llamar" y "Abrir en el mapa" — tests: `servidor/tests/Feature/PedidosLavanderia/DatosDelClienteTest.php` y `movil/__tests__/asignacion/datos-del-cliente.test.tsx` — tamaño M
+
+## 5. Los repartidores de la lavandería (2026-12-21; C-320, fuera del contrato, DD-159)
+
+- [x] 5.1 repartidor-E50 a E52: la lista y el registro en la API, y el alta solo en la plaza de su lavandería — test: `servidor/tests/Feature/Repartidor/RepartidoresDeLaLavanderiaTest.php` — tamaño S
+- [x] 5.2 repartidor-E50 a E52: "Mis repartidores" en la app de la lavandería — test: `movil/__tests__/lavanderia/repartidores.test.tsx` — tamaño S
+- [x] repartidor-E53: la asignación dice de quién es cada repartidor — test: `movil/__tests__/asignacion/` — tamaño S
 
 ## Horas
 

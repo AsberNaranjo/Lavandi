@@ -19,9 +19,10 @@ use Tests\TestCase;
  * con correo y contraseña ni con Google (ADR-0005, "Borrar la cuenta se puede desde la app, como piden las dos
  * tiendas"; openspec/changes/perfil-y-soporte/design.md, decisión 2).
  *
- * La cuenta se borra en suave (usuarios.deleted_at) y sus datos quedan como están: qué se borra y qué se conserva, y qué
- * pasa con un pedido en curso, es DD-109 (perfil-usuario-E16). La entrada con Apple todavía no existe (DD-069): cuando
- * llegue, rechaza la cuenta borrada como las otras dos.
+ * Al pedir la baja desde la app, los datos de la persona se eliminan por completo (C-313): eso, y qué pasa con un pedido
+ * en curso, lo prueba Tests\Feature\PerfilUsuario\DatosDeCuentaBorradaTest (perfil-usuario-E16 y E21 a E23). Aquí, que
+ * la cuenta borrada ya no vuelve a entrar. Quien entra otra vez con el mismo correo abre una cuenta nueva, no la borrada
+ * (perfil-usuario-E22). La entrada con Apple todavía no existe (DD-069).
  *
  * Cada petición olvida la cuenta de la anterior, como dos peticiones reales al servidor. Google es la de prueba
  * (Tests\Feature\Registro\Soporte\ImitaAGoogle), sin salir a la red.
@@ -38,8 +39,6 @@ class BorrarCuentaTest extends TestCase
     private const CORREO = 'persona@ejemplo.com';
 
     private const CREDENCIALES_NO_VALIDAS = 'Las credenciales no son válidas.';
-
-    private const GOOGLE_NO_VALIDO = 'No se pudo entrar con tu cuenta de Google.';
 
     protected function setUp(): void
     {
@@ -87,7 +86,7 @@ class BorrarCuentaTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    #[TestDox('perfil-usuario-E15: la cuenta de Google borrada ya no inicia sesión con Google, sus tokens quedan revocados y no se crea otra')]
+    #[TestDox('perfil-usuario-E15: la cuenta de Google borrada ya no inicia sesión: sus tokens quedan revocados, su Google ya no está ligado y entrar otra vez con Google abre una cuenta nueva, no la borrada')]
     public function test_perfil_usuario_e15_la_cuenta_de_google_borrada_ya_no_inicia_sesion_con_google(): void
     {
         $telefono1 = $this->entrarConGoogle()->assertOk()->json('token');
@@ -100,15 +99,17 @@ class BorrarCuentaTest extends TestCase
         foreach ([$telefono1, $telefono2] as $token) {
             $this->consultarCuenta($token)->assertUnauthorized();
         }
+        $this->assertSame(0, PersonalAccessToken::count());
+        $this->assertSame(0, CuentaExterna::count());
 
+        // Desde C-313 la baja elimina los datos y deja libre el correo: entrar otra vez es una cuenta nueva (E22).
         $respuesta = $this->entrarConGoogle();
 
-        $respuesta->assertUnprocessable();
-        $respuesta->assertJsonValidationErrors(['id_token' => self::GOOGLE_NO_VALIDO]);
-        $respuesta->assertJsonMissingPath('token');
-        $this->assertSame(0, PersonalAccessToken::count());
-        $this->assertSame(1, Usuario::withTrashed()->count());
-        $this->assertSame(1, CuentaExterna::count());
+        $respuesta->assertOk();
+        $this->assertNotSame($usuario->id_publico, $respuesta->json('usuario.id_publico'));
+        $this->assertTrue(Usuario::withTrashed()->findOrFail($usuario->getKey())->trashed());
+        $this->assertSame(0, $usuario->tokens()->count());
+        $this->assertNotSame($usuario->getKey(), CuentaExterna::sole()->id_usuarios);
     }
 
     #[TestDox('perfil-usuario-E15: borrar una cuenta no toca otra: la otra conserva su cuenta y sus sesiones')]

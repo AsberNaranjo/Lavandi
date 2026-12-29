@@ -12,19 +12,28 @@
 //
 // El color nunca va solo: cada estado lleva su nombre y su situación en texto, y el lector de pantalla los lee juntos
 // (design system, reglas transversales). La composición es la de la imagen a12-seguimiento de la Propuesta 04 y la
-// muestra del design system; de la imagen no entran el mensaje bajo los pasos, que el contrato no da para cada estado,
-// el aviso de "Actualizado hace…", ni el detalle de la recolección, la dirección y el peso (resumen-y-confirmacion,
-// DD-012). "Cancelar pedido" va fuera de la tarjeta, en la pantalla (src/estados/CancelacionDelPedido.tsx; C-259 y
+// muestra del design system. De la imagen "Ve en qué va su pedido" de la presentación para lavanderías socias entran,
+// por C-309, la barra con un tramo por estado, la frase del estado actual (estados-E33) y hace cuánto se consultó
+// (estados-E34); la barra repite la lista, así que el lector de pantalla no la lee. No entra el detalle de la
+// recolección, la dirección y el peso (resumen-y-confirmacion, DD-012). "Cancelar pedido" va fuera de la tarjeta, en la pantalla (src/estados/CancelacionDelPedido.tsx; C-259 y
 // C-289). Colores y medidas de theme.ts (ADR-0013).
 //
 // La palomita es el carácter "✓" con la escala tipográfica, como en el selector de fecha y hora: la app no tiene una
 // librería de íconos. Su trazo depende de la letra del sistema y se revisa en un teléfono real.
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { PasoALaVista, Situacion } from '../estados/seguimiento';
-import { pasoParaLeer, pedidoConFolio, TEXTOS_DEL_SEGUIMIENTO } from '../estados/textos';
+import {
+  actualizadoHace,
+  fraseDelEstado,
+  pasoParaLeer,
+  pedidoConFolio,
+  TEXTOS_DEL_SEGUIMIENTO,
+} from '../estados/textos';
 import { letra } from '../tema/letra';
 import { color, espaciado, grosor, radio, tipografia } from '../tema/theme';
+import { BarraDeAvance } from './BarraDeAvance';
 import { colorDelEstado, InsigniaDeEstado } from './InsigniaDeEstado';
 
 interface Propiedades {
@@ -34,10 +43,13 @@ interface Propiedades {
   lavanderia: string;
   /** Los cinco, en orden, con su situación y su hora. */
   pasos: readonly PasoALaVista[];
+  /** Cuándo llegó la última consulta, en milisegundos del reloj; sin ella no se dice (estados-E34). */
+  actualizadoEn?: number | null;
 }
 
-export function SeguimientoDelPedido({ folio, lavanderia, pasos }: Propiedades) {
+export function SeguimientoDelPedido({ folio, lavanderia, pasos, actualizadoEn = null }: Propiedades) {
   const actual = pasos.find((paso) => paso.situacion === 'actual');
+  const frase = actual ? fraseDelEstado(actual.codigo) : null;
   return (
     <View style={estilos.tarjeta} testID="seguimiento">
       <View style={estilos.cabecera}>
@@ -48,6 +60,16 @@ export function SeguimientoDelPedido({ folio, lavanderia, pasos }: Propiedades) 
         {/* El estado actual, con el punto y el nombre en el color del estado. */}
         {actual ? <InsigniaDeEstado codigo={actual.codigo} nombre={actual.nombre} testID="estado-actual" /> : null}
       </View>
+      <BarraDeAvance pasos={pasos} />
+      {frase ? (
+        <Text testID="frase-del-estado" style={[estilos.frase, letra('cuerpo', 'regular')]}>
+          {frase}
+        </Text>
+      ) : null}
+      {actualizadoEn !== null ? <ActualizadoHace desde={actualizadoEn} /> : null}
+      <Text accessibilityRole="header" style={[estilos.tituloDelDetalle, letra('cuerpo', 'fuerte')]}>
+        {TEXTOS_DEL_SEGUIMIENTO.detalle}
+      </Text>
       <View>
         {pasos.map((paso, indice) => (
           <Paso key={paso.codigo} paso={paso} ultimo={indice === pasos.length - 1} />
@@ -71,6 +93,26 @@ function Paso({ paso, ultimo }: { paso: PasoALaVista; ultimo: boolean }) {
         {detalle ? <Text style={[estilos.detalle, letra('cuerpo', 'regular')]}>{detalle}</Text> : null}
       </View>
     </View>
+  );
+}
+
+const UN_SEGUNDO_MS = 1_000;
+
+// "Actualizado hace 10 s · se consulta cada 30 s", contando cada segundo desde la última consulta que llegó
+// (estados-E34). Cuenta solo mientras se ve: al dejar la pantalla se quita su reloj.
+function ActualizadoHace({ desde }: { desde: number }) {
+  const [ahora, setAhora] = useState(() => Date.now());
+  // El reloj vuelve a empezar con cada consulta que llega, para que los segundos caigan parejos desde ella.
+  useEffect(() => {
+    const reloj = setInterval(() => setAhora(Date.now()), UN_SEGUNDO_MS);
+    return () => clearInterval(reloj);
+  }, [desde]);
+  // Recién llegada una consulta, `ahora` todavía es de antes: cuenta como 0.
+  const segundos = Math.floor((Math.max(ahora, desde) - desde) / UN_SEGUNDO_MS);
+  return (
+    <Text testID="actualizado" style={[estilos.actualizado, letra('cuerpo', 'regular')]}>
+      {actualizadoHace(segundos)}
+    </Text>
   );
 }
 
@@ -207,5 +249,18 @@ const estilos = StyleSheet.create({
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.menor,
     fontVariant: ['tabular-nums'],
+  },
+  frase: {
+    color: color.semantico.texto,
+    fontSize: tipografia.escala.cuerpo,
+  },
+  actualizado: {
+    color: color.semantico.texto_suave,
+    fontSize: tipografia.escala.menor,
+    fontVariant: ['tabular-nums'],
+  },
+  tituloDelDetalle: {
+    color: color.semantico.texto,
+    fontSize: tipografia.escala.cuerpo_grande,
   },
 });

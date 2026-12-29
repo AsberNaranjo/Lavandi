@@ -36,7 +36,7 @@ export function ListaDeSugerencias({ lugares, fuente, alElegir }: Propiedades) {
           ) : null}
         </Pressable>
       ))}
-      {atribucion ? <Text style={estilos.atribucion}>{atribucion}</Text> : null}
+      {atribucion ? <Text style={[estilos.atribucion, letra('cuerpo', 'regular')]}>{atribucion}</Text> : null}
     </View>
   );
 }

@@ -1,13 +1,13 @@
-// La confirmación de una acción que no se deshace, con el diálogo del sistema de cada teléfono, como "Cerrar sesión"
+// La confirmación de una acción que no se deshace, con el diálogo de la app (Dialogo.tsx; C-322), como "Cerrar sesión"
 // (src/sesion/CerrarSesion.tsx) y "Eliminar mi cuenta" (src/perfil-usuario/BorrarCuenta.tsx): el título, el texto,
 // "Cancelar" y el botón de la acción. Con "Cancelar" no pasa nada. La usan las acciones de la administración (suspender,
 // dar de baja, mandar un aviso…; src/administracion/confirmar.ts) y los botones de los pedidos de la lavandería y del
-// repartidor (auditoría de la app del 2026-12-07, hallazgos A2 y M2). El design system no tiene un diálogo propio y el del
-// sistema no necesita uno.
+// repartidor (auditoría de la app del 2026-12-07, hallazgos A2 y M2).
 //
 // Lo que quita algo o deja a alguien fuera (suspender, dar de baja, bloquear) lleva el botón en rojo, con el estilo
-// "destructive" del sistema, como "Cerrar sesión" y "Eliminar mi cuenta" (B9 de la auditoría del 2026-12-07; C-263).
-import { Alert } from 'react-native';
+// "destructive", como "Cerrar sesión" y "Eliminar mi cuenta" (B9 de la auditoría del 2026-12-07; C-263).
+import type { NombreDeIcono } from './Icono';
+import { DialogoDeLaApp } from './dialogoDeLaApp';
 
 export interface Confirmacion {
   /** La pregunta, como "¿Suspender la lavandería?". */
@@ -25,6 +25,8 @@ export interface Confirmacion {
    * Por omisión, CANCELAR.
    */
   cancelar?: string;
+  /** El ícono del diálogo; por omisión, el de una pregunta. */
+  icono?: NombreDeIcono;
 }
 
 /** El botón que deja todo como estaba. */
@@ -37,9 +39,17 @@ export function confirmar({
   alConfirmar,
   destructiva = false,
   cancelar = CANCELAR,
+  icono,
 }: Confirmacion): void {
-  Alert.alert(titulo, texto, [
-    { text: cancelar, style: 'cancel' },
-    destructiva ? { text: accion, style: 'destructive', onPress: alConfirmar } : { text: accion, onPress: alConfirmar },
-  ]);
+  DialogoDeLaApp.alert(
+    titulo,
+    texto,
+    [
+      { text: cancelar, style: 'cancel' },
+      destructiva
+        ? { text: accion, style: 'destructive', onPress: alConfirmar }
+        : { text: accion, onPress: alConfirmar },
+    ],
+    icono,
+  );
 }

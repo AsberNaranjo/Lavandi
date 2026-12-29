@@ -11,7 +11,7 @@
 //
 // No depende del perfil: se ve aunque no llegue. Si la lista no llega, "Intentar de nuevo" (UX-02).
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { MENSAJES } from '../acceso/mensajes';
 import { mensajeDeLaFalla } from '../cercanas/textos';
@@ -19,6 +19,7 @@ import type { Falla } from '../configuracion/api';
 import { useReintento } from '../configuracion/reintento';
 import { abrirCheckout } from '../pago/checkout';
 import { Boton } from '../piezas/Boton';
+import { DialogoDeLaApp } from '../piezas/dialogoDeLaApp';
 import { FallaConReintento } from '../piezas/FallaConReintento';
 import { MensajeDeError } from '../piezas/MensajeDeError';
 import { TituloDeSeccion } from '../piezas/TituloDeSeccion';
@@ -69,7 +70,7 @@ export function MetodosDePago() {
   }
 
   function pedirConfirmacion(tarjeta: TarjetaGuardada) {
-    Alert.alert(TEXTOS.confirmarQuitar, textoDeQuitar(tarjeta), [
+    DialogoDeLaApp.alert(TEXTOS.confirmarQuitar, textoDeQuitar(tarjeta), [
       { text: TEXTOS.cancelar, style: 'cancel' },
       { text: TEXTOS.quitar, style: 'destructive', onPress: () => void quitar(tarjeta) },
     ]);

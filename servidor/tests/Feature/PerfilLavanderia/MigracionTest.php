@@ -236,7 +236,7 @@ class MigracionTest extends TestCase
             [
                 ['codigo' => 'estandar', 'nombre' => 'Lavado estándar', 'activo' => true],
                 ['codigo' => 'planchado', 'nombre' => 'Lavado con planchado', 'activo' => true],
-                ['codigo' => 'seco', 'nombre' => 'Lavado en seco', 'activo' => true],
+                ['codigo' => 'seco', 'nombre' => 'Lavado en seco (tintorería)', 'activo' => true],
             ],
             DB::table('tipos_servicio')->orderBy('id_tipos_servicio')->get(['codigo', 'nombre', 'activo'])
                 ->map(fn (object $fila): array => (array) $fila)->all(),

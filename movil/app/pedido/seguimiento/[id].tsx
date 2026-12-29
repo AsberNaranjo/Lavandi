@@ -39,7 +39,7 @@ export default function Seguimiento() {
   const router = useRouter();
   const regresar = useRegresar('/inicio');
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { pedido, falla, ponerAlDia, consultarDeNuevo } = useSeguimiento(id);
+  const { pedido, falla, actualizadoEn, ponerAlDia, consultarDeNuevo } = useSeguimiento(id);
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS_DEL_SEGUIMIENTO.encabezado, alRegresar: regresar }}>
@@ -51,7 +51,12 @@ export default function Seguimiento() {
       ) : null}
       {pedido ? (
         <View style={estilos.detalle}>
-          <SeguimientoDelPedido folio={pedido.folio} lavanderia={pedido.lavanderia.nombre} pasos={pasosALaVista(pedido)} />
+          <SeguimientoDelPedido
+            folio={pedido.folio}
+            lavanderia={pedido.lavanderia.nombre}
+            pasos={pasosALaVista(pedido)}
+            actualizadoEn={actualizadoEn}
+          />
           <PedidoRechazado pedido={pedido} />
           {pedido.por_pagar ? (
             <PorPagarDelPedido pago={pedido.por_pagar} alPagar={() => router.push(rutaDelPago(pedido.id_publico))} />

@@ -42,10 +42,10 @@ export const TEXTOS_DEL_MONITOREO = {
 
 /**
  * Las DD que espera el pedido rechazado que sigue activo para saber qué pasa con él: el rechazo de la lavandería (DD-103)
- * y la política de cancelación (DD-016) (administracion-app-E66 y E80;
+ * (administracion-app-E66 y E80;
  * servidor/app/Http/Controllers/Api/Administracion/MonitoreoController.php:92).
  */
-export const DDS_DEL_RECHAZADO = ['DD-103', 'DD-016'] as const;
+export const DDS_DEL_RECHAZADO = ['DD-103'] as const;
 
 /** Cada cuánto se pone al día, con los segundos de la consulta periódica (ADR-0007): "se pone al día cada 30 s". */
 const SE_PONE_AL_DIA = `se pone al día cada ${CADA_CUANTO_SE_CONSULTA_MS / 1000} s`;
@@ -89,7 +89,7 @@ export function ahoraALas(hora: string): string {
 /**
  * Lo que lee el lector de pantalla en una fila del horario, en el orden de la vista: "Recolección de 09:00 a 10:00.
  * Pedido 7K2M9QXA, En proceso, Plaza de prueba Durango"; el que está para reasignar, con su marca: ", Para reasignar";
- * el rechazado sigue con la suya: ". Qué pasa con él: Por confirmar · DD-103, DD-016".
+ * el rechazado sigue con la suya: ". Qué pasa con él: Por confirmar · DD-103".
  */
 export function filaDelHorarioParaLeer(
   { folio, estado, plaza, para_reasignar: paraReasignar, ventana }: PedidoDelMonitoreo,

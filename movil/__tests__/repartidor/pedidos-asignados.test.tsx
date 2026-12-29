@@ -9,7 +9,7 @@
 // Se abre la app real con la sesión de una cuenta de repartidor activo, en iPhone y en Android, con el servidor simulado
 // con el contrato de GET /api/repartidor/pedidos (__tests__/apoyo/repartidor.ts). Quién asigna el pedido espera DD-014
 // (repartidor-E13): la oferta la siembra la prueba en el servidor, como la fábrica en las pruebas del servidor. El aviso
-// con la app cerrada espera DD-054 (repartidor-E14).
+// del pedido asignado lo prueba aviso-de-asignacion.test.tsx (repartidor-E14).
 import { router } from 'expo-router';
 import { act, screen, waitFor, within } from 'expo-router/testing-library';
 import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
@@ -153,7 +153,7 @@ describe('repartidor-E10: el repartidor ve sus pedidos asignados', () => {
     },
   );
 
-  test('repartidor-E10 — los pedidos van en el orden en que los da el servidor, de la recolección más próxima a la más lejana', async () => {
+  test('repartidor-E57 — lo nuevo va hasta arriba y lo demás, de la recolección más próxima a la más lejana', async () => {
     servidor().poner('listo', TERCERO);
     servidor().ofrecer(PRIMERO);
     servidor().poner('recolectado', SEGUNDO);
@@ -162,7 +162,7 @@ describe('repartidor-E10: el repartidor ve sus pedidos asignados', () => {
 
     await screen.findByTestId(`pedido-${SEGUNDO.id_publico}`);
     const folios = screen.getAllByText(/^Pedido /).map((texto) => texto.props.children);
-    expect(folios).toEqual(['Pedido 9PL4X7RB', 'Pedido 7KQ2M9XA', 'Pedido 3HT8W2QZ']);
+    expect(folios).toEqual(['Pedido 7KQ2M9XA', 'Pedido 3HT8W2QZ', 'Pedido 9PL4X7RB']);
   });
 
   // La insignia cuadrada es la de un estado operativo del módulo (canvas/PedidoRepartidor.dc.html): el que espera su

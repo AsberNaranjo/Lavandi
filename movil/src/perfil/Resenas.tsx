@@ -9,6 +9,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Enlace } from '../piezas/Enlace';
 import { TituloDeSeccion } from '../piezas/TituloDeSeccion';
+import { letra } from '../tema/letra';
 import { color, espaciado, radio, tipografia } from '../tema/theme';
 import type { Resena } from './api';
 import { estrellasALaVista, estrellasParaLeer, fechaDeLaResena, TEXTOS_DEL_PERFIL } from './textos';
@@ -32,9 +33,9 @@ export function Resenas({ resenas }: { resenas: Resena[] }) {
             <Text accessible accessibilityLabel={estrellasParaLeer(resena.estrellas)} style={estilos.estrellas}>
               {estrellasALaVista(resena.estrellas)}
             </Text>
-            <Text style={estilos.fecha}>{fechaDeLaResena(resena)}</Text>
+            <Text style={[estilos.fecha, letra('cuerpo', 'regular')]}>{fechaDeLaResena(resena)}</Text>
           </View>
-          {resena.comentario ? <Text style={estilos.comentario}>{resena.comentario}</Text> : null}
+          {resena.comentario ? <Text style={[estilos.comentario, letra('cuerpo', 'regular')]}>{resena.comentario}</Text> : null}
         </View>
       ))}
       {hayMas && !todas ? <Enlace texto={TEXTOS_DEL_PERFIL.verTodas} alTocar={() => setTodas(true)} /> : null}

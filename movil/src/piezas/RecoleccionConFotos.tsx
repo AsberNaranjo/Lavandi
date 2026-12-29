@@ -4,17 +4,18 @@
 // marcarlo, la pantalla regresa; si algo falla, las fotos se quedan y el mensaje lo dice: lo de las fotos, junto a ellas;
 // lo demás, arriba del botón. Si el pedido ya no espera Recolectado, lo dice y no ofrece tomar fotos.
 //
-// Los datos y el envío los da src/estados/useRecoleccionConFotos.ts. No es uno de los seis componentes del design
-// system: se arma con las piezas y los tokens (ADR-0013).
+// Los datos y el envío los da src/estados/useRecoleccionConFotos.ts. La entrega del repartidor la usa con sus textos
+// (C-305; repartidor-E45). No es uno de los seis componentes del design system: se arma con las piezas y los tokens
+// (ADR-0013).
 import { useState } from 'react';
 
 import {
   cuantasFotos,
-  faltanFotos,
-  fotoDeLaRecoleccion,
   quitarLaFoto,
   TEXTOS_DE_LA_RECOLECCION as TEXTOS,
+  TEXTOS_DEL_PASO_DE_RECOLECCION,
   type FotosDelPaso,
+  type TextosDelPaso,
 } from '../estados/fotosDeEvidencia';
 import { Boton } from './Boton';
 import { CampoDeFotos } from './CampoDeFotos';
@@ -30,6 +31,8 @@ interface Propiedades {
   recolectar: (fotos: string[]) => Promise<boolean>;
   /** Lo que pasa cuando el servidor lo marcó: la pantalla regresa a la lista. */
   alTerminar: () => void;
+  /** Los textos del paso; los de la recolección si no se dan. */
+  textos?: TextosDelPaso;
 }
 
 export function RecoleccionConFotos({
@@ -39,6 +42,7 @@ export function RecoleccionConFotos({
   errorGeneral,
   recolectar,
   alTerminar,
+  textos: delPaso = TEXTOS_DEL_PASO_DE_RECOLECCION,
 }: Propiedades) {
   const [fotos, setFotos] = useState<string[]>([]);
 
@@ -56,13 +60,13 @@ export function RecoleccionConFotos({
 
   return (
     <>
-      <Parrafo alineacion="inicio">{TEXTOS.paraQue}</Parrafo>
+      <Parrafo alineacion="inicio">{delPaso.paraQue}</Parrafo>
       <CampoDeFotos
         nombre="fotos"
         textos={{
-          titulo: TEXTOS.fotos,
+          titulo: delPaso.fotos,
           cuantas: cuantasFotos(fotosQuePide),
-          laFoto: fotoDeLaRecoleccion,
+          laFoto: delPaso.laFoto,
           quitar: TEXTOS.quitar,
           quitarLaFoto,
           tomarFoto: TEXTOS.tomarFoto,
@@ -78,7 +82,7 @@ export function RecoleccionConFotos({
       />
       <MensajeDeError texto={errorGeneral} />
       <Boton ocupado={enviando} deshabilitado={!completas} onPress={() => void terminar()}>
-        {completas ? TEXTOS.terminar : faltanFotos(fotosQuePide.minimo)}
+        {completas ? delPaso.terminar : delPaso.faltanFotos(fotosQuePide.minimo)}
       </Boton>
     </>
   );

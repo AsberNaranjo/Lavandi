@@ -14,6 +14,9 @@ export function rutaDeLaAsignacion(idPublico: string): Href {
   return { pathname: '/lavanderia/pedidos/asignacion/[id]', params: { id: idPublico } };
 }
 
+/** La asignación de varios pedidos a un repartidor (repartidor-E55). */
+export const RUTA_DE_LA_ASIGNACION_DE_VARIOS: Href = '/lavanderia/pedidos/asignacion/varios';
+
 /** El rechazo de un pedido, con su motivo obligatorio. */
 export function rutaDelRechazo(idPublico: string): Href {
   return { pathname: '/lavanderia/pedidos/rechazo/[id]', params: { id: idPublico } };

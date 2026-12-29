@@ -31,6 +31,7 @@ import { Boton } from '../src/piezas/Boton';
 import { BotonDeGoogle } from '../src/piezas/BotonDeGoogle';
 import { CampoDeTexto } from '../src/piezas/CampoDeTexto';
 import { Enlace } from '../src/piezas/Enlace';
+import { FallaConReintento } from '../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../src/piezas/MensajeDeError';
 import { Pantalla } from '../src/piezas/Pantalla';
 import { Presentacion } from '../src/piezas/Presentacion';
@@ -46,12 +47,13 @@ export default function Registro() {
   // "Regresar" y "¿Ya tienes cuenta? Inicia sesión" hacen lo mismo (C-236): vuelven al inicio de sesión que abrió el
   // registro y, si se abrió sin pantalla anterior, lo ponen en su lugar. Así la pila no crece al ir y venir.
   const regresar = useRegresar('/inicio-de-sesion');
-  const { enviando, errorGeneral, errorDe, entrarCon, entrarConGoogle } = useEntrada(CAMPOS_DEL_REGISTRO);
+  const { enviando, sinConexion, errorGeneral, errorDe, entrarCon, entrarConGoogle } = useEntrada(CAMPOS_DEL_REGISTRO);
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
 
   const conGoogle = googleDisponible();
+  const enviar = () => entrarCon(() => registrar({ nombre, correo, password }));
 
   return (
     <Pantalla desplazable encabezado={{ titulo: 'Crear cuenta', alRegresar: regresar }}>
@@ -96,8 +98,8 @@ export default function Registro() {
       />
       {/* Los dos enlaces legales en una línea, donde el mock pone la casilla. */}
       <EnlacesLegales enLinea />
-      <MensajeDeError texto={errorGeneral} />
-      <Boton ocupado={enviando} onPress={() => entrarCon(() => registrar({ nombre, correo, password }))}>
+      <FallaConReintento texto={errorGeneral} alReintentar={sinConexion ? enviar : undefined} />
+      <Boton ocupado={enviando} onPress={enviar}>
         Crear cuenta
       </Boton>
       <Enlace

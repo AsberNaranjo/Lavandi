@@ -10,6 +10,9 @@
 //
 // El registro del repartidor también abre su sesión al registrarse (repartidor-E01) y muestra más campos: los suyos se
 // le pasan a useEntrada, para que sus errores vayan junto a cada uno y no se repitan arriba del botón.
+//
+// Si no se pudo llegar al servidor, sinConexion lo dice y la pantalla ofrece "Intentar de nuevo" (registro-E38): manda
+// lo que esté escrito en ese momento. Con Google no: se vuelve a tocar su botón.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
@@ -33,6 +36,7 @@ export function useEntrada(campos: readonly string[] = CAMPOS) {
   const [falla, setFalla] = useState<Falla>();
   const [errorGeneral, setErrorGeneral] = useState<string>();
   const [enviando, setEnviando] = useState(false);
+  const [conGoogle, setConGoogle] = useState(false);
 
   function limpiar() {
     setFalla(undefined);
@@ -41,8 +45,9 @@ export function useEntrada(campos: readonly string[] = CAMPOS) {
   }
 
   /** Manda la petición; con la sesión nueva la guarda y entra al módulo de la cuenta. */
-  async function entrarCon(pedir: () => Promise<ResultadoDeEntrada<SesionNueva>>) {
+  async function entrarCon(pedir: () => Promise<ResultadoDeEntrada<SesionNueva>>, esConGoogle = false) {
     limpiar();
+    setConGoogle(esConGoogle);
     setEnviando(true);
     const resultado = await pedir();
     if (resultado.ok) {
@@ -82,11 +87,12 @@ export function useEntrada(campos: readonly string[] = CAMPOS) {
       setErrorGeneral(MENSAJES.google);
       return;
     }
-    await entrarCon(() => iniciarSesionConGoogle(google.idToken));
+    await entrarCon(() => iniciarSesionConGoogle(google.idToken), true);
   }
 
   return {
     enviando,
+    sinConexion: falla?.motivo === 'sin-conexion' && !conGoogle,
     errorGeneral: errorGeneral ?? aviso ?? undefined,
     errorDe: (campo: string) => errorDeCampo(falla, campo),
     entrarCon,

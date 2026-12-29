@@ -95,7 +95,8 @@ class CuentaDeDesarrolloTest extends TestCase
             $lavanderia = Lavanderia::query()->where('nombre', $nombre)->sole();
             $suyos = Repartidor::query()->where('id_lavanderias', $lavanderia->getKey())->get();
 
-            $this->assertCount(1, $suyos, $nombre);
+            $segundos = isset(RepartidorDeDesarrolloSeeder::SEGUNDOS_REPARTIDORES[$nombre]) ? 1 : 0;
+            $this->assertCount(1 + $segundos, $suyos, $nombre);
             $this->assertSame([Repartidor::ACTIVO, $lavanderia->id_plazas], [$suyos[0]->estado, $suyos[0]->id_plazas], $nombre);
         }
 

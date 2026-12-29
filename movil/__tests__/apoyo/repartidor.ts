@@ -80,6 +80,7 @@ export const MENSAJES_SIN_ACCESO = {
 export type CodigoOperativo =
   | 'confirmado'
   | 'aceptado'
+  | 'cancelado'
   | 'recolectado'
   | 'en_proceso'
   | 'listo'
@@ -95,6 +96,7 @@ export type EstadoDeLaOferta = 'ofrecido' | 'aceptado' | 'rechazado';
 export const NOMBRES: Record<CodigoOperativo, string> = {
   confirmado: 'Confirmado',
   aceptado: 'Confirmado',
+  cancelado: 'Cancelado',
   recolectado: 'Recolectado',
   en_proceso: 'En proceso',
   listo: 'Listo',
@@ -125,6 +127,12 @@ const SIGUIENTE: Partial<Record<CodigoOperativo, CodigoOperativo>> = {
  */
 export const FOTOS_DE_LA_RECOLECCION = { minimo: 1, maximo: 5 } as const;
 
+/**
+ * Cuántas fotos de la entrega pide Entregado, como las da el servidor con su configuración por omisión
+ * (servidor/config/fotos.php; C-305, repartidor-E45).
+ */
+export const FOTOS_DE_LA_ENTREGA = { minimo: 1, maximo: 3 } as const;
+
 /** Los de la lista: de confirmado a en_entrega. */
 const EN_CURSO: CodigoOperativo[] = ['confirmado', 'aceptado', 'recolectado', 'en_proceso', 'listo', 'en_entrega'];
 
@@ -150,6 +158,8 @@ export interface DatosDelPedido {
   fecha: string;
   hora_inicio: string;
   hora_fin: string;
+  /** Cuándo se le asignó; por omisión, el mismo momento para todos. */
+  ofrecido_en?: string;
   recogida: DireccionDePrueba;
   /** La entrega; sin entrega distinta, el servidor manda la misma de la recogida. */
   entrega: DireccionDePrueba;
@@ -251,7 +261,7 @@ export const AHORA = '2026-12-03T17:45:00Z';
 
 /**
  * El pedido en ese estado y con esa oferta, como sale en todas las respuestas de la API del repartidor. Recolectado
- * lleva cuántas fotos pide (repartidor-E33).
+ * y Entregado llevan cuántas fotos piden (repartidor-E33 y E45).
  */
 export function pedidoDelRepartidor(
   codigo: CodigoOperativo,
@@ -261,7 +271,12 @@ export function pedidoDelRepartidor(
   fotosDeLaRecoleccion: { minimo: number; maximo: number } = FOTOS_DE_LA_RECOLECCION,
 ) {
   const siguiente = oferta === 'aceptado' ? SIGUIENTE[codigo] : undefined;
-  const fotos = siguiente === 'recolectado' ? { fotos: { ...fotosDeLaRecoleccion } } : {};
+  const fotos =
+    siguiente === 'recolectado'
+      ? { fotos: { ...fotosDeLaRecoleccion } }
+      : siguiente === 'entregado'
+        ? { fotos: { ...FOTOS_DE_LA_ENTREGA } }
+        : {};
   return {
     id_publico: datos.id_publico,
     folio: datos.folio,
@@ -269,7 +284,7 @@ export function pedidoDelRepartidor(
     estado: { codigo, nombre: NOMBRES[codigo] },
     asignacion: {
       estado: oferta,
-      ofrecido_en: '2026-12-01T15:40:00Z',
+      ofrecido_en: datos.ofrecido_en ?? '2026-12-01T15:40:00Z',
       respondido_en: oferta === 'ofrecido' ? null : AHORA,
     },
     por_responder: oferta === 'ofrecido',
@@ -318,6 +333,8 @@ export interface EntregaDelHistorial {
   fecha: string;
   /** La que le dio el usuario a él por esa entrega (repartidor-E27); sin ella, null. */
   calificacion?: { estrellas: number; comentario: string | null } | null;
+  /** La tarifa que regía al aceptarlo, en pesos con dos decimales (repartidor-E26); sin tarifa, null (E46). */
+  monto_de_la_entrega?: unknown;
 }
 
 /** Las estadísticas como las da GET /api/repartidor/estadisticas; sin calificaciones, el promedio en null y 0. */
@@ -326,6 +343,10 @@ export interface EstadisticasDelRepartidorDePrueba {
   entregas_de_la_semana: number;
   calificacion_promedio?: number | null;
   numero_de_calificaciones?: number;
+  /** La suma de sus montos, desde su alta (repartidor-E29); undefined, para un servidor que no lo manda. */
+  ingreso_acumulado?: unknown;
+  /** Las entregas que quedaron sin monto (repartidor-E46). */
+  entregas_sin_monto?: unknown;
 }
 
 /** Los mensajes del registro (servidor/app/Http/Requests/RegistroDeRepartidorRequest.php), los de un dato que falta. */
@@ -355,6 +376,11 @@ export class ServidorDelRepartidor {
   historial: EntregaDelHistorial[] = [];
   /** Lo que da GET /api/repartidor/estadisticas. */
   estadisticas: EstadisticasDelRepartidorDePrueba = { entregas_del_dia: 0, entregas_de_la_semana: 0 };
+  /**
+   * Si es repartidor de una lavandería, como lo dicen el historial y las estadísticas (repartidor-E48); undefined, para
+   * un servidor que no lo manda.
+   */
+  deUnaLavanderia: unknown = false;
   /** Cuántas fotos de lo que recolecta pide Recolectado: las de la configuración del servidor (repartidor-E33). */
   fotosDeLaRecoleccion: { minimo: number; maximo: number } = { ...FOTOS_DE_LA_RECOLECCION };
   readonly fetch: jest.Mock;
@@ -499,10 +525,37 @@ export class ServidorDelRepartidor {
       return respuesta(200, { pedidos: enCurso.map((guardado) => this.comoSale(guardado)) });
     }
     if (metodo === 'GET' && ruta === '/repartidor/historial') {
-      return respuesta(200, { pedidos: this.historial.map((entrega) => ({ calificacion: null, ...entrega })) });
+      return respuesta(200, {
+        pedidos: this.historial.map((entrega) => ({ calificacion: null, monto_de_la_entrega: null, ...entrega })),
+        de_una_lavanderia: this.deUnaLavanderia,
+      });
     }
     if (metodo === 'GET' && ruta === '/repartidor/estadisticas') {
-      return respuesta(200, { calificacion_promedio: null, numero_de_calificaciones: 0, ...this.estadisticas });
+      return respuesta(200, {
+        calificacion_promedio: null,
+        numero_de_calificaciones: 0,
+        ingreso_acumulado: '0.00',
+        entregas_sin_monto: 0,
+        ...this.estadisticas,
+        de_una_lavanderia: this.deUnaLavanderia,
+      });
+    }
+    // Los que rechazó y los que su dueño canceló (repartidor-E56).
+    if (metodo === 'GET' && ruta === '/repartidor/pedidos/cerrados') {
+      const cerrados = [...this.pedidos.values()].filter(
+        ({ codigo, oferta }) => oferta === 'rechazado' || codigo === 'cancelado',
+      );
+      return respuesta(200, {
+        pedidos: cerrados.reverse().map((guardado) => ({
+          id_publico: guardado.datos.id_publico,
+          folio: guardado.datos.folio,
+          situacion: guardado.oferta === 'rechazado' ? 'rechazado' : 'cancelado',
+          motivo: guardado.motivo,
+          cerrado_en: AHORA,
+          ventana: this.comoSale(guardado).ventana,
+          lavanderia: { nombre: guardado.datos.lavanderia.nombre },
+        })),
+      });
     }
     const partes = /^\/repartidor\/pedidos\/([^/]+)(?:\/(aceptar|rechazar|estado))?$/.exec(ruta);
     if (!partes) {
@@ -563,16 +616,11 @@ export class ServidorDelRepartidor {
       return respuesta(409, { message: 'Ese no es el paso siguiente del pedido.', pedido: this.comoSale(guardado) });
     }
     guardado.codigo = estado;
-    if (esObjeto((cuerpo as Record<string, unknown>).foto)) {
-      guardado.evidencias = [...guardado.evidencias, { tipo: 'entrega', tomada_en: AHORA }];
-    }
-    // Las fotos de la recolección, una evidencia por foto, en el mismo cambio (repartidor-E34).
+    // Las fotos de la recolección o de la entrega, una evidencia por foto, en el mismo cambio (repartidor-E34 y E45).
     const fotos = (cuerpo as Record<string, unknown>).fotos;
     if (Array.isArray(fotos)) {
-      guardado.evidencias = [
-        ...guardado.evidencias,
-        ...fotos.map((): EvidenciaDePrueba => ({ tipo: 'recoleccion', tomada_en: AHORA })),
-      ];
+      const tipo = estado === 'entregado' ? 'entrega' : 'recoleccion';
+      guardado.evidencias = [...guardado.evidencias, ...fotos.map((): EvidenciaDePrueba => ({ tipo, tomada_en: AHORA }))];
     }
     return respuesta(200, { pedido: this.comoSale(guardado) });
   }
@@ -615,30 +663,29 @@ function motivoDe(cuerpo: unknown): string {
   return esObjeto(cuerpo) && typeof cuerpo.motivo === 'string' ? cuerpo.motivo.trim() : '';
 }
 
-// El estado tiene que ser uno de los tres botones; la foto de la entrega, siempre con Entregado y solo con él; las fotos
-// de la recolección, de una al máximo, siempre con Recolectado y solo con él
-// (servidor/app/Http/Requests/MarcarPedidoDelRepartidorRequest.php).
-function validarElBoton(cuerpo: unknown, maximoDeFotos: number) {
+// El estado tiene que ser uno de los tres botones; las fotos, de una al máximo del paso, siempre con Recolectado y con
+// Entregado, y solo con ellos (servidor/app/Http/Requests/MarcarPedidoDelRepartidorRequest.php).
+function validarElBoton(cuerpo: unknown, maximoAlRecolectar: number) {
   const estado = esObjeto(cuerpo) ? cuerpo.estado : undefined;
   if (typeof estado !== 'string' || !(estado in BOTONES)) {
     return error422('estado', 'Ese no es un botón del repartidor.');
   }
-  if (esObjeto(cuerpo) && esObjeto(cuerpo.foto) && estado !== 'entregado') {
-    return error422('foto', 'La foto de evidencia se toma al marcar Entregado.');
-  }
-  // La foto de la entrega es obligatoria (C-263; repartidor-E24).
-  if (estado === 'entregado' && !(esObjeto(cuerpo) && esObjeto(cuerpo.foto))) {
-    return error422('foto', 'Toma la foto de la entrega.');
-  }
   const fotos = esObjeto(cuerpo) ? cuerpo.fotos : undefined;
-  if (fotos !== undefined && estado !== 'recolectado') {
-    return error422('fotos', 'Las fotos de la recolección se toman al marcar Recolectado.');
+  const conFotos = estado === 'recolectado' || estado === 'entregado';
+  if (fotos !== undefined && !conFotos) {
+    return error422('fotos', 'Las fotos de evidencia se toman al marcar Recolectado o Entregado.');
   }
-  if (estado === 'recolectado' && (!Array.isArray(fotos) || fotos.length === 0 || !fotos.every(esObjeto))) {
-    return error422('fotos', 'Toma al menos una foto de lo que recolectas.');
+  if (!conFotos) {
+    return undefined;
   }
-  if (Array.isArray(fotos) && fotos.length > maximoDeFotos) {
-    return error422('fotos', `Puedes mandar hasta ${maximoDeFotos} fotos de lo que recolectas.`);
+  const alEntregar = estado === 'entregado';
+  const deQue = alEntregar ? 'de la entrega' : 'de lo que recolectas';
+  if (!Array.isArray(fotos) || fotos.length === 0 || !fotos.every(esObjeto)) {
+    return error422('fotos', `Toma al menos una foto ${deQue}.`);
+  }
+  const maximo = alEntregar ? FOTOS_DE_LA_ENTREGA.maximo : maximoAlRecolectar;
+  if (fotos.length > maximo) {
+    return error422('fotos', `Puedes mandar hasta ${maximo} fotos ${deQue}.`);
   }
   return undefined;
 }

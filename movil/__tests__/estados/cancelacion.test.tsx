@@ -8,18 +8,19 @@
 // - el pedido cancelado dice que lo está y cómo va la devolución de su pago, sin estado actual en el seguimiento (E20).
 //
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado con el
-// contrato de servidor/app/Http/Controllers/Api/CancelacionesController.php. En Jest no hay diálogo del sistema: aquí se
+// contrato de servidor/app/Http/Controllers/Api/CancelacionesController.php. En Jest no hay diálogo de la app: aquí se
 // guarda el de la cancelación y la persona toca el botón que diga la prueba.
 import path from 'node:path';
 
 import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Platform, type AlertButton } from 'react-native';
+import { Platform } from 'react-native';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken } from '../../src/sesion/almacen';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -158,7 +159,7 @@ beforeEach(() => {
   servidor();
   dialogos = [];
   respuesta = 'confirmar';
-  jest.spyOn(Alert, 'alert').mockImplementation((titulo, texto, botones: AlertButton[] = []) => {
+  jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation((titulo, texto, botones: BotonDelDialogo[] = []) => {
     dialogos.push({ titulo: titulo ?? '', texto: texto ?? undefined, botones: botones.map((boton) => boton.text) });
     const tocado =
       respuesta === 'conservar'
@@ -195,8 +196,8 @@ describe('estados-E31: "Cancelar pedido" en el detalle, con la regla', () => {
         {
           titulo: '¿Cancelar tu pedido?',
           texto:
-            'Puedes cancelarlo hasta las 10:30. Te devolvemos tu pago: si pagaste con tarjeta, a esa misma tarjeta; si ' +
-            'pagaste en efectivo en OXXO, por medio de soporte. Ya cancelado, no se puede deshacer.',
+            'Puedes cancelarlo hasta el jueves 3 de diciembre a las 10:30. Te devolvemos tu pago: si pagaste con tarjeta, a ' +
+            'esa misma tarjeta; si pagaste en efectivo en OXXO, por medio de soporte. Ya cancelado, no se puede deshacer.',
           botones: ['No, conservarlo', 'Sí, cancelar'],
         },
       ]);

@@ -1,7 +1,7 @@
 // Apoyo de las pruebas del tablero del inicio de la administración (P7-01 a P7-05 de la Propuesta 7; C-249;
 // openspec/changes/administracion-en-la-app, design.md, sección 5, "El tablero del inicio"; administracion-app-E03 y
 // E64 a E73). No es una prueba: Jest no lo corre como tal (testPathIgnorePatterns en package.json). Es el manejador que
-// la prueba registra en el servidor simulado de la administración (__tests__/apoyo/administracion.ts) para las siete
+// la prueba registra en el servidor simulado de la administración (__tests__/apoyo/administracion.ts) para las ocho
 // rutas que pide el tablero, cada una con el contrato del comentario de su controlador
 // (servidor/app/Http/Controllers/Api/Administracion/):
 //
@@ -9,6 +9,7 @@
 // - GET /administracion/ingresos, sin parámetros: el mes en curso hasta hoy, por día (IngresosController);
 // - GET /administracion/indicadores/operaciones?granularidad=mes: el mes en curso, con su periodo anterior
 //   (IndicadoresController.php:81);
+// - GET /administracion/indicadores/usuarios?granularidad=mes: las personas del mes en curso (administracion-app-E74);
 // - GET /administracion/repartidores, GET /administracion/lavanderias (sin búsqueda) y GET /administracion/comisiones;
 // - GET /administracion/reembolsos: los que la pasarela no devolvió (ReembolsosController; pago-E27). Los datos de P7-01
 //   no traen ninguno: el renglón no sale.
@@ -33,11 +34,12 @@ import { type ReembolsoComoSale } from './reembolsos';
 import { enLaLista, SIETE_REPARTIDORES, type RepartidorGuardado } from './repartidores';
 import { INGRESOS_DE_NOVIEMBRE, type IngresosDeLaRespuesta } from './reportes-financieros';
 
-/** Las siete rutas del tablero, como las pide la app, en el orden en que las pide (design.md, sección 5). */
+/** Las ocho rutas del tablero, como las pide la app, en el orden en que las pide (design.md, sección 5). */
 export const RUTAS_DEL_TABLERO = {
   monitoreo: '/administracion/monitoreo',
   ingresos: '/administracion/ingresos',
   operaciones: '/administracion/indicadores/operaciones?granularidad=mes',
+  usuarios: '/administracion/indicadores/usuarios?granularidad=mes',
   repartidores: '/administracion/repartidores',
   lavanderias: '/administracion/lavanderias',
   comisiones: '/administracion/comisiones',
@@ -52,6 +54,12 @@ export const PARTES_DEL_TABLERO = Object.keys(RUTAS_DEL_TABLERO) as ParteDelTabl
 export const PETICIONES_DEL_TABLERO: readonly string[] = PARTES_DEL_TABLERO.map(
   (parte) => `GET ${RUTAS_DEL_TABLERO[parte]}`,
 );
+
+/** De lo anterior, lo que es de los indicadores, como lo da consultasDeLosIndicadores() de ./indicadores.ts. */
+export const INDICADORES_DEL_TABLERO = [
+  { categoria: 'operaciones', filtros: { granularidad: 'mes' } },
+  { categoria: 'usuarios', filtros: { granularidad: 'mes' } },
+] as const;
 
 /**
  * El nombre accesible de una tarjeta del mosaico: el de su sección, o el de su sección con su renglón de estado
@@ -94,22 +102,50 @@ export function pedidosDelMes(
   };
 }
 
+/** Los usuarios activos de F-I03 de un mes, por mes, como los da GET indicadores/usuarios (administracion-app-E74). */
+export function usuariosDelMes(
+  personas: number,
+  { inicio, periodo, hasta } = { inicio: '2026-11-01', periodo: 'noviembre 2026', hasta: '2026-11-30' },
+) {
+  const { rango, refresco } = pedidosDelMes(0, 0, { inicio, periodo, periodoAnterior: '', hasta });
+  return {
+    categoria: 'usuarios',
+    rango,
+    refresco,
+    indicadores: {
+      usuarios_activos: { periodos: [{ inicio, periodo, personas }] },
+      vuelven_a_pedir: { meses: [{ inicio, mes: periodo, con_primer_pedido: 0, porcentaje: null }] },
+      monto_promedio: {
+        promedio: null,
+        promedio_texto: null,
+        promedio_anterior: null,
+        promedio_anterior_texto: null,
+        diferencia: null,
+        tendencia: null,
+        tendencia_texto: null,
+      },
+    },
+  };
+}
+
 /** Lo que guarda el servidor simulado para el tablero, con lo que responde cada ruta. */
 export interface DatosDelTablero {
   pedidos: readonly PedidoGuardado[];
   ingresos: IngresosDeLaRespuesta;
   operaciones: ReturnType<typeof pedidosDelMes>;
+  usuarios: ReturnType<typeof usuariosDelMes>;
   repartidores: readonly RepartidorGuardado[];
   lavanderias: readonly LavanderiaDelServidor[];
   comisiones: ComisionesGuardadas;
   reembolsos: readonly ReembolsoComoSale[];
 }
 
-/** Los datos de P7-01 (NOTAS.md, «Datos de prueba»). */
+/** Los datos de P7-01 (NOTAS.md, «Datos de prueba»). Los usuarios activos no están en la maqueta: son de prueba. */
 export const DATOS_DE_P7_01: DatosDelTablero = {
   pedidos: RECOLECCIONES_DE_P7_10,
   ingresos: INGRESOS_DE_NOVIEMBRE,
   operaciones: pedidosDelMes(31, 24),
+  usuarios: usuariosDelMes(18),
   repartidores: SIETE_REPARTIDORES,
   lavanderias: CON_SU_ESTADO,
   comisiones: UNA_SIN_COMISION,
@@ -119,7 +155,7 @@ export const DATOS_DE_P7_01: DatosDelTablero = {
 /** Cómo falla una ruta: con el estado que responde el servidor, o sin llegar a él. */
 export type FallaDeLaRuta = 500 | 401 | 'sin-conexion';
 
-/** Las siete rutas del tablero en el servidor simulado, con lo que la app les pidió. */
+/** Las ocho rutas del tablero en el servidor simulado, con lo que la app les pidió. */
 export class TableroDelServidor {
   datos: DatosDelTablero;
   private readonly fallas = new Map<ParteDelTablero, FallaDeLaRuta>();
@@ -170,7 +206,7 @@ export class TableroDelServidor {
     return this.pedidas().filter((peticion) => peticion === `GET ${RUTAS_DEL_TABLERO[parte]}`).length;
   }
 
-  /** Lo que la app pidió a las siete rutas del tablero, en orden: "GET <ruta>". */
+  /** Lo que la app pidió a las ocho rutas del tablero, en orden: "GET <ruta>". */
   pedidas(): string[] {
     const rutas: readonly string[] = Object.values(RUTAS_DEL_TABLERO);
     return this.servidor
@@ -179,7 +215,7 @@ export class TableroDelServidor {
       .map(({ ruta }) => `GET ${ruta}`);
   }
 
-  /** Contesta las siete rutas del tablero; lo demás, undefined. */
+  /** Contesta las ocho rutas del tablero; lo demás, undefined. */
   readonly manejador = ({ metodo, ruta }: Peticion): unknown => {
     const parte = PARTES_DEL_TABLERO.find((una) => RUTAS_DEL_TABLERO[una] === ruta);
     if (metodo !== 'GET' || parte === undefined) {
@@ -204,7 +240,7 @@ export class TableroDelServidor {
   }
 
   private cuerpo(parte: ParteDelTablero): unknown {
-    const { pedidos, ingresos, operaciones, repartidores, lavanderias, comisiones, reembolsos } = this.datos;
+    const { pedidos, ingresos, operaciones, usuarios, repartidores, lavanderias, comisiones, reembolsos } = this.datos;
     switch (parte) {
       case 'monitoreo': {
         // Como el servidor: solo los activos, nunca el entregado.
@@ -219,6 +255,8 @@ export class TableroDelServidor {
         return ingresos;
       case 'operaciones':
         return operaciones;
+      case 'usuarios':
+        return usuarios;
       case 'repartidores':
         return { repartidores: repartidores.map(enLaLista) };
       case 'lavanderias':
@@ -242,7 +280,7 @@ export class TableroDelServidor {
 }
 
 /**
- * Prepara cada prueba del archivo con las siete rutas del tablero en el servidor simulado de la administración, ya
+ * Prepara cada prueba del archivo con las ocho rutas del tablero en el servidor simulado de la administración, ya
  * registradas en él, con los datos de P7-01 o los que se le den. Devuelve las de la prueba en curso. Va después de
  * usarElServidorDeLaAdministracion().
  */

@@ -44,21 +44,39 @@ Questions). Las piezas siguen a sus ADRs:
      cuando la nueva ya quedó guardada. La validación corre antes de guardar nada: un archivo rechazado no llega al
      almacenamiento y la anterior sigue (E04).
 2. **Borrado de la cuenta (ADR-0005).** Revoca todos los tokens de Sanctum de la cuenta y deja de aceptar su inicio de
-   sesión por cualquiera de los tres caminos. Qué pasa con los datos queda en E16.
-   - **La opción mínima que tomó E15, sin decidir DD-109** (tarea 1.5, Claude por delegación de Arthur, C-236). La
-     cuenta se borra en suave, con `usuarios.deleted_at`, que ya existía (`modelo-de-datos.md`, "Borrado suave" en
-     cuentas; ADR-0016, regla 6). En una transacción se revocan todos sus tokens y se marca borrada
-     (`App\Identidad\BorradoDeCuenta`). No hizo falta código nuevo para el rechazo: el inicio de sesión con correo no
-     encuentra cuentas borradas (registro-E08), la entrada con Google ya rechazaba la cuenta borrada sin crear otra
-     (registro-E16), y el broker de la recuperación tampoco la encuentra, así que no le manda enlace.
-   - **Lo que no se tocó, a propósito:** los datos quedan como están. El nombre, el correo, el teléfono, la foto, las
-     direcciones, los pedidos y los reportes siguen en la base, y un pedido en curso sigue su curso. El
-     correo sigue ocupado, porque el único de `lower(correo)` incluye las cuentas borradas (registro-E02). Todo eso es
-     DD-109 (perfil-usuario-E16): cuando responda, se borra, se anonimiza o se conserva en una tarea y una migración
-     hacia adelante, sin rehacer E15. El borrado suave no rompe ninguna llave: las de pedidos, direcciones y reportes
-     son `ON DELETE RESTRICT`, y la fila de `usuarios` sigue ahí.
-   - **Apple:** la entrada con Apple no existe todavía (DD-069). Cuando llegue, rechaza la cuenta borrada como las
-     otras dos.
+   sesión por cualquiera de los tres caminos. Desde el 2026-12-19, además, elimina los datos de la persona (E16).
+   - **Lo que tomó E15 primero, sin decidir DD-109** (tarea 1.5, Claude por delegación de Arthur, C-236): la cuenta se
+     borraba en suave, con `usuarios.deleted_at`, y sus datos quedaban como estaban. Quedó superado por la tarea 3.4.
+   - **Eliminación completa al pedir la baja** (tarea 3.4; C-313, decisión de Arthur: "sería una eliminación completa
+     para que no quede como un soft delete, siempre y cuando soliciten dar de baja la cuenta; si no, solo sería
+     soft delete"). Qué pasa con los pedidos, y que un pedido en curso detenga la baja, es la lectura provisional de
+     DD-156, recomendación de Claude, que sigue abierta y que conviene que confirme EL CLIENTE, responsable de los datos
+     (`NSV-2026-001-v8.pdf:10:Cláusula X`). `App\Identidad\BorradoDeCuenta`, tabla por tabla:
+
+     | Tabla | Qué pasa |
+     |---|---|
+     | `usuarios` | La fila se queda, porque pedidos, pagos y bitácora la necesitan (`ON DELETE RESTRICT`). `nombre`, `password`, `telefono` y `foto_ruta` quedan vacías, el archivo de la foto se borra, el correo pasa a `borrada-<id_publico>@cuenta.invalid` (dominio reservado, RFC 2606) y se marca `deleted_at`. Su correo queda libre (E22) |
+     | `rol_usuario`, `actividad_usuarios` | Se quedan: no dicen nada de la persona y los indicadores no cambian |
+     | `cuentas_externas`, `personal_access_tokens`, `dispositivos`, `sessions`, `password_reset_tokens`, `notifications` | Se borran sus filas |
+     | `clientes_pasarela` | Se borra el cliente en la pasarela, con sus tarjetas (`Pasarela::borrarCliente`; en Stripe, `DELETE /v1/customers/{id}`), y después su fila |
+     | `direcciones` | Quedan vacíos `alias`, `calle`, los números y `referencias`; se quedan la colonia, el código postal, el municipio, la plaza y el punto redondeado a tres decimales (unos 100 metros, para el mapa de calor), y se marcan borradas |
+     | `pedido_direcciones` | Lo mismo que `direcciones`, en las copias de todos sus pedidos |
+     | `calificaciones` | Se borra el comentario; las estrellas se quedan, para el promedio de la lavandería |
+     | `reportes_soporte` | El mensaje se reemplaza por "Se eliminó a petición de la persona, al borrar su cuenta."; el reporte se queda para el seguimiento del panel |
+     | `pedidos`, `pagos`, `reembolsos`, `pedido_eventos`, `evidencias` | No se tocan: folio, montos, fechas, estado y lavandería siguen iguales para el historial de la lavandería, los reportes, los indicadores y la conciliación. Las fotos de evidencia son de la entrega |
+
+   - **Cuándo no se puede (409, sin borrar nada):** la cuenta tiene otro rol además del de usuario, porque detrás hay una
+     lavandería, entregas o cuentas que dependen de ella, y su baja la hace la administración (E23;
+     `Autorizacion::puedeDarseDeBajaDesdeLaApp`); tiene un pedido pagado que no se ha entregado, cancelado ni rechazado
+     (E21); o tiene un pago en proceso de un pedido por pagar que todavía se puede pagar (E21; `App\Pedidos\PagoPendiente`):
+     si se acreditara después de la baja, la lavandería recibiría un pedido sin dirección completa. Un pedido por pagar
+     sin pago en proceso, o cuya hora de recolección ya pasó, no detiene la baja.
+   - **La pasarela va primero, dentro de la transacción,** con la fila de la cuenta bloqueada y las reglas comprobadas
+     otra vez: si no responde, se responde 503 y no se borra nada; si borra el cliente y después algo falla, la base
+     regresa todo, y reintentar funciona porque un cliente que la pasarela ya no tiene cuenta como borrado (404 de
+     Stripe). Así nunca queda una cuenta borrada con su cliente y sus tarjetas vivos en la pasarela.
+   - **Apple:** la entrada con Apple no existe todavía (DD-069). Cuando llegue, la baja borra también su liga en
+     `cuentas_externas`, como la de Google.
 3. **Reporte.** Se guarda en `api`, en la tabla `reportes_soporte`. Quien lo reciba al final, la administración o un
    correo de EL CLIENTE (E14), lo leerá de ahí; guardarlo es necesario con cualquiera de las dos respuestas.
    - La plaza sigue la decisión 27 (Open Questions) y la resuelve `App\Soporte\RecepcionDeReporte`. Qué pedidos y qué
@@ -107,8 +125,7 @@ Questions). Las piezas siguen a sus ADRs:
      no existe: ADR-0019, decisión 3) y después le pide a la pasarela que la quite (en Stripe, `detach`, para siempre).
    - **El efectivo en OXXO no se guarda:** es un pago en tienda, con su propia referencia en cada pedido. La sección lo
      dice.
-   - **Lo que queda fuera:** al borrar la cuenta (E15), su cliente en la pasarela y sus tarjetas no se borran: es parte
-     de qué pasa con los datos de la cuenta borrada (E16, DD-109).
+   - **Al borrar la cuenta** (E16), su cliente en la pasarela se borra con sus tarjetas (decisión 2).
 
 ## Tablas y migración
 
@@ -144,11 +161,15 @@ cambio lleva el trigger `impedir_cambio()`, que es solo de `pedidos`, `pedido_ev
 
 | Tabla | Para qué | La crea |
 |---|---|---|
-| `usuarios` | Cambiar `nombre` y `foto_ruta` (E01 a E04); borrar la cuenta con el borrado suave `deleted_at` (E15) | `registro-e-inicio-de-sesion` |
-| `cuentas_externas` | Rechazar la entrada con Google o Apple de una cuenta borrada (E15) | `registro-e-inicio-de-sesion` |
+| `usuarios` | Cambiar `nombre` y `foto_ruta` (E01 a E04); al borrar la cuenta, vaciar sus datos, cambiar el correo y marcar `deleted_at` (E15, E16) | `registro-e-inicio-de-sesion` |
+| `cuentas_externas` | Borrar la liga con Google o Apple de la cuenta borrada (E15, E16) | `registro-e-inicio-de-sesion` |
 | `personal_access_tokens` | Revocar los tokens de Sanctum al borrar la cuenta (E15). Es del framework | `base-tecnica` |
-| `direcciones` | Mostrar solo las direcciones del usuario (E05), sin escribirlas | `direcciones` |
-| `pedidos` | Ligar el reporte a un pedido propio y rechazar uno ajeno (E11, E13), sin escribirlo | `resumen-y-confirmacion` |
+| `direcciones` | Mostrar solo las direcciones del usuario (E05); al borrar la cuenta, vaciar lo que señala la casa, redondear el punto y marcarlas borradas (E16) | `direcciones` |
+| `pedidos` | Ligar el reporte a un pedido propio y rechazar uno ajeno (E11, E13), sin escribirlo; leer si hay uno en curso antes de borrar la cuenta (E21) | `resumen-y-confirmacion` |
+| `pedido_direcciones` | Al borrar la cuenta, vaciar lo que señala la casa en las copias y redondear el punto (E16) | `resumen-y-confirmacion` |
+| `calificaciones` | Al borrar la cuenta, vaciar el comentario (E16) | `perfil-de-lavanderia` |
+| `pagos` | Leer si hay un pago en proceso antes de borrar la cuenta (E21), sin escribirlo | `pago` |
+| `dispositivos`, `sessions`, `password_reset_tokens`, `notifications` | Borrar las filas de la cuenta al borrarla (E16). Las tres últimas son del framework | `avisos`, `base-tecnica` |
 
 **Crea `clientes_pasarela`** (perfil-usuario-E07; tarea 3.0, 2026-12-15, migración
 `2026_12_15_670000_crear_clientes_pasarela`), en lugar de `metodos_pago_guardados`, que no nace (decisión 6):

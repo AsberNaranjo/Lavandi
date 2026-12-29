@@ -131,6 +131,16 @@ class Lavanderia extends Modelo
     }
 
     /**
+     * Los días de asueto que decidió abrir (C-310; agenda-E15). Los demás días de asueto, cerrada.
+     *
+     * @return HasMany<LavanderiaAsuetoAbierto, $this>
+     */
+    public function asuetosAbiertos(): HasMany
+    {
+        return $this->hasMany(LavanderiaAsuetoAbierto::class, 'id_lavanderias');
+    }
+
+    /**
      * @return HasMany<LavanderiaFoto, $this>
      */
     public function fotos(): HasMany

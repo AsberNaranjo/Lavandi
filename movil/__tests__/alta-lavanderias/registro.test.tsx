@@ -337,6 +337,14 @@ describe('alta-lavanderias-E03: el registro en la app', () => {
       },
     );
 
+    test('alta-lavanderias-E39 — el registro dice qué foto tomar y que las demás van en el perfil', async () => {
+      await abrirElRegistro('ios');
+
+      expect(within(screen.getByTestId('campo-foto')).getByText(
+        'Que se vea la fachada. Después, en tu perfil, puedes agregar el interior y tus equipos.',
+      )).toBeOnTheScreen();
+    });
+
     test('alta-lavanderias-E03 — si la persona cierra la cámara sin tomar la foto, no cambia nada', async () => {
       await abrirElRegistro('ios');
 
@@ -360,26 +368,26 @@ describe('alta-lavanderias-E03: el registro en la app', () => {
       expect(screen.queryByLabelText('Foto de la lavandería')).not.toBeOnTheScreen();
     });
 
-    test('alta-lavanderias-E03 y E07 — los servicios son los tres del contrato, cada uno con su precio por kilo, también el lavado en seco', async () => {
+    test('alta-lavanderias-E03, E07 y perfil-lavanderia-E19 — los servicios son los tres del contrato, cada uno con su precio por kilo, también el lavado en seco (tintorería)', async () => {
       await abrirElRegistro('ios');
 
       expect(screen.getByRole('switch', { name: 'Lavado estándar' })).toBeOnTheScreen();
       expect(screen.getByRole('switch', { name: 'Lavado con planchado' })).toBeOnTheScreen();
-      expect(screen.getByRole('switch', { name: 'Lavado en seco' })).toBeOnTheScreen();
+      expect(screen.getByRole('switch', { name: 'Lavado en seco (tintorería)' })).toBeOnTheScreen();
       // El precio se pide al ofrecer el servicio.
       expect(screen.queryByLabelText('Precio por kilo de lavado estándar')).not.toBeOnTheScreen();
-      expect(screen.queryByLabelText('Precio por kilo de lavado en seco')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Precio por kilo de lavado en seco (tintorería)')).not.toBeOnTheScreen();
       await marcar('Lavado estándar');
-      await marcar('Lavado en seco');
+      await marcar('Lavado en seco (tintorería)');
       expect(screen.getByLabelText('Precio por kilo de lavado estándar')).toBeOnTheScreen();
-      expect(screen.getByLabelText('Precio por kilo de lavado en seco')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Precio por kilo de lavado en seco (tintorería)')).toBeOnTheScreen();
     });
 
     test('alta-lavanderias-E07 — el lavado en seco se manda con su precio por kilo, después de los otros dos', async () => {
       await abrirElRegistro('android');
       await llenarLosDatos();
-      await marcar('Lavado en seco');
-      await escribir('Precio por kilo de lavado en seco', '30');
+      await marcar('Lavado en seco (tintorería)');
+      await escribir('Precio por kilo de lavado en seco (tintorería)', '30');
       await tomarLaFoto();
       await enviar();
 

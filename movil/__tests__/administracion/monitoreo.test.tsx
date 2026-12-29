@@ -3,8 +3,8 @@
 // se pone al día solo), con E03 (cada entrada abre su pantalla dentro de la app) y E05 (el 401 en cada pantalla); y,
 // del requisito del tablero, administracion-app-E80 (el monitoreo con la Propuesta 7: el resumen por estado y por plaza
 // y las recolecciones como horario). Tareas 10.1 y 24.10 de openspec/changes/administracion-en-la-app/tasks.md. El mapa
-// de cada teléfono (E30) está en mapa-del-monitoreo.test.tsx; el pedido cancelado (E31) espera DD-016. Al final, sin
-// escenario propio, lo que la pantalla hace como la imagen 05 de la Propuesta 06 y como el mapa del panel.
+// de cada teléfono (E30) está en mapa-del-monitoreo.test.tsx; el pedido cancelado (E31) deja de venir en la respuesta, y lo
+// prueba MonitoreoTest en el servidor. Al final, sin escenario propio, lo que la pantalla hace como la imagen 05 de la Propuesta 06 y como el mapa del panel.
 //
 // El Módulo D #4 pide la "Vista en tiempo real de todos los pedidos activos con mapa" (NSV-2026-001-v8.pdf:19:ANEXO A,
 // Sección A.3). Arthur decidió que la administración la tiene en la app (C-247); cómo, lo decide ADR-0022 (decisiones 9,

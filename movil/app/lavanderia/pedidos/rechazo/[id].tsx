@@ -6,7 +6,9 @@
 //
 // La composición es la de la imagen b02-rechazo de la Propuesta 04: el título "Rechazar pedido", el pedido, el motivo y
 // el botón. "Volver" es el "Regresar" del encabezado, como en las demás pantallas. Qué pasa después con el pedido, el
-// cobro y lo que ve el usuario espera DD-016, DD-012 y DD-103 (pedidos-lavanderia-E14).
+// cobro y lo que ve el usuario espera DD-016, DD-012 y DD-103 (pedidos-lavanderia-E14). En una tableta (600 dp o más), el
+// pedido va a la izquierda y el motivo con su botón a la derecha; en un celular, uno debajo del otro
+// (pedidos-lavanderia-E20 y E21; C-314 y C-318).
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -18,6 +20,7 @@ import { Boton } from '../../../../src/piezas/Boton';
 import { CampoDeTexto } from '../../../../src/piezas/CampoDeTexto';
 import { MensajeDeError } from '../../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../../src/piezas/Pantalla';
+import { ParDeColumnas } from '../../../../src/piezas/ParDeColumnas';
 import { TarjetaDePedidoDeLavanderia } from '../../../../src/piezas/TarjetaDePedidoDeLavanderia';
 
 export default function RechazoDelPedido() {
@@ -34,19 +37,25 @@ export default function RechazoDelPedido() {
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.tituloDelRechazo, alRegresar: regresar }}>
-      {pedido ? <TarjetaDePedidoDeLavanderia pedido={pedido} /> : null}
-      <CampoDeTexto
-        nombre="motivo"
-        etiqueta={TEXTOS.motivo}
-        valor={motivo}
-        alCambiar={setMotivo}
-        error={errorDelMotivo}
-        multilinea
+      <ParDeColumnas
+        izquierda={pedido ? <TarjetaDePedidoDeLavanderia pedido={pedido} /> : null}
+        derecha={
+          <>
+            <CampoDeTexto
+              nombre="motivo"
+              etiqueta={TEXTOS.motivo}
+              valor={motivo}
+              alCambiar={setMotivo}
+              error={errorDelMotivo}
+              multilinea
+            />
+            <MensajeDeError texto={errorGeneral} />
+            <Boton ocupado={enviando} deshabilitado={!hayMotivo(motivo)} onPress={() => void confirmar()}>
+              {hayMotivo(motivo) ? TEXTOS.rechazarPedido : TEXTOS.escribeElMotivo}
+            </Boton>
+          </>
+        }
       />
-      <MensajeDeError texto={errorGeneral} />
-      <Boton ocupado={enviando} deshabilitado={!hayMotivo(motivo)} onPress={() => void confirmar()}>
-        {hayMotivo(motivo) ? TEXTOS.rechazarPedido : TEXTOS.escribeElMotivo}
-      </Boton>
     </Pantalla>
   );
 }

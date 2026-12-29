@@ -46,14 +46,14 @@ use Tests\TestCase;
  * (administracion-app-E69; adenda del 2026-11-26 de ADR-0022, decisión 5): salen de la misma lista que decide qué pedidos
  * están activos, Pedido::ESTADOS_ACTIVOS_DEL_MONITOREO, y sus nombres, de NombresDelEstado.
  *
- * El pedido cancelado, administracion-app-E31, espera DD-016 y BR-22: no se prueba aquí.
+ * El pedido cancelado sale de la lista y del mapa (administracion-app-E31; C-259 y C-289, que cierran DD-016).
  *
  * Las plazas de prueba tienen su zona en el cuadrado de un grado con su esquina suroeste en (-120, 10) y en (-118, 10).
  * Todo es ficticio y está en el océano Pacífico.
  *
- * Escenarios: administracion-app-E28, administracion-app-E69, administracion-app-E11, administracion-app-E06 y
- * administracion-app-E07 · Spec: openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md ·
- * Tareas 9.1 y 23.1
+ * Escenarios: administracion-app-E28, administracion-app-E31, administracion-app-E69, administracion-app-E11,
+ * administracion-app-E06 y administracion-app-E07 · Spec: openspec/changes/administracion-en-la-app/specs/administracion-en-la-app/spec.md ·
+ * Tareas 9.1, 21.11 y 23.1
  */
 class MonitoreoTest extends TestCase
 {
@@ -311,6 +311,25 @@ class MonitoreoTest extends TestCase
             app(MarcadoresDelMonitoreo::class)->deLosPedidos($autorizacion->pedidosActivosDelPanel($administracion)),
             $respuesta->json('marcadores'),
         );
+    }
+
+    #[TestDox('administracion-app-E31: un pedido activo en el monitoreo de la app deja de aparecer en la lista y en el mapa cuando el usuario lo cancela; el otro se queda')]
+    public function test_administracion_app_e31_el_pedido_cancelado_sale_de_la_lista_y_del_mapa(): void
+    {
+        $sigue = $this->pedidoConfirmadoDe($this->cuentaDeUsuario());
+        $cancelado = $this->pedidoConfirmadoDe($this->cuentaDeUsuario());
+        $administracion = $this->cuentaDeAdministracion();
+
+        $antes = $this->monitoreoDe($administracion)->assertOk();
+        $this->assertEqualsCanonicalizing([$sigue->id_publico, $cancelado->id_publico], $antes->json('pedidos.*.id_publico'));
+        $this->assertContains($cancelado->folio, $antes->json('marcadores.*.folio'));
+
+        $this->cancelarComoElUsuario($cancelado->usuario, $cancelado->id_publico)->assertOk();
+
+        $despues = $this->monitoreoDe($administracion)->assertOk();
+        $this->assertSame([$sigue->id_publico], $despues->json('pedidos.*.id_publico'));
+        $this->assertSame([$sigue->folio], array_values(array_unique($despues->json('marcadores.*.folio'))));
+        $this->assertStringNotContainsString($cancelado->folio, $despues->getContent());
     }
 
     #[TestDox('administracion-app-E28 y administracion-app-E69: sin pedidos activos, la lista y los marcadores llegan vacíos, y los estados activos llegan igual')]

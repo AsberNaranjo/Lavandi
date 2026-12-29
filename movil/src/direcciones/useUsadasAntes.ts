@@ -2,9 +2,10 @@
 // Las pide al servidor con la sesión al abrirse la pantalla, así que siguen ahí después de cerrar y abrir la app. Con la
 // lavandería del pedido, cada una dice si sirve para ella. Traen su punto guardado: elegirlas no geocodifica
 // (direcciones-E07).
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { Falla } from '../configuracion/api';
+import { useReintento, type ConReintento } from '../configuracion/reintento';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 import { consultarUsadasAntes, type UsadaAntes } from './api';
 
@@ -14,9 +15,10 @@ export type EstadoDeLasUsadasAntes =
   | { fase: 'listas'; usadas: UsadaAntes[] }
   | { fase: 'error'; falla: Falla };
 
-export function useUsadasAntes(lavanderia?: string): EstadoDeLasUsadasAntes {
+export function useUsadasAntes(lavanderia?: string): ConReintento<EstadoDeLasUsadasAntes> {
   const { token } = useSesion();
   const [estado, setEstado] = useState<EstadoDeLasUsadasAntes>({ fase: 'cargando' });
+  const { intento, reintentar } = useReintento(useCallback(() => setEstado({ fase: 'cargando' }), []));
 
   useEffect(() => {
     // La pantalla solo se ve con sesión (app/_layout.tsx); mientras se lee, se espera.
@@ -32,7 +34,7 @@ export function useUsadasAntes(lavanderia?: string): EstadoDeLasUsadasAntes {
     return () => {
       vigente = false;
     };
-  }, [token, lavanderia]);
+  }, [token, lavanderia, intento]);
 
-  return estado;
+  return { ...estado, reintentar };
 }

@@ -13,7 +13,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { renderRouter } from 'expo-router/testing-library';
 import * as Location from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { olvidarMunicipios } from '../../src/direcciones/useMunicipios';
@@ -65,6 +65,7 @@ export type CodigoOperativo =
   | 'confirmado'
   | 'aceptado'
   | 'rechazado'
+  | 'cancelado'
   | 'recolectado'
   | 'en_proceso'
   | 'listo'
@@ -79,6 +80,7 @@ export const NOMBRES: Record<CodigoOperativo, string> = {
   confirmado: 'Por aceptar',
   aceptado: 'Aceptado',
   rechazado: 'Rechazado',
+  cancelado: 'Cancelado',
   recolectado: 'Recolectado',
   en_proceso: 'En proceso',
   listo: 'Listo',
@@ -115,6 +117,8 @@ export interface DatosDelPedido {
   hora_inicio: string;
   hora_fin: string;
   servicio: { codigo: string; nombre: string };
+  /** Cuándo le llegó a la lavandería; por omisión, el mismo momento para todos. */
+  confirmado_en?: string;
   /** Lo que la persona dijo que lleva (C-298 y C-299): sus prendas y los kilos que se esperan. Sin ello, nada. */
   lleva?: { prendas: { nombre: string; variante: string; piezas: number }[]; kilos: string | null };
 }
@@ -188,6 +192,15 @@ export interface RepartidorDeLaLavanderiaDePrueba {
   lavanderia: string | null;
 }
 
+/** Uno de los suyos, como sale en "Mis repartidores" (repartidor-E51). */
+export interface RepartidorPropioDePrueba {
+  id_publico: string;
+  nombre: string;
+  telefono: string;
+  tipo_vehiculo: string;
+  estado: 'pendiente' | 'activo' | 'suspendido';
+}
+
 /** Los repartidores de la lavandería de prueba, ligados a ella (C-260). */
 export const REPARTIDORES_DE_LA_LAVANDERIA: RepartidorDeLaLavanderiaDePrueba[] = [
   { id_publico: '01jd8x6m3v2c9q4w5e7r8t0rp1', nombre: 'Beto de prueba', tipo_vehiculo: 'Motocicleta', lavanderia: 'Lavandería de prueba del socio' },
@@ -211,7 +224,7 @@ export function pedidoEn(
   return {
     id_publico: datos.id_publico,
     folio: datos.folio,
-    confirmado_en: '2026-12-01T15:30:00Z',
+    confirmado_en: datos.confirmado_en ?? '2026-12-01T15:30:00Z',
     estado: { codigo, nombre: NOMBRES[codigo] },
     por_responder: codigo === 'confirmado',
     siguiente: siguiente ? { estado: siguiente, boton: NOMBRES[siguiente], ...fotos } : null,
@@ -385,6 +398,36 @@ export type Interceptor = (peticion: Peticion) => unknown;
 
 const RUTA_DEL_SOCIO = '/socio/lavanderias';
 
+/** Un día de asueto de la lavandería, como lo da GET /api/socio/lavanderias/{id}/asuetos (agenda-E14). */
+export interface AsuetoDePrueba {
+  fecha: string;
+  nombre: string;
+  abre: boolean;
+}
+
+/** Los próximos días de asueto de la lavandería de prueba, todos cerrados por omisión (agenda-E14). */
+export const ASUETOS_DE_PRUEBA: AsuetoDePrueba[] = [
+  { fecha: '2026-12-25', nombre: 'Navidad', abre: false },
+  { fecha: '2027-01-01', nombre: 'Año Nuevo', abre: false },
+  { fecha: '2027-02-01', nombre: 'Día de la Constitución', abre: false },
+];
+
+/** El ancho de la ventana de un celular y el de una tableta en vertical, en dp (C-314 y C-318). */
+export const ANCHO_DE_CELULAR = 390;
+export const ANCHO_DE_TABLETA = 800;
+
+// La ventana de Jest, antes de que las pruebas de la lavandería la cambien: 750 de ancho.
+const VENTANA_ORIGINAL = Dimensions.get('window');
+
+/**
+ * Pone la ventana de ese ancho, como la de un celular o la de una tableta en vertical. Se llama antes de abrir la app:
+ * las pantallas leen el ancho al dibujarse.
+ */
+export function ponerElAnchoDeLaPantalla(ancho: number): void {
+  const ventana = { ...VENTANA_ORIGINAL, width: ancho, height: ancho === ANCHO_DE_TABLETA ? 1280 : 844 };
+  Dimensions.set({ window: ventana, screen: ventana });
+}
+
 /** El servidor simulado, con los pedidos y la lavandería de la cuenta, y lo que la app le pidió. */
 export class ServidorDeLaLavanderia {
   /** La cuenta de la sesión: la de la lavandería, salvo que la prueba diga otra. */
@@ -396,8 +439,14 @@ export class ServidorDeLaLavanderia {
   estadisticas: EstadisticasDePrueba = { pedidos_del_dia: 0, pedidos_de_la_semana: 0 };
   /** Los repartidores de la lavandería, los que da GET /api/lavanderia/pedidos/{id}/repartidores (repartidor-E41). */
   repartidores: RepartidorDeLaLavanderiaDePrueba[] = copia(REPARTIDORES_DE_LA_LAVANDERIA);
+  /** Los que da GET /api/socio/lavanderias/{id}/repartidores, con su estado (repartidor-E51). */
+  misRepartidores: RepartidorPropioDePrueba[] = [];
   /** Quién reparte cada pedido, por su id_publico. */
   readonly asignaciones = new Map<string, RepartidorDelPedidoDePrueba>();
+  /** Los días de asueto de su lavandería (agenda-E14 a E16). */
+  asuetos: AsuetoDePrueba[] = copia(ASUETOS_DE_PRUEBA);
+  /** Cuántos pedidos activos tiene con recolección cada día: cerrar ese día responde 409 (agenda-E16). */
+  readonly pedidosDelDia = new Map<string, number>();
   readonly fetch: jest.Mock;
   private readonly estados = new Map<string, { codigo: CodigoOperativo; datos: DatosDelPedido }>();
   private readonly entregas = new Map<string, Entrega>();
@@ -495,6 +544,11 @@ export class ServidorDeLaLavanderia {
     if (metodo === 'GET' && ruta === '/lavanderia/pedidos') {
       const activos = [...this.estados.values()].filter(({ codigo }) => ACTIVOS.includes(codigo));
       return respuesta(200, { pedidos: activos.map(({ codigo, datos }) => this.comoSale(codigo, datos)) });
+    }
+    // Los que rechazó y los que su dueño canceló, del último al primero (pedidos-lavanderia-E22).
+    if (metodo === 'GET' && ruta === '/lavanderia/pedidos/cerrados') {
+      const cerrados = [...this.estados.values()].filter(({ codigo }) => codigo === 'rechazado' || codigo === 'cancelado');
+      return respuesta(200, { pedidos: cerrados.reverse().map(({ codigo, datos }) => this.comoSale(codigo, datos)) });
     }
     if (metodo === 'GET' && ruta === '/lavanderia/historial') {
       return respuesta(200, { pedidos: this.historial() });
@@ -640,10 +694,16 @@ export class ServidorDeLaLavanderia {
         return this.registrar(esObjeto(cuerpo) ? cuerpo : {});
       }
     }
-    const id = ruta.slice(RUTA_DEL_SOCIO.length + 1);
+    const [id, seccion, fecha] = ruta.slice(RUTA_DEL_SOCIO.length + 1).split('/');
     const propia = this.lavanderias.find((lavanderia) => lavanderia.id_publico === id);
     if (!propia) {
       return respuesta(404, { message: 'No existe la lavandería.' });
+    }
+    if (seccion === 'asuetos') {
+      return this.asuetosDeLaLavanderia(metodo, fecha, cuerpo);
+    }
+    if (seccion === 'repartidores') {
+      return this.repartidoresDelSocio(metodo, cuerpo);
     }
     // Con foto, la edición llega por POST con _method=PATCH, porque PHP solo lee los archivos de un POST.
     const edicion = metodo === 'PATCH' || (metodo === 'POST' && esObjeto(cuerpo) && cuerpo._method === 'PATCH');
@@ -655,6 +715,57 @@ export class ServidorDeLaLavanderia {
     }
     aplicar(propia, cuerpo);
     return respuesta(200, { lavanderia: propia });
+  }
+
+  // /api/socio/lavanderias/{id}/repartidores (servidor/app/Http/Controllers/Api/RepartidoresDeLaLavanderiaController.php):
+  // la lista, y el registro de uno, que queda pendiente.
+  private repartidoresDelSocio(metodo: string, cuerpo: unknown) {
+    if (metodo === 'GET') {
+      return respuesta(200, { repartidores: copia(this.misRepartidores) });
+    }
+    if (metodo !== 'POST' || !esObjeto(cuerpo)) {
+      throw new Error(`El servidor falso no esperaba ${metodo} …/repartidores`);
+    }
+    const nuevo: RepartidorPropioDePrueba = {
+      id_publico: '01jd8x6m3v2c9q4w5e7r8t0rp9',
+      nombre: String(cuerpo.nombre),
+      telefono: String(cuerpo.telefono),
+      tipo_vehiculo: String(cuerpo.tipo_vehiculo),
+      estado: 'pendiente',
+    };
+    this.misRepartidores.push(nuevo);
+    return respuesta(201, { repartidor: copia(nuevo) });
+  }
+
+  // /api/socio/lavanderias/{id}/asuetos (servidor/app/Http/Controllers/Api/AsuetosDeLaLavanderiaController.php): la
+  // lista de hoy en adelante y abrir o cerrar un día, con sus 422 y el 409 de cerrar un día con pedidos.
+  private asuetosDeLaLavanderia(metodo: string, fecha: string | undefined, cuerpo: unknown) {
+    if (metodo === 'GET' && fecha === undefined) {
+      return respuesta(200, { zona_horaria: 'America/Mexico_City', asuetos: copia(this.asuetos) });
+    }
+    if (metodo !== 'PUT' || fecha === undefined) {
+      throw new Error(`El servidor falso no esperaba ${metodo} …/asuetos`);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      return error422('fecha', 'La fecha va como AAAA-MM-DD.');
+    }
+    const abre = esObjeto(cuerpo) ? cuerpo.abre : undefined;
+    if (typeof abre !== 'boolean') {
+      return error422('abre', 'Di si abres ese día.');
+    }
+    const asueto = this.asuetos.find((dia) => dia.fecha === fecha);
+    if (!asueto) {
+      return error422('fecha', 'Ese día no es de asueto.');
+    }
+    const pedidos = this.pedidosDelDia.get(fecha) ?? 0;
+    if (!abre && asueto.abre && pedidos > 0) {
+      return respuesta(409, {
+        message: `No se puede cerrar: ya tienes ${pedidos} pedido(s) con recolección ese día.`,
+        pedidos,
+      });
+    }
+    asueto.abre = abre;
+    return respuesta(200, { asueto: copia(asueto) });
   }
 
   private registrar(cuerpo: Record<string, unknown>) {
@@ -868,6 +979,9 @@ export function usarElServidorSimulado<Servidor extends ServidorSimulado>(
  */
 export function usarElServidorDeLaLavanderia(nombre: string): () => ServidorDeLaLavanderia {
   const servidor = usarElServidorSimulado(nombre, (base) => new ServidorDeLaLavanderia(base));
+  // Las pantallas del Módulo B se acomodan al ancho (C-314): cada prueba empieza en un celular, salvo que diga otra cosa.
+  beforeEach(() => ponerElAnchoDeLaPantalla(ANCHO_DE_CELULAR));
+  afterEach(() => Dimensions.set({ window: VENTANA_ORIGINAL, screen: VENTANA_ORIGINAL }));
   // Aceptar y los botones piden su confirmación (estados-E27 y pedidos-lavanderia-E19): la persona confirma, salvo que
   // la prueba diga otra cosa.
   usarLosDialogosDeLosPedidos();

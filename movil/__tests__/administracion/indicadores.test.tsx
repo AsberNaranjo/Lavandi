@@ -37,6 +37,7 @@ import {
   RUTA_DE_LOS_INDICADORES,
   usarLosIndicadores,
 } from '../apoyo/administracion/indicadores';
+import { INDICADORES_DEL_TABLERO } from '../apoyo/administracion/tablero';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -123,9 +124,9 @@ describe('administracion-app-E03: la entrada Indicadores abre su pantalla dentro
       await waitFor(() => expect(screen).toHavePathname(RUTA_DE_LA_PANTALLA));
       expect(await screen.findByRole('header', { name: 'Indicadores' })).toBeOnTheScreen();
       expect(await screen.findByText(RANGO_DEL_MES_EN_CURSO.descripcion)).toBeOnTheScreen();
-      // La del tablero del inicio, solo por mes (administracion-app-E64), y la de la pantalla, sin filtros.
+      // Las del tablero del inicio, solo por mes (administracion-app-E64 y E74), y la de la pantalla, sin filtros.
       expect(consultasDeLosIndicadores(servidor())).toEqual([
-        { categoria: 'operaciones', filtros: { granularidad: 'mes' } },
+        ...INDICADORES_DEL_TABLERO,
         { categoria: 'operaciones', filtros: {} },
       ]);
 
@@ -445,12 +446,12 @@ describe('administracion-app-E51: los indicadores se ponen al día solos', () =>
       await waitFor(() => expect(screen).toHavePathname(RUTA_DEL_INICIO));
       await pasan(5 * TREINTA_SEGUNDOS);
 
-      // La de la pantalla, una vez; las otras dos, solo por mes, son del tablero del inicio, al abrir y al volver a él
+      // La de la pantalla, una vez; las otras, solo por mes, son del tablero del inicio, al abrir y al volver a él
       // (administracion-app-E64 y E73), que no las pide con el tiempo.
       expect(consultasDeLosIndicadores(servidor())).toEqual([
-        { categoria: 'operaciones', filtros: { granularidad: 'mes' } },
+        ...INDICADORES_DEL_TABLERO,
         { categoria: 'operaciones', filtros: {} },
-        { categoria: 'operaciones', filtros: { granularidad: 'mes' } },
+        ...INDICADORES_DEL_TABLERO,
       ]);
     },
   );
@@ -494,9 +495,9 @@ describe('administracion-app-E05: la sesión vence o se revoca', () => {
       await fireEvent.press(screen.getByRole('link', { name: 'Indicadores' }));
 
       await esperarElInicioDeSesion();
-      // La del tablero del inicio, solo por mes (administracion-app-E64), y la de la pantalla, que recibió el 401.
+      // Las del tablero del inicio, solo por mes (administracion-app-E64 y E74), y la de la pantalla, que recibió el 401.
       expect(consultasDeLosIndicadores(servidor())).toEqual([
-        { categoria: 'operaciones', filtros: { granularidad: 'mes' } },
+        ...INDICADORES_DEL_TABLERO,
         { categoria: 'operaciones', filtros: {} },
       ]);
     },

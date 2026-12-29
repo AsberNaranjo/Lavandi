@@ -5,7 +5,7 @@
 // tarjeta se pone al día con el pedido que devolvió el servidor y la app vuelve a la lista.
 //
 // La pantalla es la misma de la administración (src/asignacion/PantallaDeAsignacion.tsx); aquí solo van sus rutas, con
-// la sesión de la cuenta de socio lavandería.
+// la sesión de la cuenta de socio lavandería, y la columna de lectura para la tableta (pedidos-lavanderia-E20).
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
@@ -36,6 +36,8 @@ export default function AsignacionDeLaLavanderia() {
       alAsignar={alAsignar}
       alRegresar={regresar}
       sinRepartidores={TEXTOS_DE_LA_ASIGNACION.sinRepartidoresDeLaLavanderia}
+      propios
+      columnaDeLectura
     />
   );
 }

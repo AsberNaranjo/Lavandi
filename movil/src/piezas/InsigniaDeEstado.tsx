@@ -28,6 +28,14 @@ export function colorDelEstado(codigo: string): string {
   return codigo in color.pedido ? color.pedido[codigo as keyof typeof color.pedido] : color.semantico.accion;
 }
 
+/**
+ * El fondo suave de la insignia, como en la Propuesta 04 (C-325): su color muy diluido sobre blanco, que deja el texto con
+ * contraste AA. El de acción no lo alcanzaría diluido y va sobre blanco.
+ */
+export function fondoDe(tono: string): string {
+  return tono === color.semantico.accion ? color.semantico.superficie : `${tono}1A`;
+}
+
 export function InsigniaDeEstado({
   codigo,
   nombre,
@@ -36,7 +44,7 @@ export function InsigniaDeEstado({
   tono = colorDelEstado(codigo),
 }: Propiedades) {
   return (
-    <View style={[estilos.insignia, forma === 'cuadrada' && estilos.cuadrada, { borderColor: tono }]} testID={testID}>
+    <View style={[estilos.insignia, forma === 'cuadrada' && estilos.cuadrada, { borderColor: tono, backgroundColor: fondoDe(tono) }]} testID={testID}>
       <View style={[estilos.punto, { backgroundColor: tono }]} />
       <Text style={[estilos.texto, letra('cuerpo', 'semifuerte'), { color: tono }]}>{nombre}</Text>
     </View>

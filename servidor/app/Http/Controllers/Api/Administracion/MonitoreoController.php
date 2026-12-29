@@ -93,8 +93,8 @@ use Illuminate\Http\Request;
  *
  *          "pedidos": los pedidos activos con la regla de administracion-E06: los de pago acreditado en "confirmado",
  *          "aceptado", "rechazado", "recolectado", "en_proceso", "listo" y "en_entrega". Nunca uno entregado ni uno que
- *          espera su pago. El rechazado sigue activo mientras DD-103 y DD-016 no digan qué pasa con él; el cancelado
- *          espera DD-016 (administracion-app-E31). De la recolección más próxima a la más lejana; con la misma, del más
+ *          espera su pago. El rechazado sigue activo mientras DD-103 no diga qué pasa con él; el cancelado
+ *          no está (administracion-app-E31; C-259 y C-289). De la recolección más próxima a la más lejana; con la misma, del más
  *          viejo al más nuevo. Sin paginación. Sin pedidos activos, "pedidos" y "marcadores" llegan vacías.
  *
  *          "marcadores": con la regla de administracion-E09 y E10, solo de los pedidos de "pedidos" y en su orden: uno

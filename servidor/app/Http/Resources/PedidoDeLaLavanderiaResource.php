@@ -44,6 +44,7 @@ class PedidoDeLaLavanderiaResource extends JsonResource
         EstadoPedido::LISTO => 'Listo',
         EstadoPedido::EN_ENTREGA => 'En proceso de entrega',
         EstadoPedido::ENTREGADO => 'Entregado',
+        EstadoPedido::CANCELADO => 'Cancelado',
     ];
 
     /**

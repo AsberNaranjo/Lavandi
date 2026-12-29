@@ -4,6 +4,7 @@
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Enlace } from '../piezas/Enlace';
+import { letra } from '../tema/letra';
 import { color, espaciado, tipografia } from '../tema/theme';
 import type { Captura } from './captura';
 import { ATRIBUCION_DE_LA_SUGERENCIA, TEXTOS_DE_DIRECCIONES } from './textos';
@@ -21,7 +22,7 @@ export function AvisoDeLaSugerencia({ buscando, sugerida, textoAlBuscar }: Propi
     return (
       <View style={estilos.fila} testID="aviso-de-la-sugerencia">
         <ActivityIndicator color={color.semantico.accion} />
-        <Text accessibilityLiveRegion="polite" style={estilos.texto}>
+        <Text accessibilityLiveRegion="polite" style={[estilos.texto, letra('cuerpo', 'regular')]}>
           {textoAlBuscar}
         </Text>
       </View>
@@ -33,7 +34,7 @@ export function AvisoDeLaSugerencia({ buscando, sugerida, textoAlBuscar }: Propi
   const atribucion = ATRIBUCION_DE_LA_SUGERENCIA[sugerida.fuente];
   return (
     <View style={estilos.aviso} testID="aviso-de-la-sugerencia">
-      <Text accessibilityLiveRegion="polite" style={estilos.texto}>
+      <Text accessibilityLiveRegion="polite" style={[estilos.texto, letra('cuerpo', 'regular')]}>
         {TEXTOS_DE_DIRECCIONES.llenamosLoQueEncontramos}
       </Text>
       {atribucion?.enlace ? (
@@ -45,7 +46,7 @@ export function AvisoDeLaSugerencia({ buscando, sugerida, textoAlBuscar }: Propi
           menor
         />
       ) : atribucion ? (
-        <Text style={estilos.texto}>{atribucion.texto}</Text>
+        <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{atribucion.texto}</Text>
       ) : null}
     </View>
   );

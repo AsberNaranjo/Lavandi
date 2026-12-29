@@ -34,6 +34,8 @@ export const CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA = {
   /** GET: { "<lista>": PedidoDeLaLavanderia[] }, de la recolección más próxima a la más lejana. */
   ruta: 'lavanderia/pedidos',
   lista: 'pedidos',
+  /** GET <ruta>/<cerrados>: { "<lista>": … }, los rechazados y los cancelados, del último al primero (E22). */
+  cerrados: 'cerrados',
   /** Lo que devuelve cada acción: { "<pedido>": PedidoDeLaLavanderia }, ya en su estado nuevo. */
   pedido: 'pedido',
   /** POST <ruta>/<id_publico>/<aceptar>, sin cuerpo (pedidos-lavanderia-E07). */
@@ -70,6 +72,8 @@ export interface PasoSiguiente {
 export interface PedidoDeLaLavanderia {
   id_publico: string;
   folio: string;
+  /** Cuándo le llegó, ISO 8601 en UTC; null si el servidor no lo manda. */
+  confirmado_en: string | null;
   estado: EstadoOperativo;
   /** true solo mientras espera su respuesta: la tarjeta ofrece Aceptar y Rechazar (pedidos-lavanderia-E03). */
   por_responder: boolean;
@@ -99,8 +103,18 @@ export interface PedidoDeLaLavanderia {
 }
 
 /** GET de los pedidos activos de la lavandería, con la sesión (pedidos-lavanderia-E01 y E03). */
-export async function consultarPedidosDeLaLavanderia(token: string): Promise<Resultado<PedidoDeLaLavanderia[]>> {
-  const { ruta, lista } = CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA;
+export function consultarPedidosDeLaLavanderia(token: string): Promise<Resultado<PedidoDeLaLavanderia[]>> {
+  return consultarLaLista(token, CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.ruta);
+}
+
+/** GET de los que rechazó y los que su dueño canceló, con la sesión (pedidos-lavanderia-E22). */
+export function consultarCerradosDeLaLavanderia(token: string): Promise<Resultado<PedidoDeLaLavanderia[]>> {
+  const { ruta, cerrados } = CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA;
+  return consultarLaLista(token, `${ruta}/${cerrados}`);
+}
+
+async function consultarLaLista(token: string, ruta: string): Promise<Resultado<PedidoDeLaLavanderia[]>> {
+  const { lista } = CONTRATO_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA;
   const resultado = await pedir<unknown>(ruta, { metodo: 'GET', token });
   if (!resultado.ok) {
     return resultado;
@@ -257,6 +271,7 @@ export function leerPedidoDeLaLavanderia(datos: unknown): PedidoDeLaLavanderia |
   return {
     id_publico: datos.id_publico,
     folio: datos.folio,
+    confirmado_en: typeof datos.confirmado_en === 'string' ? datos.confirmado_en : null,
     estado,
     por_responder: datos.por_responder,
     siguiente,

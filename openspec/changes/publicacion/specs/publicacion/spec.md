@@ -174,6 +174,8 @@ Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` y `NSV-2026-001-v8.
 - **CUANDO** se crea una orden de pago
 - **ENTONCES** va al modo producción de la pasarela con las llaves del entorno
 - **Y** la dirección del webhook de producción es https y valida la firma, como en el modo de prueba (ADR-0010)
+- **Y** una llave de prueba de la pasarela en producción no cobra: el pago no está disponible y ningún pedido se confirma
+  con una tarjeta de prueba
 
 Criterio: A43-4
 

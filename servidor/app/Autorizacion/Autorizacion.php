@@ -355,6 +355,17 @@ final class Autorizacion
     }
 
     /**
+     * Si la cuenta puede darse de baja ella misma desde la app, con la eliminación completa de sus datos
+     * (perfil-usuario-E16 y E23; C-313): solo la que tiene únicamente el rol de usuario. La que además es de una
+     * lavandería, de un repartidor o de la administración no: su baja la hace la administración, porque detrás hay una
+     * lavandería, entregas o cuentas que dependen de ella.
+     */
+    public function puedeDarseDeBajaDesdeLaApp(Usuario $usuario): bool
+    {
+        return $usuario->roles->isNotEmpty() && $usuario->roles->every('codigo', Rol::USUARIO);
+    }
+
+    /**
      * Si la cuenta usa la app: la de un rol con módulo en ella, usuario, socio lavandería, socio repartidor o
      * administración, que hace el Módulo D en la app (NSV-2026-001-v8.pdf:3:Cláusula I; C-247; ADR-0022, decisión 1;
      * registro-E33). Una cuenta sin ninguno de esos roles no recibe token (administracion-app-E09).
@@ -528,6 +539,32 @@ final class Autorizacion
                 ->whereColumn('pedido_asignaciones.id_plazas', 'pedidos.id_plazas')
                 ->where('pedido_asignaciones.id_repartidores', $repartidor->getKey())
                 ->whereIn('pedido_asignaciones.estado', [PedidoAsignacion::OFRECIDO, PedidoAsignacion::ACEPTADO]));
+    }
+
+    /**
+     * Las ofertas que el repartidor que opera rechazó, en su plaza (repartidor-E56). El pedido deja de ser visible para él
+     * al rechazarlo (repartidor-E16): de aquí solo sale su propia respuesta. Si después se le volvió a asignar, esa
+     * respuesta ya no cuenta: vale la última. Una oferta que quien asigna retiró sin que él respondiera no es rechazo.
+     *
+     * @return Builder<PedidoAsignacion>
+     */
+    public function ofertasQueRechazo(Repartidor $repartidor): Builder
+    {
+        $ofertas = PedidoAsignacion::query();
+
+        if (! $this->repartidorOpera($repartidor)) {
+            return $ofertas->whereRaw('false');
+        }
+
+        return $ofertas
+            ->where('pedido_asignaciones.id_plazas', $repartidor->id_plazas)
+            ->where('pedido_asignaciones.id_repartidores', $repartidor->getKey())
+            ->where('pedido_asignaciones.estado', PedidoAsignacion::RECHAZADO)
+            ->whereNotExists(fn ($posteriores) => $posteriores->selectRaw('1')
+                ->from('pedido_asignaciones as posterior')
+                ->whereColumn('posterior.id_pedidos', 'pedido_asignaciones.id_pedidos')
+                ->whereColumn('posterior.id_repartidores', 'pedido_asignaciones.id_repartidores')
+                ->whereColumn('posterior.id_pedido_asignaciones', '>', 'pedido_asignaciones.id_pedido_asignaciones'));
     }
 
     /**
