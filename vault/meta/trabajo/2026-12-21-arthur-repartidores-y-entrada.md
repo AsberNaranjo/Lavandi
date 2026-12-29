@@ -74,3 +74,9 @@ falta decírselo a Nadir.
 es la publicación del contrato: no usa `lavandi.mx` ni la cuenta de EL CLIENTE, y no cierra DD-070 ni DD-023. La copia y
 su configuración están en `notas-locales/landing-vista-previa-2026-12-27/`. Falta corregir en el servidor: el texto de
 "Pagos seguros" todavía nombra a Conekta (`servidor/config/landing.php:246`).
+
+**Lo que pidió el cliente en audio (2026-12-28).** Requisitos para entrar y hora de entrega
+([[acta-2026-12-28-requisitos-de-las-lavanderias]]). Hecho: la app dice qué mostrar en las fotos (alta-lavanderias-E39) y las
+cuatro presentaciones explican los requisitos; la versión anterior quedó en `version-2026-12-25/`. Pasan las 155 pruebas de
+la app de esa parte, con tipos y estilo limpios; no se repitió la suite completa. La hora de entrega está fuera del
+contrato y espera a Nadir (DD-151).
