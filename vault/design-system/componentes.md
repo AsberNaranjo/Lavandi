@@ -124,6 +124,9 @@ le promete al usuario: no es lo mismo "confirmar y pagar" que "confirmar y apart
 
 ## Reglas transversales
 
+- **Una sola tarjeta** (2026-12-29, C-363; base-E16). Todas, en los cuatro módulos, salen de
+  `movil/src/piezas/tarjeta.ts`: translúcidas sobre la luz de fondo, de esquinas amplias y sin contorno gris. La que pide algo
+  lo dice con su contorno: el del color de la acción en el pedido por aceptar, el de atención en lo que está pendiente.
 - **El color nunca solo.** Todo estado comunicado por color lleva texto. Un usuario con daltonismo
   no debe perder información.
 - **Foco visible siempre.** Contorno de 3 px con el token `foco`, verificado a 3:1.

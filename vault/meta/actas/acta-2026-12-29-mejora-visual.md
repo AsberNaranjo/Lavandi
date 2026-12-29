@@ -21,6 +21,9 @@ Antes de numerar se revisó el mayor C-NN en todas las ramas: era C-359.
   para verlo un poco mejor, sí".
 - C-362 (Arthur Naranjo). Vio la segunda versión y la pregunta "¿Aplico este diseño a esas cinco pantallas de la app, en una
   rama aparte, y te instalo la APK para que lo veas en tu celular?". Respondió: "sí, mucho mejor, aplícalo".
+- C-363 (Arthur Naranjo). Con la app nueva en su celular, en la cuenta de una lavandería: "el perfil de lavandería sigue
+  igual, ¿no la actualizaste?". Después: "solo cambiaste el del cliente; te faltó el del repartidor y el de las
+  lavanderías, y el del administrador, obviamente". Y: "si no está al 100 no puedo hacer un PR".
 
 ## Lo que se hizo
 
@@ -53,7 +56,15 @@ Lo que quedó distinto de la muestra, y por qué:
 
 La foto de la bienvenida es provisional y de uso libre: [[foto-de-la-bienvenida]].
 
+Con C-363 el aspecto pasó a toda la app: los módulos de la lavandería, del repartidor y de la administración, y las demás
+pantallas del cliente (base-E16). Cómo se hizo lo decidió Claude y va en la adenda de [[ADR-0013-adaptador-de-tokens]]:
+
+- la luz de fondo va en todas las pantallas, sin que cada una la pida;
+- todas las tarjetas salen de un solo estilo;
+- la cabeza de los módulos de la lavandería y del repartidor lleva el logotipo oficial; antes llevaba el nombre escrito con
+  la letra de los títulos, lo mismo que Arthur corrigió en la muestra (C-361). La administración sigue sin logotipo, como en
+  la Propuesta 07 (C-249);
+- los accesos de la lavandería y del repartidor van en una sola línea, para que los pedidos se vean sin recorrer la pantalla.
+
 ## Preguntas abiertas que salieron de la sesión
-| # | Pregunta | Bloquea |
-|---|---|---|
-| 1 | ¿Las demás pantallas y los módulos de lavandería, repartidor y administración toman también este aspecto? | Nada: siguen funcionando con el de antes |
+Ninguna. La que quedaba, si las demás pantallas y los otros módulos toman este aspecto, la respondió C-363.

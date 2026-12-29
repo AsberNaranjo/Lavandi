@@ -194,3 +194,14 @@ Es aspecto: no agrega funciones.
   barra
 - **Y** la entrada elegida se distingue por el color, la letra fuerte y la marca de su ícono, y se anuncia como seleccionada
 - **Y** en una pantalla de adentro, como "Tu pedido", tocar la elegida abre su pantalla
+
+#### Scenario: base-E16 — Un solo aspecto en los cuatro módulos
+
+- **DADO** cualquier pantalla de la app: del usuario, de la lavandería, del repartidor o de la administración
+- **CUANDO** se dibuja
+- **ENTONCES** detrás lleva la luz de fondo, salvo la que pone una foto o el color del estado en su lugar
+- **Y** sus tarjetas salen de un solo estilo: translúcidas, de esquinas amplias, con sombra suave y sin contorno gris
+- **Y** la primera pantalla de la lavandería y la del repartidor abren con el logotipo oficial, el nombre del módulo y su
+  título, que es el único encabezado
+- **Y** los accesos de esas dos van en una sola línea; con la letra del teléfono en grande, de dos en dos
+- **Y** el pedido que espera respuesta se distingue por el contorno del color de la acción, además de sus botones

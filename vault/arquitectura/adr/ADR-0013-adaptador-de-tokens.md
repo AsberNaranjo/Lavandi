@@ -116,3 +116,6 @@ Arthur aprobó un aspecto nuevo para cinco pantallas (C-362). Lo que necesita y 
   del botón en los dos extremos del relieve.
 - **Alternativa descartada.** Poner los valores en cada pantalla: rompe la regla de este ADR.
 - **Costo de revertir.** Bajo: son piezas y tokens; ninguna función depende de ellos.
+- **En toda la app** (C-363). `movil/src/piezas/Pantalla.tsx` pone la luz de fondo por omisión, y la tarjeta sale de
+  `movil/src/piezas/tarjeta.ts`: antes el mismo estilo estaba escrito en más de cincuenta lugares. Una prueba
+  (`movil/__tests__/piezas/un-solo-aspecto.test.tsx`) falla si alguien lo vuelve a escribir a mano. No agrega tokens.

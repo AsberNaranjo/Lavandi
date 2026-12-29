@@ -33,6 +33,8 @@ en su worktree, y terminan con su trabajo de la integración continua en verde.
 
 - [x] La luz de fondo, el panel translúcido, el botón con relieve y la barra que flota (C-362; grado D, ADR-0013, adenda del
   2026-12-29) — base-E14 y base-E15: `movil/__tests__/piezas/luz-y-panel.test.tsx` y `movil/__tests__/tema/`
+- [x] El mismo aspecto en los cuatro módulos (C-363; grado D, ADR-0013, adenda del 2026-12-29) — base-E16:
+  `movil/__tests__/piezas/un-solo-aspecto.test.tsx`
 
 ## Horas
 
