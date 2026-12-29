@@ -26,7 +26,7 @@ use Tests\TestCase;
  * punto, y la dirección escrita que se guarda con ese punto sin geocodificar. Aquí el servicio es el simulado; Photon y
  * Google se prueban en AutocompletadoTest.
  *
- * Escenarios: direcciones-E21, E22 y E23 · Spec: openspec/changes/direcciones/specs/direcciones/spec.md · Tareas 3.2 y
+ * Escenarios: direcciones-E21, E22, E23 y E32 · Spec: openspec/changes/direcciones/specs/direcciones/spec.md · Tareas 3.2 y
  * 3.3. Y alta-lavanderias-E42, la dirección del negocio (openspec/changes/alta-de-lavanderias).
  */
 class SugerenciasDeCalleTest extends TestCase
@@ -102,6 +102,48 @@ class SugerenciasDeCalleTest extends TestCase
         $this->assertEqualsWithDelta(25.5428, $simulado->consultas[0]['cerca']?->latitud, 0.000001);
         $this->assertEqualsWithDelta(-103.4068, $simulado->consultas[0]['cerca']?->longitud, 0.000001);
         $this->assertNull($simulado->consultas[1]['cerca']);
+    }
+
+    #[TestDox('direcciones-E32: sin un punto cercano, primero una calle de cada ciudad de La Laguna y de Durango, luego las demás de esas ciudades y al final los otros municipios del territorio')]
+    public function test_direcciones_e32_primero_la_laguna_y_durango(): void
+    {
+        CatalogoDePrueba::municipio('10023', 'Pueblo Nuevo', 'Durango');
+        $this->simular([
+            $this->en('Pueblo Nuevo', 'Durango', 'W1', 'Hidalgo'),
+            $this->en('Durango', 'Durango', 'W2', 'Calle Miguel Hidalgo'),
+            $this->en('Durango', 'Durango', 'W3', 'Prolongación Hidalgo'),
+            $this->en('Torreón', 'Coahuila', 'W4', 'Avenida Hidalgo'),
+            $this->en('Gómez Palacio', 'Durango', 'W5', 'Avenida Hidalgo'),
+        ]);
+
+        $this->pedirLista('hidalgo')->assertOk()->assertJsonPath('sugerencias.*.id_lugar', ['W2', 'W4', 'W5', 'W3', 'W1']);
+    }
+
+    #[TestDox('direcciones-E32: una calle que no lleva lo escrito no se adelanta por ser de otra ciudad')]
+    public function test_direcciones_e32_no_adelanta_lo_que_no_coincide(): void
+    {
+        $this->simular([
+            $this->en('Torreón', 'Coahuila', 'W1', 'Calzada Cristóbal Colón'),
+            $this->en('Torreón', 'Coahuila', 'W2', 'Prolongación Calzada Colón'),
+            $this->en('Matamoros', 'Coahuila', 'W3', 'Calzada Coahuila'),
+        ]);
+
+        $this->pedirLista('calzada colon 120')->assertOk()->assertJsonPath('sugerencias.*.id_lugar', ['W1', 'W2', 'W3']);
+    }
+
+    #[TestDox('direcciones-E32: con la lavandería del pedido manda lo cercano, no la ciudad')]
+    public function test_direcciones_e32_con_un_punto_cercano_no_cambia_el_orden(): void
+    {
+        $lavanderia = Lavanderia::factory()->create(['ubicacion' => ['latitud' => 25.5428, 'longitud' => -103.4068]]);
+        $this->simular([
+            $this->en('Torreón', 'Coahuila', 'W1', 'Calzada Colón'),
+            $this->en('Torreón', 'Coahuila', 'W2', 'Prolongación Calzada Colón'),
+            $this->en('Gómez Palacio', 'Durango', 'W3', 'Calzada Colón'),
+        ]);
+
+        $this->pedirLista('calzada colon', ['lavanderia' => $lavanderia->id_publico])
+            ->assertOk()
+            ->assertJsonPath('sugerencias.*.id_lugar', ['W1', 'W2', 'W3']);
     }
 
     #[TestDox('alta-lavanderias-E42: la cuenta de socio lavandería recibe las mismas sugerencias y la elegida con sus señas, para la dirección de su negocio; un repartidor y la administración, no')]
@@ -318,6 +360,13 @@ class SugerenciasDeCalleTest extends TestCase
     private function enTorreon(string $id, string $calle, ?string $colonia, ?string $codigoPostal, ?string $numero = null): LugarSugerido
     {
         return new LugarSugerido($id, $calle, direccion: $this->direccionEnTorreon($calle, $colonia, $codigoPostal, $numero));
+    }
+
+    private function en(string $municipio, string $estado, string $id, string $calle): LugarSugerido
+    {
+        return new LugarSugerido($id, $calle, direccion: new DireccionDelServicio(
+            fuente: 'openstreetmap', calle: $calle, municipios: [$municipio], estado: $estado,
+        ));
     }
 
     private function direccionEnTorreon(string $calle, ?string $colonia, ?string $codigoPostal, ?string $numero = null): DireccionDelServicio

@@ -28,7 +28,8 @@ final class AutocompletadoDePhoton implements Autocompletado
 {
     public const FUENTE = 'openstreetmap';
 
-    private const CUANTAS = 10;
+    /** De sobra: las que caen fuera del territorio se quitan, y sin un punto cercano se eligen por ciudad (E32). */
+    private const CUANTAS = 50;
 
     private const HORAS_EN_CACHE = 24;
 

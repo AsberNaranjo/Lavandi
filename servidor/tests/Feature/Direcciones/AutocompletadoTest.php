@@ -113,7 +113,7 @@ class AutocompletadoTest extends TestCase
 
             return $peticion->method() === 'GET'
                 && str_starts_with($peticion->url(), self::PHOTON.'/api?')
-                && $consulta === 'q=avenida%20allende&limit=10&lang=default&layer=street&layer=house'
+                && $consulta === 'q=avenida%20allende&limit=50&lang=default&layer=street&layer=house'
                     .'&bbox=-107.3%2C22.3%2C-102.4%2C26.9&lat=25.54&lon=-103.41'
                 && $peticion->header('User-Agent') === ['Nombre-de-prueba/1.0 (+https://app.prueba.test)'];
         });

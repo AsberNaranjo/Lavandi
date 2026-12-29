@@ -66,15 +66,17 @@ La app DEBE (MUST) ayudar al socio a escribir la dirección de su lavandería, e
 la misma ayuda de la dirección del pedido: sugerencias mientras escribe la calle y, con el código postal, sus colonias y su
 municipio. La ayuda NO DEBE (MUST NOT) bloquear: sin servicio o sin catálogo, la calle y la colonia se escriben.
 
-Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1` (la dirección); C → C-358; D → ADR-0009, adenda del
-2026-12-28. El contrato pide la dirección y no dice cómo se captura: la ayuda es decisión técnica.
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1` (la dirección, en el registro) y
+`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #6` ("Edición de información de la lavandería"); C → C-358 (la ayuda
+al registrarla y el código postal); D → ADR-0009, adenda del 2026-12-28 (la misma ayuda en el perfil). El contrato pide la
+dirección y no dice cómo se captura: la ayuda es decisión técnica.
 
 #### Scenario: alta-lavanderias-E42 — Sugerencias mientras escribe la calle del negocio
 - **DADO** una cuenta de socio lavandería que registra su lavandería o la edita
 - **CUANDO** escribe al menos tres letras de la calle, deja de escribir un momento y toca una de las sugerencias
-- **ENTONCES** quedan llenos la calle, el código postal, la colonia y el municipio, y el número si la sugerencia lo trae,
-  con las reglas de direcciones-E21 a E23
-- **Y** la persona puede corregir cualquiera antes de enviar
+- **ENTONCES** la app llena lo que la sugerencia trae de calle, número, colonia, código postal y municipio, con las reglas
+  de direcciones-E21 a E23 y E32; lo que no trae queda vacío, también el número que ya estaba escrito
+- **Y** la persona completa o corrige cualquiera antes de enviar
 - **Y** el servidor da las sugerencias a las cuentas de usuario y de lavandería, y las niega a las de repartidor y de
   administración
 - **Y** al guardar, el servidor ubica la dirección como siempre (E09 y E10): el punto de la sugerencia no viaja
@@ -84,7 +86,7 @@ Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1` (la dir
 - **CUANDO** el socio escribe los cinco números del código postal de su negocio
 - **ENTONCES** su municipio queda puesto y sus colonias se ofrecen en una lista, como en direcciones-E19
 - **Y** si su colonia no aparece, o el código postal no está en el catálogo, la escribe (direcciones-E20)
-- **Y** abrir el perfil no cambia la dirección guardada; escribir otro código postal cambia el municipio
+- **Y** abrir el perfil no cambia la dirección guardada; escribir otro código postal del catálogo cambia el municipio
 - **Y** la edición de la administración no pide sugerencias ni colonias
 
 ### Requirement: Servicios y precio por kilo

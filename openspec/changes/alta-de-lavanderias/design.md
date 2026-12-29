@@ -235,8 +235,10 @@ Adenda del 2026-12-28 (C-358; E42 y E43). Decisiones técnicas grado D:
    a ir antes de la colonia, porque de él sale la lista.
 2. **El punto de la sugerencia no se guarda.** En la dirección del pedido sí (direcciones-E22). Aquí el servidor sigue
    ubicando la dirección al guardarla, ya con el número que la persona escribió: en las cinco búsquedas de prueba con
-   OpenStreetMap (2026-12-28), la elegida trajo la calle sin número.
-3. **La administración edita sin esta ayuda.** Sus rutas siguen cerradas para ella (ADR-0022, decisión 6).
+   Photon, la elegida trajo la calle sin número
+   (`vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md`, 2026-12-28).
+3. **La administración edita sin esta ayuda.** Las colonias siguen cerradas para ella (ADR-0022, decisión 6 y su adenda del
+   2026-11-26), y las sugerencias también (ADR-0009, adenda del 2026-12-28).
 
 ## La invitación del socio
 

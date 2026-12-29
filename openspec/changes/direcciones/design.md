@@ -496,8 +496,8 @@ Y en `POST /api/direcciones`, solo en la escrita:
   `GET /api/codigos-postales/{codigo_postal}/colonias`.
 - **Colonia (tarea 5.2):** sigue siendo campo de texto, obligatorio. Con colonias en la respuesta, la app las ofrece en
   una lista; elegir una escribe su nombre en el campo. Si no había municipio elegido, lo pone el código postal al llegar
-  sus colonias (C-358; direcciones-E19): en el catálogo cargado el 2026-12-28 en la base de prueba, los 1,199 códigos
-  postales del territorio son de un solo municipio cada uno.
+  sus colonias (C-358; direcciones-E19): en el catálogo cargado, cada código postal es de un solo municipio
+  (`vault/evidencias/direcciones/consultas-a-nominatim-y-photon.md`, 2026-12-28).
   Sin colonias, lo dice junto al campo y deja escribirla (direcciones-E20). La persona siempre puede escribirla a mano.
 - **Calle (tarea 3.4, C-292):** mientras se escribe, las sugerencias del servidor en una lista bajo el campo, con su
   atribución; elegir una llena todos los campos, como el pin (decisión 14; direcciones-E21 a E23).
@@ -505,7 +505,7 @@ Y en `POST /api/direcciones`, solo en la escrita:
   `Direccion` agrega `estado`. Dos consultas nuevas, `consultarMunicipios` y `consultarColonias`, que nunca lanzan y
   devuelven un `Resultado`, como las demás.
 - **La misma ayuda en la dirección del negocio (C-358):** estas reglas viven en `movil/src/direcciones/`
-  (`useDireccionAsistida.ts` y `CamposDelTerritorio.tsx`) y las usa también el registro de la lavandería
+  (`useDireccionAsistida.ts` y `CamposDelTerritorio.tsx`) y las usan también el registro y el perfil de la lavandería
   (alta-lavanderias-E42 y E43).
 - El comentario de la pantalla, que hoy deja fuera "el código postal (DD-135, punto 6) y el autocompletado", se corrige
   con C-238.
