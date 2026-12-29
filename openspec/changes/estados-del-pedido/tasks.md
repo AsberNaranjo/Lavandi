@@ -57,6 +57,11 @@
 
 Cada tarea va en rojo, verde y refactor: primero el test que falla, con el identificador del escenario en su nombre; luego el código mínimo; luego la limpieza. Tamaños de S-006: S = 2 h, M = 5 h, L = 12 h.
 
+## El aspecto del 2026-12-29 (C-362)
+
+- [x] El estado que se lee de lejos (C-362) — estados-E36 y estados-E33:
+  `movil/__tests__/estados/seguimiento.test.tsx`
+
 ## Horas
 
 - **Listas** (grupos 0 a 5): 5 M y 6 S, **37 h**. Con la cancelación (grupo 7 y la 6.5, 2026-12-14): 7 M y 7 S, **49 h**. Las tareas 2.2 y 5.2, de C-263 (fotos al recolectar y confirmación de los botones), suman 10 h a las 27 h de antes. Antes de alinear con el modelo eran 23 h: la migración de 0.1 suma 2 h y la tarea 3.2, de C-188, otras 2 h.

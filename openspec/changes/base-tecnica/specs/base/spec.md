@@ -165,3 +165,32 @@ Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` (el recorrido compl
 - **CUANDO** la lectura falla, sin conexión o por el servidor, o el teléfono no da su ubicación
 - **ENTONCES** la pantalla dice qué pasó y ofrece "Intentar de nuevo"
 - **Y** al tocarlo vuelve a pedir la lectura y, si llega, la muestra
+
+### Requirement: Un mismo aspecto con luz, panel y barra
+
+Las pantallas que lo llevan DEBEN (MUST) usar el mismo fondo de luz, el mismo panel y la misma barra inferior, con los
+colores y las medidas de `tokens.json`, sin perder contraste, área táctil ni lo que lee el lector de pantalla.
+
+Cita: C → C-360, C-361 y C-362 (`vault/meta/actas/acta-2026-12-29-mejora-visual.md`); D → ADR-0013, adenda del 2026-12-29.
+Es aspecto: no agrega funciones.
+
+#### Scenario: base-E14 — La luz de fondo, el panel y el botón principal
+
+- **DADO** una pantalla con el fondo de luz
+- **CUANDO** se dibuja
+- **ENTONCES** detrás de todo van los colores de ilustración de la marca, difusos, o el color del estado que se le dé, sin
+  recibir toques y sin que el lector de pantalla los lea
+- **Y** lo que va en un panel es translúcido, y su texto cumple 4.5:1 aunque debajo haya negro
+- **Y** el encabezado va sobre la luz sin su franja blanca, con "‹ Atrás" en su propia píldora
+- **Y** la que llega hasta arriba lleva un velo detrás de la hora y la batería
+- **Y** el botón principal lleva relieve y sombra, y su texto cumple 4.5:1 en los dos extremos del relieve; apagado, no los
+  lleva
+
+#### Scenario: base-E15 — La barra inferior flota sobre el contenido
+
+- **DADO** una pantalla con la barra inferior
+- **CUANDO** el contenido llega hasta abajo
+- **ENTONCES** la barra es una píldora encima de él, el contenido se desvanece detrás y al final queda libre el lugar de la
+  barra
+- **Y** la entrada elegida se distingue por el color, la letra fuerte y la marca de su ícono, y se anuncia como seleccionada
+- **Y** en una pantalla de adentro, como "Tu pedido", tocar la elegida abre su pantalla

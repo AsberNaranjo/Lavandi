@@ -31,6 +31,10 @@ Fase 5. La tarjeta muestra distancia y estado; quién los calcula es arquitectur
 
 El precio aparece como "desde X por kilo". El valor real depende de DD-010, abierta.
 
+**Con foto, en la pantalla principal** (2026-12-29, C-362; cercanas-E29). La tarjeta lleva la foto principal de la
+lavandería, el nombre, la distancia y la calificación. Sin foto, un dibujo con el color de la marca. La lista "Elige tu
+lavandería" conserva la tarjeta sin foto.
+
 ---
 
 ## 2 · Selector de fecha y hora, ventanas de una hora

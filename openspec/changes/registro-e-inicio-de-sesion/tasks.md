@@ -98,6 +98,11 @@ nunca en las dos.
   `servidor/tests/Feature/Registro/RegistroConCorreoTest.php`, `movil/__tests__/registro/pantallas.test.tsx`,
   `api.test.ts` y `sesion.test.ts` — tamaño S
 
+## El aspecto del 2026-12-29 (C-362)
+
+- [x] El inicio de sesión con el formulario en su panel (C-362) — registro-E41:
+  `movil/__tests__/registro/aspecto.test.tsx`
+
 ## Horas
 
 | Grupo | Tareas | Horas |

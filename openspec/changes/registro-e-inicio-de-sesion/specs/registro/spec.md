@@ -463,6 +463,16 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #2, el ini
 - **ENTONCES** lo escrito se ve, y al tocarlo otra vez se oculta, sin perderse
 - **Y** el lector de pantalla lo anuncia como "Mostrar contraseña" u "Ocultar contraseña"
 
+#### Scenario: registro-E41 — El inicio de sesión, con el formulario en su panel
+
+- **DADO** una persona sin sesión
+- **CUANDO** abre el inicio de sesión
+- **ENTONCES** el logotipo y el saludo van arriba, al centro, y el saludo es lo más grande
+- **Y** los campos, "¿Olvidaste tu contraseña?" y "Iniciar sesión" van en un panel sobre la luz de la marca
+- **Y** Google y "Regístrate" quedan debajo del panel, con las mismas funciones
+
+C → C-362.
+
 #### Scenario: registro-E38 — Volver a intentar sin conexión
 
 - **DADO** la app sin poder llegar al servidor

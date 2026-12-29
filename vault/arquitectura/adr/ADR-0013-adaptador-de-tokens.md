@@ -99,3 +99,20 @@ nativo. La licencia propia de esa fuente queda `SIN VERIFICAR` (grado E).
 - **Regla.** El ícono acompaña a un texto, nunca lo sustituye, y el lector de pantalla no lo lee.
 - **Alcance.** Los módulos de la lavandería y del repartidor, y el diálogo de toda la app. ADR-0022, que armó el tablero
   de la administración sin íconos, sigue como está.
+
+## Adenda del 2026-12-29: la luz, el panel y el relieve
+
+Arthur aprobó un aspecto nuevo para cinco pantallas (C-362). Lo que necesita y no estaba en `tokens.json` entra en la versión
+0.4.0: `color.translucido` (panel, borde y velo, con su transparencia en ocho cifras), `degradado.accion`,
+`elevacion.panel` y `elevacion.accion`, `radio.tarjeta` y `radio.panel`, `alto.barra_inferior` y
+`tipografia.escala.despliegue_mayor`. El generador revisa que un translúcido traiga su transparencia.
+
+- **Sin librerías nuevas.** React Native 0.88 ya pinta degradados (`backgroundImage`) y sombras (`boxShadow`) en Android y en
+  iPhone.
+- **Sin desenfoque.** El vidrio de la muestra desenfoca lo de atrás. En la app el panel es un blanco al 88 %: `expo-blur`
+  agrega código nativo, y en Android el desenfoque cuesta en teléfonos sencillos (grado E, `SIN VERIFICAR`). Si un día se
+  quiere, cambia solo `movil/src/piezas/Panel.tsx`.
+- **Contraste.** `movil/__tests__/tema/tema.test.ts` mide el texto sobre el panel con negro debajo, su peor caso, y el texto
+  del botón en los dos extremos del relieve.
+- **Alternativa descartada.** Poner los valores en cada pantalla: rompe la regla de este ADR.
+- **Costo de revertir.** Bajo: son piezas y tokens; ninguna función depende de ellos.

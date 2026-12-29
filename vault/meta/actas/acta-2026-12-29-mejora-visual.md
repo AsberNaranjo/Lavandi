@@ -19,6 +19,8 @@ Antes de numerar se revisó el mayor C-NN en todas las ramas: era C-359.
   mejore profesionalmente; dame una captura con imágenes de cómo se vería, sin generar mucho código".
 - C-361 (Arthur Naranjo). Al ver la primera versión de la muestra: "ok, mucho mejor, pero respeta los logos que tenemos,
   para verlo un poco mejor, sí".
+- C-362 (Arthur Naranjo). Vio la segunda versión y la pregunta "¿Aplico este diseño a esas cinco pantallas de la app, en una
+  rama aparte, y te instalo la APK para que lo veas en tu celular?". Respondió: "sí, mucho mejor, aplícalo".
 
 ## Lo que se hizo
 
@@ -38,7 +40,20 @@ Segunda versión, por C-361. La primera traía el nombre escrito con la letra de
 La versión horizontal con el símbolo y la palabra sigue pendiente de EL CLIENTE en DD-059. En el código, el logotipo seguirá
 en su archivo de nombre neutro (`movil/src/contenido/logotipo.ts`).
 
+Con C-362 el aspecto se aplicó en la rama `feat/base-aspecto-nuevo` a las cinco pantallas de la muestra: Bienvenida, Iniciar
+sesión, Inicio, Lavandería y Tu pedido. El botón principal, los campos de texto y la barra inferior son piezas compartidas,
+así que cambian también en las demás. Lo técnico está en la adenda del 2026-12-29 de
+[[ADR-0013-adaptador-de-tokens]] y en los escenarios que nombra la tarea [[2026-12-29-arthur-aspecto-nuevo]].
+
+Lo que quedó distinto de la muestra, y por qué:
+
+- "‹ Atrás" conserva la palabra, no solo la flecha: así lo pidió la auditoría (M16, C-263);
+- "Tu pedido" conserva su título junto al regreso, para que la pantalla diga dónde está;
+- el panel es translúcido pero no desenfoca lo de atrás: eso pide una librería nativa y pesa en teléfonos sencillos.
+
+La foto de la bienvenida es provisional y de uso libre: [[foto-de-la-bienvenida]].
+
 ## Preguntas abiertas que salieron de la sesión
 | # | Pregunta | Bloquea |
 |---|---|---|
-| 1 | ¿Arthur aprueba este aspecto, completo o por partes? | Escribir la adenda de ADR-0013 y cambiar `tokens.json` y las pantallas |
+| 1 | ¿Las demás pantallas y los módulos de lavandería, repartidor y administración toman también este aspecto? | Nada: siguen funcionando con el de antes |
