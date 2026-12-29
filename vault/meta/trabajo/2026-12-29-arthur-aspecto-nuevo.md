@@ -33,4 +33,4 @@ lavanderías cercanas" no tiene límite de tiempo si el teléfono nunca da su ub
 
 **La rama** sale de `feat/registro-de-lavanderia`, la del PR #16: se une después de él.
 
-**Pull request.** Lo abre Arthur desde esta rama hacia el `main` de Nadir.
+**Pull request.** [#17](https://github.com/nhadadn/Lavandi/pull/17), abierto por Arthur hacia el `main` de Nadir.

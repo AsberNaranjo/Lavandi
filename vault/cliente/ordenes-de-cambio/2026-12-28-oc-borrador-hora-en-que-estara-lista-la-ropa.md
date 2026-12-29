@@ -7,7 +7,8 @@ dueño: Nadir Hadad Navarrete
 ---
 # Orden de Cambio (borrador) — La hora en que estará lista la ropa
 
-**BORRADOR. No se ha enviado ni firmado.** La negocia y la envía Nadir. Los protocolos con el cliente siguen en
+**BORRADOR. No está firmada ni consta que se haya enviado a EL CLIENTE.** Arthur ya se la pasó a Nadir y le fijó la fecha del
+28 de diciembre (C-365, [[acta-2026-12-29-tipo-de-vehiculo]]). La negocia y la envía Nadir. Los protocolos con el cliente siguen en
 borrador (DD-074). Mientras no esté firmada, nada de esto se construye (`NSV-2026-001-v8.pdf:8:Cláusula IV`;
 CLAUDE.md §2-bis). Desarrolla la opción (b) de [[DD-151]], que la lavandería ponga la hora; la recomendación de esa nota es la
 (a), que la app la calcule, y no necesita Orden de Cambio.
@@ -16,9 +17,9 @@ CLAUDE.md §2-bis). Desarrolla la opción (b) de [[DD-151]], que la lavandería 
 
 ## Documento
 
-**Orden de Cambio OC-[número por asignar] al contrato NSV-2026-001**
+**Orden de Cambio núm. ________ al contrato NSV-2026-001**
 
-**Fecha:** [AAAA-MM-DD]
+**Fecha:** 28 de diciembre de 2026
 **Partes:** EL PRESTADOR, Nadir Hadad Navarrete, y EL CLIENTE, C. Alfredo Navarrete Molina y C. Christian Emmanuel
 Leal Cupich.
 
@@ -59,11 +60,12 @@ se cumpla con la puntualidad que ofrece Lavandi.
 
 ### 5. Efecto en el plazo
 
-[N] días hábiles, contados desde la firma de esta Orden de Cambio.
+________ días hábiles, contados desde la firma de esta Orden de Cambio.
 
 ### 6. Efecto en el precio
 
-[Monto más IVA, o "sin costo adicional"]. [Forma y fecha de pago.]
+- ☐ Sin costo adicional.
+- ☐ $ ________________ MXN más IVA. Forma y fecha de pago: ________________________________
 
 ### 7. Condiciones
 
