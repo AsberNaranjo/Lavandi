@@ -51,6 +51,11 @@ M = 5 h, L = 12 h.
 - [x] 7.1 alta-lavanderias-E38: el registro y el perfil y horarios en una columna de lectura en tableta; en celular,
   como antes — test: `movil/__tests__/lavanderia/tableta.test.tsx` — tamaño S
 
+## 8. Qué foto pide la app (C-331)
+
+- [x] 8.1 alta-lavanderias-E39: el registro y el perfil dicen qué mostrar en las fotos — test:
+  `movil/__tests__/alta-lavanderias/registro.test.tsx` y `descripcion-y-fotos.test.tsx` — tamaño S
+
 ## Horas
 
 - **Listas para el sprint** (grupos 0 a 4): 6 tareas M y 9 tareas S, **48 h**. Antes de alinear con el modelo eran

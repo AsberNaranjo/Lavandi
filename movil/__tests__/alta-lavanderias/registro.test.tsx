@@ -337,6 +337,14 @@ describe('alta-lavanderias-E03: el registro en la app', () => {
       },
     );
 
+    test('alta-lavanderias-E39 — el registro dice qué foto tomar y que las demás van en el perfil', async () => {
+      await abrirElRegistro('ios');
+
+      expect(within(screen.getByTestId('campo-foto')).getByText(
+        'Que se vea la fachada. Después, en tu perfil, puedes agregar el interior y tus equipos.',
+      )).toBeOnTheScreen();
+    });
+
     test('alta-lavanderias-E03 — si la persona cierra la cámara sin tomar la foto, no cambia nada', async () => {
       await abrirElRegistro('ios');
 

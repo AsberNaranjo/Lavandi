@@ -296,6 +296,16 @@ Criterio: A43-6
 
 Criterio: A43-6
 
+#### Scenario: alta-lavanderias-E39 — Qué foto pide la app
+- **DADO** el registro de la lavandería, que pide una foto, o su perfil, que admite más
+- **CUANDO** la persona llega a la sección de las fotos
+- **ENTONCES** el registro le dice que se vea la fachada y que en su perfil puede agregar el interior y sus equipos
+- **Y** el perfil le sugiere la fachada, el interior y sus equipos
+- **Y** solo es una indicación: el registro sigue pidiendo una foto, y ninguna se rechaza por lo que muestra
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #1, "foto") · C → C-331
+Criterio: A43-6
+
 #### Scenario: alta-lavanderias-E31 — El panel edita la descripción y las fotos
 - **DADO** una lavandería
 - **CUANDO** la administración cambia su descripción o sus fotos desde el panel

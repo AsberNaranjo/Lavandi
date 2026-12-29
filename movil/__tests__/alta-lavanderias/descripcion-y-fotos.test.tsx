@@ -299,7 +299,7 @@ describe('alta-lavanderias-E29: cambiar el orden', () => {
   test('alta-lavanderias-E29 — la primera es la principal: no tiene "Mover antes", y la que pasa al frente queda como principal', async () => {
     conFotos(FACHADA, MOSTRADOR);
     await abrirElPerfil('android');
-    expect(screen.getByText('La primera es la principal. Puedes tener hasta 5.')).toBeOnTheScreen();
+    expect(screen.getByText('Muestra la fachada, el interior y tus equipos. La primera es la principal. Puedes tener hasta 5.')).toBeOnTheScreen();
     expect(botonDeLaFoto(1, 'Mover antes')).not.toBeOnTheScreen();
 
     await fireEvent.press(botonDeLaFoto(2, 'Mover antes')!);
@@ -323,7 +323,7 @@ describe('alta-lavanderias-E30: el máximo de fotos', () => {
       const fotos = within(screen.getByTestId('campo-fotos'));
       expect(fotos.queryByRole('button', { name: 'Tomar foto' })).not.toBeOnTheScreen();
       expect(fotos.queryByRole('button', { name: 'Elegir de la galería' })).not.toBeOnTheScreen();
-      expect(fotos.getByText('La primera es la principal. Puedes tener hasta 2.')).toBeOnTheScreen();
+      expect(fotos.getByText('Muestra la fachada, el interior y tus equipos. La primera es la principal. Puedes tener hasta 2.')).toBeOnTheScreen();
 
       await fireEvent.press(botonDeLaFoto(2, 'Quitar')!);
 

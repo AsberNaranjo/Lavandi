@@ -283,6 +283,7 @@ export function FormularioDeLaLavanderia({
       ) : (
         <View style={estilos.seccion} testID="campo-foto">
           <TituloDeSeccion>{TEXTOS.foto}</TituloDeSeccion>
+          <Parrafo alineacion="inicio">{TEXTOS.instruccionDeLaFoto}</Parrafo>
           {formulario.foto ? (
             <Image
               accessible
