@@ -92,6 +92,7 @@ final class Autorizacion
             'POST api/sesion/google' => 'Abre la sesión con Google (registro-e-inicio-de-sesion).',
             'POST api/contrasena/olvido' => 'Pide el enlace para recuperar la contraseña, con su límite (registro-E31).',
             'POST api/repartidor/registro' => 'Crea la cuenta del repartidor, pendiente de alta, y abre su sesión (repartidor-E01).',
+            'POST api/socio/registro' => 'Crea la cuenta del socio lavandería y abre su sesión; su lavandería nace pendiente de alta (alta-lavanderias-E40).',
 
             // El aviso (webhook) de la pasarela de pago: lo manda la pasarela, no una cuenta (pago; ADR-0024).
             'POST api/pasarela/avisos' => 'El aviso de la pasarela de pago: sin cuenta detrás; solo uno que la pasarela autentica cambia algo (pago-E07).',
@@ -721,10 +722,10 @@ final class Autorizacion
     }
 
     /**
-     * Si la cuenta da de alta a un socio lavandería, con su invitación por correo: solo la administración, que gestiona a
-     * los socios (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1; C-256; alta-lavanderias-E35). La acción del
-     * panel pregunta aquí; la ruta de la API ya va por autorizar:administracion. Ningún registro de la app crea una cuenta
-     * de socio lavandería (registro-E01).
+     * Si la cuenta invita por correo a un socio lavandería: solo la administración, que gestiona a los socios
+     * (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1; alta-lavanderias-E35). La acción del panel pregunta
+     * aquí; la ruta de la API ya va por autorizar:administracion. El socio también puede crear su cuenta desde la app
+     * (C-354; alta-lavanderias-E40).
      */
     public function puedeInvitarSociosLavanderia(Usuario $usuario): bool
     {

@@ -216,6 +216,16 @@ Durango; cualquier otro municipio responde `direccion_no_encontrada`. Para regis
 local, la dirección va en Durango, con el catálogo del territorio ya cargado (`php artisan direcciones:cargar-catalogo`,
 con los archivos de Correos de México que no se versionan, DD-138): sin él, ningún municipio pasa la validación.
 
+## El socio se une desde la app
+
+Adenda del 2026-12-28 (C-354, que cambia C-256). Decisiones técnicas grado D:
+
+1. **Una ruta propia,** `POST /api/socio/registro`, y no un rol en `POST /api/registro`: el registro del usuario sigue
+   ignorando cualquier rol (registro-E01). Reusa `RegistroRequest` y `AltaDeCuenta`, con su propio límite de intentos.
+2. **Crear la cuenta no aprueba nada.** La lavandería nace pendiente (E12) y la administración la da de alta (E11).
+3. **Sin Google:** la cuenta que nace con Google es de usuario (registro-E16).
+4. **La invitación se conserva** (E32 a E35).
+
 ## La invitación del socio
 
 Adenda del 2026-12-15, con el hallazgo A7 de la auditoría del 2026-12-07: en producción nadie podía tener la cuenta de

@@ -386,7 +386,7 @@ describe('repartidor-E03: un repartidor pendiente no opera', () => {
   });
 });
 
-// La entrada desde el registro, con "¿Quieres pedir o repartir?", la prueba __tests__/registro/eleccion.test.tsx
+// La entrada desde el registro, con "¿Qué quieres hacer?", la prueba __tests__/registro/eleccion.test.tsx
 // (C-256; lectura provisional de DD-053).
 describe('repartidor-E04: la entrada al registro del repartidor', () => {
   test('repartidor-E04 — se llega desde el registro, con la pestaña "Repartir"', async () => {

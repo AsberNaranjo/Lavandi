@@ -56,6 +56,14 @@ M = 5 h, L = 12 h.
 - [x] 8.1 alta-lavanderias-E39: el registro y el perfil dicen qué mostrar en las fotos — test:
   `movil/__tests__/alta-lavanderias/registro.test.tsx` y `descripcion-y-fotos.test.tsx` — tamaño S
 
+## 9. Unir mi lavandería desde el registro (C-354)
+
+- [x] 9.1 alta-lavanderias-E40 y E41 en el servidor: `POST /api/socio/registro` — test:
+  `servidor/tests/Feature/AltaLavanderias/RegistroDelSocioTest.php` y
+  `servidor/tests/Feature/Registro/LimiteDeIntentosDeLasEntradasTest.php` — tamaño S
+- [x] 9.2 alta-lavanderias-E40 y E41 en la app: la tercera opción del registro y su pantalla — test:
+  `movil/__tests__/alta-lavanderias/entrada.test.tsx` y `movil/__tests__/registro/eleccion.test.tsx` — tamaño S
+
 ## Horas
 
 - **Listas para el sprint** (grupos 0 a 4): 6 tareas M y 9 tareas S, **48 h**. Antes de alinear con el modelo eran

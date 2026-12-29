@@ -28,16 +28,38 @@ Criterio: A43-6
 - **Y** si el servidor rechaza un dato, la app lo muestra junto al campo que corresponde
 
 #### Scenario: alta-lavanderias-E04 — Cómo llega la lavandería a su registro
-- **DADO** una persona con la cuenta de socio lavandería que le creó la administración (E32) y la contraseña que fijó
-  con el enlace de su correo (E33)
+- **DADO** una persona con cuenta de socio lavandería: la creó ella desde la app (E40), o la administración la invitó
+  (E32) y fijó su contraseña con el enlace de su correo (E33)
 - **CUANDO** inicia sesión en la app con su correo y esa contraseña
 - **ENTONCES** la app la lleva a su módulo por su rol y, mientras la cuenta no tenga lavandería, al registro de la
   lavandería (E03)
-- **Y** el registro de la entrada no ofrece la lavandería: su nota dice que la cuenta la da la administración
-  (registro-E35)
 
-Implementación provisional, recomendación de Claude; DD-053 sigue abierta. Sigue a C-256: las lavanderías se unen desde
-la administración, no desde el registro de la app. Si DD-053 decide otra entrada, cambian este escenario y E32 a E35.
+C-354 cambia C-256: la lavandería también se une desde el registro de la app. DD-053 sigue abierta hasta que Nadir lo
+confirme.
+
+### Requirement: El socio lavandería crea su cuenta desde la app
+El registro de la app DEBE (MUST) ofrecer "Unir mi lavandería": crea la cuenta con el rol de socio lavandería y abre su
+sesión. La lavandería que registre después DEBE (MUST) quedar pendiente hasta que la administración la dé de alta (E11 y
+E12).
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1` ("Registro de lavandería"); C → C-354 (cambia
+C-256)
+
+#### Scenario: alta-lavanderias-E40 — Unir mi lavandería
+- **DADO** una persona sin cuenta en el registro de la app
+- **CUANDO** elige "Unir mi lavandería" y manda su nombre, su correo y su contraseña
+- **ENTONCES** queda su cuenta con el rol de socio lavandería, sin lavandería, y la app abre el registro de la lavandería
+  (E03)
+- **Y** la lavandería que registra queda pendiente: no la ve quien pide ni recibe pedidos hasta su alta
+- **Y** el servidor ignora un rol o un estado que mande la petición
+- **Y** la pantalla dice que la administración revisa el negocio antes de que reciba pedidos
+
+#### Scenario: alta-lavanderias-E41 — Datos que no valen
+- **DADO** el registro de "Unir mi lavandería"
+- **CUANDO** falta el nombre, el correo o la contraseña, o el correo ya tiene cuenta
+- **ENTONCES** el servidor lo rechaza en su campo, sin crear nada ni abrir sesión, y la app muestra el error junto al
+  campo con lo escrito
+- **Y** pasado el límite de intentos por minuto, responde que hay demasiados intentos, como los demás registros
 
 ### Requirement: Servicios y precio por kilo
 El registro DEBE (MUST) indicar cuáles de los tres tipos de servicio del contrato ofrece la lavandería —lavado
@@ -353,14 +375,14 @@ SIN RESPUESTA — bloquea: alta-lavanderias-E23 (BR-17; DD-099)
 SIN RESPUESTA — bloquea: alta-lavanderias-E24 (DD-078)
 
 ### Requirement: Alta del socio lavandería por la administración
-La administración, y solo ella, DEBE (MUST) poder dar de alta al socio lavandería, desde el panel y desde la
+La administración, y solo ella, DEBE (MUST) poder invitar al socio lavandería, desde el panel y desde la
 administración en la app: el servidor DEBE (MUST) crear su cuenta con el rol de socio lavandería, sin contraseña, y
 mandarle por correo el enlace para fijarla. La lavandería la registra el socio desde la app (E01 y E04).
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3, Módulo D #1` ("Alta, baja, suspensión y edición de socios."); A
 → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1`; A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` (los
-cuatro módulos accesibles); C → C-256 (las lavanderías se unen desde la administración); D → `design.md`, «La
-invitación del socio» (lectura provisional de DD-053)
+cuatro módulos accesibles); C → C-256 y C-354 (la invitación se conserva junto al registro desde la app); D →
+`design.md`, «La invitación del socio»
 
 #### Scenario: alta-lavanderias-E32 — La administración invita al socio
 - **DADO** un correo sin cuenta
@@ -391,7 +413,8 @@ Criterio: A43-6
 - **DADO** una cuenta de usuario, de socio lavandería o de socio repartidor
 - **CUANDO** intenta invitar a un socio, por el panel o por la API
 - **ENTONCES** se le rechaza, sin cambiar nada ni mandar correo
-- **Y** ningún registro de la app crea una cuenta de socio lavandería (registro-E01)
+- **Y** el registro del usuario y el del repartidor nunca crean una cuenta de socio lavandería (registro-E01); solo lo
+  hace "Unir mi lavandería" (E40)
 
 ### Requirement: El registro y el perfil de la lavandería se leen bien en tableta y en celular
 

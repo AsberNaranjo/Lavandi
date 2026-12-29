@@ -64,7 +64,7 @@ nunca en las dos.
 
 ## 3-bis. La entrada de cada papel (A7 y A8 de la auditoría del 2026-12-07; lectura provisional de DD-053)
 
-- [x] 3.10 registro-E35: "¿Quieres pedir o repartir?" arriba de los dos registros, con la nota de la lavandería (C-256; `src/acceso/EleccionDeRegistro.tsx`, textos en `src/acceso/textos.ts`) — test: `movil/__tests__/registro/eleccion.test.tsx` — tamaño S
+- [x] 3.10 registro-E35: "¿Quieres pedir o repartir?" arriba de los dos registros, con la nota de la lavandería (C-256; `src/acceso/EleccionDeRegistro.tsx`, textos en `src/acceso/textos.ts`) — test: `movil/__tests__/registro/eleccion.test.tsx` — tamaño S Desde el 2026-12-28 pregunta "¿Qué quieres hacer?" y suma "Unir mi lavandería" en lugar de la nota (C-354; alta-lavanderias-E40)
 - [x] 3.11 registro-E34: las cuentas de prueba de cada papel entran a su módulo — test: `servidor/tests/Feature/Registro/CuentasDePruebaPorPapelTest.php` — tamaño S
 
 ## 3-ter. Ver la contraseña y reintentar (2026-12-21; C-321)

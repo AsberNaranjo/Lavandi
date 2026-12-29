@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\PerfilController;
 use App\Http\Controllers\Api\PerfilDeLavanderiaController;
 use App\Http\Controllers\Api\RecuperacionController;
 use App\Http\Controllers\Api\RegistroController;
+use App\Http\Controllers\Api\RegistroDeSocioController;
 use App\Http\Controllers\Api\RepartidorController;
 use App\Http\Controllers\Api\RepartidoresDeLaLavanderiaController;
 use App\Http\Controllers\Api\RepeticionesController;
@@ -56,6 +57,10 @@ Route::post('sesion/google', SesionConGoogleController::class)
 Route::post('repartidor/registro', [RepartidorController::class, 'registrar'])
     ->middleware('throttle:registro-de-repartidor')
     ->name('repartidor.registro');
+// Pública: la cuenta del socio lavandería, que después registra su lavandería con su sesión (alta-lavanderias-E40).
+Route::post('socio/registro', RegistroDeSocioController::class)
+    ->middleware('throttle:registro-de-socio')
+    ->name('socio.registro');
 
 // Pública: la petición del enlace de recuperación, con su límite por correo y por dirección (registro-E31).
 Route::post('contrasena/olvido', RecuperacionController::class)

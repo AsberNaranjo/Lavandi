@@ -96,12 +96,15 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         // El mismo límite en las demás entradas públicas, cada una con su propio contador (B8 de la auditoría del
-        // 2026-12-07; C-263): el registro y el del repartidor, por correo y por dirección, y la entrada con Google, que
+        // 2026-12-07; C-263): los registros de cada papel, por correo y por dirección, y la entrada con Google, que
         // no trae correo sino el idToken, por dirección.
         RateLimiter::for('registro', fn (Request $request): Limit => self::limiteDeIntentos(
             self::correoYDireccion($request),
         ));
         RateLimiter::for('registro-de-repartidor', fn (Request $request): Limit => self::limiteDeIntentos(
+            self::correoYDireccion($request),
+        ));
+        RateLimiter::for('registro-de-socio', fn (Request $request): Limit => self::limiteDeIntentos(
             self::correoYDireccion($request),
         ));
         RateLimiter::for('sesion-con-google', fn (Request $request): Limit => self::limiteDeIntentos(

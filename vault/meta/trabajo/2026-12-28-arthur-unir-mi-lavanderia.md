@@ -1,0 +1,27 @@
+---
+estado: vigente
+grado: B
+fuente: sesión de Arthur Naranjo del 2026-12-28; acta-2026-12-28-unir-mi-lavanderia.md (C-354)
+fecha: 2026-12-28
+dueño: Arthur Naranjo
+rama: feat/registro-de-lavanderia
+situacion: en-curso
+toca: openspec/changes/alta-de-lavanderias/, openspec/changes/registro-e-inicio-de-sesion/, servidor/app/Http/Controllers/Api/RegistroDeSocioController.php, movil/app/registro-de-lavanderia.tsx, movil/src/acceso/
+---
+# Unir mi lavandería desde el registro
+
+**Para qué.** Que una lavandería cree su cuenta desde la app, sin esperar un correo ([[acta-2026-12-28-unir-mi-lavanderia]]).
+La rama sale del `main` de Nadir, que ya trae el PR #15.
+
+**Cómo quedó.** El registro pregunta "¿Qué quieres hacer?" y suma "Unir mi lavandería". La cuenta nace con el rol de
+socio lavandería y la app abre el registro del negocio, que queda pendiente hasta su alta en la administración.
+
+**Cómo se comprobó.** La app completa pasa, 3,051 de 3,051, con tipos y estilo limpios. En el servidor pasan las 180 pruebas de registro, invitación y
+autorización, el análisis estático y el estilo; la suite completa del servidor la corre la integración continua.
+
+**La prueba en el celular.** Arthur autorizó un túnel de Cloudflare hacia un servidor de prueba en su PC, con una base
+aparte y datos inventados. En su Wi-Fi, la app no conectaba: la red anuncia IPv6 y no lo entrega, y Android lo intenta
+primero hasta agotar el tiempo. La APK de prueba usa IPv4 primero; ese ajuste **no está en el proyecto** y falta decidir si
+se pasa, porque le puede ocurrir a un cliente.
+
+**Falta.** Subir la rama, abrir el PR y que Nadir confirme DD-053.

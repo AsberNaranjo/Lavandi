@@ -8,9 +8,9 @@
 // botón de Google el mismo mensaje que en el inicio de sesión (administracion-app-E08). Nada de esta pantalla lleva al
 // panel web (administracion-app-E09).
 //
-// Arriba, la elección "¿Quieres pedir o repartir?" (C-256; registro-E35): este es el registro de "Pedir", el del
-// usuario; "Repartir" lo cambia por el del repartidor (src/acceso/EleccionDeRegistro.tsx). La lavandería no se registra
-// aquí: la da de alta la administración (alta-lavanderias-E32), y la nota de la elección lo dice.
+// Arriba, la elección "¿Qué quieres hacer?" (C-256 y C-354; registro-E35): este es el registro de "Pedir", el del
+// usuario; "Repartir" lo cambia por el del repartidor y "Unir mi lavandería" por el de la cuenta del socio
+// (src/acceso/EleccionDeRegistro.tsx; alta-lavanderias-E40).
 //
 // El aspecto es el de la imagen a02-registro de la Propuesta 04 de los mocks (tarea 2.3, C-230): encabezado con
 // regreso, título grande, subtítulo, Google arriba con la "G" de Google en lugar de la de relleno del mock (DD-133, punto

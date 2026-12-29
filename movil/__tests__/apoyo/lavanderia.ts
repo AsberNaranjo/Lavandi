@@ -497,6 +497,13 @@ export class ServidorDeLaLavanderia {
       .map(({ ruta, cuerpo }) => ({ ruta, cuerpo }));
   }
 
+  /** Lo que la app mandó al unir una lavandería (alta-lavanderias-E40). */
+  registrosDelSocio(): unknown[] {
+    return this.peticiones()
+      .filter(({ metodo, ruta }) => metodo === 'POST' && ruta === '/socio/registro')
+      .map(({ cuerpo }) => cuerpo);
+  }
+
   /** Lo que la app mandó a la lavandería de la cuenta: el registro y sus cambios, con su método y su cuerpo. */
   envios(): Pick<Peticion, 'metodo' | 'ruta' | 'cuerpo' | 'multipart'>[] {
     return this.peticiones()
@@ -511,6 +518,10 @@ export class ServidorDeLaLavanderia {
       return interceptada;
     }
     const { metodo, ruta, cuerpo, autorizacion } = peticion;
+    // Pública: quien une su lavandería crea su cuenta y abre su sesión (alta-lavanderias-E40).
+    if (metodo === 'POST' && ruta === '/socio/registro') {
+      return respuesta(201, { token: TOKEN, usuario: this.cuenta });
+    }
     if (metodo === 'POST' && ruta === '/sesion') {
       return respuesta(200, { token: TOKEN, usuario: this.cuenta });
     }

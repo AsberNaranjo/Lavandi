@@ -26,7 +26,7 @@ Criterio: A43-6
 
 #### Scenario: repartidor-E04 — Cómo llega el repartidor a su registro
 - **DADO** la app instalada en el teléfono de una persona, sin sesión
-- **CUANDO** abre el registro y, en "¿Quieres pedir o repartir?", elige "Repartir"
+- **CUANDO** abre el registro y, en "¿Qué quieres hacer?", elige "Repartir"
 - **ENTONCES** llega al registro del repartidor (repartidor-E01), y "Pedir" la regresa al registro del usuario, sin
   apilar pantallas (registro-E35)
 - **Y** su cuenta tiene solo el rol de repartidor: una cuenta, un rol en la v1
