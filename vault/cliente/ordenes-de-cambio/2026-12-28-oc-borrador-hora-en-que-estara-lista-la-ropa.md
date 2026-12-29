@@ -17,7 +17,7 @@ CLAUDE.md §2-bis). Desarrolla la opción (b) de [[DD-151]], que la lavandería 
 
 ## Documento
 
-**Orden de Cambio núm. ________ al contrato NSV-2026-001**
+**Orden de Cambio núm. 2 al contrato NSV-2026-001**
 
 **Fecha:** 28 de diciembre de 2026
 **Partes:** EL PRESTADOR, Nadir Hadad Navarrete, y EL CLIENTE, C. Alfredo Navarrete Molina y C. Christian Emmanuel
@@ -90,7 +90,7 @@ ________ días hábiles, contados desde la firma de esta Orden de Cambio.
 | 2 | SIN RESPUESTA (DD-151): si la lavandería se atrasa, ¿puede cambiar la hora y se le avisa a quien pidió? No lo pidió en los audios. Si lo quiere, se agrega antes de firmar | EL CLIENTE |
 | 3 | SIN RESPUESTA (DD-161): el tiempo de trabajo, para el punto 5 | Arthur |
 | 4 | SIN RESPUESTA (DD-161): el precio y la forma de pago. La tarifa general del contrato es de $600.00 MXN por hora (`NSV-2026-001-v8.pdf:36:Tarifas aplicables en este contrato`) | Nadir |
-| 5 | El número (DD-161). El borrador de Uber y DiDi ([[2026-12-03-oc-borrador-reparto-con-uber-y-didi]]) tampoco lo tiene | Nadir |
+| 5 | Confirmar el número. Arthur dijo que es la 2, porque Nadir ya mandó una antes (C-366). Esa primera no está en el repositorio con su número | Nadir |
 
 La hora en que empieza el lavado la mencionó Arthur (C-356); no está en las notas de voz. Por eso queda fuera.
 
