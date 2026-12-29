@@ -75,6 +75,7 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 - [[entregables/README|Entregables del A.1]] — **manual de identidad (18 pp., versión 1.2) y guía de tono de voz (3 pp.)**, en PDF. Dos rondas de EL CLIENTE: el 18 y 19 de septiembre y el 29. La 1.2 lleva el logotipo de la palabra del diseñador y "puntualidad" en vez de "rapidez"; **antes de mandarla** hay que confirmar las lecturas de las páginas 4 y 5 (DD-057)
 - Las capturas marcadas a mano de EL CLIENTE viven en `cliente/recibido/`, no aquí
 - [[README|logotipo]] — **arte oficial**. El símbolo, reconstruido en vector desde el PNG del diseñador (1.34 % de diferencia, todo antialiasing de borde). **El logotipo de la palabra**, extraído sin redibujar del `.ai` del diseñador (0 píxeles difieren en más de 32 niveles). SVG, PDF y PNG de los dos. Su tipografía, Berlin Sans FB, es comercial: R-030
+- [[foto-de-la-bienvenida]] — la foto provisional de la bienvenida de la app; CC0 según Openverse, `SIN VERIFICAR` (C-362; DD-081)
 - `marca/visual/svg/` — **superseded**: el símbolo previo, de antes de que el cliente entregara el suyo
 
 ## Design system (Fase 4)

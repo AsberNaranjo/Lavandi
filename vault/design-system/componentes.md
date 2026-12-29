@@ -128,8 +128,9 @@ le promete al usuario: no es lo mismo "confirmar y pagar" que "confirmar y apart
   `movil/src/piezas/tarjeta.ts`: translúcidas sobre la luz de fondo, de esquinas amplias y sin contorno gris. La que pide algo
   lo dice con su contorno: el del color de la acción en el pedido por aceptar, el de atención en lo que está pendiente. Los
   campos de un formulario van en un grupo con esa misma tarjeta (`movil/src/piezas/Grupo.tsx`).
-- **Se lee sobre la luz** (base-E16). Lo que va fuera de una tarjeta cumple 4.5:1 aun en el centro de la luz: por eso los
-  enlaces y el nombre del módulo usan `accion_hover`, y `accion` queda para rellenos y para texto dentro de una tarjeta.
+- **Se lee sobre la luz** (base-E16). El texto de tamaño normal que va fuera de una tarjeta cumple 4.5:1 aun en el centro de
+  la luz: por eso los enlaces y el nombre del módulo usan `accion_hover`, y `accion` queda para rellenos y para texto dentro de
+  una tarjeta. El nombre del estado en "Tu pedido", de 44, cumple 3:1. Una insignia de estado va siempre en una tarjeta.
 - **El color nunca solo.** Todo estado comunicado por color lleva texto. Un usuario con daltonismo
   no debe perder información.
 - **Foco visible siempre.** Contorno de 3 px con el token `foco`, verificado a 3:1.

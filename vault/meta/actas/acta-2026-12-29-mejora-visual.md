@@ -28,9 +28,9 @@ Antes de numerar se revisó el mayor C-NN en todas las ramas: era C-359.
 ## Lo que se hizo
 
 Una muestra en imágenes, sin tocar la app: la bienvenida, el inicio, el perfil de la lavandería y el seguimiento del
-pedido, con los colores y las funciones que ya existen, junto al inicio de hoy. Vive fuera del repo, en
-`notas-locales/muestra-visual-2026-12-29/` de la PC de Arthur, mientras no la apruebe. Las fotos son CC0 y su origen está en
-`fuente/fotos.txt` de esa carpeta.
+pedido, con los colores y las funciones que ya existen, junto al inicio de hoy. La versión aprobada (C-362) está en
+`mocks/Lavandi - Propuesta 09 - Aspecto nuevo/`. Las fotos son CC0 según Openverse (grado E, `SIN VERIFICAR`); su origen está
+en el `NOTAS.md` de esa carpeta.
 
 Segunda versión, por C-361. La primera traía el nombre escrito con la letra de los títulos, no con el logotipo. Se entendió
 "los logos" como el logotipo y también los iconos (lectura de Claude, no palabras de Arthur):
@@ -48,23 +48,30 @@ sesión, Inicio, Lavandería y Tu pedido. El botón principal, los campos de tex
 así que cambian también en las demás. Lo técnico está en la adenda del 2026-12-29 de
 [[ADR-0013-adaptador-de-tokens]] y en los escenarios que nombra la tarea [[2026-12-29-arthur-aspecto-nuevo]].
 
-Lo que quedó distinto de la muestra, y por qué:
+Lo que quedó distinto de la muestra, y por qué (lo decidió Claude, grado D):
 
 - "‹ Atrás" conserva la palabra, no solo la flecha: así lo pidió la auditoría (M16, C-263);
 - "Tu pedido" conserva su título junto al regreso, para que la pantalla diga dónde está;
-- el panel es translúcido pero no desenfoca lo de atrás: eso pide una librería nativa y pesa en teléfonos sencillos.
+- el panel es translúcido pero no desenfoca lo de atrás: eso pide una librería nativa, y su costo en teléfonos sencillos no se
+  midió ([[ADR-0013-adaptador-de-tokens]]);
+- la luz es más tenue y los enlaces van en el azul oscuro, para que el texto se lea sobre ella.
 
-La foto de la bienvenida es provisional y de uso libre: [[foto-de-la-bienvenida]].
+De lo que Arthur aprobó en C-309, la barra de "Tu pedido" pierde los nombres y las palomitas, como en la muestra: el estado ya
+va escrito en grande arriba y la lista lleva los cinco. La frase del estado sigue igual.
+
+La foto de la bienvenida es provisional; CC0 según Openverse (grado E, `SIN VERIFICAR`): [[foto-de-la-bienvenida]].
 
 Con C-363 el aspecto pasó a toda la app: los módulos de la lavandería, del repartidor y de la administración, y las demás
 pantallas del cliente (base-E16). Cómo se hizo lo decidió Claude y va en la adenda de [[ADR-0013-adaptador-de-tokens]]:
 
 - la luz de fondo va en todas las pantallas, sin que cada una la pida;
 - todas las tarjetas salen de un solo estilo;
-- la cabeza de los módulos de la lavandería y del repartidor lleva el logotipo oficial; antes llevaba el nombre escrito con
-  la letra de los títulos, lo mismo que Arthur corrigió en la muestra (C-361). La administración sigue sin logotipo, como en
+- la cabeza de los módulos de la lavandería y del repartidor lleva el logotipo horizontal, el símbolo y la palabra oficiales
+  (juntos, provisional hasta DD-059); antes llevaba el nombre escrito con la letra de los títulos, lo mismo que Arthur
+  corrigió en la muestra (C-361). La administración sigue sin logotipo, como en
   la Propuesta 07 (C-249);
-- los accesos de la lavandería y del repartidor van en una sola línea, para que los pedidos se vean sin recorrer la pantalla.
+- los accesos de la lavandería y del repartidor van en una sola línea, para que los pedidos se vean sin recorrer la pantalla;
+- los campos de un formulario van dentro de una tarjeta, también los buscadores.
 
 ## Preguntas abiertas que salieron de la sesión
 Ninguna. La que quedaba, si las demás pantallas y los otros módulos toman este aspecto, la respondió C-363.

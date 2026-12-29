@@ -29,7 +29,7 @@ en su worktree, y terminan con su trabajo de la integración continua en verde.
   `perfil-lavanderia/pantalla-de-perfil.test.tsx`, `historial/lista.test.tsx`, `estados/seguimiento.test.tsx`,
   `perfil-usuario/perfil.test.tsx`, `perfil-usuario/whatsapp.test.tsx` y `agenda/selector.test.tsx` — tamaño S
 
-## El aspecto del 2026-12-29 (C-362)
+## El aspecto del 2026-12-29 (C-362 y C-363)
 
 - [x] La luz de fondo, el panel translúcido, el botón con relieve y la barra que flota (C-362; grado D, ADR-0013, adenda del
   2026-12-29) — base-E14 y base-E15: `movil/__tests__/piezas/luz-y-panel.test.tsx` y `movil/__tests__/tema/`

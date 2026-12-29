@@ -103,5 +103,5 @@ Grado D: lo decide `design.md`, decisión 2. Con este contenido F-A01 sigue sin 
 - **Y** encima, abajo, un panel lleva el logotipo horizontal, el lema y "Comenzar"
 - **Y** el logotipo es el título de la pantalla: su nombre accesible es el de la configuración (base-E09)
 
-C → C-361 y C-362. La foto es provisional, de uso libre (CC0; `vault/marca/visual/foto-de-la-bienvenida.md`): la de EL
+C → C-361 y C-362. La foto es provisional, CC0 según Openverse (grado E, `SIN VERIFICAR`; `vault/marca/visual/foto-de-la-bienvenida.md`): la de EL
 CLIENTE sigue pendiente (DD-081). Que el horizontal lleve el símbolo y la palabra espera a DD-059.

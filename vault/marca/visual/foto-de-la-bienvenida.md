@@ -11,9 +11,10 @@ dueño: Arthur Naranjo
 
 - **Origen.** https://www.rawpixel.com/image/5921684/, consultada el 2026-12-29 en Openverse, que la lista como CC0 (dominio
   público). `SIN VERIFICAR`: no se pudo abrir la página del sitio de origen, que bloquea las consultas automáticas.
+- **Antes de publicar en las tiendas** hay que confirmar la licencia en la página de origen, o cambiar la foto.
 - **Por qué es provisional.** Los textos y las imágenes de la bienvenida son de EL CLIENTE
   (`NSV-2026-001-v8.pdf:6:Cláusula III`, inciso B) y no han llegado (DD-081). Con esta foto F-A01 no se acredita.
-- **Tamaño.** En un teléfono de pantalla grande se estira unas tres veces. Es una foto suave y se nota poco, pero la
+- **Tamaño.** Para llenar la pantalla se estira 3.5 veces en un teléfono de 1080 × 2400 y 4.7 en uno de 1440 × 3200. La
   definitiva conviene de al menos 1440 × 3200, en vertical.
 - **Cambiarla** cuesta ese archivo, o la línea `ilustracion` de `movil/src/contenido/bienvenida.ts`.
 

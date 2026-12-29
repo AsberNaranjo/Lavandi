@@ -103,7 +103,7 @@ la versión 0.3.0.
 
 **Agregado del 2026-12-29 (C-362; ADR-0013, adenda de esa fecha).** Los translúcidos (`panel`, `borde` y `velo`), el degradado
 del botón principal, dos sombras, dos radios, el alto de la barra inferior y la letra de 44, para el aspecto que aprobó
-Arthur en cinco pantallas de la app. El texto sobre el panel y sobre el botón se mide en su peor caso. `tokens.json` pasa a la
+Arthur en cinco pantallas de la app. El texto y el texto suave sobre el panel, y el del botón, se miden en su peor caso. `tokens.json` pasa a la
 versión 0.4.0.
 
 ## Verificación de contraste — medida, no afirmada
