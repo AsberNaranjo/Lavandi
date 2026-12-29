@@ -143,7 +143,7 @@ export function formularioDe(lavanderia: LavanderiaDelSocio): Formulario {
         colonia: direccion.colonia,
         codigo_postal: direccion.codigo_postal,
       },
-      // porLaApp: si la persona escribe otro código postal, el municipio guardado cambia con él.
+      // porLaApp: si la persona escribe otro código postal, el municipio y la colonia guardados se quitan con él.
       municipio: municipio
         ? {
             codigo: municipio.codigo,

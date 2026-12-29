@@ -121,7 +121,7 @@ export function useDireccionAsistida(
 
     escribirElCodigoPostal(texto) {
       setEscribeLaCalle(false);
-      alCambiar((anterior) => conElCodigoPostal(anterior, texto));
+      alCambiar((anterior) => conElCodigoPostal(anterior, texto, conColonias));
     },
 
     escribirLaColonia(texto) {

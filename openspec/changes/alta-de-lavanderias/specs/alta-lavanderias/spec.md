@@ -86,7 +86,8 @@ dirección y no dice cómo se captura: la ayuda es decisión técnica.
 - **CUANDO** el socio escribe los cinco números del código postal de su negocio
 - **ENTONCES** su municipio queda puesto y sus colonias se ofrecen en una lista, como en direcciones-E19
 - **Y** si su colonia no aparece, o el código postal no está en el catálogo, la escribe (direcciones-E20)
-- **Y** abrir el perfil no cambia la dirección guardada; escribir otro código postal del catálogo cambia el municipio
+- **Y** abrir el perfil no cambia la dirección guardada; escribir otro código postal quita la colonia y el
+  municipio que eran del anterior y pone el municipio nuevo (direcciones-E19)
 - **Y** la edición de la administración no pide sugerencias ni colonias
 
 ### Requirement: Servicios y precio por kilo

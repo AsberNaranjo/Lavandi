@@ -348,8 +348,9 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; C → 
 - **DADO** el catálogo cargado con las colonias de un código postal
 - **CUANDO** la persona escribe ese código postal en el formulario
 - **ENTONCES** la app pide sus colonias al servidor y las ofrece en una lista, por nombre
-- **Y** si la persona no había elegido municipio, queda puesto el de ese código postal, sin esperar la colonia; otro
-  código postal del catálogo lo cambia, y uno que no está deja el que había
+- **Y** si la persona no había elegido municipio, queda puesto el de ese código postal, sin esperar la colonia
+- **Y** si cambia un código postal completo, se quitan la colonia y el municipio que eran de él, y se ponen los del nuevo;
+  si el nuevo no está en el catálogo, o la respuesta no llega, quedan vacíos. Lo que la persona escribió o eligió se queda
 - **Y** si sus colonias fueran de dos municipios, no pone ninguno: queda el de la colonia que elija
 - **Y** al elegir una, el campo de la colonia queda con el nombre del catálogo
 - **Y** el municipio que eligió la persona no se cambia
@@ -423,7 +424,7 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → 
   sugerencias para esa dirección
 - **Y** si el servicio falla, la lista viene vacía, sin error, y la persona sigue escribiendo
 - **Y** si las señas de la sugerencia elegida no llegan, la calle queda con su texto y la dirección se geocodifica al
-  guardarla
+  guardarla; de una dirección anterior, guardada o de otra sugerencia, no queda nada
 - **Y** el resto del formulario no cambia
 
 SIN RESPUESTA — bloquea: encender Google Places en producción (DD-137, el gasto a nombre de EL CLIENTE; DD-072, la

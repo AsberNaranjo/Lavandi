@@ -10,6 +10,7 @@ import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library'
 import {
   abrirLaAppConSesion,
   PLATAFORMAS,
+  respuesta,
   usarElServidorDeLaLavanderia,
   type Plataforma,
 } from '../apoyo/lavanderia';
@@ -60,6 +61,13 @@ async function elegirColonia(nombre: string) {
   await fireEvent.press(within(screen.getByTestId('hoja-direccion.colonia')).getByRole('radio', { name: nombre }));
 }
 
+/** Escribe la calle y toca la primera sugerencia. */
+async function elegirLaSugerencia() {
+  await escribir('Calle', 'Avenida de pru');
+  const lista = await screen.findByTestId('sugerencias-de-la-calle', {}, { timeout: 3000 });
+  await fireEvent.press(within(lista).getAllByRole('button')[0]);
+}
+
 /** Las direcciones que la app mandó, en el registro o al editar. */
 function direccionesEnviadas() {
   return servidor()
@@ -104,6 +112,56 @@ describe('alta-lavanderias-E42: sugerencias mientras se escribe la calle del neg
       });
     },
   );
+
+  test('alta-lavanderias-E42 — en el perfil, la sugerencia reemplaza la dirección guardada, con su número si lo trae, y se puede corregir', async () => {
+    servidor().sugerencias = [{ ...EN_TORREON, senas: { ...EN_TORREON.senas, numero_exterior: '300' } }];
+    await abrirElPerfil();
+
+    await elegirLaSugerencia();
+
+    expect(await screen.findByDisplayValue('Colonia de Torreón')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Número')).toHaveDisplayValue('300');
+    await escribir('Número', '302');
+    await tocar('Guardar cambios');
+    await waitFor(() => expect(direccionesEnviadas()).toHaveLength(1));
+    expect(direccionesEnviadas()[0]).toEqual({
+      calle: 'Avenida de prueba',
+      numero: '302',
+      colonia: 'Colonia de Torreón',
+      codigo_postal: '27000',
+      municipio: '05035',
+    });
+  });
+
+  test('alta-lavanderias-E42 — en el perfil, si las señas de la elegida no llegan, no queda nada de la dirección anterior', async () => {
+    servidor().sugerencias = [EN_TORREON];
+    await abrirElPerfil();
+    servidor().interceptar = ({ ruta }) =>
+      ruta.startsWith('/direcciones/sugerencias/elegida') ? respuesta(429, { message: 'Demasiados intentos.' }) : undefined;
+
+    await elegirLaSugerencia();
+
+    await waitFor(() => expect(screen.getByLabelText('Calle')).toHaveDisplayValue('Avenida de prueba'));
+    for (const etiqueta of ['Número', 'Código postal', 'Colonia']) {
+      expect(screen.getByLabelText(etiqueta)).toHaveDisplayValue('');
+    }
+    expect(municipio()).toHaveAccessibilityValue({ text: 'Elige el municipio' });
+  });
+
+  test('alta-lavanderias-E42 — sin servicio de sugerencias, la calle se escribe como siempre', async () => {
+    await abrirElRegistro('android');
+    servidor().interceptar = ({ ruta }) =>
+      ruta.startsWith('/direcciones/sugerencias?')
+        ? respuesta(200, { activo: false, fuente: null, sugerencias: [] })
+        : undefined;
+
+    await escribir('Calle', 'Calle escrita');
+    await escribir('Código postal', '27000');
+    await waitFor(() => expect(municipio()).toHaveAccessibilityValue({ text: 'Torreón, Coahuila de Zaragoza' }));
+
+    expect(screen.queryByTestId('sugerencias-de-la-calle')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Calle')).toHaveDisplayValue('Calle escrita');
+  });
 });
 
 describe('alta-lavanderias-E43: el código postal del negocio da sus colonias y su municipio', () => {
@@ -140,9 +198,11 @@ describe('alta-lavanderias-E43: el código postal del negocio da sus colonias y 
 
     expect(await screen.findByText('No encontramos colonias con ese código postal. Escríbela.')).toBeOnTheScreen();
     expect(screen.getByLabelText('Colonia')).toHaveDisplayValue('Colonia escrita');
+    // El municipio era del código postal anterior.
+    expect(municipio()).toHaveAccessibilityValue({ text: 'Elige el municipio' });
   });
 
-  test('alta-lavanderias-E43 — en el perfil, abrirlo no cambia la dirección guardada; otro código postal cambia el municipio', async () => {
+  test('alta-lavanderias-E43 — en el perfil, abrirlo no cambia la dirección guardada; otro código postal cambia el municipio y quita la colonia', async () => {
     await abrirElPerfil();
     // La colonia guardada se ve escrita, con su lista aparte.
     expect(await screen.findByRole('link', { name: 'Elegir de la lista de colonias' })).toBeOnTheScreen();
@@ -151,9 +211,14 @@ describe('alta-lavanderias-E43: el código postal del negocio da sus colonias y 
 
     await escribir('Código postal', '27000');
     await waitFor(() => expect(municipio()).toHaveAccessibilityValue({ text: 'Torreón, Coahuila de Zaragoza' }));
+    await elegirColonia('Colonia de Torreón, Colonia');
     await tocar('Guardar cambios');
 
     await waitFor(() => expect(direccionesEnviadas()).toHaveLength(1));
-    expect(direccionesEnviadas()[0]).toMatchObject({ codigo_postal: '27000', municipio: '05035' });
+    expect(direccionesEnviadas()[0]).toMatchObject({
+      codigo_postal: '27000',
+      colonia: 'Colonia de Torreón',
+      municipio: '05035',
+    });
   });
 });
