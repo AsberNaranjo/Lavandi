@@ -334,10 +334,10 @@ describe('direcciones-E19: las colonias de un código postal', () => {
 
       expect(campoDeLaColonia()).toHaveAccessibilityValue({ text: 'Colonia de prueba centro' });
       expect(municipioElegido()).toHaveAccessibilityValue({ text: 'Durango, Durango' });
-      // El lector de pantalla oye la colonia y después el municipio que se eligió con ella.
+      // El lector de pantalla oye el municipio, que se puso con el código postal, y después la colonia.
       expect(anuncio.mock.calls).toEqual([
-        ['Colonia: Colonia de prueba centro', { queue: true }],
         ['Municipio: Durango, Durango', { queue: true }],
+        ['Colonia: Colonia de prueba centro', { queue: true }],
       ]);
       await guardar();
 
@@ -356,7 +356,40 @@ describe('direcciones-E19: las colonias de un código postal', () => {
     },
   );
 
-  test('direcciones-E19 — si la persona ya había elegido el municipio, elegir la colonia no lo cambia', async () => {
+  test.each(PLATAFORMAS)(
+    'direcciones-E19 — (%s) con los cinco números, el municipio se pone solo, sin elegir la colonia; otro código postal lo cambia',
+    async (plataforma) => {
+      await abrirElFormulario(plataforma);
+
+      await escribirElCodigoPostal(DEL_PRIMERO);
+
+      await waitFor(() => expect(municipioElegido()).toHaveAccessibilityValue({ text: 'Durango, Durango' }));
+      expect(campoDeLaColonia()).toHaveAccessibilityValue({ text: 'Elige tu colonia' });
+      await escribirElCodigoPostal(DEL_SEGUNDO);
+      await waitFor(() => expect(municipioElegido()).toHaveAccessibilityValue({ text: 'Gómez Palacio, Durango' }));
+      expect(anuncio.mock.calls).toEqual([
+        ['Municipio: Durango, Durango', { queue: true }],
+        ['Municipio: Gómez Palacio, Durango', { queue: true }],
+      ]);
+    },
+  );
+
+  test('direcciones-E19 — un código postal con colonias de dos municipios no pone ninguno: lo pone la colonia que se elige', async () => {
+    servidor({
+      colonias: (codigo) =>
+        respuesta(200, { codigo_postal: codigo, colonias: [...COLONIAS[DEL_PRIMERO], ...COLONIAS[DEL_SEGUNDO]] }),
+    });
+    await abrirElFormulario('android');
+
+    await escribirElCodigoPostal(DEL_PRIMERO);
+    await esperarLaListaDeColonias();
+
+    expect(municipioElegido()).toHaveAccessibilityValue({ text: 'Elige tu municipio' });
+    await elegirColonia('Colonia de prueba norte, Colonia');
+    expect(municipioElegido()).toHaveAccessibilityValue({ text: 'Gómez Palacio, Durango' });
+  });
+
+  test('direcciones-E19 — si la persona ya había elegido el municipio, ni el código postal ni la colonia lo cambian', async () => {
     await abrirElFormulario('ios');
     await elegirMunicipio('Torreón, Coahuila de Zaragoza');
     await escribirElCodigoPostal(DEL_PRIMERO);

@@ -9,8 +9,17 @@
 // sugerencia trae vacío queda vacío, para no quedarse con lo de otro punto. Un campo que la persona escribe, borra o
 // elige después de mover el pin se respeta, hasta que lo vuelva a mover. Elegir una sugerencia de la calle en
 // "Escribirla" hace lo mismo que mover el pin (C-292; direcciones-E22).
-import type { FuenteDeLaSugerencia, LugarElegido, SenasDeLaDireccion, SugerenciaDeDireccion } from './api';
+import type {
+  ColoniaDelCatalogo,
+  FuenteDeLaSugerencia,
+  LugarElegido,
+  SenasDeLaDireccion,
+  SugerenciaDeDireccion,
+} from './api';
 import { municipioEnTexto } from './textos';
+
+/** El código postal de México son cinco números (direcciones-E20). */
+export const LARGO_DEL_CODIGO_POSTAL = 5;
 
 /** Las señas que se escriben. El municipio se elige de la lista: se guarda aparte, con el texto que muestra el campo. */
 export type SenasEscritas = Omit<SenasDeLaDireccion, 'municipio'>;
@@ -25,9 +34,9 @@ export const SIN_SENAS: SenasEscritas = {
 };
 
 /**
- * El municipio elegido: el código que viaja y el texto que muestra el campo. porLaApp: lo eligió la app, con la
- * colonia de la lista (direcciones-E19) o con la sugerencia (direcciones-E25), no la persona; así otra colonia u otra
- * sugerencia lo cambian.
+ * El municipio elegido: el código que viaja y el texto que muestra el campo. porLaApp: lo eligió la app, con el código
+ * postal o la colonia de la lista (direcciones-E19) o con la sugerencia (direcciones-E25), no la persona; así otro código
+ * postal, otra colonia u otra sugerencia lo cambian.
  */
 export interface MunicipioElegido {
   codigo: string;
@@ -99,6 +108,51 @@ export function marcarEscrito(captura: Captura, campo: keyof SenasDeLaDireccion)
 export function escribir(captura: Captura, campo: keyof SenasEscritas, texto: string): Captura {
   const lugar = campo === 'calle' && captura.lugar && captura.lugar.calle !== texto ? null : captura.lugar;
   return marcarEscrito({ ...captura, senas: { ...captura.senas, [campo]: texto }, lugar }, campo);
+}
+
+/**
+ * La persona escribe el código postal: solo números, hasta cinco. Si cambia, la colonia que eligió de la lista del
+ * anterior se quita. Aunque no cambie, da una captura nueva: así el campo se dibuja otra vez y borra lo que no era número.
+ */
+export function conElCodigoPostal(captura: Captura, texto: string): Captura {
+  const codigo = texto.replace(/\D/g, '').slice(0, LARGO_DEL_CODIGO_POSTAL);
+  const siguiente = { ...escribir(captura, 'codigo_postal', codigo) };
+  if (codigo === captura.senas.codigo_postal) {
+    return siguiente;
+  }
+  return {
+    ...siguiente,
+    senas: { ...siguiente.senas, colonia: captura.coloniaDeLaLista === null ? siguiente.senas.colonia : '' },
+    coloniaDeLaLista: null,
+    formaDeLaColonia: 'segun-lo-escrito',
+  };
+}
+
+/**
+ * El municipio que pone la app con las colonias del código postal que escribió la persona (C-358; direcciones-E19): el
+ * de todas, si es uno solo y la persona no eligió otro. null si no hay qué poner. Con el código postal que llenó una
+ * sugerencia, o con el que ya estaba guardado, tampoco: su municipio vino con él.
+ */
+export function municipioDelCodigoPostal(
+  captura: Captura,
+  colonias: readonly ColoniaDelCatalogo[],
+): ColoniaDelCatalogo['municipio'] | null {
+  const [primera] = colonias;
+  const esDeLaPersonaElMunicipio = captura.municipio !== null && !captura.municipio.porLaApp;
+  if (!primera || esDeLaPersonaElMunicipio || !esDeLaPersona(captura, 'codigo_postal')) {
+    return null;
+  }
+  return colonias.every(({ municipio }) => municipio.codigo === primera.municipio.codigo) ? primera.municipio : null;
+}
+
+/** La persona elige su colonia de la lista de su código postal: queda con el nombre del catálogo (direcciones-E19). */
+export function conLaColoniaDeLaLista(captura: Captura, clave: string, colonia: ColoniaDelCatalogo): Captura {
+  return { ...escribir(captura, 'colonia', colonia.nombre), coloniaDeLaLista: clave, formaDeLaColonia: 'de-la-lista' };
+}
+
+/** La persona elige el municipio de la lista del territorio (direcciones-E17). */
+export function conElMunicipio(captura: Captura, codigo: string, texto: string): Captura {
+  return marcarEscrito({ ...captura, municipio: { codigo, texto, porLaApp: false } }, 'municipio');
 }
 
 /**

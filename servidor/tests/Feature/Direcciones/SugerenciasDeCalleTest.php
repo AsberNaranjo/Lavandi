@@ -8,6 +8,7 @@ use App\Direcciones\LugarSugerido;
 use App\Direcciones\Punto;
 use App\Models\Direccion;
 use App\Models\Lavanderia;
+use App\Models\Rol;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -26,7 +27,7 @@ use Tests\TestCase;
  * Google se prueban en AutocompletadoTest.
  *
  * Escenarios: direcciones-E21, E22 y E23 · Spec: openspec/changes/direcciones/specs/direcciones/spec.md · Tareas 3.2 y
- * 3.3
+ * 3.3. Y alta-lavanderias-E42, la dirección del negocio (openspec/changes/alta-de-lavanderias).
  */
 class SugerenciasDeCalleTest extends TestCase
 {
@@ -101,6 +102,29 @@ class SugerenciasDeCalleTest extends TestCase
         $this->assertEqualsWithDelta(25.5428, $simulado->consultas[0]['cerca']?->latitud, 0.000001);
         $this->assertEqualsWithDelta(-103.4068, $simulado->consultas[0]['cerca']?->longitud, 0.000001);
         $this->assertNull($simulado->consultas[1]['cerca']);
+    }
+
+    #[TestDox('alta-lavanderias-E42: la cuenta de socio lavandería recibe las mismas sugerencias y la elegida con sus señas, para la dirección de su negocio; un repartidor y la administración, no')]
+    public function test_alta_lavanderias_e42_la_lavanderia_recibe_sugerencias(): void
+    {
+        $simulado = $this->simular([$this->enTorreon('W1', 'Avenida de prueba', 'Colonia de prueba Torreón', null)]);
+        $this->cuenta = Usuario::factory()->conRol(Rol::LAVANDERIA)->create();
+
+        $this->pedirLista('Avenida')
+            ->assertOk()
+            ->assertJsonPath('sugerencias.0.secundario', 'Colonia de prueba Torreón, Torreón, 27000');
+        $this->pedirElegida('W1')
+            ->assertOk()
+            ->assertJsonPath('sugerencia.codigo_postal', '27000')
+            ->assertJsonPath('sugerencia.municipio.codigo', CatalogoDePrueba::TORREON);
+
+        foreach ([Rol::REPARTIDOR, Rol::ADMINISTRACION] as $rol) {
+            $this->cuenta = Usuario::factory()->conRol($rol)->create();
+            $this->pedirLista('Avenida')->assertForbidden();
+            $this->pedirElegida('W1')->assertForbidden();
+        }
+
+        $this->assertCount(1, $simulado->consultas);
     }
 
     #[TestDox('direcciones-E21: una sugerencia de Google, que solo trae su texto, sale con su texto secundario')]
