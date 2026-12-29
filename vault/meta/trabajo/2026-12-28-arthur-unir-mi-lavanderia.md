@@ -17,12 +17,13 @@ La rama sale del `main` de Nadir, que ya trae el PR #15.
 socio lavandería y la app abre el registro del negocio, que queda pendiente hasta su alta en la administración.
 
 **Cómo se comprobó.** Con todos los cambios de la rama: la app completa, 3,073 de 3,073, con tipos y estilo limpios; el
-servidor completo, 2,158 de 2,158, con el análisis estático y el estilo limpios.
+servidor completo, 2,161 de 2,161, con el análisis estático y el estilo limpios.
 
 **La dirección del negocio, con ayuda (C-358 y C-359).** Sugerencias mientras se escribe la calle, las colonias y el
 municipio con el código postal, en el registro y en el perfil (alta-lavanderias-E42 y E43). Sin un punto cercano, la lista
 empieza por La Laguna y Durango (direcciones-E32), y el servidor de prueba también ubica esas ciudades. La revisión encontró
-que al cambiar el código postal podía quedar el municipio anterior: se corrigió con su prueba.
+que al cambiar el código postal podía quedar el municipio anterior, y que "Hidalgo 120" dejaba la lista vacía: los dos se
+corrigieron con su prueba. Quedan dos casos raros en la tarea 5.6 de `openspec/changes/direcciones/tasks.md`.
 
 **Los registros, más seguros (C-355).** Un límite por dirección de internet en las entradas públicas y el rechazo de
 contraseñas fáciles (registro-E39 y E40; [[ADR-0018-sesion-y-recuperacion]], adenda del 2026-12-28).
