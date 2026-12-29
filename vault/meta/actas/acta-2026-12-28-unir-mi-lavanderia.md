@@ -10,7 +10,7 @@ dueño: Arthur Naranjo
 Participantes: Arthur Naranjo · Claude Code.
 Fase(s) de la sesión: desarrollo (cimiento cerrado, C-218).
 
-Antes de numerar se revisó el mayor C-NN y el mayor DD en todas las ramas: eran C-353 y DD-160 (C-355 a C-358 se agregaron el mismo día, y DD-161 a DD-163 también).
+Antes de numerar se revisó el mayor C-NN y el mayor DD en todas las ramas: eran C-353 y DD-160 (C-355 a C-359 se agregaron el mismo día, y DD-161 a DD-163 también).
 
 ## Declaraciones (grado C)
 
@@ -29,15 +29,19 @@ Antes de numerar se revisó el mayor C-NN y el mayor DD en todas las ramas: eran
   servidor de prueba en su PC, con una base aparte y datos inventados.
 - C-358 (Arthur Naranjo). Al registrar una lavandería de prueba en su celular: "en calle, número, colonia, código postal ya
   chequé y hay tema: municipio es el único que me entrega un listado y lo demás no tiene ayuda para que me ayude a completar
-  los datos según la dirección que empiece a poner; es como cuando pones la dirección de tu casa". Y después: "incluso al
-  poner mi código postal debería autocompletar y colocar el municipio también".
+  los datos según la dirección que empiece a poner; es como cuando pones la dirección de tu casa, que te pedí lo del pre
+  autocompletado" (C-292). Y después: "incluso al poner mi código postal debería autocompletar y colocar el municipio
+  también".
+- C-359 (Arthur Naranjo). Sobre las sugerencias de la calle: "la sugerencia debe ser Torreón, Gómez y Durango, lo que es La
+  Laguna y Durango más que nada".
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
 |---|---|---|---|---|
 | 1 | El registro pregunta "¿Qué quieres hacer?": Pedir, Repartir o Unir mi lavandería. La última crea la cuenta del socio y abre el registro de su lavandería, que queda pendiente hasta que la administración la aprueba. El registro del negocio está en el contrato: "Registro de lavandería" (`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo B #1). Que el socio cree su cuenta desde la app no lo dice el contrato (BR-48): es C-354 y espera a DD-053. La aprobación previa sigue sin acordarse con EL CLIENTE (C-304, DD-150) | Dejar solo la invitación por correo | Arthur (C-354) | alta-lavanderias-E40 y E41; registro-E35 |
 | 2 | Un límite por dirección de internet en las entradas públicas y el rechazo de contraseñas fáciles. Claude extendió el límite al inicio de sesión y a la recuperación, que tenían el mismo hueco. La verificación del correo queda fuera: el contrato no la pide | Dejar solo el límite por correo y los 8 caracteres | Arthur (C-355); las cifras, propuesta técnica de Claude | ADR-0018, adenda del 2026-12-28; registro-E39 y E40 |
-| 3 | La dirección del negocio se escribe con la misma ayuda de la del pedido, y el código postal pone su municipio en las dos. La edición de la administración sigue sin esa ayuda | Dejar la calle y la colonia como texto libre | Arthur (C-358); el cómo, propuesta técnica de Claude | ADR-0009, adenda del 2026-12-28; alta-lavanderias-E42 y E43; direcciones-E19 |
+| 3 | La dirección del negocio se escribe con la misma ayuda de la del pedido, y el código postal pone su municipio en las dos. Claude la extendió al perfil y horarios, que usa el mismo formulario, y dejó fuera la edición de la administración | Dejar la calle y la colonia como texto libre | Arthur (C-358); el cómo, propuesta técnica de Claude | ADR-0009, adenda del 2026-12-28; alta-lavanderias-E42 y E43; direcciones-E19 |
+| 4 | Sin un punto cercano, las sugerencias empiezan con una calle de cada ciudad: Torreón, Gómez Palacio, Lerdo, Matamoros y Durango. Los demás municipios del territorio no se quitan: salen al final, porque el contrato cubre todo el Estado de Durango (`NSV-2026-001-v8.pdf:4:Cláusula I`). Claude incluyó Lerdo y Matamoros como parte de La Laguna. La geocodificación de prueba también ubica esas ciudades | Solo esas ciudades, sin los demás municipios; o el orden del servicio | Arthur (C-359); el cómo, propuesta técnica de Claude | ADR-0009, adenda del 2026-12-28; direcciones-E32 y E15 |
 
 ## Preguntas abiertas que salieron de la sesión
 | # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
