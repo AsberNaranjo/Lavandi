@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: B
-fuente: sesión de Arthur Naranjo del 2026-12-28; acta-2026-12-28-unir-mi-lavanderia.md (C-354)
+fuente: sesión de Arthur Naranjo del 2026-12-28; acta-2026-12-28-unir-mi-lavanderia.md (C-354 y C-355)
 fecha: 2026-12-28
 dueño: Arthur Naranjo
 rama: feat/registro-de-lavanderia
@@ -18,6 +18,12 @@ socio lavandería y la app abre el registro del negocio, que queda pendiente has
 
 **Cómo se comprobó.** La app completa pasa, 3,051 de 3,051, con tipos y estilo limpios. En el servidor pasan las 180 pruebas de registro, invitación y
 autorización, el análisis estático y el estilo; la suite completa del servidor la corre la integración continua.
+
+**Los registros, más seguros (C-355).** Un límite por dirección de internet en las entradas públicas y el rechazo de
+contraseñas fáciles (registro-E39 y E40; [[ADR-0018-sesion-y-recuperacion]], adenda del 2026-12-28). Con este cambio corrió
+la suite completa del servidor en tres partes: 2,136 de 2,137. La que falla, medicion-E02 en `ContenedorDeEtiquetasTest`,
+depende del orden en que se repartieron las carpetas: falla igual sin el cambio y pasa en el orden normal. En la app
+corrieron las 152 pruebas de `movil/__tests__/registro/`.
 
 **La prueba en el celular.** Arthur autorizó un túnel de Cloudflare hacia un servidor de prueba en su PC, con una base
 aparte y datos inventados. En su Wi-Fi, la app no conectaba: la red anuncia IPv6 y no lo entrega, y Android lo intenta

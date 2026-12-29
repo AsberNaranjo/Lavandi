@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: acta-2026-11-20-modelo-y-pasarela.md C-223 (C); ADR-0005 (D); openspec/changes/registro-e-inicio-de-sesion/design.md, preguntas abiertas 1, 2, 4, 5 y 6 (B)
+fuente: acta-2026-11-20-modelo-y-pasarela.md C-223 (C); ADR-0005 (D); openspec/changes/registro-e-inicio-de-sesion/design.md, preguntas abiertas 1, 2, 4, 5 y 6 (B); adenda del 2026-12-28: acta-2026-12-28-unir-mi-lavanderia.md, C-355 (C)
 fecha: 2026-11-20
 dueño: Arthur Naranjo
 adr: ADR-0018
@@ -82,6 +82,25 @@ Lo decidió Arthur el 2026-11-20 (C-223):
 
 - **Pasar la recuperación a un enlace profundo:** de 6 a 10 horas, más el dominio y la configuración de las tiendas.
 - **Cambiar el almacenamiento del token:** de 1 a 2 horas; las personas tendrían que volver a iniciar sesión una vez.
+
+## Adenda del 2026-12-28: el límite por dirección y las contraseñas fáciles
+
+Arthur la pidió después de una revisión de los tres registros en el servidor de prueba (C-355). Las cifras son técnicas, las
+propuso Claude y viven en configuración; ninguna viene del contrato.
+
+- **Lo que faltaba.** El límite de la decisión 3 cuenta por correo **y** dirección: cambiar de correo en cada intento lo
+  esquiva. Y la regla de la decisión 2 solo pide 8 caracteres: aceptaba `12345678`.
+- **Límite por dirección** (registro-E39): **30 intentos por minuto** en el inicio de sesión, en la recuperación y en los
+  tres registros, y **20 cuentas nuevas por hora** entre los tres registros. Son holgados porque las compañías de celular y
+  las redes compartidas sacan a muchas personas por una misma dirección.
+- **Contraseñas fáciles** (registro-E40): se rechazan las 2,087 más usadas de ocho caracteres o más, de la lista de
+  SecLists (licencia MIT, incluida en `servidor/resources/contrasenas/comunes.txt`), las repetidas o seguidas, y las que solo
+  son una palabra común, la marca, el nombre o el correo. No se eligió el servicio que consulta contraseñas filtradas por
+  internet: mandaría a un tercero un dato derivado de la contraseña y el registro dependería de él.
+- **Lo que no cubre.** No detiene a quien use muchas direcciones a la vez, y no comprueba que el correo sea de la persona:
+  la verificación del correo está fuera del contrato (`openspec/changes/registro-e-inicio-de-sesion/proposal.md`).
+- **Condición al desplegar:** si el servidor queda detrás de un proxy, se declara de confianza (`trustProxies`). Si no,
+  todas las personas cuentan como una sola dirección y el límite las frena juntas.
 
 ## Trazabilidad
 
