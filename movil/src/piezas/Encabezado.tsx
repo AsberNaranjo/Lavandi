@@ -7,30 +7,39 @@
 // auditoría del 2026-12-07; C-263). La flecha es el carácter "‹" con la escala tipográfica: la app no tiene una
 // librería de íconos y agregarla es una dependencia nueva. Su trazo depende de la letra del sistema y se revisa en un
 // teléfono real.
+//
+// Sobre la luz de fondo o sobre una foto (base-E14; C-362) no lleva la superficie: el regreso va en su propia píldora
+// translúcida, y sin título cuando el nombre lo dice la pantalla.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { letra } from '../tema/letra';
-import { accesibilidad, color, espaciado, radio, tipografia } from '../tema/theme';
+import { accesibilidad, color, elevacion, espaciado, grosor, radio, tipografia } from '../tema/theme';
 
 /** Lo que dice el botón del regreso, y su nombre para el lector de pantalla. */
 export const ATRAS = 'Atrás';
 
 interface Propiedades {
-  titulo: string;
+  titulo?: string;
   /** Sin él, la pantalla no regresa a ningún lado y no lleva el botón. */
   alRegresar?: () => void;
+  /** Sin la superficie, con el regreso en su píldora: sobre la luz de fondo o una foto. */
+  sobreLaLuz?: boolean;
 }
 
-export function Encabezado({ titulo, alRegresar }: Propiedades) {
+export function Encabezado({ titulo, alRegresar, sobreLaLuz = false }: Propiedades) {
   return (
-    <View style={estilos.encabezado} testID="encabezado">
+    <View style={[estilos.encabezado, sobreLaLuz ? estilos.sobreLaLuz : estilos.conSuperficie]} testID="encabezado">
       {alRegresar ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={ATRAS}
           onPress={alRegresar}
           testID="regresar"
-          style={({ pressed }) => [estilos.regreso, pressed && estilos.regresoPresionado]}
+          style={({ pressed }) => [
+            estilos.regreso,
+            sobreLaLuz && estilos.enPildora,
+            pressed && estilos.regresoPresionado,
+          ]}
         >
           <View
             style={estilos.contenidoDelRegreso}
@@ -44,9 +53,11 @@ export function Encabezado({ titulo, alRegresar }: Propiedades) {
       ) : (
         <View style={estilos.lado} testID="sin-regreso" />
       )}
-      <Text accessibilityRole="header" numberOfLines={1} style={[estilos.titulo, letra('titulares', 'fuerte')]}>
-        {titulo}
-      </Text>
+      {titulo ? (
+        <Text accessibilityRole="header" numberOfLines={1} style={[estilos.titulo, letra('titulares', 'fuerte')]}>
+          {titulo}
+        </Text>
+      ) : null}
       {/* El lado derecho, vacío, equilibra el botón de la izquierda: el título no llega a la orilla. */}
       <View style={estilos.lado} />
     </View>
@@ -60,7 +71,14 @@ const estilos = StyleSheet.create({
     gap: espaciado[1],
     paddingHorizontal: espaciado[2],
     paddingVertical: espaciado[1],
+  },
+  conSuperficie: {
     backgroundColor: color.semantico.superficie,
+  },
+  sobreLaLuz: {
+    gap: espaciado[3],
+    paddingHorizontal: espaciado[4],
+    paddingVertical: espaciado[2],
   },
   regreso: {
     minWidth: accesibilidad.area_tactil_minima_dp,
@@ -69,6 +87,14 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radio.pildora,
+  },
+  enPildora: {
+    paddingRight: espaciado[4],
+    paddingLeft: espaciado[3],
+    borderWidth: grosor.control,
+    borderColor: color.translucido.borde,
+    backgroundColor: color.translucido.panel,
+    boxShadow: elevacion[2],
   },
   contenidoDelRegreso: {
     flexDirection: 'row',

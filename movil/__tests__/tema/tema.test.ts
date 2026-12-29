@@ -77,6 +77,41 @@ describe('ADR-0013: los pares de contraste del design system cumplen con el tema
   });
 });
 
+// La adenda del 2026-12-29 (C-362): el texto sobre el panel translúcido y sobre el botón con relieve. El panel deja ver
+// lo que tiene debajo, así que se mide en su peor caso: encima de negro.
+describe('ADR-0013: el texto se lee sobre el panel translúcido y sobre el botón principal', () => {
+  const NEGRO = '#000000';
+
+  // El color que se ve al poner uno con transparencia (#RRGGBBAA) encima de otro.
+  function encima(conAlfa: string, fondo: string): string {
+    const alfa = parseInt(conAlfa.slice(7, 9), 16) / 255;
+    const canales = [1, 3, 5].map((i) =>
+      Math.round(parseInt(conAlfa.slice(i, i + 2), 16) * alfa + parseInt(fondo.slice(i, i + 2), 16) * (1 - alfa)),
+    );
+    return `#${canales.map((canal) => canal.toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  test.each([
+    ['texto', semantico.texto],
+    ['texto_suave', semantico.texto_suave],
+  ])('ADR-0013 — %s sobre el panel cumple aun con negro debajo', (_nombre, tono) => {
+    const panel = encima(tema.color.translucido.panel, NEGRO);
+
+    expect(contraste(tono, panel)).toBeGreaterThanOrEqual(tema.accesibilidad.contraste_minimo_texto_normal);
+  });
+
+  test('ADR-0013 — el texto del botón principal cumple en los dos extremos de su degradado', () => {
+    const extremos = tema.degradado.accion.match(/#[0-9A-Fa-f]{6}/g) ?? [];
+
+    expect(extremos).toHaveLength(2);
+    for (const extremo of extremos) {
+      expect(contraste(semantico.accion_texto, extremo)).toBeGreaterThanOrEqual(
+        tema.accesibilidad.contraste_minimo_texto_normal,
+      );
+    }
+  });
+});
+
 describe('ADR-0013: ningún color se escribe a mano fuera de theme.ts', () => {
   test('ADR-0013 — el código de la app no trae colores sueltos', () => {
     const archivos = archivosDeCodigo().filter((archivo) => path.resolve(archivo) !== path.resolve(THEME));
