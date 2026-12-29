@@ -63,7 +63,11 @@ export function SelectorDeFechaYHora({
     cuerpo = (
       <View style={estilos.sinVentanas} testID="sin-ventanas">
         <Text style={[estilos.suave, estilos.centrado, letra('cuerpo', 'regular')]}>
-          {dia.dia_sin_servicio ? TEXTOS_DE_LA_AGENDA.diaSinServicio : TEXTOS_DE_LA_AGENDA.sinVentanas}
+          {dia.asueto
+            ? TEXTOS_DE_LA_AGENDA.diaDeAsueto(dia.asueto)
+            : dia.dia_sin_servicio
+              ? TEXTOS_DE_LA_AGENDA.diaSinServicio
+              : TEXTOS_DE_LA_AGENDA.sinVentanas}
         </Text>
         {siguiente ? (
           <Boton variante="secundario" onPress={() => alElegirDia(siguiente)}>

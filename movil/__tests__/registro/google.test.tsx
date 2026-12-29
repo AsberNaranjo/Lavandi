@@ -164,7 +164,7 @@ describe('registro-E19 y registro-E20: el botón de Google en las pantallas de e
 
       await usuario.press(await screen.findByRole('button', { name: 'Continuar con Google' }));
 
-      expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+      expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
       expect(screen).toHavePathname('/inicio');
       await expect(leerToken()).resolves.toBe('token-google');
       const [url, opciones] = fetchFalso.mock.calls[0] as [string, RequestInit];

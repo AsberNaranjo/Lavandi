@@ -8,7 +8,7 @@
 // se construye, la adenda del 2026-11-26 de ADR-0022. Nada de eso viene del contrato.
 //
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
-// administración (__tests__/apoyo/administracion.ts) y las siete rutas del tablero (__tests__/apoyo/administracion/
+// administración (__tests__/apoyo/administracion.ts) y las ocho rutas del tablero (__tests__/apoyo/administracion/
 // tablero.ts), con los datos de la Propuesta 7. El reloj del teléfono es el de la prueba: el jueves 26 de noviembre de
 // 2026 a las 10:42, como la maqueta, para que la hora de "al día a las" no dependa de la máquina.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
@@ -36,6 +36,7 @@ import {
   pedidosDelMes,
   PETICIONES_DEL_TABLERO,
   usarElTablero,
+  usuariosDelMes,
   type ParteDelTablero,
 } from '../apoyo/administracion/tablero';
 
@@ -78,7 +79,7 @@ async function abrirElTablero(plataforma: Plataforma) {
   await screen.findByRole('header', { name: 'Administración' });
 }
 
-/** Abre el tablero y espera a que lleguen las siete respuestas. */
+/** Abre el tablero y espera a que lleguen las ocho respuestas. */
 async function abrirElTableroCompleto(plataforma: Plataforma) {
   await abrirElTablero(plataforma);
   await waitFor(() => expect(screen.getByTestId('al-dia-del-tablero')).toHaveTextContent(AL_DIA_A_LAS_10_42));
@@ -185,7 +186,7 @@ const TERCER_RECHAZADO: PedidoGuardado = { ...elPedido('H5M2X8WC'), estado: 'rec
 
 describe('administracion-app-E64: cómo va el negocio, en cuatro tarjetas', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E64 — (%s) las cuatro tarjetas con sus cifras, sus meses de la respuesta y sus anuncios; Usuarios activos sin cifra, sin "›" y sin consultar indicadores/usuarios',
+    'administracion-app-E64 — (%s) las cuatro tarjetas con sus cifras, sus meses de la respuesta y sus anuncios',
     async (plataforma) => {
       await abrirElTableroCompleto(plataforma);
 
@@ -231,22 +232,13 @@ describe('administracion-app-E64: cómo va el negocio, en cuatro tarjetas', () =
         screen.getByRole('link', { name: 'Ingresos de noviembre, hasta hoy: $7,750.00, 31 pagos confirmados' }),
       ).toHaveProp('accessibilityHint', 'Abre los ingresos');
 
-      // Usuarios activos: sin cifra, con su marca, sin "›" y sin abrir nada.
-      const usuarios = screen.getByTestId('tarjeta-usuarios-activos');
-      expect(textosDe(usuarios, true)).toBe(
-        'Usuarios activos · Todavía no está definido · Sin cifra hasta que se defina qué actividad cuenta.',
+      // Usuarios activos: las personas del periodo (administracion-app-E74).
+      expect(textosDe(screen.getByTestId('tarjeta-usuarios-activos'))).toBe(
+        'Usuarios activos · 18 · Noviembre, hasta hoy · personas distintas',
       );
-      expect(screen.queryByTestId('tarjeta-usuarios-activos-cifra')).not.toBeOnTheScreen();
-      expect(within(usuarios).queryByRole('link')).not.toBeOnTheScreen();
-      expect(screen.queryByRole('link', { name: /^Usuarios activos/ })).not.toBeOnTheScreen();
-      expect(
-        within(usuarios).getByLabelText(
-          'Usuarios activos: sin cifra. Qué actividad cuenta: todavía no está definido.',
-        ),
-      ).toBeOnTheScreen();
-      // El tablero no consulta indicadores/usuarios.
-      expect(servidor().peticiones().some(({ ruta }) => ruta.startsWith('/administracion/indicadores/usuarios'))).toBe(
-        false,
+      expect(screen.getByRole('link', { name: 'Usuarios activos de noviembre 2026, hasta hoy: 18' })).toHaveProp(
+        'accessibilityHint',
+        'Abre los indicadores de usuarios',
       );
     },
   );
@@ -300,6 +292,45 @@ describe('administracion-app-E64: cómo va el negocio, en cuatro tarjetas', () =
 
       await fireEvent.press(await screen.findByRole('link', { name: /^Ingresos de noviembre/ }));
       await waitFor(() => expect(screen).toHavePathname('/administracion/ingresos'));
+    },
+  );
+});
+
+// --- administracion-app-E74 ------------------------------------------------------------------------------------------
+
+describe('administracion-app-E74: la cifra de usuarios activos en el tablero', () => {
+  test.each(PLATAFORMAS)(
+    'administracion-app-E74 — (%s) la tarjeta dice cuántas personas usaron la aplicación en el mes de la respuesta, también ninguna, y abre los indicadores en Usuarios, que dicen qué falta definir',
+    async (plataforma) => {
+      tablero().poner('usuarios', usuariosDelMes(0, { inicio: '2027-03-01', periodo: 'marzo 2027', hasta: '2027-03-31' }));
+      await abrirElTableroCompleto(plataforma);
+
+      expect(textosDe(screen.getByTestId('tarjeta-usuarios-activos'))).toBe(
+        'Usuarios activos · 0 · Marzo, hasta hoy · personas distintas',
+      );
+
+      await fireEvent.press(screen.getByRole('link', { name: 'Usuarios activos de marzo 2027, hasta hoy: 0' }));
+      await waitFor(() => expect(screen).toHavePathname('/administracion/indicadores'));
+      expect(await screen.findByRole('tab', { name: 'Usuarios', selected: true })).toBeOnTheScreen();
+    },
+  );
+
+  test.each(PLATAFORMAS)(
+    'administracion-app-E74 y administracion-app-E71 — (%s) si no carga, o si la respuesta no trae el mes, dice su error en su lugar y "Intentar de nuevo" pide solo la suya',
+    async (plataforma) => {
+      const sinPeriodos = usuariosDelMes(18);
+      sinPeriodos.indicadores.usuarios_activos.periodos = [];
+      tablero().poner('usuarios', sinPeriodos);
+      await abrirElTableroCompleto(plataforma);
+
+      const tarjeta = screen.getByTestId('tarjeta-usuarios-activos');
+      expect(textosDe(tarjeta)).toBe('Usuarios activos · No se pudo cargar esta cifra. · Intentar de nuevo');
+
+      tablero().poner('usuarios', usuariosDelMes(18));
+      await fireEvent.press(within(tarjeta).getByRole('link', { name: 'Intentar de nuevo' }));
+
+      await waitFor(() => expect(screen.getByTestId('tarjeta-usuarios-activos-cifra')).toHaveTextContent('18'));
+      expect(consultasDeCadaRuta()).toEqual({ ...todasPedidas(1), usuarios: 2 });
     },
   );
 });
@@ -651,12 +682,12 @@ describe('administracion-app-E68: Ahora, los pedidos activos por estado y por pl
 
 describe('administracion-app-E70: mientras carga, cada parte llega por su cuenta', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E70 — (%s) se piden las siete a la vez y ninguna más; "Consultando todas las plazas…" con "Actualizar" deshabilitado; cada parte guarda su lugar y se pinta cuando llega la suya',
+    'administracion-app-E70 — (%s) se piden las ocho a la vez y ninguna más; "Consultando todas las plazas…" con "Actualizar" deshabilitado; cada parte guarda su lugar y se pinta cuando llega la suya',
     async (plataforma) => {
       tablero().retener(...PARTES_DEL_TABLERO);
       await abrirElTablero(plataforma);
 
-      // Las siete, sin que haya llegado ninguna respuesta, y ninguna más.
+      // Las ocho, sin que haya llegado ninguna respuesta, y ninguna más.
       await waitFor(() => expect(tablero().pedidas()).toEqual(PETICIONES_DEL_TABLERO));
       expect(servidor().peticiones().map(({ metodo, ruta }) => `${metodo} ${ruta}`)).toEqual([
         'GET /cuenta',
@@ -692,10 +723,10 @@ describe('administracion-app-E70: mientras carga, cada parte llega por su cuenta
         'Revisando los pedidos activos…',
       );
       expect(screen.getByTestId('ahora-esqueleto')).toHaveProp('accessibilityLabel', 'Cargando los pedidos activos…');
-      // Usuarios activos no espera nada.
-      expect(within(screen.getByTestId('tarjeta-usuarios-activos')).getByText(
-        'Sin cifra hasta que se defina qué actividad cuenta.',
-      )).toBeOnTheScreen();
+      expect(screen.getByTestId('tarjeta-usuarios-activos-esqueleto')).toHaveProp(
+        'accessibilityLabel',
+        'Cargando los usuarios activos del mes…',
+      );
       expect(screen.queryByTestId(/^renglon-de-estado-/)).not.toBeOnTheScreen();
 
       // Llega GET lavanderias: la lavandería pendiente; las comisiones siguen revisándose, porque necesitan las dos.
@@ -720,6 +751,9 @@ describe('administracion-app-E70: mientras carga, cada parte llega por su cuenta
       await soltar('ingresos', 'operaciones');
       await waitFor(() => expect(screen.getByTestId('tarjeta-ingresos-cifra')).toHaveTextContent('$7,750.00'));
       expect(screen.getByTestId('tarjeta-pedidos-cifra')).toHaveTextContent('31');
+      expect(screen.getByTestId('tarjeta-usuarios-activos-esqueleto')).toBeOnTheScreen();
+      await soltar('usuarios');
+      await waitFor(() => expect(screen.getByTestId('tarjeta-usuarios-activos-cifra')).toHaveTextContent('18'));
       expect(screen.getByRole('button', { name: 'Actualizar' })).toBeDisabled();
 
       // Llegan los reembolsos: sin ninguno que atender, su renglón no sale (pago-E27).
@@ -897,7 +931,7 @@ describe('administracion-app-E71: una parte que no carga no detiene a las demás
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E71 — (%s) si fallan las siete, cada tarjeta dice su error, y el encabezado, sin ninguna respuesta que decir, queda en "Todas las plazas", sin hora, con "Actualizar"',
+    'administracion-app-E71 — (%s) si fallan las ocho, cada tarjeta dice su error, y el encabezado, sin ninguna respuesta que decir, queda en "Todas las plazas", sin hora, con "Actualizar"',
     async (plataforma) => {
       for (const parte of PARTES_DEL_TABLERO) {
         tablero().fallar(parte, 500);
@@ -913,6 +947,7 @@ describe('administracion-app-E71: una parte que no carga no detiene a las demás
         ['tarjeta-pedidos-activos', 'Pedidos activos'],
         ['tarjeta-pedidos', 'Pedidos'],
         ['tarjeta-ingresos', 'Ingresos'],
+        ['tarjeta-usuarios-activos', 'Usuarios activos'],
       ] as const) {
         expect(textosDe(screen.getByTestId(testID))).toBe(`${etiqueta} · No se pudo cargar esta cifra. · Intentar de nuevo`);
       }
@@ -961,7 +996,7 @@ describe('administracion-app-E71: una parte que no carga no detiene a las demás
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E71 y administracion-app-E05 — (%s) con un 401 de una de las siete, el cliente del módulo borra la sesión y vuelve al inicio de sesión',
+    'administracion-app-E71 y administracion-app-E05 — (%s) con un 401 de una de las ocho, el cliente del módulo borra la sesión y vuelve al inicio de sesión',
     async (plataforma) => {
       tablero().fallar('ingresos', 401);
 
@@ -1048,7 +1083,7 @@ describe('administracion-app-E72: solo el monitoreo se pone al día solo', () =>
   );
 
   test.each(PLATAFORMAS)(
-    'administracion-app-E72 y administracion-app-E73 — (%s) con otra pantalla encima deja de consultar; al volver pide las siete y vuelve a contar 30 s',
+    'administracion-app-E72 y administracion-app-E73 — (%s) con otra pantalla encima deja de consultar; al volver pide las ocho y vuelve a contar 30 s',
     async (plataforma) => {
       await abrirElTableroCompleto(plataforma);
       await pasan(20_000);
@@ -1070,6 +1105,7 @@ describe('administracion-app-E72: solo el monitoreo se pone al día solo', () =>
           monitoreo: 2,
           ingresos: 2,
           operaciones: 2,
+          usuarios: 2,
           repartidores: 2,
           lavanderias: conComisiones.lavanderias + 1,
           comisiones: conComisiones.comisiones + 1,
@@ -1105,7 +1141,7 @@ describe('administracion-app-E72: solo el monitoreo se pone al día solo', () =>
 
 describe('administracion-app-E73: Actualizar y volver al tablero', () => {
   test.each(PLATAFORMAS)(
-    'administracion-app-E73 — (%s) "Actualizar" pide las siete, deshabilitado mientras consulta, y cada parte se pone al día cuando llega la suya',
+    'administracion-app-E73 — (%s) "Actualizar" pide las ocho, deshabilitado mientras consulta, y cada parte se pone al día cuando llega la suya',
     async (plataforma) => {
       await abrirElTableroCompleto(plataforma);
       tablero().poner('operaciones', pedidosDelMes(32, 24));

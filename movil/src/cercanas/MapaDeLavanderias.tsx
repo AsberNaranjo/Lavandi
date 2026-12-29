@@ -45,6 +45,8 @@ interface Propiedades {
   alElegir: (idPublico: string) => void;
   /** La lavandería elegida, por su id_publico, para distinguir su pin. */
   elegida?: string | null;
+  /** Cada vez que cambia, el mapa vuelve a encuadrar: "Centrar el mapa" y al regresar a la pantalla (cercanas-E28). */
+  vez?: number;
 }
 
 function regionAlrededorDe({ latitud, longitud }: Punto): Region {
@@ -55,7 +57,7 @@ export function MapaDeLavanderias(propiedades: Propiedades) {
   return mapaDeLaApp() === 'alterno' ? <ElMapaAlterno {...propiedades} /> : <ElMapaNativo {...propiedades} />;
 }
 
-function ElMapaAlterno({ centro, lavanderias, alElegir, elegida = null }: Propiedades) {
+function ElMapaAlterno({ centro, lavanderias, alElegir, elegida = null, vez = 0 }: Propiedades) {
   const encuadre = encuadreDeLasCercanas(centro, lavanderias, lavanderiasAEncuadrar());
   const marcadores: FiguraDelMapa[] = [
     { tipo: 'ubicacion', punto: [centro.latitud, centro.longitud], etiqueta: TEXTOS_DEL_MAPA_ALTERNO.estasAqui },
@@ -83,7 +85,7 @@ function ElMapaAlterno({ centro, lavanderias, alElegir, elegida = null }: Propie
       figuras={marcadores}
       // Con la persona sola, la caja con que abre; con lavanderías, la persona y las más cercanas.
       encuadre={{
-        firma: encuadre.firma,
+        firma: `${encuadre.firma}|${vez}`,
         puntos: encuadre.puntos.map(({ latitud, longitud }) => [latitud, longitud]),
         abarcaConUno: ABARCA_EN_GRADOS,
         margen: MARGEN_ARRIBA,
@@ -98,24 +100,32 @@ function ElMapaAlterno({ centro, lavanderias, alElegir, elegida = null }: Propie
   );
 }
 
-function ElMapaNativo({ centro, lavanderias, alElegir }: Propiedades) {
+function ElMapaNativo({ centro, lavanderias, alElegir, vez = 0 }: Propiedades) {
   const mapa = useRef<MapView>(null);
   const [listo, setListo] = useState(false);
   const encuadrado = useRef<string | null>(null);
   const encuadre = encuadreDeLasCercanas(centro, lavanderias, lavanderiasAEncuadrar());
+  const firma = `${encuadre.firma}|${vez}`;
 
   useEffect(() => {
-    // Con la persona sola no hay nada que encuadrar: se queda la región con que abrió.
-    if (!listo || encuadre.puntos.length < 2 || encuadrado.current === encuadre.firma) {
+    if (!listo || encuadrado.current === firma) {
       return;
     }
-    encuadrado.current = encuadre.firma;
+    // Con la persona sola no hay nada que encuadrar: se queda la región con que abrió, o regresa a ella si se pide.
+    if (encuadre.puntos.length < 2) {
+      if (vez > 0) {
+        encuadrado.current = firma;
+        mapa.current?.animateToRegion(regionAlrededorDe(centro));
+      }
+      return;
+    }
+    encuadrado.current = firma;
     mapa.current?.fitToCoordinates(
       encuadre.puntos.map(({ latitud, longitud }) => ({ latitude: latitud, longitude: longitud })),
       { edgePadding: { top: MARGEN_ARRIBA, right: MARGEN, bottom: MARGEN, left: MARGEN }, animated: true },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- la firma cambia cuando cambian los puntos
-  }, [listo, encuadre.firma]);
+  }, [listo, firma]);
 
   return (
     <MapView

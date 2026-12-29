@@ -289,6 +289,42 @@ describe('agenda-E04: día sin servicio', () => {
   });
 });
 
+describe('agenda-E07: día de asueto', () => {
+  test.each(PLATAFORMAS)(
+    'agenda-E07 — (%s) un día de asueto que la lavandería no abre dice que es asueto, con su nombre, sin rejilla, y deja pasar al día siguiente',
+    async (plataforma) => {
+      servidor({
+        ventanas: async (fecha) =>
+          respuesta(
+            200,
+            fecha === '2026-12-04'
+              ? { ...diaDeLaAgenda(fecha), dia_sin_servicio: true, ventanas: [], asueto: 'Navidad' }
+              : diaDeLaAgenda(fecha),
+          ),
+      });
+      await abrirLaAgenda(plataforma);
+      await ventanasALaVista();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'viernes 4 de diciembre' }));
+
+      expect(await screen.findByText('Este día es de asueto (Navidad): la lavandería no abre.')).toBeOnTheScreen();
+      expect(screen.queryByText('Este día la lavandería no da servicio.')).not.toBeOnTheScreen();
+      expect(screen.queryByTestId('ventanas')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Ver el siguiente día' })).toBeOnTheScreen();
+    },
+  );
+
+  test('agenda-E07 — un asueto que no es texto no se pinta: la respuesta cuenta como falla del servidor', async () => {
+    servidor({
+      ventanas: async (fecha) => respuesta(200, { ...diaDeLaAgenda(fecha), asueto: 25 }),
+    });
+    await abrirLaAgenda('android');
+
+    expect(await screen.findByText(MENSAJES.servidor)).toBeOnTheScreen();
+    expect(screen.queryByTestId('ventanas')).not.toBeOnTheScreen();
+  });
+});
+
 describe('agenda-E08: el usuario elige una ventana', () => {
   test.each(PLATAFORMAS)(
     'agenda-E08 — (%s) al tocar 10:00–11:00 queda elegida con una palomita además del color, y al continuar la fecha y la ventana quedan en el pedido en curso y la app pasa a la dirección',

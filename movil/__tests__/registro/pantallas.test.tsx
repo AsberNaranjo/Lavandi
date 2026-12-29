@@ -136,7 +136,7 @@ describe('registro-E04: la pantalla de registro crea la cuenta y muestra los err
     const usuario = await llenarElRegistro('Rosa Prueba', 'persona@ejemplo.com', 'secreta123');
     await usuario.press(screen.getByRole('button', { name: 'Crear cuenta' }));
 
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/inicio');
     await expect(leerToken()).resolves.toBe('token-registro');
     expect(llamada()).toEqual({
@@ -194,7 +194,7 @@ describe('registro-E09: la pantalla de inicio de sesión', () => {
     const usuario = await llenar('persona@ejemplo.com', 'secreta123');
     await usuario.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/inicio');
     await expect(leerToken()).resolves.toBe('token-sesion');
     expect(llamada()).toEqual({

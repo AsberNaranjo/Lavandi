@@ -27,7 +27,7 @@ jest.setTimeout(60_000);
 const servidor = usarElServidorDelRepartidor('modulo-c-perfil');
 
 /** Lo que pide el módulo al entrar a sus pedidos: la cuenta, el perfil y la lista. Nada más. */
-const PETICIONES_DEL_MODULO = ['GET /cuenta', 'GET /repartidor/perfil', 'GET /repartidor/pedidos'];
+const PETICIONES_DEL_MODULO = ['GET /cuenta', 'GET /repartidor/perfil', 'GET /repartidor/pedidos', 'GET /repartidor/pedidos/cerrados'];
 
 /** La cabecera con sus datos, en Pedidos asignados. */
 async function abrirLosPedidos(plataforma: Plataforma) {

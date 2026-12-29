@@ -34,7 +34,7 @@ export interface PedidoEntregado {
   fecha: string;
   /** La que le dio el usuario por ese pedido, a quien ve el historial; null si no lo calificó. */
   calificacion: CalificacionRecibida | null;
-  /** El monto, solo en el historial de la lavandería (historial-lavanderia-E03); el del repartidor espera DD-019. */
+  /** El monto, solo en el historial de la lavandería (historial-lavanderia-E03); el del repartidor va en TarjetaDeEntrega. */
   monto?: MontoDelPedido;
 }
 

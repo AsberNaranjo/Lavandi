@@ -24,7 +24,8 @@ use Illuminate\Support\Facades\DB;
  *   ni se vuelve a avisar; se devuelve la que tiene.
  * - Reasignar (repartidor-E40): si otro repartidor tiene la oferta abierta, aunque ya la haya aceptado, esa oferta queda
  *   "retirado", con la hora del retiro, y el pedido deja de ser suyo (pedidos.id_repartidores vacío) hasta que el nuevo
- *   lo acepte. Así se le pasa el pedido a otro cuando el primero no responde, lo suspenden o ya no puede (hallazgo M8 de
+ *   lo acepte. También deja de tener monto de la entrega: se fija otra vez cuando el nuevo lo acepta (repartidor-E47).
+ *   Así se le pasa el pedido a otro cuando el primero no responde, lo suspenden o ya no puede (hallazgo M8 de
  *   la auditoría del 2026-12-07). Tras un rechazo, el pedido no tiene oferta abierta y se asigna como la primera vez
  *   (repartidor-E18).
  *
@@ -111,8 +112,8 @@ final class AsignacionDeRepartidor
             $abierta->forceFill(['estado' => PedidoAsignacion::RETIRADO, 'retirado_en' => $ahora])->save();
         }
 
-        if ($pedido->id_repartidores !== null) {
-            $pedido->forceFill(['id_repartidores' => null])->save();
+        if ($pedido->id_repartidores !== null || $pedido->monto_repartidor !== null) {
+            $pedido->forceFill(['id_repartidores' => null, 'monto_repartidor' => null])->save();
         }
     }
 }

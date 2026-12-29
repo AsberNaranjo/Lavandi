@@ -11,11 +11,15 @@ import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Platform, type AlertButton } from 'react-native';
+import { Platform } from 'react-native';
+import * as Mapas from 'react-native-maps';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken } from '../../src/sesion/almacen';
+import { color } from '../../src/tema/theme';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
+import { botonDeCerrarSesion } from '../apoyo/perfil';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -60,6 +64,7 @@ const PLATAFORMAS = ['ios', 'android'] as const;
 type Plataforma = (typeof PLATAFORMAS)[number];
 
 // Las simulaciones de __mocks__/, la misma instancia que importa la app.
+const { fitToCoordinates } = (Mapas as unknown as typeof import('../../__mocks__/react-native-maps')).__referenciaDelMapa;
 const almacen = SecureStore as unknown as { __vaciar(): void };
 const gps = Location as unknown as typeof import('../../__mocks__/expo-location');
 const configuracionDeLaApp = Constants.expoConfig as { extra?: Record<string, unknown> };
@@ -90,8 +95,31 @@ function servidor(lavanderias: unknown[], enZonaDeServicio?: boolean) {
         enZonaDeServicio === undefined ? { lavanderias } : { lavanderias, en_zona_de_servicio: enZonaDeServicio },
       );
     }
+    if (ruta === '/pedidos') {
+      return respuesta(200, { pedidos: pedidosDeLaPersona, seguimiento: LOS_CINCO });
+    }
     throw new Error(`El servidor falso no esperaba ${ruta}`);
   });
+}
+
+// Los pedidos de la persona, como los da GET /api/pedidos (cercanas-E28).
+let pedidosDeLaPersona: unknown[] = [];
+const LOS_CINCO = [
+  { codigo: 'confirmado', nombre: 'Confirmado' },
+  { codigo: 'recolectado', nombre: 'Recolectado' },
+  { codigo: 'en_proceso', nombre: 'En proceso' },
+  { codigo: 'listo', nombre: 'Listo' },
+  { codigo: 'entregado', nombre: 'Entregado' },
+];
+
+function pedidoDeLaPersona(numero: number, codigo: string, nombre: string) {
+  return {
+    id_publico: `01jd8x6m3v2c9q4w5e7r8t0h0${numero}`,
+    folio: `FOLIO00${numero}`,
+    fecha: '2026-12-03',
+    lavanderia: { id_publico: UNO.id_publico, nombre: UNO.nombre },
+    estado: { codigo, nombre, visible_usuario: true },
+  };
 }
 
 function consultasDeCercanas(): string[] {
@@ -118,6 +146,7 @@ async function abrirLaPantallaPrincipal(
 }
 
 beforeEach(() => {
+  pedidosDeLaPersona = [];
   almacen.__vaciar();
   gps.__reiniciar();
   process.env.EXPO_PUBLIC_API_URL = BASE;
@@ -203,33 +232,35 @@ describe('cercanas-E12: del pin al perfil', () => {
       expect(pin.props.coordinate).toEqual({ latitude: lavanderia.latitud, longitude: lavanderia.longitud });
     }
     expect(within(mapa).getAllByTestId(/^pin-/)).toHaveLength(3);
-    // Hasta tocar un pin no hay tarjeta: la pantalla dice cuántas hay.
-    expect(screen.queryByTestId(/^tarjeta-/)).not.toBeOnTheScreen();
+    // Debajo, la tarjeta de cada una; ninguna elegida hasta tocar su pin.
+    expect(screen.getAllByTestId(/^tarjeta-/)).toHaveLength(3);
+    expect(screen.queryByRole('button', { selected: true })).toBeNull();
     expect(screen.getByText('3 lavanderías cerca de ti. Toca un pin.')).toBeOnTheScreen();
   });
 
   test.each(PLATAFORMAS)(
-    'cercanas-E12 — (%s) al tocar un pin se ve la tarjeta de esa lavandería con su nombre, distancia y calificación',
+    'cercanas-E12 — (%s) al tocar un pin se elige la tarjeta de esa lavandería, con su nombre, distancia y calificación',
     async (plataforma) => {
       await abrirLaPantallaPrincipal(plataforma);
 
       await fireEvent.press(await screen.findByTestId(`pin-${DOS.id_publico}`));
 
       const tarjeta = await screen.findByTestId(`tarjeta-${DOS.id_publico}`);
+      expect(tarjeta).toBeSelected();
       expect(within(tarjeta).getByText(DOS.nombre)).toBeOnTheScreen();
       expect(within(tarjeta).getByText('A 1.2 km · Calificación 4.8')).toBeOnTheScreen();
     },
   );
 
-  test('cercanas-E12 — al tocar otro pin, la tarjeta pasa a esa lavandería', async () => {
+  test('cercanas-E12 — al tocar otro pin, la elegida pasa a esa lavandería', async () => {
     await abrirLaPantallaPrincipal('ios');
 
     await fireEvent.press(await screen.findByTestId(`pin-${DOS.id_publico}`));
     await fireEvent.press(screen.getByTestId(`pin-${UNO.id_publico}`));
 
     const tarjeta = await screen.findByTestId(`tarjeta-${UNO.id_publico}`);
-    expect(within(tarjeta).getByText(UNO.nombre)).toBeOnTheScreen();
-    expect(screen.queryByTestId(`tarjeta-${DOS.id_publico}`)).not.toBeOnTheScreen();
+    expect(tarjeta).toBeSelected();
+    expect(screen.getByTestId(`tarjeta-${DOS.id_publico}`)).not.toBeSelected();
   });
 
   test('cercanas-E12 — la distancia de menos de un kilómetro va en metros', async () => {
@@ -366,7 +397,7 @@ describe('cercanas-E15: "Pedido nuevo" lleva a elegir lavandería', () => {
 // Mientras la llave no exista (C-290), el mapa es el alterno (ADR-0009, adenda del 2026-12-14). La compilación para la
 // aceptación lleva la llave (RN-29).
 describe('cercanas-E02: en Android sin la llave de Google Maps, el mapa alterno', () => {
-  test('cercanas-E02 — con el alterno, la pantalla dice cuántas hay, tocar un marcador muestra su tarjeta y "Pedido nuevo" abre la lista', async () => {
+  test('cercanas-E02 — con el alterno, la pantalla dice cuántas hay, tocar un marcador elige su tarjeta y "Pedido nuevo" abre la lista', async () => {
     await abrirLaPantallaPrincipal('android', TRES_LAVANDERIAS, { conLlaveDeMapas: false });
 
     const mapa = await screen.findByTestId('mapa');
@@ -377,7 +408,7 @@ describe('cercanas-E02: en Android sin la llave de Google Maps, el mapa alterno'
     await act(async () => {
       fireEvent(mapa, 'message', { nativeEvent: { data: JSON.stringify({ tipo: 'tocado', id: DOS.id_publico }) } });
     });
-    expect(await screen.findByTestId(`tarjeta-${DOS.id_publico}`)).toBeOnTheScreen();
+    expect(await screen.findByTestId(`tarjeta-${DOS.id_publico}`)).toBeSelected();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Pedido nuevo' }));
 
@@ -385,15 +416,84 @@ describe('cercanas-E02: en Android sin la llave de Google Maps, el mapa alterno'
   });
 });
 
+describe('cercanas-E28: el pedido en curso, la barra inferior y el botón que centra el mapa', () => {
+  test.each(PLATAFORMAS)(
+    'cercanas-E28 — (%s) el pedido en curso más reciente va arriba con su barra de avance y abre su seguimiento; los terminados no salen',
+    async (plataforma) => {
+      pedidosDeLaPersona = [
+        pedidoDeLaPersona(1, 'entregado', 'Entregado'),
+        pedidoDeLaPersona(2, 'recolectado', 'Recolectado'),
+        pedidoDeLaPersona(3, 'confirmado', 'Confirmado'),
+      ];
+      await abrirLaPantallaPrincipal(plataforma);
+
+      const enCurso = await screen.findByTestId(/^en-curso-/);
+      expect(within(enCurso).getByText('Pedido FOLIO002')).toBeOnTheScreen();
+      const oculta = { includeHiddenElements: true };
+      expect(within(enCurso).getAllByTestId(/^tramo-/, oculta)).toHaveLength(5);
+      expect(within(enCurso).getByTestId('tramo-confirmado', oculta)).toHaveStyle({ backgroundColor: color.estado.exito });
+      expect(within(enCurso).getByTestId('tramo-listo', oculta)).toHaveStyle({ backgroundColor: color.semantico.borde });
+      expect(screen.getByRole('link', { name: 'Ver tus 2 pedidos en curso' })).toBeOnTheScreen();
+
+      await fireEvent.press(enCurso);
+      await waitFor(() => expect(screen).toHavePathname('/pedido/seguimiento/01jd8x6m3v2c9q4w5e7r8t0h02'));
+    },
+  );
+
+  test('cercanas-E28 — sin pedidos en curso, la pantalla empieza en "Pedido nuevo"', async () => {
+    pedidosDeLaPersona = [pedidoDeLaPersona(1, 'entregado', 'Entregado')];
+    await abrirLaPantallaPrincipal('android');
+    await waitFor(() => expect(fetchFalso.mock.calls.map(([url]) => url)).toContain(`${BASE}/pedidos`));
+
+    expect(await screen.findByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
+    expect(screen.queryByTestId(/^en-curso-/)).toBeNull();
+  });
+
+  test('cercanas-E28 — la barra inferior abre cada pantalla, dice en cuál está y regresa a Inicio', async () => {
+    await abrirLaPantallaPrincipal('android');
+    const entrada = (nombre: string) => screen.findByRole('link', { name: nombre });
+    expect(await entrada('Inicio')).toBeSelected();
+
+    await fireEvent.press(await entrada('Mis pedidos'));
+    await waitFor(() => expect(screen).toHavePathname('/pedidos'));
+    expect(await entrada('Mis pedidos')).toBeSelected();
+    await fireEvent.press(await entrada('Mi perfil'));
+    await waitFor(() => expect(screen).toHavePathname('/perfil'));
+    await fireEvent.press(await entrada('Ayuda'));
+    await waitFor(() => expect(screen).toHavePathname('/ayuda'));
+    await fireEvent.press(await entrada('Inicio'));
+    await waitFor(() => expect(screen).toHavePathname('/inicio'));
+  });
+
+  test('cercanas-E28 — "Centrar el mapa" y regresar a la pantalla vuelven a encuadrar a la persona y sus lavanderías', async () => {
+    await abrirLaPantallaPrincipal('ios');
+    await screen.findByTestId(`pin-${UNO.id_publico}`);
+    await act(async () => {
+      fireEvent(screen.getByTestId('mapa'), 'mapReady');
+    });
+    const encuadres = () => fitToCoordinates.mock.calls.length;
+    const alAbrir = encuadres();
+    expect(alAbrir).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Centrar el mapa' }));
+    expect(encuadres()).toBe(alAbrir + 1);
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Mis pedidos' }));
+    await waitFor(() => expect(screen).toHavePathname('/pedidos'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    await waitFor(() => expect(encuadres()).toBe(alAbrir + 2));
+  });
+});
+
 describe('registro-E13 y registro-E11 con la pantalla principal', () => {
   // "Cerrar sesión" pide confirmarlo, como en los demás módulos (M1 de la auditoría del 2026-12-07; C-263).
-  test('registro-E13 y M1 — "Cerrar sesión" sigue en la pantalla principal, pide confirmarlo y lleva al inicio de sesión', async () => {
-    const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  test('registro-E13 y M1 — "Cerrar sesión" está en el perfil, pide confirmarlo y lleva al inicio de sesión', async () => {
+    const dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
     await abrirLaPantallaPrincipal('ios');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    await fireEvent.press(await botonDeCerrarSesion());
 
-    const [titulo, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, AlertButton[]];
+    const [titulo, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, BotonDelDialogo[]];
     expect(titulo).toBe('¿Cerrar sesión?');
     expect(botones.map(({ text, style }) => [text, style])).toEqual([
       ['Cancelar', 'cancel'],
@@ -404,16 +504,15 @@ describe('registro-E13 y registro-E11 con la pantalla principal', () => {
     await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
   });
 
-  test('M1 — si no lo confirma, sigue en la pantalla principal con su sesión', async () => {
-    const dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  test('M1 — si no lo confirma, sigue en el perfil con su sesión', async () => {
+    const dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
     await abrirLaPantallaPrincipal('android');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
-    const [, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, AlertButton[]];
+    await fireEvent.press(await botonDeCerrarSesion());
+    const [, , botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, unknown, BotonDelDialogo[]];
     botones.find(({ text }) => text === 'Cancelar')?.onPress?.();
 
-    expect(screen).toHavePathname('/inicio');
-    expect(screen.getByRole('button', { name: 'Pedido nuevo' })).toBeOnTheScreen();
+    expect(screen).toHavePathname('/perfil');
   });
 
   test.each(['/lavanderias', `/lavanderias/${UNO.id_publico}`])(

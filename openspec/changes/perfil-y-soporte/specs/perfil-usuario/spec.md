@@ -184,9 +184,38 @@ Cita: D → `ADR-0005` ("Borrar la cuenta se puede desde la app, como piden las 
 - **ENTONCES** la cuenta queda borrada y ya no puede iniciar sesión, ni con correo y contraseña ni con Google o Apple
 - **Y** sus tokens quedan revocados en los dos teléfonos
 
-#### Scenario: perfil-usuario-E16 — Qué pasa con los datos de la cuenta borrada
-- **DADO** un usuario con pedidos entregados y uno en curso
-- **CUANDO** borra su cuenta
-- **ENTONCES** sus datos se borran o se conservan, y su pedido en curso se resuelve, según fije la respuesta pendiente
+#### Scenario: perfil-usuario-E16 — Al pedir la baja, sus datos se eliminan por completo
+- **DADO** un usuario sin pedidos en curso, con pedidos entregados y cancelados, direcciones guardadas, una tarjeta
+  guardada, la entrada con Google, foto de perfil, una calificación con comentario y un reporte de soporte
+- **CUANDO** borra su cuenta desde la app
+- **ENTONCES** se eliminan su nombre, su correo, su teléfono, su foto con su archivo, su contraseña, sus cuentas de Google
+  o Apple, sus sesiones, sus teléfonos registrados y su cliente en la pasarela con sus tarjetas
+- **Y** de sus direcciones guardadas y de las copias en sus pedidos se eliminan el alias, la calle, los números y las
+  referencias; quedan la colonia, el código postal, el municipio y la plaza, y el punto queda redondeado a tres
+  decimales
+- **Y** de sus calificaciones se elimina el comentario y quedan las estrellas; de sus reportes de soporte se elimina lo
+  que escribió
+- **Y** sus pedidos se quedan con su folio, sus montos, sus fechas, su estado y su lavandería, sin datos de la persona,
+  así que el historial de la lavandería, los reportes, los indicadores y la conciliación no cambian
 
-SIN RESPUESTA — bloquea: perfil-usuario-E16 (DD-109; BR-09: qué se borra, qué se conserva para pedidos, pagos e indicadores, y qué pasa con un pedido en curso; EL CLIENTE es el responsable del tratamiento, `NSV-2026-001-v8.pdf:10:Cláusula X`; BR-09 no tiene fila en la deuda de decisión todavía)
+Decisión de Arthur (C-313): al pedir la baja, eliminación completa y no borrado suave. Qué pasa con los pedidos es la
+lectura provisional de DD-156, recomendación de Claude; la DD sigue abierta y conviene que EL CLIENTE la confirme, por ser
+el responsable de los datos (`NSV-2026-001-v8.pdf:10:Cláusula X`).
+
+#### Scenario: perfil-usuario-E21 — Con un pedido en curso no se puede dar de baja
+- **DADO** un usuario con un pedido confirmado que no se ha entregado, o con un pago por acreditar
+- **CUANDO** pide borrar su cuenta
+- **ENTONCES** el servidor no borra nada y responde que podrá borrarla cuando el pedido se entregue o se cancele
+- **Y** su sesión sigue abierta
+
+Lectura provisional de DD-156, recomendación de Claude.
+
+#### Scenario: perfil-usuario-E22 — El correo queda libre
+- **DADO** una cuenta eliminada al pedir la baja
+- **CUANDO** alguien se registra con el mismo correo
+- **ENTONCES** se crea una cuenta nueva, sin nada de la anterior: ni pedidos, ni direcciones, ni tarjetas
+
+#### Scenario: perfil-usuario-E23 — Una cuenta que también es de socio o de administración
+- **DADO** una cuenta con el rol de usuario y además el de lavandería, repartidor o administración
+- **CUANDO** pide borrar su cuenta desde la app
+- **ENTONCES** el servidor no borra nada y responde que la baja de una cuenta de socio la hace la administración

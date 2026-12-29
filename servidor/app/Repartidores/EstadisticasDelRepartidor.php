@@ -23,7 +23,11 @@ use Illuminate\Support\Facades\DB;
  *   C-263), con la cuenta de App\Pedidos\EstadisticasDeLaLavanderia::promedio(). La misma la ve la administración en
  *   su ficha (promedioDe()).
  *
- * El ingreso total acumulado espera DD-019 y DD-013 (repartidor-E29).
+ * - El ingreso total acumulado (repartidor-E29) es la suma de los montos de esas mismas entregas, los que se fijaron en
+ *   cada pedido al aceptarlo (pedidos.monto_repartidor; App\Repartidores\TarifaPorEntrega), desde su alta y sin
+ *   reiniciarse, en pesos con dos decimales: "0.00" si no suma nada. Las que quedaron sin monto, porque su plaza no
+ *   tenía tarifa, no suman y se cuentan aparte (repartidor-E46). Implementación provisional de C-318; DD-019 sigue
+ *   abierta. Es informativo: no es una liquidación, que el contrato excluye del Módulo C.
  */
 final class EstadisticasDelRepartidor
 {
@@ -32,7 +36,7 @@ final class EstadisticasDelRepartidor
     /**
      * Los conteos del repartidor en ese instante; sin instante, ahora.
      *
-     * @return array{entregas_del_dia: int, entregas_de_la_semana: int, calificacion_promedio: float|null, numero_de_calificaciones: int}
+     * @return array{entregas_del_dia: int, entregas_de_la_semana: int, calificacion_promedio: float|null, numero_de_calificaciones: int, ingreso_acumulado: string, entregas_sin_monto: int}
      */
     public function de(Repartidor $repartidor, ?CarbonImmutable $ahora = null): array
     {
@@ -56,12 +60,17 @@ final class EstadisticasDelRepartidor
                     = date_trunc('week', cast(? as timestamptz) at time zone zona_horaria)) as entregas_de_la_semana",
                 [$instante],
             )
+            // Con escala 2 aunque no sume nada: "0.00", no "0".
+            ->selectRaw('cast(coalesce(sum(monto_repartidor), 0) as numeric(14, 2)) as ingreso_acumulado')
+            ->selectRaw('count(*) filter (where monto_repartidor is null) as entregas_sin_monto')
             ->sole();
 
         return [
             'entregas_del_dia' => (int) $conteos->entregas_del_dia,
             'entregas_de_la_semana' => (int) $conteos->entregas_de_la_semana,
             ...self::promedioDe($repartidor),
+            'ingreso_acumulado' => (string) $conteos->ingreso_acumulado,
+            'entregas_sin_monto' => (int) $conteos->entregas_sin_monto,
         ];
     }
 

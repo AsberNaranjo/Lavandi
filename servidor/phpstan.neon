@@ -1,0 +1,18 @@
+# El análisis estático del servidor (hallazgo T1 de vault/evidencias/auditoria/auditoria-ub-mode-2026-12-09.md).
+# Corre en la integración continua y en local: vendor/bin/phpstan analyse
+#
+# phpstan-baseline.neon guarda los errores que ya existían al encenderlo: no tumban la CI, pero uno nuevo sí. Se
+# achica conforme se corrigen; no se regenera para esconder uno nuevo.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    # Lee los tipos de casts() de cada modelo: sin esto, las fechas le parecen texto.
+    parseModelCastsMethod: true
+    paths:
+        - app
+        - config
+        - database
+        - routes

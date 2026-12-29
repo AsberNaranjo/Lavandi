@@ -16,7 +16,10 @@ use Illuminate\Support\Facades\DB;
  *
  * - Aceptar (repartidor-E15): la oferta pasa a aceptado y el pedido queda suyo, en pedidos.id_repartidores. Desde ahí
  *   tiene sus botones de estado (App\Pedidos\CambioDeEstado). A otro repartidor con una oferta del mismo pedido deja de
- *   aparecerle (App\Autorizacion\Autorizacion::pedidosDelRepartidor()).
+ *   aparecerle (App\Autorizacion\Autorizacion::pedidosDelRepartidor()). En el mismo paso se fija en el pedido el monto
+ *   de la entrega: la tarifa por entrega que rige en su plaza en ese instante, o ninguno si no tiene
+ *   (App\Repartidores\TarifaPorEntrega; repartidor-E26, E46 y E47). Se fija al aceptar y no al asignar porque la oferta
+ *   todavía se puede rechazar o retirar: el pedido es suyo hasta que lo acepta.
  * - Rechazar (repartidor-E16): la oferta pasa a rechazado con su motivo, y el pedido deja de estar asignado a él. El
  *   pedido queda para asignar otra vez, con quién lo rechazó y por qué (repartidor-E18; App\Repartidores\
  *   AsignacionDeRepartidor): aquí no se toca.
@@ -55,7 +58,10 @@ final class RespuestaDelRepartidor
             }
 
             $oferta->forceFill(['estado' => PedidoAsignacion::ACEPTADO, 'respondido_en' => $this->ahora()])->save();
-            $bloqueado->forceFill(['id_repartidores' => $repartidor->getKey()])->save();
+            $bloqueado->forceFill([
+                'id_repartidores' => $repartidor->getKey(),
+                'monto_repartidor' => TarifaPorEntrega::deLaPlaza($bloqueado->plaza, $this->ahora()),
+            ])->save();
 
             return $bloqueado;
         });

@@ -20,7 +20,6 @@
 // adelanta para ver que la pantalla no vuelve a pedir nada, y vuelve a ser el real después de que cada prueba cierra la
 // app.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
 
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { leerToken } from '../../src/sesion/almacen';
@@ -43,6 +42,7 @@ import {
   usarLosReportesFinancieros,
   type FilaDelReporte,
 } from '../apoyo/administracion/reportes-financieros';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -80,8 +80,8 @@ let dialogo: jest.SpyInstance;
 
 beforeEach(() => {
   jest.useFakeTimers();
-  // Alert.alert puede ser ya una simulación de react-native que guarda las llamadas de todo el archivo.
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // El diálogo puede ser ya una simulación que guarda las llamadas de todo el archivo.
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
 });
 
@@ -95,16 +95,16 @@ async function abrirLaConciliacion(plataforma: Plataforma) {
 }
 
 /** El título, el texto y los botones del último diálogo de confirmación. */
-function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: AlertButton[] } {
+function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: BotonDelDialogo[] } {
   const [titulo, texto, botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
     string,
     string | undefined,
-    AlertButton[],
+    BotonDelDialogo[],
   ];
   return { titulo, texto, botones };
 }
 
-async function tocar(botones: AlertButton[], texto: string) {
+async function tocar(botones: BotonDelDialogo[], texto: string) {
   const boton = botones.find((opcion) => opcion.text === texto);
   expect(boton).toBeDefined();
   await act(async () => {

@@ -60,6 +60,16 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #5 y #6` y 
 - **ENTONCES** el servidor devuelve solo esos dos servicios
 - **Y** cada uno con su precio de prueba y la unidad "kilo"
 
+#### Scenario: perfil-lavanderia-E19 — El lavado en seco se llama también tintorería
+
+- **DADO** una lavandería de prueba que ofrece lavado en seco
+- **CUANDO** la app pide su perfil, o la lavandería registra sus servicios
+- **ENTONCES** el servicio se llama "Lavado en seco (tintorería)"
+- **Y** sigue siendo el mismo tipo de servicio del contrato, con el mismo código y su precio por kilo
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #6` ("lavado en seco") · C → C-309: la presentación
+para lavanderías socias habla de lavanderías y tintorerías.
+
 #### Scenario: perfil-lavanderia-E06 — El precio del lavado en seco
 
 - **DADO** una lavandería de prueba que ofrece lavado en seco, como las de Durango y las de La Laguna

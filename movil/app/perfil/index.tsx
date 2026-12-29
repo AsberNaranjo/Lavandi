@@ -20,8 +20,8 @@
 // - "Eliminar mi cuenta", al final, borra la cuenta después de confirmarlo y vuelve a la bienvenida (perfil-usuario-E15).
 //
 // La composición sigue las imágenes a15-perfil y a15-perfil-foto de la Propuesta 04 en lo que tiene escenario. Del mock
-// no entran todavía: los interruptores por tipo de aviso (sin cita), la barra inferior y el lápiz de cada dirección (su
-// edición no existe todavía). "Cerrar sesión" sigue en la pantalla principal (registro-E13).
+// no entran todavía: los interruptores por tipo de aviso (sin cita) ni el lápiz de cada dirección (su edición no
+// existe todavía). "Cerrar sesión" va aquí, cerca del final (registro-E13; C-329), y la barra inferior, abajo.
 //
 // Si el perfil no llega, sin escenario propio: los mensajes generales de la app, como el perfil de la lavandería, y sin
 // la foto ni el formulario del nombre.
@@ -46,7 +46,9 @@ import { Boton } from '../../src/piezas/Boton';
 import { CampoDeTexto } from '../../src/piezas/CampoDeTexto';
 import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
+import { BarraInferior } from '../../src/piezas/BarraInferior';
 import { Pantalla } from '../../src/piezas/Pantalla';
+import { CerrarSesion } from '../../src/sesion/CerrarSesion';
 import { useSesion } from '../../src/sesion/ProveedorDeSesion';
 import { letra } from '../../src/tema/letra';
 import { EnlacesLegales } from '../../src/textos-legales/EnlacesLegales';
@@ -60,7 +62,7 @@ export default function MiPerfil() {
   const usadas = useUsadasAntes();
 
   return (
-    <Pantalla desplazable encabezado={{ titulo: TEXTOS.miPerfil, alRegresar: regresar }}>
+    <Pantalla desplazable encabezado={{ titulo: TEXTOS.miPerfil, alRegresar: regresar }} barra={<BarraInferior actual="perfil" />}>
       {estado.fase === 'cargando' ? (
         <View style={estilos.cargando}>
           <ActivityIndicator color={color.semantico.accion} />
@@ -80,6 +82,7 @@ export default function MiPerfil() {
       <MetodosDePago />
       <Notificaciones />
       <EnlacesLegales titulo={TEXTOS_LEGALES.legal} />
+      <CerrarSesion />
       <BorrarCuenta />
     </Pantalla>
   );

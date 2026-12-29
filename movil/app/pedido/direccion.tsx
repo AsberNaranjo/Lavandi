@@ -60,6 +60,7 @@ import {
 import { Boton } from '../../src/piezas/Boton';
 import { Enlace } from '../../src/piezas/Enlace';
 import { Interruptor } from '../../src/piezas/Interruptor';
+import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Titulo } from '../../src/piezas/Titulo';
@@ -178,6 +179,7 @@ export default function PasoDeLaDireccion() {
         elegida={elegidas[para]}
         rechazo={rechazoPara(para)}
         alElegir={(id) => elegir(para, id)}
+        alReintentar={() => [favoritas, usadas].forEach((leida) => leida.fase === 'error' && leida.reintentar())}
         alAgregar={() => router.push(rutaDeLaDireccionNueva(para))}
       />
     );
@@ -285,12 +287,14 @@ interface PropiedadesDeDirecciones {
   elegida: string | null;
   rechazo?: Rechazo;
   alElegir: (id: string) => void;
+  /** Vuelve a pedir la lista que no llegó. */
+  alReintentar: () => void;
   alAgregar: () => void;
 }
 
 // Las opciones para la recogida o para la entrega: las favoritas, las usadas antes, el aviso si el servidor rechazó la
 // elegida y "Agregar otra dirección".
-function Direcciones({ para, estado, favoritas, usadas, elegida, rechazo, alElegir, alAgregar }: PropiedadesDeDirecciones) {
+function Direcciones({ para, estado, favoritas, usadas, elegida, rechazo, alElegir, alReintentar, alAgregar }: PropiedadesDeDirecciones) {
   const hayOpciones = favoritas.length + usadas.length > 0;
   const grupo = (testID: string, titulo: string, opciones: UsadaAntes[]) => (
     <View testID={testID} accessibilityRole="radiogroup" style={estilos.grupo}>
@@ -312,10 +316,12 @@ function Direcciones({ para, estado, favoritas, usadas, elegida, rechazo, alEleg
       {estado.fase === 'cargando' ? (
         <View style={estilos.cargando}>
           <ActivityIndicator color={color.semantico.accion} />
-          <Text style={estilos.suave}>{TEXTOS_DE_DIRECCIONES.cargandoFavoritas}</Text>
+          <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DE_DIRECCIONES.cargandoFavoritas}</Text>
         </View>
       ) : null}
-      {estado.fase === 'error' ? <MensajeDeError texto={mensajeDeLaFalla(estado.falla)} /> : null}
+      {estado.fase === 'error' ? (
+        <FallaConReintento texto={mensajeDeLaFalla(estado.falla)} alReintentar={alReintentar} />
+      ) : null}
       {favoritas.length > 0
         ? grupo(
             `favoritas-de-${para}`,
@@ -324,7 +330,7 @@ function Direcciones({ para, estado, favoritas, usadas, elegida, rechazo, alEleg
           )
         : null}
       {estado.fase === 'listas' && !hayOpciones ? (
-        <Text style={estilos.suave}>{TEXTOS_DE_DIRECCIONES.sinFavoritas}</Text>
+        <Text style={[estilos.suave, letra('cuerpo', 'regular')]}>{TEXTOS_DE_DIRECCIONES.sinFavoritas}</Text>
       ) : null}
       {usadas.length > 0 ? grupo(`usadas-antes-de-${para}`, TEXTOS_DE_DIRECCIONES.usadasAntes, usadas) : null}
       {rechazo ? (

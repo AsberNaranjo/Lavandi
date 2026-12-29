@@ -9,6 +9,7 @@ use App\Http\Requests\CrearPedidoRequest;
 use App\Http\Requests\ListaDePedidosRequest;
 use App\Http\Resources\PedidoDeLaListaResource;
 use App\Http\Resources\PedidoResource;
+use App\Models\EstadoPedido;
 use App\Models\Lavanderia;
 use App\Models\Usuario;
 use App\Pedidos\CreacionDePedido;
@@ -274,7 +275,10 @@ use Illuminate\Support\Str;
  *                                                            C-200; POST …/calificacion-del-repartidor). null sin
  *                                                            repartidor que calificar: el pedido no está Entregado, no
  *                                                            tiene repartidor o no lo entregó él (historial-E16)
- *            ]
+ *            ],
+ *            "seguimiento": [ { "codigo": "confirmado", "nombre": "Confirmado" }, … ]
+ *                                                            los cinco estados del contrato en su orden, para pintar en
+ *                                                            la lista en qué va cada pedido (historial-E24)
  *          }
  *          Solo los pedidos de la cuenta (historial-E02): los confirmados, con "confirmado_en" lleno, y los que esperan
  *          su pago, sin folio, para que su dueño los pague desde la lista (pago-E31; C-296). Del más reciente
@@ -385,6 +389,13 @@ class PedidosController extends Controller
             ->delMasRecienteAlMasAntiguo()
             ->get();
 
-        return response()->json(['pedidos' => PedidoDeLaListaResource::collection($pedidos)]);
+        return response()->json([
+            'pedidos' => PedidoDeLaListaResource::collection($pedidos),
+            // Los cinco estados en su orden, una sola vez, para pintar en qué va cada pedido (historial-E24).
+            'seguimiento' => EstadoPedido::query()->delSeguimiento()->get()->map(fn (EstadoPedido $paso): array => [
+                'codigo' => $paso->codigo,
+                'nombre' => $paso->nombre_usuario,
+            ])->all(),
+        ]);
     }
 }

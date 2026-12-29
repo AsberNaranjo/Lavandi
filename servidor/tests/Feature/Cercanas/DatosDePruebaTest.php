@@ -11,6 +11,7 @@ use App\Models\ParametroPlaza;
 use App\Models\Plaza;
 use App\Models\Usuario;
 use App\Models\Zona;
+use App\Repartidores\TarifaPorEntrega;
 use Database\Seeders\LavanderiasDePruebaSeeder;
 use Database\Seeders\PlazasDePruebaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -108,10 +109,11 @@ class DatosDePruebaTest extends TestCase
             $this->assertSame([1, 2, 3, 4, 5, 6], $lavanderia->horarios->pluck('dia_semana')->unique()->sort()->values()->all());
         }
 
-        // Cada plaza de prueba, con las dos claves de su agenda de prueba (agenda-E12).
+        // Cada plaza de prueba, con las dos claves de su agenda de prueba (agenda-E12), su calendario de asuetos
+        // (agenda-E18) y su tarifa por entrega de prueba (repartidor-E26).
         foreach (Plaza::with('parametros')->get() as $plaza) {
             $this->assertEqualsCanonicalizing(
-                [ParametrosDeAgenda::ANTICIPACION_MINIMA, ParametrosDeAgenda::DIAS_HACIA_ADELANTE],
+                [ParametrosDeAgenda::ANTICIPACION_MINIMA, ParametrosDeAgenda::DIAS_HACIA_ADELANTE, ParametrosDeAgenda::CALENDARIO_DE_ASUETOS, TarifaPorEntrega::CLAVE],
                 $plaza->parametros->pluck('clave')->all(),
                 $plaza->nombre,
             );

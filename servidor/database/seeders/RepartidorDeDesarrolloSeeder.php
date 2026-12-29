@@ -76,6 +76,16 @@ class RepartidorDeDesarrolloSeeder extends Seeder
         'Lavandería de prueba Matamoros' => ['repartidor.matamoros@ejemplo.com', 'Repartidor de prueba Matamoros'],
     ];
 
+    /**
+     * Un segundo repartidor para Durango Centro, para probar que un pedido rechazado se le asigna a otro (repartidor-E18)
+     * y que se asignan varios a la vez (repartidor-E55).
+     *
+     * @var array<string, array{string, string}>
+     */
+    public const SEGUNDOS_REPARTIDORES = [
+        'Lavandería de prueba Durango Centro' => ['repartidor.durango.centro.2@ejemplo.com', 'Segundo repartidor de prueba Durango Centro'],
+    ];
+
     /** Los kilos de otras prendas que calcula el usuario de prueba en cada pedido: ficticios, para sembrar (C-298). */
     private const KILOS = '5.00';
 
@@ -99,7 +109,8 @@ class RepartidorDeDesarrolloSeeder extends Seeder
             return;
         }
 
-        $this->sembrarRepartidoresDeLasLavanderias();
+        $this->sembrarRepartidores(self::REPARTIDORES_DE_LAS_LAVANDERIAS);
+        $this->sembrarRepartidores(self::SEGUNDOS_REPARTIDORES);
 
         $lavanderia = Lavanderia::query()->where('nombre', self::LAVANDERIA)->with('plaza')->first();
         $punto = $resolucion->resolver(self::RECOGIDA['latitud'], self::RECOGIDA['longitud']);
@@ -182,10 +193,12 @@ class RepartidorDeDesarrolloSeeder extends Seeder
      * Un repartidor de prueba por cada otra lavandería de prueba de Durango y de La Laguna, ligado a ella y activo en su
      * plaza. Uno que ya existe con ese correo no se duplica ni se cambia, salvo para ligarlo si todavía no tiene
      * lavandería y es de su plaza. Si la lavandería no está sembrada, no se crea su repartidor.
+     *
+     * @param  array<string, array{string, string}>  $repartidores
      */
-    private function sembrarRepartidoresDeLasLavanderias(): void
+    private function sembrarRepartidores(array $repartidores): void
     {
-        foreach (self::REPARTIDORES_DE_LAS_LAVANDERIAS as $nombreDeLaLavanderia => [$correo, $nombre]) {
+        foreach ($repartidores as $nombreDeLaLavanderia => [$correo, $nombre]) {
             $lavanderia = Lavanderia::query()->where('nombre', $nombreDeLaLavanderia)->first();
 
             if ($lavanderia === null) {

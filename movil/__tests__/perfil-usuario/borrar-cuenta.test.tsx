@@ -1,23 +1,25 @@
 // Spec: openspec/changes/perfil-y-soporte/specs/perfil-usuario/spec.md, perfil-usuario-E15 (tarea 2.6). Borrar la
 // cuenta desde "Mi perfil" (ADR-0005: "Borrar la cuenta se puede desde la app, como piden las dos tiendas"). La app pide
-// confirmación con el diálogo del sistema antes de llamar a DELETE /api/cuenta; con el 204, borra la sesión del teléfono
+// confirmación con el diálogo de la app antes de llamar a DELETE /api/cuenta; con el 204, borra la sesión del teléfono
 // como "Cerrar sesión" (registro-E13) y vuelve a la bienvenida como primera pantalla.
 //
 // Que la cuenta ya no pueda iniciar sesión, ni con correo ni con Google, y que sus tokens queden revocados en todos sus
 // teléfonos se prueba en el servidor (tarea 1.5). Aquí el servidor va simulado: la prueba comprueba que la app no borra
 // nada sin la confirmación, que manda el borrado con su sesión y que después queda sin sesión. Qué pasa con los datos
-// de la cuenta borrada es perfil-usuario-E16, bloqueado por DD-109. Se abre la app real, con las rutas de movil/app/
+// de la cuenta borrada se prueba en el servidor (perfil-usuario-E16, tarea 3.4); aquí, que la app muestre por qué el
+// servidor no la dio de baja (perfil-usuario-E21 y E23). Se abre la app real, con las rutas de movil/app/
 // (ADR-0017), en iPhone y en Android. El diálogo real de cada sistema se revisa en un teléfono real.
 import path from 'node:path';
 
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Platform, type AlertButton } from 'react-native';
+import { Platform } from 'react-native';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken, leerToken } from '../../src/sesion/almacen';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -96,13 +98,13 @@ async function abrirElPerfil(plataforma: Plataforma) {
 }
 
 // Toca "Eliminar mi cuenta" y devuelve los botones del diálogo de confirmación que abrió.
-async function pedirBorrarLaCuenta(): Promise<AlertButton[]> {
+async function pedirBorrarLaCuenta(): Promise<BotonDelDialogo[]> {
   await fireEvent.press(screen.getByRole('button', { name: 'Eliminar mi cuenta' }));
   expect(dialogo).toHaveBeenCalledTimes(1);
-  return dialogo.mock.calls[0][2] as AlertButton[];
+  return dialogo.mock.calls[0][2] as BotonDelDialogo[];
 }
 
-async function tocar(botones: AlertButton[], texto: string) {
+async function tocar(botones: BotonDelDialogo[], texto: string) {
   const boton = botones.find((opcion) => opcion.text === texto);
   expect(boton).toBeDefined();
   await act(async () => {
@@ -117,9 +119,9 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_NOMBRE_APP = 'Nombre de prueba perfil-borrar-cuenta';
   fetchFalso = jest.fn();
   global.fetch = fetchFalso as unknown as typeof fetch;
-  // Alert.alert puede ser ya una simulación de react-native que guarda las llamadas de todo el archivo: se vacía antes
+  // El diálogo puede ser ya una simulación que guarda las llamadas de todo el archivo: se vacía antes
   // de cada prueba.
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
   servidor();
 });
@@ -223,5 +225,46 @@ describe('perfil-usuario-E15: el usuario borra su cuenta', () => {
     expect(await screen.findByText('Algo salió mal. Intenta de nuevo.')).toBeOnTheScreen();
     expect(screen).toHavePathname('/perfil');
     expect(await leerToken()).toBe(TOKEN);
+  });
+});
+
+describe('perfil-usuario-E21 y E23: el servidor no la da de baja', () => {
+  test.each([
+    ['ios', 'Tienes un pedido en curso. Podrás borrar tu cuenta cuando se entregue o se cancele.'],
+    ['android', 'Esta cuenta también es de socio o de administración. Su baja la hace la administración.'],
+  ] as const)(
+    'perfil-usuario-E21 — (%s) con el 409, la app muestra el motivo del servidor y conserva la sesión',
+    async (plataforma, mensaje) => {
+      servidor({ borrar: () => respuesta(409, { message: mensaje, motivo: 'baja_no_permitida' }) });
+      await abrirElPerfil(plataforma);
+
+      await tocar(await pedirBorrarLaCuenta(), 'Eliminar');
+
+      expect(await screen.findByText(mensaje)).toBeOnTheScreen();
+      expect(screen.queryByText('Algo salió mal. Intenta de nuevo.')).not.toBeOnTheScreen();
+      expect(screen).toHavePathname('/perfil');
+      expect(await leerToken()).toBe(TOKEN);
+    },
+  );
+
+  test('perfil-usuario-E16 — si la pasarela no respondió, la app lo dice con el mensaje del servidor y conserva la sesión', async () => {
+    const mensaje = 'No se pudo borrar tu cuenta por ahora. Intenta más tarde.';
+    servidor({ borrar: () => respuesta(503, { message: mensaje, motivo: 'pasarela_no_disponible' }) });
+    await abrirElPerfil('ios');
+
+    await tocar(await pedirBorrarLaCuenta(), 'Eliminar');
+
+    expect(await screen.findByText(mensaje)).toBeOnTheScreen();
+    expect(await leerToken()).toBe(TOKEN);
+  });
+
+  test('perfil-usuario-E21 — un 409 sin ese motivo no se muestra tal cual: el mensaje general', async () => {
+    servidor({ borrar: () => respuesta(409, { message: 'Texto que no es para la persona' }) });
+    await abrirElPerfil('android');
+
+    await tocar(await pedirBorrarLaCuenta(), 'Eliminar');
+
+    expect(await screen.findByText('Algo salió mal. Intenta de nuevo.')).toBeOnTheScreen();
+    expect(screen.queryByText('Texto que no es para la persona')).not.toBeOnTheScreen();
   });
 });

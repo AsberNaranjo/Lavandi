@@ -155,6 +155,39 @@ class ListaTest extends TestCase
         $this->listaDeLaLavanderia($this->socio)->assertOk()->assertExactJson(['pedidos' => []]);
     }
 
+    #[TestDox('pedidos-lavanderia-E22: los cerrados traen el que la lavandería rechazó y el que canceló su dueño, del que se cerró al último al primero, sin botones ni datos del cliente, y nunca el activo, el entregado ni el de otra lavandería')]
+    public function test_pedidos_lavanderia_e22_los_rechazados_y_los_cancelados(): void
+    {
+        $activo = $this->pedidoAceptadoDe($this->cuenta);
+        $entregado = $this->llevarHastaEntregado($this->pedidoAceptadoDe($this->cuenta));
+        $deOtra = $this->pedidoConfirmadoEn($this->otraLavanderia(), $this->cuenta);
+        $this->rechazarComoLaLavanderia($deOtra);
+        // El más viejo se cierra al último: manda cuándo se cerró, no cuándo se pidió.
+        $rechazado = $this->pedidoConfirmadoDe($this->cuenta);
+        $cancelado = $this->pedidoConfirmadoDe($this->cuenta);
+        $this->cancelarComoElUsuario($this->cuenta, $cancelado->id_publico)->assertOk();
+        $this->travel(1)->minutes();
+        $this->rechazarComoLaLavanderia($rechazado);
+
+        $this->app['auth']->forgetGuards();
+        $respuesta = $this->withToken($this->socio->createToken('prueba')->plainTextToken)
+            ->getJson('/api/lavanderia/pedidos/cerrados')
+            ->assertOk();
+
+        $this->assertSame([$rechazado->id_publico, $cancelado->id_publico], $this->idsDeLaLista($respuesta));
+        $respuesta->assertJsonPath('pedidos.0.estado', ['codigo' => EstadoPedido::RECHAZADO, 'nombre' => 'Rechazado'])
+            ->assertJsonPath('pedidos.1.estado', ['codigo' => EstadoPedido::CANCELADO, 'nombre' => 'Cancelado']);
+        foreach ($respuesta->json('pedidos') as $pedido) {
+            $this->assertSame([null, false, false, null, null, null], [
+                $pedido['siguiente'], $pedido['por_responder'], $pedido['asignable'],
+                $pedido['cliente'], $pedido['recogida'], $pedido['entrega'],
+            ]);
+        }
+        foreach ([$activo, $entregado, $deOtra] as $fuera) {
+            $this->assertStringNotContainsString($fuera->id_publico, $respuesta->getContent());
+        }
+    }
+
     #[TestDox('pedidos-lavanderia-E07: el pedido aceptado sigue en la lista como aceptado, ya sin Aceptar ni Rechazar')]
     public function test_pedidos_lavanderia_e07_el_aceptado_sigue_en_la_lista(): void
     {

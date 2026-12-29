@@ -65,7 +65,7 @@ A.5 (`NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5`), y las sostienen las prueba
 
 Con C-188, "confirmado" es pagado: el pedido llena `confirmado_en` solo cuando la pasarela confirma el pago. Un pedido
 sin pago acreditado no está activo y no entra al monitoreo (lectura 1). El rechazado sigue en el monitoreo hasta que
-respondan DD-103 y DD-016, de EL CLIENTE ("Monitoreo de pedidos", abajo).
+responda DD-103, de EL CLIENTE ("Monitoreo de pedidos", abajo).
 
 **Decisión del 2026-12-15, grado D (administracion-E42 y administracion-E43).** La tomó Claude por encargo, con el
 paquete P11 de la auditoría de esa noche (UX-05 y UX-25 de la reauditoría del 2026-12-08); la revisa Arthur.
@@ -223,7 +223,7 @@ una bloqueada.
 
 - **Bloquear** (`App\Identidad\BloqueoDeCuenta`) escribe `usuarios.estado = 'bloqueado'` con la hora en `bloqueado_en`
   y revoca todos los tokens de Sanctum de la cuenta: la siguiente petición de la app con cualquiera de sus sesiones
-  responde `401`. No toca sus teléfonos registrados, sus direcciones ni sus pedidos (E05 espera DD-016).
+  responde `401`. No toca sus teléfonos registrados, sus direcciones ni sus pedidos (E05 espera DD-158).
 - **Mientras esté bloqueada**, el componente no le abre sesión por ninguna vía (`Autorizacion::puedeIniciarSesion()`):
   - `POST /api/sesion` con la contraseña correcta responde
     `422 { "message": "Esta cuenta está bloqueada.", "errors": { "correo": ["Esta cuenta está bloqueada."] } }`, sin
@@ -248,7 +248,7 @@ de solo lectura. Los pedidos los da `Autorizacion::pedidosActivosDelPanel()`, y 
 - **Activos** (lectura 1): los confirmados que no se han entregado ni cancelado, en `confirmado`, `aceptado`,
   `recolectado`, `en_proceso`, `listo`, `en_entrega` o `rechazado`. El estado sale con su nombre operativo, como en la
   ficha del usuario.
-- **El rechazado se queda** mientras DD-103 y DD-016 no digan qué pasa con él: está pagado y no se entregó ni se canceló.
+- **El rechazado se queda** mientras DD-103 no diga qué pasa con él: está pagado y no se entregó ni se canceló.
   Si esas filas lo llevan a un estado de cancelación, sale por E08.
 - **No entran** el entregado, el que espera su pago (C-188) ni un estado que se agregue después, como `cancelado`,
   mientras no se nombre en el modelo (E08 espera DD-016 y BR-22).
@@ -333,7 +333,7 @@ tablero de Filament con sus filtros, como el de indicadores (`App\Filament\Pages
 - **Los montos y DD-012 (lectura del implementador):** el ingreso es `pagos.monto`, lo que la pasarela cobró, no el
   monto estimado ni el final del pedido. Qué monto se cobra lo fija el modelo de cobro (pago-E14, DD-012): este cálculo
   no lo afirma ni depende de esa respuesta. Los reembolsos no se descuentan todavía (administracion-E18, bloqueado por
-  DD-012 y DD-016): son ingresos brutos.
+  DD-012): son ingresos brutos.
 - **La fecha:** la de la confirmación del pago (`pagos.pagado_en`), en la zona horaria de la plaza del pedido
   (`modelo-multi-plaza.md`): un pago de las 23:30 del 31 de marzo cuenta en marzo aunque en UTC ya sea abril.
 - **Una sola fuente:** `App\Finanzas\Ingresos` calcula el total y cada periodo; el indicador de ingresos brutos
@@ -508,7 +508,7 @@ abierta 6:
 - [Un aviso global a muchos dispositivos] → el envío va en cola para no detener el panel. Cuántos destinos acepta FCM
   por lote es grado E, `SIN VERIFICAR`.
 - [Bloquear a alguien con un pedido activo] → el bloqueo solo cierra la entrada y no cambia el estado de ningún
-  pedido. Lo demás lo dice DD-016 (administracion-E05).
+  pedido. Lo demás lo dice DD-158 (administracion-E05).
 - [La app lee todo 403 de `POST /api/sesion` y de `POST /api/sesion/google` como la cuenta sin acceso a la app]
   (`movil/src/acceso/api.ts`, administracion-E25) → el servidor tiene otro 403 en esas rutas: el de
   `App\Http\Middleware\SoloHttps` (`servidor/app/Http/Middleware/SoloHttps.php:36`), a toda petición de la API que

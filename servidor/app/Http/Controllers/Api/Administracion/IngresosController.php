@@ -67,7 +67,7 @@ use Illuminate\Http\Request;
  *            ]
  *          }
  *          Una orden sin confirmar, un intento rechazado o un cobro vencido no cuentan. Los reembolsos y ajustes esperan
- *          DD-012 y DD-016 (administracion-app-E39) y no vienen en la respuesta. La pantalla no se consulta sola.
+ *          DD-012 (administracion-app-E39) y no vienen en la respuesta. La pantalla no se consulta sola.
  */
 class IngresosController extends Controller
 {

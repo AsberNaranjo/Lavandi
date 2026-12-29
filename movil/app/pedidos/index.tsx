@@ -15,7 +15,7 @@
 // fecha del rango (422), el filtro lo dice junto a su campo.
 //
 // La composición es la del mock A13 y la imagen a13-historial de la Propuesta 04, con el encabezado "Mis pedidos" y
-// "Regresar" de las demás pantallas: la barra inferior de pestañas todavía no existe.
+// "Regresar" de las demás pantallas, y la barra inferior. Los pedidos en curso llevan su barra de avance (historial-E24).
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -31,6 +31,7 @@ import { useHistorial } from '../../src/historial/useHistorial';
 import { useRegresar } from '../../src/navegacion/regresar';
 import { rutaDeLaRepeticion, rutaDelPago } from '../../src/pedido/rutas';
 import { FallaConReintento } from '../../src/piezas/FallaConReintento';
+import { BarraInferior } from '../../src/piezas/BarraInferior';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Parrafo } from '../../src/piezas/Parrafo';
 import { letra } from '../../src/tema/letra';
@@ -45,7 +46,7 @@ export default function MisPedidos() {
   const erroresDelRango = falla && erroresDeLasFechas(falla);
 
   return (
-    <Pantalla desplazable encabezado={{ titulo: TEXTOS_DEL_HISTORIAL.encabezado, alRegresar: regresar }}>
+    <Pantalla desplazable encabezado={{ titulo: TEXTOS_DEL_HISTORIAL.encabezado, alRegresar: regresar }} barra={<BarraInferior actual="pedidos" />}>
       <FiltroPorFecha
         alAplicar={setRango}
         alQuitar={() => setRango(null)}

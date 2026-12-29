@@ -121,6 +121,12 @@ class AppServiceProvider extends ServiceProvider
             self::SUGERENCIAS_AL_ESCRIBIR_POR_MINUTO,
             $request,
         ));
+        // El registro de un repartidor por su lavandería, por cuenta y no por correo: así no sirve para averiguar qué
+        // correos tienen cuenta probando uno tras otro (repartidor-E52).
+        RateLimiter::for('repartidores-de-la-lavanderia', fn (Request $request): Limit => self::limiteDeConsultas(
+            self::REPARTIDORES_POR_MINUTO,
+            $request,
+        ));
     }
 
     /**
@@ -142,6 +148,9 @@ class AppServiceProvider extends ServiceProvider
 
     /** Las sugerencias del pin que una cuenta puede pedir por minuto. */
     private const SUGERENCIAS_DEL_PUNTO_POR_MINUTO = 20;
+
+    /** Los registros de repartidores que la cuenta de una lavandería puede mandar por minuto. */
+    private const REPARTIDORES_POR_MINUTO = 10;
 
     /** Las sugerencias al escribir, y las elegidas, que una cuenta puede pedir por minuto. */
     private const SUGERENCIAS_AL_ESCRIBIR_POR_MINUTO = 30;

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AsignacionDeLaLavanderiaController;
+use App\Http\Controllers\Api\AsuetosDeLaLavanderiaController;
 use App\Http\Controllers\Api\AvisosDeLaPasarelaController;
 use App\Http\Controllers\Api\BorradoDeCuentaController;
 use App\Http\Controllers\Api\CalificacionesController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Api\PerfilDeLavanderiaController;
 use App\Http\Controllers\Api\RecuperacionController;
 use App\Http\Controllers\Api\RegistroController;
 use App\Http\Controllers\Api\RepartidorController;
+use App\Http\Controllers\Api\RepartidoresDeLaLavanderiaController;
 use App\Http\Controllers\Api\RepeticionesController;
 use App\Http\Controllers\Api\ReportesDeSoporteController;
 use App\Http\Controllers\Api\SesionConGoogleController;
@@ -202,6 +204,22 @@ Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('socio')->gr
     Route::patch('lavanderias/{lavanderia}', [LavanderiaDelSocioController::class, 'editar'])
         ->whereUlid('lavanderia')
         ->name('socio.lavanderias.editar');
+    // Sus días de asueto y si abre cada uno (C-310; agenda-E14 a agenda-E17). El contrato está en el controlador. La fecha
+    // no lleva restricción en la ruta: una mal escrita responde 422 y no 404, y otro rol recibe 403 antes de leerla.
+    Route::get('lavanderias/{lavanderia}/asuetos', [AsuetosDeLaLavanderiaController::class, 'lista'])
+        ->whereUlid('lavanderia')
+        ->name('socio.lavanderias.asuetos.lista');
+    Route::put('lavanderias/{lavanderia}/asuetos/{fecha}', [AsuetosDeLaLavanderiaController::class, 'decidir'])
+        ->whereUlid('lavanderia')
+        ->name('socio.lavanderias.asuetos.decidir');
+    // Sus repartidores: verlos y registrar uno, que espera el alta de la administración (repartidor-E50 a E52; C-320).
+    Route::get('lavanderias/{lavanderia}/repartidores', [RepartidoresDeLaLavanderiaController::class, 'lista'])
+        ->whereUlid('lavanderia')
+        ->name('socio.lavanderias.repartidores.lista');
+    Route::post('lavanderias/{lavanderia}/repartidores', [RepartidoresDeLaLavanderiaController::class, 'registrar'])
+        ->whereUlid('lavanderia')
+        ->middleware('throttle:repartidores-de-la-lavanderia')
+        ->name('socio.lavanderias.repartidores.registrar');
 });
 
 // Con sesión de socio lavandería, el Módulo B (pedidos-de-la-lavanderia y estados-del-pedido). El contrato está en el
@@ -209,6 +227,8 @@ Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('socio')->gr
 Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('lavanderia')->group(function () {
     // La lista en tiempo real de sus pedidos activos; la app la consulta cada 30 s (ADR-0007).
     Route::get('pedidos', [PedidosDeLaLavanderiaController::class, 'lista'])->name('lavanderia.pedidos.lista');
+    // Los rechazados y los cancelados, para sus filtros (pedidos-lavanderia-E22).
+    Route::get('pedidos/cerrados', [PedidosDeLaLavanderiaController::class, 'cerrados'])->name('lavanderia.pedidos.cerrados');
     Route::get('pedidos/{pedido}', [PedidosDeLaLavanderiaController::class, 'mostrar'])->name('lavanderia.pedidos.mostrar');
     Route::post('pedidos/{pedido}/aceptar', [PedidosDeLaLavanderiaController::class, 'aceptar'])
         ->name('lavanderia.pedidos.aceptar');
@@ -240,6 +260,8 @@ Route::middleware(['auth:sanctum', 'autorizar:repartidor'])->prefix('repartidor'
     // un valor que no es ULID responde el mismo 404 que un pedido ajeno.
     Route::middleware('repartidor-opera')->group(function () {
         Route::get('pedidos', [PedidosDelRepartidorController::class, 'lista'])->name('repartidor.pedidos.lista');
+        // Los que rechazó y los cancelados, para sus filtros (repartidor-E56).
+        Route::get('pedidos/cerrados', [PedidosDelRepartidorController::class, 'cerrados'])->name('repartidor.pedidos.cerrados');
         Route::get('pedidos/{pedido}', [PedidosDelRepartidorController::class, 'mostrar'])
             ->name('repartidor.pedidos.mostrar');
         Route::post('pedidos/{pedido}/aceptar', [PedidosDelRepartidorController::class, 'aceptar'])

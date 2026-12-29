@@ -30,7 +30,7 @@ use Tests\TestCase;
  * (Autorizacion::puedeIniciarSesion()), que usará también la entrada con Apple cuando exista (DD-069). Al levantar el
  * bloqueo vuelve a activo y puede entrar otra vez.
  *
- * Lo que pasa con un pedido activo de la cuenta bloqueada es DD-016 (administracion-E05): el bloqueo no toca pedidos.
+ * Lo que pasa con un pedido activo de la cuenta bloqueada es DD-158 (administracion-E05): el bloqueo no toca pedidos.
  *
  * La Google de prueba firma con sus propias llaves (Registro/Soporte/ImitaAGoogle). Cada petición a la API olvida la
  * cuenta de la anterior, también la sesión web del panel, como dos peticiones reales al servidor.

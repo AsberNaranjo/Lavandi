@@ -39,8 +39,10 @@ export interface DiaDeAgenda {
   primer_dia: string;
   /** Hoy más los días hacia adelante de la plaza: la app no deja elegir después. */
   ultimo_dia: string;
-  /** Ese día de la semana la lavandería no tiene horario (agenda-E04). */
+  /** Ese día la lavandería no da servicio: no tiene horario (agenda-E04) o es día de asueto y no abre (agenda-E07). */
   dia_sin_servicio: boolean;
+  /** El nombre del día de asueto si la lavandería no abre por eso (agenda-E07; C-310); null si no. */
+  asueto: string | null;
   /** De la más temprana a la más tarde. Vacía con dia_sin_servicio en false: al día ya no le quedan ventanas. */
   ventanas: Ventana[];
 }
@@ -75,6 +77,8 @@ function leerDia(datos: unknown): DiaDeAgenda | null {
     !esFecha(datos.ultimo_dia) ||
     datos.primer_dia > datos.ultimo_dia ||
     typeof datos.dia_sin_servicio !== 'boolean' ||
+    // Un servidor de antes de agenda-E07 no lo manda: cuenta como null.
+    (datos.asueto !== undefined && datos.asueto !== null && typeof datos.asueto !== 'string') ||
     !Array.isArray(datos.ventanas)
   ) {
     return null;
@@ -89,6 +93,7 @@ function leerDia(datos: unknown): DiaDeAgenda | null {
     primer_dia: datos.primer_dia,
     ultimo_dia: datos.ultimo_dia,
     dia_sin_servicio: datos.dia_sin_servicio,
+    asueto: typeof datos.asueto === 'string' ? datos.asueto : null,
     ventanas: ventanas as Ventana[],
   };
 }

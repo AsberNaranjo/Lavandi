@@ -52,7 +52,7 @@ use Tests\TestCase;
  *
  * Fuera de aquí: el filtro de usuarios activos (administracion-app-E26), que prueba FiltroDeUsuariosActivosTest
  * (tests/Feature/Administracion/), y lo que pasa con un pedido
- * activo al bloquear (administracion-app-E27; DD-016). Dar de alta, editar o borrar usuarios no tiene ruta: el Módulo D
+ * activo al bloquear (administracion-app-E27; DD-158). Dar de alta, editar o borrar usuarios no tiene ruta: el Módulo D
  * #3 dice consulta, historial y bloqueo.
  *
  * Los pedidos nacen como en la app, en dos plazas de prueba (HistorialDePrueba); las fechas son de prueba.

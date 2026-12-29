@@ -9,17 +9,38 @@ export const TEXTOS_DE_LA_ASIGNACION = {
   asignar: 'Asignar',
   asignado: 'Asignado',
   repartidores: 'Repartidores',
+  tusRepartidores: 'Tus repartidores',
+  soloLosTuyos:
+    'Solo salen los repartidores de tu lavandería que ya están autorizados. A los independientes les asigna pedidos la administración.',
+  deTuLavanderia: 'De tu lavandería',
+  independiente: 'Independiente',
   cargando: 'Cargando los repartidores…',
   sinRepartidor: 'Sin repartidor',
   sinNombre: 'Repartidor sin nombre',
   noSeAsigna: 'Este pedido ya no se puede asignar.',
   intentarDeNuevo: 'Intentar de nuevo',
+  // El pedido que su repartidor rechazó (repartidor-E54).
+  faltaRepartidor: 'Falta repartidor',
+  asignarAOtro: 'Asignar a otro',
+  rechazoEste: 'Rechazó este pedido',
+  // Varios pedidos a la vez (repartidor-E55).
+  asignarVarios: 'Asignar varios',
+  tituloDeVarios: 'Asignar varios pedidos',
+  queHacerConVarios: 'Marca los pedidos y elige quién los lleva. Puedes repetirlo con otro repartidor.',
+  pedidosSinRepartidor: 'Pedidos sin repartidor',
+  marcarTodos: 'Marcar todos',
+  quitarMarcas: 'Quitar marcas',
+  quienLosLleva: '¿Quién los lleva?',
+  marcaUnPedido: 'Marca al menos un pedido',
+  eligeAlRepartidor: 'Elige al repartidor',
+  todosTienen: 'Todos tus pedidos ya tienen repartidor.',
+  lesLlega: 'Le llegan para aceptarlos o rechazarlos.',
   // Lo que pasa al asignar, en el diálogo.
   leLlega: 'Le llega para aceptarlo o rechazarlo.',
   // La lista vacía: la administración ve los de la plaza; la lavandería, solo los suyos (C-260).
   sinRepartidoresDeLaPlaza: 'No hay repartidores activos en la plaza de este pedido.',
   sinRepartidoresDeLaLavanderia:
-    'No tienes repartidores ligados a tu lavandería. Pide a la administración que ligue a tus repartidores.',
+    'No tienes repartidores activos. Regístralos en "Mis repartidores"; podrás asignarles pedidos cuando la administración los autorice.',
   // El 409 sin mensaje del servidor: el pedido o el repartidor ya cambiaron.
   yaCambio: 'El pedido ya cambió. Revisa cómo está.',
 } as const;
@@ -52,9 +73,37 @@ export function botonDeLaAsignacion(pedido: Pick<PedidoQueSeAsigna, 'repartidor'
   return tieneRepartidor(pedido) ? TEXTOS_DE_LA_ASIGNACION.reasignar : TEXTOS_DE_LA_ASIGNACION.asignarRepartidor;
 }
 
-/** "Motocicleta · Lavandería de prueba", o solo el vehículo si no es de ninguna lavandería. */
+/** "Beto de prueba lo rechazó: Se me ponchó la llanta." */
+export function quienLoRechazo(repartidor: RepartidorDelPedido): string {
+  return `${nombreDe(repartidor)} lo rechazó${repartidor.motivo ? `: ${repartidor.motivo}` : '.'}`;
+}
+
+/** "1 pedido", "3 pedidos". */
+function cuantosPedidos(cuantos: number): string {
+  return cuantos === 1 ? '1 pedido' : `${cuantos} pedidos`;
+}
+
+/** El botón de varios: qué falta por elegir o "Asignar 3 pedidos a Beto" (repartidor-E55). */
+export function botonDeVarios(cuantos: number, repartidor: RepartidorQueSeAsigna | null): string {
+  if (cuantos === 0) {
+    return TEXTOS_DE_LA_ASIGNACION.marcaUnPedido;
+  }
+  return repartidor ? `Asignar ${cuantosPedidos(cuantos)} a ${nombreDe(repartidor)}` : TEXTOS_DE_LA_ASIGNACION.eligeAlRepartidor;
+}
+
+/** "Asignaste 3 pedidos a Beto." */
+export function asignasteVarios(cuantos: number, repartidor: RepartidorQueSeAsigna): string {
+  return `Asignaste ${cuantosPedidos(cuantos)} a ${nombreDe(repartidor)}.`;
+}
+
+/** "No se asignó el pedido 7KQ2M9XA: El pedido ya no se puede asignar." */
+export function noSeAsigno(folio: string, porque: string): string {
+  return `No se asignó el pedido ${folio}: ${porque}`;
+}
+
+/** "Motocicleta · Lavandería de prueba", o "Motocicleta · Independiente" si no es de ninguna lavandería. */
 export function detalleDelRepartidor(repartidor: RepartidorQueSeAsigna): string {
-  return [repartidor.tipo_vehiculo, repartidor.lavanderia].filter(Boolean).join(' · ');
+  return [repartidor.tipo_vehiculo, repartidor.lavanderia ?? TEXTOS_DE_LA_ASIGNACION.independiente].filter(Boolean).join(' · ');
 }
 
 /** "¿Asignar el pedido 7KQ2M9XA a Ana?" */

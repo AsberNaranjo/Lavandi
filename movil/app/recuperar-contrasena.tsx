@@ -13,7 +13,7 @@ import { errorDeCampo, mensajeGeneral } from '../src/acceso/mensajes';
 import { useRegresar } from '../src/navegacion/regresar';
 import { Boton } from '../src/piezas/Boton';
 import { CampoDeTexto } from '../src/piezas/CampoDeTexto';
-import { MensajeDeError } from '../src/piezas/MensajeDeError';
+import { FallaConReintento } from '../src/piezas/FallaConReintento';
 import { Pantalla } from '../src/piezas/Pantalla';
 import { Presentacion } from '../src/piezas/Presentacion';
 
@@ -65,7 +65,10 @@ export default function RecuperarContrasena() {
         alCambiar={setCorreo}
         error={errorDeCampo(falla, 'correo')}
       />
-      <MensajeDeError texto={falla ? mensajeGeneral(falla, ['correo']) : undefined} />
+      <FallaConReintento
+        texto={falla ? mensajeGeneral(falla, ['correo']) : undefined}
+        alReintentar={falla?.motivo === 'sin-conexion' ? enviar : undefined}
+      />
       <Boton ocupado={enviando} onPress={enviar}>
         Enviar enlace
       </Boton>

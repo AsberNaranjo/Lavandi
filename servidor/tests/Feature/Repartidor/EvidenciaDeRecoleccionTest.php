@@ -172,7 +172,7 @@ class EvidenciaDeRecoleccionTest extends TestCase
         $this->assertNadaGuardado($pedido, $eventos);
     }
 
-    #[TestDox('repartidor-E35: las fotos de la recolección solo van con Recolectado: con En tránsito o Entregado se rechazan con 422, sin guardar nada ni mover el pedido')]
+    #[TestDox('repartidor-E35: las fotos no van con En tránsito: se rechazan con 422, sin guardar nada ni mover el pedido')]
     public function test_repartidor_e35_las_fotos_solo_con_recolectado(): void
     {
         $pedido = $this->pedidoQueAcepto();
@@ -183,11 +183,10 @@ class EvidenciaDeRecoleccionTest extends TestCase
         $eventos = $this->eventosDe($pedido);
         $archivos = $this->disco->allFiles();
 
-        foreach ([EstadoPedido::EN_ENTREGA, EstadoPedido::ENTREGADO] as $boton) {
-            $this->marcar($pedido, ['estado' => $boton, 'fotos' => $this->fotosDeLaRecoleccion()])
-                ->assertUnprocessable()
-                ->assertJsonValidationErrors(['fotos' => 'Las fotos de la recolección se toman al marcar Recolectado.']);
-        }
+        // Entregado también lleva fotos, las de la entrega (C-305; EvidenciaDeEntregaTest): En tránsito no lleva ninguna.
+        $this->marcar($pedido, ['estado' => EstadoPedido::EN_ENTREGA, 'fotos' => $this->fotosDeLaRecoleccion()])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['fotos' => 'Las fotos de evidencia se toman al marcar Recolectado o Entregado.']);
 
         $this->assertPedidoSinCambio($pedido, EstadoPedido::LISTO, $eventos);
         $this->assertSame(1, Evidencia::count());

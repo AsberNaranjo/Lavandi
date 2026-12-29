@@ -196,7 +196,7 @@ class FiltroPorFechaTest extends TestCase
     {
         $this->pedirHistorial($this->cuenta, ['desde' => '2027-04-01', 'hasta' => '2027-04-30'])
             ->assertOk()
-            ->assertExactJson(['pedidos' => []]);
+            ->assertExactJson(['pedidos' => [], 'seguimiento' => $this->losCincoEstados()]);
 
         // Fuera del filtro, sus pedidos siguen ahí.
         $this->assertCount(3, $this->pedirHistorial($this->cuenta)->assertOk()->json('pedidos'));

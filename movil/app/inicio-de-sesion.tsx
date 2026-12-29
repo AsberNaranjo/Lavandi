@@ -14,8 +14,8 @@
 // El aspecto es el de la imagen a02-inicio-sesion de la Propuesta 04 de los mocks (tarea 2.3, C-230): encabezado
 // con regreso, el logotipo arriba y al centro (su archivo es de nombre neutro: C-237), el saludo con el nombre de la
 // configuración, los campos, "¿Olvidaste tu contraseña?" a la derecha, el botón, "o" y Google abajo, con la "G" de Google
-// en lugar de la de relleno del mock (DD-133, punto 3). Del mock no entra el botón para ver la contraseña, que no tiene
-// escenario.
+// en lugar de la de relleno del mock (DD-133, punto 3). El ojo para ver la contraseña es el de CampoDeTexto (registro-E37;
+// C-321). Sin conexión, el mensaje trae "Intentar de nuevo" (registro-E38).
 //
 // La cuenta de administración inicia sesión aquí, como los otros roles, y entra a su módulo (administracion-app-E02); con
 // Google no entra, y el mensaje del servidor va bajo el botón de Google, como en la imagen 02-inicio-de-sesion-google de
@@ -35,6 +35,7 @@ import { Boton } from '../src/piezas/Boton';
 import { BotonDeGoogle } from '../src/piezas/BotonDeGoogle';
 import { CampoDeTexto } from '../src/piezas/CampoDeTexto';
 import { Enlace } from '../src/piezas/Enlace';
+import { FallaConReintento } from '../src/piezas/FallaConReintento';
 import { Logotipo } from '../src/piezas/Logotipo';
 import { MensajeDeError } from '../src/piezas/MensajeDeError';
 import { Pantalla } from '../src/piezas/Pantalla';
@@ -45,12 +46,13 @@ import { espaciado } from '../src/tema/theme';
 export default function InicioDeSesion() {
   const router = useRouter();
   const regresar = useRegresarSiHayAnterior();
-  const { enviando, errorGeneral, errorDe, entrarCon, entrarConGoogle } = useEntrada();
+  const { enviando, sinConexion, errorGeneral, errorDe, entrarCon, entrarConGoogle } = useEntrada();
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const { nueva } = useLocalSearchParams<{ nueva?: string }>();
   const quienLlega = nueva === PARAMETRO_DE_QUIEN_LLEGA.nueva;
   const textos = TEXTOS_DE_LA_ENTRADA;
+  const entrar = () => entrarCon(() => iniciarSesion({ correo, password }));
   const registrarse = () => router.push('/registro');
 
   return (
@@ -82,11 +84,11 @@ export default function InicioDeSesion() {
         error={errorDe('password')}
       />
       <Enlace texto="¿Olvidaste tu contraseña?" alinear="fin" alTocar={() => router.push('/recuperar-contrasena')} />
-      <MensajeDeError texto={errorGeneral} />
+      <FallaConReintento texto={errorGeneral} alReintentar={sinConexion ? entrar : undefined} />
       <Boton
         variante={quienLlega ? 'secundario' : 'primario'}
         ocupado={enviando}
-        onPress={() => entrarCon(() => iniciarSesion({ correo, password }))}
+        onPress={entrar}
       >
         Iniciar sesión
       </Boton>

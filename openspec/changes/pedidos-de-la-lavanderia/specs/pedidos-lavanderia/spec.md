@@ -182,3 +182,52 @@ SIN RESPUESTA — bloquea: pedidos-lavanderia-E15 (DD-054; en iPhone, además, D
 - **ENTONCES** la app consulta la lista en ese momento, sin esperar los 30 segundos
 
 SIN RESPUESTA — bloquea: pedidos-lavanderia-E16 (DD-054)
+
+### Requirement: Los pedidos de la lavandería se leen bien en tableta y en celular
+
+La app DEBE (MUST) acomodar al ancho de la pantalla los pedidos activos de la lavandería y las pantallas que salen de
+ellos: el rechazo, la asignación y la recolección. En una pantalla de 600 dp de ancho o más, la de una tableta, los
+pedidos activos DEBEN (MUST) ir en dos columnas; el rechazo y la recolección DEBEN (MUST) poner la tarjeta del pedido
+de un lado y lo que se llena del otro; y la asignación DEBE (MUST) ir en una columna centrada de 640 dp como máximo. En
+una pantalla más angosta, la de un celular, todo DEBE (MUST) quedar en una columna, como antes. Solo cambia la
+presentación: las tarjetas, los datos y los botones son los mismos.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #2 y #3) · C → C-314 y C-318 (decisiones 3 y 6 del acta del 2026-12-19): legible en tableta Android y adaptado al celular, sin declarar iPad mientras DD-157 siga abierta
+
+#### Scenario: pedidos-lavanderia-E20 — Los pedidos activos en tableta
+
+- **DADO** una lavandería con tres pedidos activos, en una pantalla de 800 dp de ancho
+- **CUANDO** abre sus pedidos
+- **ENTONCES** las tarjetas van en dos columnas, cada una con sus mismos datos y botones
+- **Y** el rechazo pone la tarjeta del pedido junto al motivo, la recolección junto a sus fotos, y la asignación va en
+  una columna centrada de 640 dp como máximo
+
+Criterio: A43-6
+
+#### Scenario: pedidos-lavanderia-E21 — Los pedidos activos en celular
+
+- **DADO** la misma lavandería, en una pantalla de 390 dp de ancho
+- **CUANDO** abre sus pedidos, el rechazo o la recolección
+- **ENTONCES** todo va en una columna, como antes
+
+Criterio: A43-6
+
+#### Scenario: pedidos-lavanderia-E22 — La API da los pedidos rechazados y los cancelados
+
+- **DADO** una lavandería que rechazó un pedido y otro que su dueño canceló
+- **CUANDO** consulta sus pedidos cerrados
+- **ENTONCES** recibe los suyos, del último al primero, con su estado y sin botones ni datos del cliente
+- **Y** no recibe los de otra lavandería
+
+C → C-327
+
+#### Scenario: pedidos-lavanderia-E23 — Los filtros de los pedidos y su orden
+
+- **DADO** una lavandería con pedidos por aceptar, sin repartidor, en proceso, rechazados y cancelados
+- **CUANDO** abre sus pedidos
+- **ENTONCES** ve primero los que esperan su respuesta, del último que llegó al primero; después los que no tienen
+  repartidor y los que están en proceso, de la recolección más próxima a la más lejana
+- **Y** los filtros Todos, Nuevos, Falta repartidor, En proceso, Rechazados y Cancelados dicen cuántos hay y muestran los
+  suyos; los rechazados y los cancelados solo salen en su filtro
+
+C → C-327 y C-328

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Agenda\ParametrosDeAgenda;
+use App\Repartidores\TarifaPorEntrega;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Validator;
 
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Validator;
  *
  *     agenda_anticipacion_minima   {"minutos": 120}   App\Agenda\ParametrosDeAgenda (agenda-E12)
  *     agenda_dias_hacia_adelante   {"dias": 3}        App\Agenda\ParametrosDeAgenda (agenda-E12)
+ *     agenda_calendario_de_asuetos {"pais": "MX", "agregados": []}   App\Agenda\ParametrosDeAgenda (agenda-E20)
+ *     repartidor_tarifa_por_entrega {"pesos": "35.00"}  App\Repartidores\TarifaPorEntrega (repartidor-E49)
  *
  * Una clave que no está en esa lista todavía no tiene validación propia y se guarda como llega.
  *
@@ -37,7 +40,8 @@ class ParametroPlaza extends Modelo
     protected static function booted(): void
     {
         static::saving(function (ParametroPlaza $parametro): void {
-            $validacion = ParametrosDeAgenda::validacion((string) $parametro->clave);
+            $clave = (string) $parametro->clave;
+            $validacion = ParametrosDeAgenda::validacion($clave) ?? TarifaPorEntrega::validacion($clave);
 
             if ($validacion !== null) {
                 Validator::make(['valor' => $parametro->valor], $validacion['reglas'], $validacion['mensajes'])->validate();

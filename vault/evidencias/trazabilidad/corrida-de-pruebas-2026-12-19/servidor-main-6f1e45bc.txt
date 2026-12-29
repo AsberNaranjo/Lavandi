@@ -1,0 +1,212 @@
+
+   PASS  Tests\Feature\Publicacion\SoloHttpsTest
+  ✓ publicacion e04 el panel por http redirige a https                                                           3.95s
+  ✓ publicacion e04 ninguna pagina se sirve por http                                                             0.19s
+  ✓ publicacion e04 por https el panel se sirve                                                                  1.58s
+  ✓ publicacion e05 el inicio de sesion por http no se procesa                                                   0.32s
+  ✓ publicacion e05 la api por http no devuelve datos                                                            0.32s
+  ✓ publicacion e05 el aviso de la pasarela por http no se procesa                                               0.13s
+  ✓ publicacion e05 ninguna ruta de la api atiende por http                                                      0.25s
+
+   PASS  Tests\Feature\Registro\RegistroConCorreoTest
+  ✓ registro e01 una cuenta nueva queda con el rol de usuario y la respuesta trae un token de sesion             0.36s
+  ✓ registro e01 si la peticion trae otro rol la cuenta queda igual con el rol de usuario                        0.23s
+  ✓ registro e02 un correo que ya tiene cuenta se rechaza con un error en el correo y no se crea otra            0.20s
+  ✓ registro e02 el correo repetido se rechaza sin distinguir mayusculas                                         0.20s
+  ✓ registro e02 el correo de una cuenta borrada tampoco se puede volver a registrar                             0.19s
+  ✓ registro e02 el correo se guarda en minusculas                                                               0.19s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "correo mal formado"   0.17s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "sin correo"           0.16s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "correo que no es tex… 0.16s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "contraseña vacía"     0.20s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "sin contraseña"       0.18s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "contraseña de 7 cara… 0.16s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "sin nombre"           0.15s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "nombre solo con espa… 0.17s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "nombre demasiado lar… 0.16s
+  ✓ registro e03 los datos invalidos se rechazan con el error de cada campo with data set "los dos campos mal"   0.17s
+  ✓ registro e03 una contrasena con el minimo exacto de caracteres se acepta                                     0.18s
+  ✓ registro e03 el minimo de la contrasena sale de la configuracion                                             0.19s
+  ✓ registro e05 la contrasena se guarda con un hash con el que se valida nunca en texto legible                 0.20s
+  ✓ registro e05 una contrasena con forma de hash se guarda con su propio hash no tal cual with data set "hash…  0.51s
+  ✓ registro e05 una contrasena con forma de hash se guarda con su propio hash no tal cual with data set "hash…  0.85s
+  ✓ registro e36 la cuenta nueva guarda el nombre de quien se registra                                           0.19s
+  ✓ registro e36 sin nombre no se crea la cuenta                                                                 0.16s
+  ✓ registro e06 la respuesta del registro no incluye la contrasena ni su hash                                   0.18s
+  ✓ registro e06 el modelo de la cuenta oculta la contrasena al convertirse en json                              0.18s
+
+   PASS  Tests\Feature\Registro\SesionTest
+  ✓ registro e07 con su correo y su contrasena el servidor responde con un token de sesion nuevo                 0.24s
+  ✓ registro e07 el correo se reconoce sin distinguir mayusculas                                                 0.16s
+  ✓ registro e08 con una contrasena distinta el servidor no emite token                                          0.39s
+  ✓ registro e08 con un correo que no tiene cuenta la respuesta es la misma                                      0.38s
+  ✓ registro e08 una cuenta sin contrasena de google o de apple no entra con contrasena                          0.59s
+  ✓ registro e08 una cuenta borrada no abre sesion                                                               0.37s
+  ✓ registro e08 sin correo o sin contrasena el servidor rechaza con el error de cada campo                      0.18s
+  ✓ registro e10 con su token la cuenta recibe su correo y su rol                                                0.23s
+  ✓ registro e10 cada token ve solo su propia cuenta                                                             0.20s
+  ✓ registro e10 sin token o con un token que no existe el servidor responde que no hay sesion                   0.18s
+  ✓ registro e10 sin el encabezado accept la api tambien responde en json que no hay sesion                      0.14s
+  ✓ registro e06 el inicio de sesion y la consulta de la cuenta no incluyen la contrasena ni su hash             0.21s
+  ✓ registro e12 cerrar la sesion revoca el token de esa sesion y solo ese                                       0.30s
+  ✓ registro e12 sin token cerrar la sesion responde que no hay sesion                                           0.14s
+
+   PASS  Tests\Feature\Registro\RecuperacionTest
+  ✓ registro e22 quien tiene cuenta pide el enlace y le llega un correo con el enlace a la pagina                0.42s
+  ✓ registro e22 el correo se reconoce sin distinguir mayusculas                                                 0.36s
+  ✓ registro e22 el correo lleva el nombre del producto de la configuracion el enlace y el plazo configurado     0.17s
+  ✓ registro e22 el correo sale por el transporte configurado que en local lo captura sin enviarlo               0.42s
+  ✓ registro e22 el enlace vence a los 60 minutos o a los que diga el entorno                                    0.14s
+  ✓ registro e23 un correo sin cuenta no recibe nada y la respuesta es la misma que con cuenta                   0.58s
+  ✓ registro e23 la respuesta es la misma aunque el freno propio del broker detenga un segundo enlace            0.77s
+  ✓ registro e23 dos peticiones casi a la vez para una cuenta que existe dan la misma respuesta que sin cuenta   0.56s
+  ✓ registro e23 una peticion sin un correo valido se rechaza y no manda nada                                    0.19s
+  ✓ registro e24 el enlace abre una pagina del servidor con el formulario de la contrasena nueva                 0.30s
+  ✓ registro e24 con el enlace vigente la contrasena nueva queda con hash y la anterior deja de servir           0.79s
+  ✓ registro e24 una contrasena nueva con forma de hash se guarda con su propio hash no tal cual with data set…  0.71s
+  ✓ registro e24 una contrasena nueva con forma de hash se guarda con su propio hash no tal cual with data set…  1.11s
+  ✓ registro e24 y e25 el enlace ya usado no sirve otra vez y la contrasena no cambia                            0.44s
+  ✓ registro e24 la contrasena nueva cierra las sesiones abiertas de la cuenta y solo las de esa cuenta          0.50s
+  ✓ registro e24 una contrasena nueva que no cumple la regla configurada se rechaza y el enlace sigue vigente    0.44s
+  ✓ registro e25 el enlace vencido se rechaza y la contrasena no cambia                                          0.57s
+  ✓ registro e25 el enlace de una cuenta no sirve para otra ni uno inventado ni uno para un correo sin cuenta    1.00s
+  ✓ registro e31 la sexta peticion del mismo correo y la misma direccion en el minuto recibe 429 y no manda otr… 1.40s
+  ✓ registro e31 el limite es por correo y por direccion como el del inicio de sesion                            1.61s
+  ✓ registro e22 y e31 un correo que no es texto no rompe el limite y responde con el error del correo           0.18s
+  ✓ registro e24 el formulario con un correo que no es texto se muestra sin correo                               0.15s
+  ✓ registro e31 el limite sale de la configuracion de acceso el mismo valor del inicio de sesion                0.59s
+
+   PASS  Tests\Feature\Pago\MigracionTest
+  ✓ modelo e01 a e17 las tres tablas existen y cumplen la prueba de esquema                                      0.33s
+  ✓ modelo e01 a e17 las columnas son las del modelo de datos                                                    0.17s
+  ✓ modelo e07 e08 y e17 las columnas llevan su tipo                                                             0.21s
+  ✓ pago e05 el esquema no tiene donde guardar una tarjeta                                                       0.22s
+  ✓ modelo e14 ninguna tabla ni columna del cobro nombra a un proveedor                                          0.22s
+  ✓ pago e01 y e14 el tipo el metodo el estado y el monto del pago                                               0.44s
+  ✓ pago e03 un pago pagado lleva su pagado en                                                                   0.19s
+  ✓ pago e01 un solo cobro por pedido y la orden no se repite                                                    0.32s
+  ✓ pago e01 los valores de pasarela                                                                             0.39s
+  ✓ modelo e06 e09 y e10 las llaves de pagos                                                                     0.23s
+  ✓ modelo e06 y pago e16 la tabla de reembolsos                                                                 0.30s
+  ✓ pago e10 el mismo aviso no entra dos veces                                                                   0.27s
+  ✓ i11 la referencia de la pasarela no se repite                                                                0.21s
+  ✓ pago e27 el reembolso resuelto lleva hora cuenta y nota                                                      0.24s
+  ✓ modelo e11 la base rechaza borrar un pago o un reembolso                                                     0.25s
+  ✓ modelo e15 y e16 los modelos llegan a lo suyo                                                                0.25s
+
+   PASS  Tests\Feature\Pago\WebhookUnaSolaVezTest
+  ✓ pago e10 el aviso se guarda y se procesa                                                                     1.74s
+  ✓ pago e10 el mismo evento dos veces no cambia nada                                                            0.64s
+  ✓ pago e10 dos avisos distintos se guardan cada uno                                                            0.58s
+  ✓ pago e10 un aviso de otro tipo se guarda como otro                                                           0.51s
+  ✓ pago e10 si el procesamiento falla el reintento lo procesa                                                   0.68s
+  ✓ pago e05 el contenido del aviso se guarda sin datos de tarjeta                                               0.54s
+  ✓ pago e10 un aviso que no se reconoce no se guarda                                                            0.48s
+
+   PASS  Tests\Feature\Pago\PasarelaStripeTest
+  ✓ pago e01 crea en stripe la sesion por el monto del cobro y devuelve su url                                   0.70s
+  ✓ pago e01 el monto de la sesion va en centavos                                                                1.14s
+  ✓ pago e01 crear la sesion lleva su llave de idempotencia                                                      0.44s
+  ✓ pago e01 si la sesion sigue abierta devuelve la misma                                                        0.51s
+  ✓ pago e01 cuando la sesion de stripe ya no se puede pagar                                                     0.28s
+  ✓ pago e01 e12 con un vale de oxxo pendiente devuelve el vale                                                  0.55s
+  ✓ pago e21 una sesion ya pagada no abre otra                                                                   0.73s
+  ✓ pago e17 la peticion a stripe va con la llave del entorno                                                    0.62s
+  ✓ pago e17 sin llave no se le pide nada a stripe                                                               0.54s
+  ✓ pago e17 stripe existe en todos los entornos                                                                 0.25s
+  ✓ pago e01 si stripe falla el pago no esta disponible                                                          1.72s
+  ✓ pago e09 la firma de stripe                                                                                  0.24s
+  ✓ pago e09 sin llave de avisos no hay aviso autentico                                                          0.44s
+  ✓ pago e03 e09 el aviso firmado de stripe paga el cobro y el falso no                                          0.55s
+  ✓ pago e03 la sesion completada y pagada se traduce a aprobado                                                 0.46s
+  ✓ pago e12 e03 el pago diferido de oxxo                                                                        0.49s
+  ✓ pago e04 el intento fallido se traduce a rechazado y se puede reintentar                                     0.51s
+  ✓ pago e03 e04 los demas avisos de stripe no cambian el cobro                                                  0.50s
+  ✓ pago e05 lo que se guarda del aviso de stripe no lleva datos de tarjeta                                      0.25s
+  ✓ pago e10 un cuerpo que no es un evento de stripe no se reconoce                                              0.25s
+  ✓ administracion e20 los pagos del periodo salen de las sesiones completas de stripe                           0.25s
+  ✓ administracion e20 si stripe falla no hay pagos del periodo                                                  0.29s
+  ✓ administracion e20 conciliar con stripe guarda sus movimientos                                               0.36s
+
+   PASS  Tests\Feature\Pago\RegresoDelCheckoutTest
+  ✓ pago e02 la pagina de regreso lleva a la app                                                                 0.15s
+  ✓ pago e02 sin direccion de regreso pide volver a la app                                                       0.14s
+  ✓ pago e07 la pagina de regreso no redirige a otro lado                                                        0.26s
+  ✓ autorizacion e01 la pagina de regreso es publica                                                             0.13s
+
+   PASS  Tests\Feature\PerfilUsuario\PerfilTest
+  ✓ perfil usuario e01 la cuenta cambia su nombre y la siguiente consulta lo devuelve                            0.33s
+  ✓ perfil usuario e01 cada cuenta ve y cambia solo su propio perfil                                             0.25s
+  ✓ perfil usuario e01 un nombre demasiado largo se rechaza                                                      0.24s
+  ✓ perfil usuario e02 un nombre vacio se rechaza y el anterior se conserva                                      0.30s
+  ✓ perfil usuario e02 un nombre que no es texto se rechaza                                                      0.27s
+  ✓ perfil usuario e06 el perfil no guarda ni devuelve un numero de tarjeta                                      0.40s
+  ✓ perfil usuario e06 la busqueda encuentra el numero si una tabla lo guarda                                    0.33s
+
+   PASS  Tests\Feature\Exportacion\DescargaCsvYExcelTest
+  ✓ exportacion e01 el csv trae una fila por periodo con las cifras del panel                                   10.13s
+  ✓ exportacion e02 el xlsx trae las mismas filas y cifras que el csv                                            2.38s
+  ✓ exportacion e01 el boton esta en la pagina con el rango de la pagina                                         6.46s
+  ✓ exportacion e01 solo la administracion pide descargas                                                        0.44s
+
+   PASS  Tests\Feature\Exportacion\EscrituraDelArchivoTest
+  ✓ exportacion e07 el csv conserva acentos y enes para excel                                                    1.25s
+  ✓ exportacion e08 un texto que empieza con signo igual queda como texto                                        1.23s
+  ✓ exportacion e08 los demas comienzos peligrosos tambien quedan como texto                                     2.99s
+  ✓ exportacion e09 los numeros siguen siendo numeros                                                            1.53s
+  ✓ exportacion e09 solo las celdas de texto llevan el escape                                                    1.27s
+
+   PASS  Tests\Feature\Exportacion\GeneracionEnSegundoPlanoTest
+  ✓ exportacion e10 avisa que se genera y al terminar deja el enlace en el panel                                 4.55s
+  ✓ exportacion e10 con la cola en la misma peticion el aviso sale de una vez                                    1.28s
+  ✓ exportacion e11 otra cuenta no baja el archivo                                                               1.43s
+  ✓ exportacion e11 el componente decide quien baja el archivo                                                   1.39s
+  ✓ exportacion e12 la descarga caduca y el borrado diario la quita                                              1.98s
+
+   PASS  Tests\Feature\Exportacion\RangoDeFechasTest
+  ✓ exportacion e04 el rango incluye sus dos extremos y nada de fuera                                            9.65s
+  ✓ exportacion e05 un rango de dos anos se acepta y genera el archivo                                           2.83s
+  ✓ exportacion e06 un rango al reves se rechaza con un mensaje                                                  1.60s
+
+   PASS  Tests\Feature\Exportacion\TodosLosReportesTest
+  ✓ exportacion e03 pedidos totales coincide con el panel                                                        2.56s
+  ✓ exportacion e03 pedidos por estado coincide con el panel                                                     2.43s
+  ✓ exportacion e03 usuarios activos coincide con el panel                                                       2.44s
+  ✓ exportacion e03 retencion coincide con el panel                                                              2.40s
+  ✓ exportacion e03 monto promedio coincide con el panel                                                         2.31s
+  ✓ exportacion e03 lavanderias activas coinciden con el panel                                                   2.34s
+  ✓ exportacion e03 ranking coincide con el panel                                                                2.43s
+  ✓ exportacion e03 entregas por repartidor coinciden con el panel                                               2.32s
+  ✓ exportacion e03 pedidos por zona coinciden con el panel                                                      2.38s
+  ✓ exportacion e03 ingresos brutos coinciden con el panel                                                       2.37s
+  ✓ exportacion e03 ingresos por periodo coinciden con el reporte financiero                                     2.23s
+  ✓ exportacion e03 comisiones por socio coinciden con el panel                                                  2.84s
+  ✓ exportacion e03 conciliacion coincide con la pagina                                                          2.21s
+
+   PASS  Tests\Feature\AdministracionEnLaApp\DescargasTest
+  ✓ administracion app e56 pedir la descarga de un reporte                                                       2.09s
+  ✓ administracion app e56 cada uno de los catorce reportes se pide por su codigo                                3.15s
+  ✓ administracion app e56 un reporte que no es de los exportadores responde 422 sin crear nada                  0.52s
+  ✓ administracion app e56 la descarga de la conciliacion usa los movimientos ya guardados                       0.89s
+  ✓ administracion app e11 y e62 la descarga nueva tiene su ulid y filament sigue con su id                      1.08s
+  ✓ administracion app e11 la api crea la descarga como el boton del panel                                       2.50s
+  ✓ administracion app e57 mientras se genera y cuando esta lista                                                3.81s
+  ✓ administracion app e57 terminada sin su archivo no se pudo                                                   3.72s
+  ✓ administracion app e57 sin alguno de sus dos archivos no se pudo                                             0.81s
+  ✓ administracion app e59 las descargas de la cuenta                                                            1.43s
+  ✓ administracion app e59 y e57 cada descarga trae el rango de su archivo                                       0.75s
+  ✓ administracion app e59 la lista trae los dias de vida de la configuracion                                    0.38s
+  ✓ administracion app e60 el rango de la descarga                                                               2.15s
+  ✓ administracion app e60 una fecha que no viene en aaaa mm dd responde 422 sin crear nada                      0.60s
+  ✓ administracion app e61 el archivo es el del panel                                                            2.77s
+  ✓ administracion app e62 las rutas nombran la descarga por su id publico                                       0.32s
+  ✓ administracion app e62 solo la cuenta que la pidio baja el archivo                                           0.79s
+  ✓ administracion app e62 otro rol recibe 403 y sin sesion 401                                                  2.46s
+  ✓ administracion app e12 una descarga que no existe responde 404                                               0.40s
+  ✓ administracion app e56 el contrato de pedir una descarga                                                     1.86s
+  ✓ administracion app e59 el contrato de la lista                                                               2.07s
+  ✓ administracion app e57 el contrato de una descarga                                                           2.10s
+
+  Tests:    178 passed (2288 assertions)
+  Duration: 175.38s
+

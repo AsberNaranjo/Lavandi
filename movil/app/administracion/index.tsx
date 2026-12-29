@@ -18,7 +18,7 @@
 // 6. "Cerrar sesión", al final del desplazamiento, ya no fijo abajo, con la confirmación de la app (registro-E13;
 //    administracion-app-E04).
 //
-// Lo pide todo useTablero(): las siete rutas que ya existen, a la vez, al abrir, al volver y con "Actualizar", y
+// Lo pide todo useTablero(): las ocho rutas que ya existen, a la vez, al abrir, al volver y con "Actualizar", y
 // GET monitoreo cada 30 s; cada parte se pinta cuando llega la suya y falla por su cuenta (administracion-app-E70 a
 // E73). Con un 401, el cliente del módulo ya cerró la sesión (administracion-app-E05). Ninguna cifra la calcula la app,
 // y ningún texto trae el nombre del producto ni el dominio: no hay logotipo en el encabezado.
@@ -52,11 +52,11 @@ const GRUPOS: readonly GrupoDeSecciones[] = [
   { titulo: TEXTOS.estadoDelNegocio, secciones: ESTADO_DEL_NEGOCIO },
 ];
 
-/** Los indicadores en Operaciones, donde están los pedidos totales de la tarjeta "Pedidos" (administracion-app-E64). */
-const LOS_INDICADORES_EN_OPERACIONES: Href = {
+/** Los indicadores abiertos en la pestaña de la tarjeta: "Pedidos", en Operaciones (E64); "Usuarios activos" (E74). */
+const losIndicadoresEn = (categoria: Categoria): Href => ({
   pathname: RUTAS_DE_LAS_SECCIONES.indicadores,
-  params: { categoria: 'operaciones' satisfies Categoria },
-};
+  params: { categoria },
+});
 
 export default function InicioDeLaAdministracion() {
   const router = useRouter();
@@ -82,10 +82,12 @@ export default function InicioDeLaAdministracion() {
         monitoreo={tablero.monitoreo}
         operaciones={tablero.operaciones}
         ingresos={tablero.ingresos}
+        usuarios={tablero.usuarios}
         abrir={{
           monitoreo: () => abrir('monitoreo'),
-          indicadores: () => router.push(LOS_INDICADORES_EN_OPERACIONES),
+          indicadores: () => router.push(losIndicadoresEn('operaciones')),
           ingresos: () => abrir('ingresos'),
+          usuarios: () => router.push(losIndicadoresEn('usuarios')),
         }}
       />
       <ListaParaAtender seResuelve={seResuelve} esperan={esperan} />

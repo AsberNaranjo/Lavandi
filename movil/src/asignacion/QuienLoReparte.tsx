@@ -9,6 +9,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Enlace } from '../piezas/Enlace';
+import { Icono } from '../piezas/Icono';
 import { letra } from '../tema/letra';
 import { color, espaciado, tipografia } from '../tema/theme';
 import type { PedidoQueSeAsigna } from './api';
@@ -29,9 +30,12 @@ export function QuienLoReparte({ pedido, alAsignar }: Propiedades) {
   const boton = botonDeLaAsignacion(pedido);
   return (
     <View style={estilos.linea} testID={`asignacion-${pedido.id_publico}`}>
-      <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{repartidorDelPedido(pedido)}</Text>
+      <View style={estilos.quien}>
+        <Icono nombre="reparto" tono={color.semantico.texto_suave} />
+        <Text style={[estilos.texto, letra('cuerpo', 'regular')]}>{repartidorDelPedido(pedido)}</Text>
+      </View>
       {pedido.asignable && alAsignar ? (
-        <Enlace texto={boton} alTocar={alAsignar} menor paraLeer={`${boton} al pedido ${pedido.folio}`} />
+        <Enlace texto={boton} icono="agregarPersona" alTocar={alAsignar} menor paraLeer={`${boton} al pedido ${pedido.folio}`} />
       ) : null}
     </View>
   );
@@ -45,6 +49,12 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: espaciado[3],
     rowGap: espaciado[1],
+  },
+  quien: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado[2],
   },
   texto: {
     flexShrink: 1,

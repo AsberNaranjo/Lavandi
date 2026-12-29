@@ -4,6 +4,7 @@ namespace Tests\Feature\Historial\Soporte;
 
 use App\Cobro\Desarrollo\CobroSimulado;
 use App\Models\Direccion;
+use App\Models\EstadoPedido;
 use App\Models\Lavanderia;
 use App\Models\Pedido;
 use App\Models\Usuario;
@@ -111,5 +112,17 @@ trait HistorialDePrueba
     protected function idsDe(TestResponse $respuesta): array
     {
         return array_column($respuesta->json('pedidos'), 'id_publico');
+    }
+
+    /**
+     * Los cinco estados que ve el usuario, como los da la lista (historial-E24).
+     *
+     * @return list<array{codigo: string, nombre: string}>
+     */
+    protected function losCincoEstados(): array
+    {
+        return EstadoPedido::query()->delSeguimiento()->get()
+            ->map(fn (EstadoPedido $paso): array => ['codigo' => $paso->codigo, 'nombre' => $paso->nombre_usuario])
+            ->all();
     }
 }

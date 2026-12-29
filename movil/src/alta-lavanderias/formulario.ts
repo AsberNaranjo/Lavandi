@@ -33,7 +33,7 @@ import { avisoDeLaDireccion, esMotivoDeLaDireccion } from './textos';
 export const SERVICIOS_QUE_SE_REGISTRAN = [
   { tipo: 'estandar', nombre: 'Lavado estándar' },
   { tipo: 'planchado', nombre: 'Lavado con planchado' },
-  { tipo: 'seco', nombre: 'Lavado en seco' },
+  { tipo: 'seco', nombre: 'Lavado en seco (tintorería)' },
 ] as const;
 
 /** Los días de la semana como los cuenta la API: del 1, el lunes, al 7, el domingo. */

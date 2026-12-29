@@ -87,6 +87,15 @@ Criterio: A43-6
 
 Criterio: SEG-3
 
+#### Scenario: historial-E24 — En qué va cada pedido, desde la lista
+- **DADO** un usuario con un pedido en curso y otro entregado
+- **CUANDO** abre "Mis pedidos"
+- **ENTONCES** el pedido en curso lleva la barra de los cinco estados, la misma de su seguimiento, y la frase del actual
+- **Y** el entregado, el cancelado, el rechazado y el que espera su pago van sin barra
+- **Y** la lista se consulta cada 30 segundos mientras se ve; si una consulta no llega, se queda la que había
+
+C → C-329
+
 ### Requirement: Calificación del servicio de 1 a 5 estrellas
 La app DEBE (MUST) dejar al usuario calificar el servicio de su pedido con 1 a 5 estrellas y un comentario opcional. La API DEBE (MUST) rechazar cualquier otro valor y cualquier pedido que no sea del usuario.
 

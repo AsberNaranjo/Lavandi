@@ -90,7 +90,8 @@ class MigracionTest extends TestCase
                 'id_pedidos', 'id_publico', 'id_plazas', 'folio', 'id_usuarios', 'id_lavanderias', 'id_repartidores',
                 'id_estados_pedido', 'ventana_inicio', 'ventana_fin', 'monto_estimado', 'monto_final', 'envio',
                 'comision_porcentaje', 'confirmado_en', 'cancelado_en', 'created_at', 'updated_at', 'clave_de_envio',
-                'huella_de_envio',
+                // El monto de la entrega del repartidor, de su propia migración (repartidor-E26; C-318).
+                'huella_de_envio', 'monto_repartidor',
             ],
             Schema::getColumnListing('pedidos'),
         );

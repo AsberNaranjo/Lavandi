@@ -33,7 +33,7 @@ final class AccionesDeBloqueo
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Bloquear al usuario')
-            // Qué pasa con un pedido en curso espera DD-016; el número no sale en pantalla (M17 de la auditoría).
+            // Qué pasa con un pedido en curso espera DD-158; el número no sale en pantalla (M17 de la auditoría).
             ->modalDescription('Se cierran sus sesiones abiertas y no podrá entrar a la app con su correo ni con Google hasta que se levante el bloqueo. Sus pedidos no cambian: qué pasa con uno en curso todavía no está definido.')
             ->modalSubmitActionLabel('Bloquear')
             ->visible(fn (Usuario $record): bool => $record->estado !== Usuario::BLOQUEADO)

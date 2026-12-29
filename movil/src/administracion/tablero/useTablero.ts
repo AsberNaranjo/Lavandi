@@ -1,12 +1,13 @@
 // El gancho del tablero del inicio de la administración (tareas 24.12 y 24.15 de
 // openspec/changes/administracion-en-la-app/tasks.md; design.md, sección 5, "El tablero del inicio", «Cuándo consulta»;
-// ADR-0022, adenda del 2026-11-26, decisiones 2 a 4). Pide las siete rutas que ya existen, con las funciones de consulta
+// ADR-0022, adenda del 2026-11-26, decisiones 2 a 4). Pide las ocho rutas que ya existen, con las funciones de consulta
 // que ya tiene la app, sin leer ninguna respuesta de otra forma:
 //
 // - GET monitoreo (consultarElMonitoreo()): la tarjeta de pedidos activos, el renglón del pedido rechazado, "Ahora" y
 //   el renglón de Monitoreo de pedidos;
 // - GET ingresos sin parámetros (consultarIngresos()): la tarjeta de Ingresos;
 // - GET indicadores/operaciones?granularidad=mes (consultarIndicadores() con solo la granularidad): la de Pedidos;
+// - GET indicadores/usuarios?granularidad=mes, igual: la de Usuarios activos (administracion-app-E74);
 // - GET repartidores (consultarRepartidores()): el renglón de los repartidores por dar de alta y el de Repartidores;
 // - GET lavanderias sin búsqueda (consultarLavanderias()): la lavandería pendiente y, con GET comisiones
 //   (consultarComisiones()), el renglón de las lavanderías sin comisión que les aplique;
@@ -14,7 +15,7 @@
 //   openspec/changes/pago/tasks.md).
 //
 // Cuándo consulta:
-// - al abrir el tablero y al volver a él (useFocusEffect de expo-router), y con "Actualizar": las siete a la vez, una
+// - al abrir el tablero y al volver a él (useFocusEffect de expo-router), y con "Actualizar": las ocho a la vez, una
 //   "ronda". Mientras falta alguna respuesta de la ronda, "consultando" es true: el encabezado dice "Consultando todas
 //   las plazas…" y "Actualizar" está deshabilitado (administracion-app-E70 y E73);
 // - cada 30 s, solo GET monitoreo, con useConsultaPeriodica (ADR-0007; ADR-0022, decisión 12): mientras el tablero está
@@ -53,6 +54,7 @@ import {
   consultarIndicadores,
   type FiltrosDeLosIndicadores,
   type PeriodoDePedidos,
+  type PeriodoDeUsuarios,
 } from '../indicadores/api';
 import { consultarLavanderias, type LavanderiaEnLaLista } from '../lavanderias/api';
 import { consultarElMonitoreo, type Monitoreo } from '../monitoreo/api';
@@ -60,11 +62,12 @@ import { consultarReembolsos, type ReembolsoPorAtender } from '../reembolsos/api
 import { consultarRepartidores, type RepartidorEnLaLista } from '../repartidores/api';
 import { consultarIngresos, type IngresosDelPeriodo } from '../reportes-financieros/api';
 
-/** Las siete partes del tablero, cada una con su ruta. */
+/** Las ocho partes del tablero, cada una con su ruta. */
 export const PARTES_DEL_TABLERO = [
   'monitoreo',
   'ingresos',
   'operaciones',
+  'usuarios',
   'repartidores',
   'lavanderias',
   'comisiones',
@@ -72,7 +75,7 @@ export const PARTES_DEL_TABLERO = [
 ] as const;
 export type ParteDelTablero = (typeof PARTES_DEL_TABLERO)[number];
 
-/** Las seis que no se consultan cada 30 s. */
+/** Las siete que no se consultan cada 30 s. */
 type ParteSinTiempo = Exclude<ParteDelTablero, 'monitoreo'>;
 
 /** Lo que se sabe de una parte y cómo volver a pedirla. */
@@ -95,6 +98,8 @@ export interface ElTablero {
   ingresos: ParteConsultada<IngresosDelPeriodo>;
   /** El periodo del mes en curso de F-I01: sus pedidos y los del mes anterior. */
   operaciones: ParteConsultada<PeriodoDePedidos>;
+  /** El periodo del mes en curso de F-I03: las personas que usaron la aplicación. */
+  usuarios: ParteConsultada<PeriodoDeUsuarios>;
   repartidores: ParteConsultada<RepartidorEnLaLista[]>;
   lavanderias: ParteConsultada<LavanderiaEnLaLista[]>;
   comisiones: ParteConsultada<Comisiones>;
@@ -103,7 +108,7 @@ export interface ElTablero {
   consultando: boolean;
   /** La hora del teléfono en que llegó la última respuesta que se pintó; null si todavía no llega ninguna. */
   alDiaA: Date | null;
-  /** "Actualizar": pide las siete otra vez y vuelve a contar 30 s. */
+  /** "Actualizar": pide las ocho otra vez y vuelve a contar 30 s. */
   actualizar(): void;
 }
 
@@ -134,6 +139,23 @@ async function consultarLosPedidosDelMes(
     : FUERA_DEL_CONTRATO;
 }
 
+/**
+ * GET indicadores/usuarios?granularidad=mes: el primer periodo de usuarios_activos, el mes en curso, con la regla del
+ * servidor (indicadores-E07; administracion-app-E74). Sin él, o si no es el de un mes, es una respuesta fuera del
+ * contrato.
+ */
+async function consultarLosUsuariosDelMes(
+  pedir: PedirALaAdministracion,
+): Promise<ResultadoDeLaAdministracion<PeriodoDeUsuarios>> {
+  const resultado = await consultarIndicadores(pedir, 'usuarios', SOLO_POR_MES, AGRUPACIONES[0]);
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const periodo =
+    resultado.datos.categoria === 'usuarios' ? resultado.datos.indicadores.usuarios_activos.periodos[0] : undefined;
+  return periodo && mesDeUnPeriodo(periodo.periodo) ? { ok: true, datos: periodo } : FUERA_DEL_CONTRATO;
+}
+
 /** GET ingresos sin parámetros; si su rango no empieza en un día, la tarjeta no tiene de dónde sacar el mes. */
 async function consultarLosIngresosDelMes(
   pedir: PedirALaAdministracion,
@@ -147,10 +169,11 @@ function consultarTodasLasLavanderias(pedir: PedirALaAdministracion) {
   return consultarLavanderias(pedir);
 }
 
-/** Las consultas de las seis partes que no se consultan cada 30 s, en el orden de PARTES_DEL_TABLERO. */
+/** Las consultas de las siete partes que no se consultan cada 30 s, en el orden de PARTES_DEL_TABLERO. */
 const CONSULTAS = {
   ingresos: consultarLosIngresosDelMes,
   operaciones: consultarLosPedidosDelMes,
+  usuarios: consultarLosUsuariosDelMes,
   repartidores: consultarRepartidores,
   lavanderias: consultarTodasLasLavanderias,
   comisiones: consultarComisiones,
@@ -211,7 +234,7 @@ export function useTablero(): ElTablero {
   // No cambia mientras siga la misma sesión, así que la consulta del monitoreo tampoco: sus 30 s no empiezan de nuevo.
   const pedir = useApiDeLaAdministracion();
   const [alDiaA, setAlDiaA] = useState<Date | null>(null);
-  // Al abrir, el tablero ya está consultando las siete.
+  // Al abrir, el tablero ya está consultando las ocho.
   const [pendientes, setPendientes] = useState<ReadonlySet<ParteDelTablero>>(() => new Set(PARTES_DEL_TABLERO));
   // La ronda vigente: una respuesta de una ronda anterior no la termina.
   const ronda = useRef(0);
@@ -245,10 +268,11 @@ export function useTablero(): ElTablero {
   );
   const reiniciarElMonitoreo = useConsultaPeriodica(consultaDelMonitoreo, alLlegarElMonitoreo);
 
-  // --- Las otras seis -------------------------------------------------------------------------------------------------
+  // --- Las otras siete ------------------------------------------------------------------------------------------------
   const alPintar = useCallback((ahora: Date) => setAlDiaA(ahora), []);
   const ingresos = useParte(CONSULTAS.ingresos, pedir, alPintar);
   const operaciones = useParte(CONSULTAS.operaciones, pedir, alPintar);
+  const usuarios = useParte(CONSULTAS.usuarios, pedir, alPintar);
   const repartidores = useParte(CONSULTAS.repartidores, pedir, alPintar);
   const lavanderias = useParte(CONSULTAS.lavanderias, pedir, alPintar);
   const comisiones = useParte(CONSULTAS.comisiones, pedir, alPintar);
@@ -256,18 +280,20 @@ export function useTablero(): ElTablero {
   // Las funciones de cada parte no cambian mientras siga la sesión: la ronda tampoco.
   const consultarIngresos = ingresos.consultar;
   const consultarOperaciones = operaciones.consultar;
+  const consultarUsuarios = usuarios.consultar;
   const consultarRepartidores = repartidores.consultar;
   const consultarLavanderias = lavanderias.consultar;
   const consultarComisiones = comisiones.consultar;
   const consultarLosReembolsos = reembolsos.consultar;
   const olvidarIngresos = ingresos.olvidar;
   const olvidarOperaciones = operaciones.olvidar;
+  const olvidarUsuarios = usuarios.olvidar;
   const olvidarRepartidores = repartidores.olvidar;
   const olvidarLavanderias = lavanderias.olvidar;
   const olvidarComisiones = comisiones.olvidar;
   const olvidarReembolsos = reembolsos.olvidar;
 
-  /** Empieza una ronda: las siete faltan, y el monitoreo, sin cifras, vuelve a su lugar de carga. */
+  /** Empieza una ronda: las ocho faltan, y el monitoreo, sin cifras, vuelve a su lugar de carga. */
   const empezarLaRonda = useCallback(() => {
     const esta = ++ronda.current;
     setPendientes(new Set(PARTES_DEL_TABLERO));
@@ -275,6 +301,7 @@ export function useTablero(): ElTablero {
     const consultas: [ParteSinTiempo, () => Promise<void>][] = [
       ['ingresos', consultarIngresos],
       ['operaciones', consultarOperaciones],
+      ['usuarios', consultarUsuarios],
       ['repartidores', consultarRepartidores],
       ['lavanderias', consultarLavanderias],
       ['comisiones', consultarComisiones],
@@ -287,6 +314,7 @@ export function useTablero(): ElTablero {
     terminar,
     consultarIngresos,
     consultarOperaciones,
+    consultarUsuarios,
     consultarRepartidores,
     consultarLavanderias,
     consultarComisiones,
@@ -301,6 +329,7 @@ export function useTablero(): ElTablero {
       return () => {
         olvidarIngresos();
         olvidarOperaciones();
+        olvidarUsuarios();
         olvidarRepartidores();
         olvidarLavanderias();
         olvidarComisiones();
@@ -310,6 +339,7 @@ export function useTablero(): ElTablero {
       empezarLaRonda,
       olvidarIngresos,
       olvidarOperaciones,
+      olvidarUsuarios,
       olvidarRepartidores,
       olvidarLavanderias,
       olvidarComisiones,
@@ -337,6 +367,7 @@ export function useTablero(): ElTablero {
     monitoreo: { ...monitoreo, intentarDeNuevo: intentarDeNuevoElMonitoreo },
     ingresos: parte(ingresos),
     operaciones: parte(operaciones),
+    usuarios: parte(usuarios),
     repartidores: parte(repartidores),
     lavanderias: parte(lavanderias),
     comisiones: parte(comisiones),

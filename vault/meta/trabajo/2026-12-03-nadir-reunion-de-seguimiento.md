@@ -26,13 +26,17 @@ Una presentación por cada pieza del kit (C-343): `herramientas/kit-de-prospecci
 
 El 2026-12-16: [[acta-2026-12-16-notas-de-conversacion]] y DD-149 a DD-151.
 
-**El 2026-12-27.** La rama se actualizó con `main` (PR #13 y #14 ya unidos) y sus declaraciones C-254 a C-275 pasaron a
-C-332 a C-353, porque chocaban con las de Arthur. Se corrigieron las citas de `main` que apuntaban a ellas: DD-020,
+**El 2026-12-27.** La rama se actualizó con `main` (PR #13 y #14 ya unidos) y sus declaraciones C-254 a C-275 cambiaron
+de número, porque chocaban con las de Arthur; desde el 2026-12-28 son C-332 a C-353. Se corrigieron las citas de `main` que apuntaban a ellas: DD-020,
 DD-122, DD-147, la lista de precios y `openspec/changes/administracion/design.md`.
 
 También el 2026-12-27: la pieza 12 se rehízo con el PDF que corrigió EL CLIENTE (`cliente/recibido/2026-12-27/`) y se
 abrió DD-160 por la comisión. Después, las cinco presentaciones por tipo
 (pieza 13) pasaron al mismo diseño. Falta: confirmar la comisión y pasar el diseño a las demás piezas.
+
+**El 2026-12-28.** Se unió a `main` el PR #15 de Arthur, que ya usaba C-305 a C-331 y DD-152 a DD-159. En esta rama,
+C-305 a C-326 pasaron a C-332 a C-353 (cada número más 27) y DD-152 pasó a DD-160. Los mensajes de commit anteriores
+conservan los números viejos.
 
 **Pull request.** https://github.com/nhadadn/Lavandi/pull/8 (abierto el 2026-12-03; sin revisor asignado porque
 Arthur no es colaborador del repositorio de Nadir).

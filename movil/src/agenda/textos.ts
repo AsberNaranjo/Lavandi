@@ -11,6 +11,8 @@ export const TEXTOS_DE_LA_AGENDA = {
   cargando: 'Cargando las horas de recolección…',
   // El día sin servicio (agenda-E04), con el texto del mock A07: un mensaje en lugar de la rejilla.
   diaSinServicio: 'Este día la lavandería no da servicio.',
+  // El día de asueto en que la lavandería no abre (agenda-E07; C-310), con el nombre que da el servidor.
+  diaDeAsueto: (nombre: string) => `Este día es de asueto (${nombre}): la lavandería no abre.`,
   // Un día con horario al que ya no le quedan ventanas que ofrecer: ya pasaron o no caben en la anticipación.
   sinVentanas: 'Este día ya no quedan horas de recolección.',
   verElSiguienteDia: 'Ver el siguiente día',
@@ -20,6 +22,31 @@ export const TEXTOS_DE_LA_AGENDA = {
   dias: 'Días',
   ventanas: 'Horas de recolección',
 } as const;
+
+/**
+ * Los textos de los días de asueto de la lavandería (agenda-E14 a E16; C-310), juntos para revisarlos en un solo
+ * lugar. Un día de asueto la lavandería aparece cerrada salvo que decida abrir.
+ */
+export const TEXTOS_DE_LOS_ASUETOS = {
+  titulo: 'Días de asueto',
+  explicacion:
+    'Los días de descanso obligatorio por ley, tu lavandería aparece cerrada. Si decides abrir uno, ese día ofreces tus horarios de siempre.',
+  cargando: 'Cargando tus días de asueto…',
+  sinAsuetos: 'No hay días de asueto en el próximo año.',
+  abroEsteDia: 'Abro este día',
+  cerrada: 'Cerrada: nadie puede agendar ese día.',
+  abierta: 'Abierta: ofreces tus horarios de siempre.',
+} as const;
+
+/** "Viernes 25 de diciembre de 2026": la fecha de un día de asueto, con su año, porque la lista abarca un año. */
+export function fechaDelAsueto(fecha: string): string {
+  return `${conMayuscula(fechaEnTexto(fecha))} de ${fecha.slice(0, 4)}`;
+}
+
+/** "Abrir el viernes 25 de diciembre de 2026, Navidad": el nombre del interruptor de ese día para el lector de pantalla. */
+export function paraAbrirElAsueto(fecha: string, nombre: string): string {
+  return `Abrir el ${fechaEnTexto(fecha)} de ${fecha.slice(0, 4)}, ${nombre}`;
+}
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;
 const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const;

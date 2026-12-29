@@ -11,7 +11,7 @@
 import path from 'node:path';
 
 import * as Location from 'expo-location';
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -269,6 +269,34 @@ describe('historial-E01: el usuario ve la lista de sus pedidos', () => {
     await waitFor(() => expect(screen).toHavePathname('/pedidos'));
     await waitFor(() => expect(consultasDeLaLista()).toBe(2));
     expect(await within(tarjeta(EN_PROCESO.id_publico)).findByText('Recolectado')).toBeOnTheScreen();
+  });
+
+  test('historial-E24 — el pedido en curso lleva la barra de los cinco estados y su frase; el entregado, no; sin los cinco en la respuesta, la lista va sin barra', async () => {
+    const oculta = { includeHiddenElements: true };
+    const losCinco = [...Object.values(ESTADOS).slice(0, 3), { codigo: 'listo', nombre: 'Listo' }, ESTADOS.entregado];
+    contestarLaLista = async () =>
+      respuesta(200, { pedidos: TRES_PEDIDOS, seguimiento: losCinco.map(({ codigo, nombre }) => ({ codigo, nombre })) });
+    await abrirMisPedidos('android');
+
+    await screen.findByTestId(`pedido-${EN_PROCESO.id_publico}`);
+    const enCurso = within(tarjeta(EN_PROCESO.id_publico));
+    expect(enCurso.getAllByTestId(/^tramo-/, oculta)).toHaveLength(5);
+    expect(enCurso.getByTestId('tramo-recolectado', oculta)).toHaveStyle({ backgroundColor: color.estado.exito });
+    expect(enCurso.getByTestId('tramo-en_proceso', oculta)).toHaveStyle({ backgroundColor: color.pedido.en_proceso });
+    expect(enCurso.getByTestId('tramo-listo', oculta)).toHaveStyle({ backgroundColor: color.semantico.borde });
+    expect(within(tarjeta(ENTREGADO_RECIENTE.id_publico)).queryByTestId('avance-del-pedido')).toBeNull();
+  });
+
+  test('historial-E24 — la lista se consulta cada 30 segundos mientras se ve; si una consulta no llega, se queda la que había', async () => {
+    await abrirMisPedidos('ios');
+    await screen.findByTestId(`pedido-${EN_PROCESO.id_publico}`);
+
+    contestarLaLista = () => Promise.reject(new TypeError('Network request failed'));
+    await act(() => jest.advanceTimersByTimeAsync(30_000));
+
+    expect(consultasDeLaLista()).toBe(2);
+    expect(tarjeta(EN_PROCESO.id_publico)).toBeOnTheScreen();
+    expect(screen.queryByText(MENSAJES.sinConexion)).toBeNull();
   });
 
   test('historial-E01 — la consulta lleva la sesión y, sin filtro, no lleva fechas', async () => {

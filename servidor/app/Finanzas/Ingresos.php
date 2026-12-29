@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  *   App\Cobro\RecepcionDeAvisos). Una orden creada y sin confirmar, un intento rechazado o un cobro vencido no cuentan.
  * - El monto es el que cobró la pasarela, pagos.monto, no el estimado ni el final del pedido: qué monto se cobra lo fija
  *   el modelo de cobro (pago-E14, DD-012), y este cálculo no lo afirma. Los reembolsos no se descuentan todavía
- *   (administracion-E18, bloqueado por DD-012 y DD-016).
+ *   (administracion-E18, bloqueado por DD-012).
  * - La fecha de un ingreso es la de la confirmación del pago, en la hora de la plaza de su pedido (modelo-multi-plaza.md).
  * - El dinero viaja como texto con dos decimales, en pesos: nunca pasa por un flotante.
  *

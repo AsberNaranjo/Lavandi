@@ -522,7 +522,7 @@ Implementación provisional, recomendación de Claude: la regla de indicadores-E
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #3)
 
-SIN RESPUESTA — bloquea: administracion-app-E27 (DD-016; administracion-E05)
+SIN RESPUESTA — bloquea: administracion-app-E27 (DD-158; administracion-E05)
 
 ### Requirement: Monitoreo de los pedidos activos en la app
 
@@ -587,7 +587,7 @@ Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Servicios externos, 
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #4, "pedidos activos")
 
-SIN RESPUESTA — bloquea: administracion-app-E31 (DD-016; BR-22; administracion-E08)
+DD-016 está cerrada (C-259 y C-289): el cancelado no viene en la respuesta del monitoreo.
 
 ### Requirement: Comisiones en la app
 
@@ -674,7 +674,7 @@ conciliación con Conekta."); D → ADR-0010, segunda adenda del 2026-11-22; D �
 - **Y** sin rango elegido ve el mes en curso hasta hoy, por día, como el panel
 - **Y** cada cifra es la misma que da el panel para ese rango
 - **Y** bajo los pagos confirmados, la pantalla deja el lugar de "Reembolsos y ajustes" (administracion-app-E39) y el
-  de "Comisiones del periodo" (administracion-app-E40), cada uno con "Por confirmar" y su DD (DD-012 y DD-016; DD-020),
+  de "Comisiones del periodo" (administracion-app-E40), cada uno con "Por confirmar" y su DD (DD-012; DD-020),
   sin ninguna cifra ni descarga mientras su regla no exista
 
 Criterio: A43-6, A43-7
@@ -708,7 +708,7 @@ del 2026-11-22; D → ADR-0022, decisión 9
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #6)
 
-SIN RESPUESTA — bloquea: administracion-app-E39 (DD-012; DD-016; administracion-E18)
+SIN RESPUESTA — bloquea: administracion-app-E39 (DD-012; administracion-E18)
 
 #### Scenario: administracion-app-E40 — Las comisiones del periodo, por socio y en total
 
@@ -1156,12 +1156,12 @@ composición es la de la Propuesta 7, P7-01 a P7-05, que es diseño, no contrato
   y `total.pagos` de `GET /api/administracion/ingresos` sin parámetros, el mes en curso hasta hoy, que es el rango con
   que abre Ingresos (administracion-app-E37 y E79), así que las dos dan el mismo total. La cifra va en un renglón que se
   encoge si no cabe
-- **Y** la cuarta, ancha, "Usuarios activos", va sin cifra, con "Todavía no está definido" (DD-111) y "Sin cifra hasta que se
-  defina qué actividad cuenta.", y el tablero no consulta `indicadores/usuarios` (administracion-app-E74)
+- **Y** la cuarta, ancha, "Usuarios activos", lleva su cifra con la regla de administracion-app-E74
 - **Y** el mes de cada tarjeta sale de la respuesta, no del teléfono: de `periodo` y `periodo_anterior` en la de
-  Pedidos, y de `rango.desde` en la de Ingresos; con un solo pago, "1 pago confirmado"
-- **Y** "Pedidos activos" abre el monitoreo; "Pedidos", los indicadores en Operaciones; "Ingresos", los ingresos.
-  "Usuarios activos" no lleva "›" y no abre nada
+  Pedidos, de `periodo` en la de Usuarios activos y de `rango.desde` en la de Ingresos; con un solo pago, "1 pago
+  confirmado"
+- **Y** "Pedidos activos" abre el monitoreo; "Pedidos", los indicadores en Operaciones; "Ingresos", los ingresos, y
+  "Usuarios activos", los indicadores en Usuarios
 - **Y** cada cifra va también en el anuncio del lector de pantalla: "Pedidos de noviembre 2026, hasta hoy: 31. Octubre
   2026: 24."
 
@@ -1213,7 +1213,7 @@ adenda del 2026-11-26; `design.md`, sección 5 (el cruce de las comisiones con l
   sin marca: las de `estado = "pendiente"` de `GET /api/administracion/lavanderias`; al tocarlo, abre su ficha, donde se
   le da de alta (administracion-app-E17), y con más de una, Lavanderías (adenda del 2026-12-07: C-256; C-263,
   hallazgo A9)
-- **Y** bajo "Esperan una decisión", "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Todavía no está definido" (DD-103, DD-016): los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
+- **Y** bajo "Esperan una decisión", "Pedido rechazado que sigue activo", con 1, "B3V7N1QS · Plaza de prueba Durango" y "Todavía no está definido" (DD-103): los pedidos de `GET /api/administracion/monitoreo` con `estado.codigo = "rechazado"`, con su `folio` y su
   `plaza`; al tocarlo, abre el monitoreo
 - **Y** cada renglón nombra hasta dos, como los de "Para atender", y su título concuerda con la cuenta: "Lavanderías
   pendientes de alta"; "Pedidos rechazados que siguen activos"
@@ -1223,8 +1223,8 @@ adenda del 2026-11-26; `design.md`, sección 5 (el cruce de las comisiones con l
 Criterio: A43-6
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta", y #4, "pedidos activos"); B →
-`servidor/app/Http/Controllers/Api/Administracion/MonitoreoController.php:92` ("El rechazado sigue activo mientras
-DD-103 y DD-016 no digan qué pasa con él"); C → C-249 (P7-01; "lo que espera una DD sale «Por confirmar»"); D →
+`servidor/app/Http/Controllers/Api/Administracion/MonitoreoController.php:96` ("El rechazado sigue activo mientras
+DD-103 no diga qué pasa con él"); C → C-249 (P7-01; "lo que espera una DD sale «Por confirmar»"); D →
 ADR-0022, adenda del 2026-11-26
 
 #### Scenario: administracion-app-E67 — Nada que atender por ahora
@@ -1286,15 +1286,16 @@ ADR-0022, decisiones 9 y 10, y su adenda del 2026-11-26; `design.md`, F-D04
 
 - **DADO** el inicio recién abierto, con las respuestas llegando a destiempo
 - **CUANDO** todavía falta alguna
-- **ENTONCES** se piden a la vez las seis rutas, y ninguna más: `monitoreo`, `ingresos`,
-  `indicadores/operaciones?granularidad=mes`, `repartidores`, `lavanderias` y `comisiones`
+- **ENTONCES** se piden a la vez las ocho rutas, y ninguna más: `monitoreo`, `ingresos`,
+  `indicadores/operaciones?granularidad=mes`, `indicadores/usuarios?granularidad=mes`, `repartidores`, `lavanderias`,
+  `comisiones` y `reembolsos` (pago-E27)
 - **Y** el encabezado dice "Consultando todas las plazas…", con el giro, y "Actualizar" está deshabilitado
 - **Y** cada parte se pinta cuando llega su respuesta; la que falta guarda su lugar con un esqueleto sin animación y un
-  texto para el lector de pantalla: "Cargando los pedidos del mes…", "Cargando los ingresos…"
+  texto para el lector de pantalla: "Cargando los pedidos del mes…", "Cargando los ingresos…", "Cargando los usuarios
+  activos del mes…"
 - **Y** en "Para atender", cada esqueleto va en el bloque donde va a quedar su renglón: "Revisando las comisiones…",
   arriba, mientras falta `GET comisiones` o `GET lavanderias`, y "Revisando las lavanderías…", bajo "Esperan una
   decisión", mientras falta `GET lavanderias`
-- **Y** la tarjeta de Usuarios activos no espera nada
 
 Criterio: A43-6
 
@@ -1359,16 +1360,21 @@ Cita: C → C-249 (P7-01 a P7-05: "Actualizar", deshabilitado mientras consulta)
 
 - **DADO** cuentas que usaron la aplicación en el mes en curso
 - **CUANDO** la administración abre el inicio
-- **ENTONCES** la tarjeta "Usuarios activos" dice cuántas son, con la regla de indicadores-E07 y la de administracion-E02
+- **ENTONCES** la tarjeta "Usuarios activos" dice cuántas son, con la regla de indicadores-E07 y la de administracion-E02:
+  `personas` del periodo de `GET /api/administracion/indicadores/usuarios?granularidad=mes`, y "Noviembre, hasta hoy ·
+  personas distintas"
+- **Y** si nadie la usó dice 0, y si no carga dice su error con "Intentar de nuevo", que pide solo la suya
+- **Y** al tocarla abre los indicadores en Usuarios, que dicen qué falta definir
 
 Criterio: A43-7
 
 Cita: A → `NSV-2026-001-v8.pdf:21:ANEXO A, Sección A.4.3` ("Panel de administración muestra datos reales de pedidos y
 usuarios activos"); A → `NSV-2026-001-v8.pdf:22:ANEXO A, Sección A.5` (Usuarios, "Usuarios activos"); B →
-`servidor/app/Indicadores/UsuariosActivos.php:13` y `servidor/config/app.php:89` (nada escribe todavía
+`servidor/app/Indicadores/UsuariosActivos.php` y `servidor/app/Indicadores/RegistroDeActividad.php` (quien escribe
 `actividad_usuarios`)
 
-SIN RESPUESTA — bloquea: administracion-app-E74 (DD-111; BR-33; indicadores-E07)
+Implementación provisional del 2026-12-18, con la regla provisional de DD-111 (cuenta la persona con cuenta de usuario que
+hizo al menos una petición con su sesión); la DD sigue abierta y la pestaña Usuarios lo dice.
 
 ### Requirement: Las pantallas del Módulo D con el lenguaje del tablero
 
@@ -1486,7 +1492,7 @@ de la Propuesta 6, sin pendientes); D → ADR-0022, adenda del 2026-11-26
   las HH:MM. Esta pantalla no se pone al día sola."
 - **Y** "Ingresos del periodo", con el total en grande, $7,750.00, y "31 pagos confirmados por la pasarela"
   (`total.ingresos_texto` y `total.pagos`): el mismo total de la tarjeta del tablero (administracion-app-E64)
-- **Y** "Lo que todavía no entra en estas cifras", con "Reembolsos y ajustes" y "Todavía no está definido" (DD-012, DD-016), y
+- **Y** "Lo que todavía no entra en estas cifras", con "Reembolsos y ajustes" y "Todavía no está definido" (DD-012), y
   "Comisiones del periodo" y "Todavía no está definido" (DD-020), sin cifra (administracion-app-E39 y E40)
 - **Y** "Cada día", del más reciente al más antiguo, con "Periodo", "Pagos" e "Ingresos": cada periodo de `periodos`,
   con su barra, del largo de sus `ingresos`, sus `pagos` y su `ingresos_texto`, también los días sin pagos, con su raya
@@ -1516,7 +1522,7 @@ decisión 9, y su adenda del 2026-11-26
 - **Y** la línea "Ahora · HH:MM", con la hora del teléfono, va entre el último pedido cuya recolección ya empezó
   (`ventana.inicio`) y el primero cuya recolección no ha empezado; si ya empezaron todas, al final, y si ninguna, al
   principio
-- **Y** el pedido rechazado lleva "Qué pasa con él:" y "Todavía no está definido" (DD-103, DD-016)
+- **Y** el pedido rechazado lleva "Qué pasa con él:" y "Todavía no está definido" (DD-103)
 - **Y** sin la llave del mapa de Android, el mapa alterno va en el mismo lugar, con su leyenda, y el resumen y el
   horario siguen (ADR-0009, adenda del 2026-12-14; el aviso de la imagen 26 de la Propuesta 6 se retira); sin pedidos
   activos, "0 pedidos activos", sin barras ni horario, y "No hay pedidos activos."

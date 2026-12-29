@@ -88,10 +88,9 @@ jobs:
       # Falla si el estilo del código no sigue Pint.
       - name: Estilo
         run: vendor/bin/pint --test
-      # Falla si el análisis estático encuentra errores. Corre cuando exista phpstan.neon.
+      # Falla si el análisis estático encuentra un error que no esté en phpstan-baseline.neon.
       - name: Análisis estático
-        if: hashFiles('servidor/phpstan.neon') != ''
-        run: vendor/bin/phpstan analyse --no-progress
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=2G
       # Falla si las migraciones no corren desde cero sobre PostgreSQL con PostGIS (ADR-0004).
       - name: Migraciones desde cero
         run: php artisan migrate:fresh --force
@@ -274,8 +273,12 @@ jobs:
       # Falla si un test falla.
       - name: Tests
         run: npx jest --ci
-      # Falla si las dependencias no son compatibles con la versión de Expo.
+      # Falla si las dependencias no son compatibles con la versión de Expo instalada. Con EXPO_OFFLINE compara contra la
+      # lista que trae ese Expo, no contra la que Expo publica: un parche nuevo ya no tumba la CI de un cambio que no lo
+      # tocó.
       - name: Expo Doctor
+        env:
+          EXPO_OFFLINE: '1'
         run: npx expo-doctor
 
   tokens:

@@ -3,6 +3,7 @@
 namespace App\Repartidores;
 
 use App\Fotos\AlmacenDeFotos;
+use App\Models\Lavanderia;
 use App\Models\Repartidor;
 use App\Models\Rol;
 use App\Models\Usuario;
@@ -26,6 +27,9 @@ use Throwable;
  * La contraseña se cifra aquí, sin dejárselo al cast hashed del modelo, como en App\Identidad\AltaDeCuenta: el cast
  * guarda tal cual un texto que ya tiene forma de hash (registro-E05).
  *
+ * También lo usa la lavandería que registra a uno de los suyos (repartidor-E50; C-320): la fila nace igual de pendiente,
+ * pero ya ligada a ella y en su plaza. El alta sigue siendo de la administración.
+ *
  * Qué roles tiene la cuenta y cómo llega la persona a este registro dentro de la app espera DD-053 (repartidor-E04): hoy,
  * el de repartidor y ninguno más, como recomienda DD-053 ("una cuenta, un rol en la v1").
  */
@@ -40,14 +44,15 @@ final class RegistroDeRepartidor
      * Registra al repartidor con sus datos, ya validados por App\Http\Requests\RegistroDeRepartidorRequest.
      *
      * @param  array{nombre: string, telefono: string, correo: string, password: string, tipo_vehiculo: string}  $datos
+     * @param  Lavanderia|null  $lavanderia  La que lo registra; ninguna si se registra solo.
      */
-    public function registrar(array $datos, UploadedFile $foto): Repartidor
+    public function registrar(array $datos, UploadedFile $foto, ?Lavanderia $lavanderia = null): Repartidor
     {
         $hash = Hash::make($datos['password']);
         $ruta = null;
 
         try {
-            return DB::transaction(function () use ($datos, $foto, $hash, &$ruta): Repartidor {
+            return DB::transaction(function () use ($datos, $foto, $hash, $lavanderia, &$ruta): Repartidor {
                 $cuenta = Usuario::create(['correo' => $datos['correo'], 'password' => $hash]);
                 $cuenta->roles()->attach(Rol::query()->where('codigo', Rol::REPARTIDOR)->sole());
 
@@ -60,11 +65,13 @@ final class RegistroDeRepartidor
 
                 $repartidor = Repartidor::create([
                     'id_usuarios' => $cuenta->getKey(),
+                    'id_plazas' => $lavanderia?->id_plazas,
+                    'id_lavanderias' => $lavanderia?->getKey(),
                     'tipo_vehiculo' => $datos['tipo_vehiculo'],
                     'estado' => self::ESTADO_AL_REGISTRARSE,
                 ]);
 
-                return $repartidor->setRelation('cuenta', $cuenta->load('roles'))->setRelation('plaza', null);
+                return $repartidor->setRelation('cuenta', $cuenta->load('roles'))->setRelation('plaza', $lavanderia?->plaza);
             });
         } catch (Throwable $error) {
             if ($ruta !== null) {

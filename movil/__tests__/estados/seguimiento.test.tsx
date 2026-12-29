@@ -18,6 +18,8 @@ import { Platform } from 'react-native';
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { cuandoEnLaPlaza } from '../../src/estados/seguimiento';
+import { colorDelEstado } from '../../src/piezas/InsigniaDeEstado';
+import { color } from '../../src/tema/theme';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken } from '../../src/sesion/almacen';
 
@@ -76,6 +78,15 @@ function pedidoEn(codigo: string, { nombre, visible = true }: { nombre?: string;
 
 // El pedido que todavía espera su pago: en por_pagar, que el usuario no ve (ADR-0021; C-188).
 const POR_PAGAR = pedidoEn('por_pagar', { nombre: 'Por pagar', visible: false });
+
+// La frase de cada uno de los cinco, como la dice estados-E33 (C-309).
+const FRASES = {
+  confirmado: 'Tu pedido está confirmado. Pasaremos por tu ropa en la hora que elegiste.',
+  recolectado: 'Ya recogimos tu ropa. Va camino a la lavandería.',
+  en_proceso: 'La lavandería está lavando tu ropa.',
+  listo: 'Tu ropa está lista. Pronto sale a entregarse.',
+  entregado: 'Entregamos tu ropa. Gracias por tu pedido.',
+} as const;
 
 // La simulación de __mocks__/, la misma instancia que importa la app.
 const almacen = SecureStore as unknown as { __vaciar(): void };
@@ -209,7 +220,7 @@ describe('estados-E02: la pantalla de seguimiento muestra los cinco estados', ()
   });
 
   test.each(PLATAFORMAS)(
-    'estados-E02 — (%s) no ve ningún nombre de estado fuera de los cinco: cada texto del seguimiento es uno de los cinco, su hora, "Pendiente", el folio o la lavandería',
+    'estados-E02 — (%s) no ve ningún nombre de estado fuera de los cinco: cada texto del seguimiento es uno de los cinco, su hora, "Pendiente", el folio, la lavandería, la frase del estado o cuándo se consultó',
     async (plataforma) => {
       conElPedido(pedidoEn('en_proceso'));
 
@@ -221,6 +232,10 @@ describe('estados-E02: la pantalla de seguimiento muestra los cinco estados', ()
         'Pendiente',
         `Pedido ${FOLIO}`,
         LAVANDERIA,
+        // La frase del estado actual, el título de la lista y cuándo se consultó (estados-E33 y E34; C-309).
+        FRASES.en_proceso,
+        'Detalle',
+        'Actualizado hace 0 s · se consulta cada 30 s',
       ]);
       const textos = textosDe(seguimiento);
       expect(textos.length).toBeGreaterThan(0);
@@ -419,5 +434,78 @@ describe('estados-E02: el encabezado y lo que no llega', () => {
 
     await waitFor(() => expect(screen).toHavePathname('/inicio-de-sesion'));
     expect(consultasDelPedido()).toBe(0);
+  });
+});
+
+describe('estados-E33: la barra y la frase del estado actual', () => {
+  /** La barra: el lector de pantalla no la lee, así que se busca incluyendo lo oculto. */
+  function barra(): Elemento {
+    return screen.getByTestId('barra', { includeHiddenElements: true });
+  }
+
+  function tramo(codigo: string): Elemento {
+    return within(barra()).getByTestId(`tramo-${codigo}`, { includeHiddenElements: true });
+  }
+
+  test.each(CASOS)(
+    'estados-E33 — (%s) con el pedido en %s, la barra tiene un tramo por estado con su nombre: cumplidos en verde, el actual en su color y los pendientes en gris',
+    async (plataforma, _nombre, actual) => {
+      conElPedido(pedidoEn(CINCO[actual].codigo));
+
+      await abrirElSeguimiento(plataforma);
+
+      const tramos = within(barra()).getAllByTestId(/^tramo-/, { includeHiddenElements: true });
+      expect(tramos.map((elemento) => elemento.props.testID)).toEqual(CINCO.map(({ codigo }) => `tramo-${codigo}`));
+      CINCO.forEach(({ codigo, nombre }, indice) => {
+        expect(within(barra()).getByText(nombre, { includeHiddenElements: true })).toBeTruthy();
+        const tono =
+          indice < actual ? color.estado.exito : indice === actual ? colorDelEstado(codigo) : color.semantico.borde;
+        expect(tramo(codigo)).toHaveStyle({ backgroundColor: tono });
+      });
+      // La palomita va solo en los cumplidos.
+      expect(within(barra()).queryAllByText('✓', { includeHiddenElements: true })).toHaveLength(actual);
+    },
+  );
+
+  test.each(CASOS)('estados-E33 — (%s) con el pedido en %s, debajo de la barra va la frase de ese estado', async (plataforma, _nombre, actual) => {
+    const { codigo } = CINCO[actual];
+    conElPedido(pedidoEn(codigo));
+
+    await abrirElSeguimiento(plataforma);
+
+    expect(screen.getByTestId('frase-del-estado')).toHaveTextContent(FRASES[codigo]);
+    // Solo la del estado actual.
+    Object.values(FRASES)
+      .filter((frase) => frase !== FRASES[codigo])
+      .forEach((frase) => expect(screen.queryByText(frase)).not.toBeOnTheScreen());
+  });
+
+  test.each(PLATAFORMAS)('estados-E33 — (%s) el pedido que espera su pago no lleva frase', async (plataforma) => {
+    conElPedido(POR_PAGAR);
+
+    await abrirElSeguimiento(plataforma);
+
+    expect(screen.queryByTestId('frase-del-estado')).not.toBeOnTheScreen();
+    CINCO.forEach(({ codigo }) => expect(tramo(codigo)).toHaveStyle({ backgroundColor: color.semantico.borde }));
+  });
+
+  test.each(PLATAFORMAS)('estados-E33 — (%s) el lector de pantalla no lee la barra: la lista ya dice lo mismo', async (plataforma) => {
+    conElPedido(pedidoEn('recolectado'));
+
+    await abrirElSeguimiento(plataforma);
+
+    expect(screen.queryByTestId('barra')).not.toBeOnTheScreen();
+    expect(barra()).toBeTruthy();
+    // La lista sí se lee, con su título.
+    expect(screen.getByText('Detalle')).toBeOnTheScreen();
+    expect(paso('recolectado')).toHaveAccessibleName('Recolectado, estado actual, 10:05');
+  });
+});
+
+describe('estados-E34: hace cuánto se consultó', () => {
+  test.each(PLATAFORMAS)('estados-E34 — (%s) al llegar el pedido dice "Actualizado hace 0 s · se consulta cada 30 s"', async (plataforma) => {
+    await abrirElSeguimiento(plataforma);
+
+    expect(screen.getByTestId('actualizado')).toHaveTextContent('Actualizado hace 0 s · se consulta cada 30 s');
   });
 });

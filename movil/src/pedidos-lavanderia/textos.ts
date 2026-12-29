@@ -5,10 +5,28 @@ import { fechaEnTexto, ventanaEnTexto } from '../agenda/textos';
 import type { PedidoDeLaLavanderia } from './api';
 
 export const TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA = {
+  modulo: 'Lavandería',
   titulo: 'Pedidos activos',
   cargando: 'Cargando tus pedidos…',
   // La lista vacía: un mensaje neutro, como "Mis pedidos".
   sinPedidos: 'No tienes pedidos activos.',
+  // Los filtros (pedidos-lavanderia-E23) y lo que dice cada uno sin pedidos.
+  filtros: {
+    todos: 'Todos',
+    nuevos: 'Nuevos',
+    'sin-repartidor': 'Falta repartidor',
+    'en-proceso': 'En proceso',
+    rechazados: 'Rechazados',
+    cancelados: 'Cancelados',
+  },
+  sinPedidosEnElFiltro: {
+    todos: 'No tienes pedidos activos.',
+    nuevos: 'No tienes pedidos nuevos.',
+    'sin-repartidor': 'Todos tus pedidos ya tienen repartidor.',
+    'en-proceso': 'No tienes pedidos en proceso.',
+    rechazados: 'No has rechazado ningún pedido.',
+    cancelados: 'Ningún cliente ha cancelado.',
+  },
   // Las respuestas de la tarjeta (pedidos-lavanderia-E03), con la nota del componente 4 del design system.
   aceptar: 'Aceptar',
   rechazar: 'Rechazar',
@@ -24,13 +42,14 @@ export const TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA = {
   yaCambio: 'El pedido ya cambió. Revisa cómo está.',
 } as const;
 
-/**
- * "Recolección jueves 3 de diciembre, 11:00 – 12:00 · Lavado estándar": la fecha y la ventana en la hora de la plaza,
- * como las da el servidor, y el servicio, como la línea de la tarjeta del componente 4.
- */
-export function recoleccionYServicio({ ventana, servicios }: Pick<PedidoDeLaLavanderia, 'ventana' | 'servicios'>) {
-  const servicio = servicios.map(({ nombre }) => nombre).join(', ');
-  return `Recolección ${fechaEnTexto(ventana.fecha)}, ${ventanaEnTexto(ventana)} · ${servicio}`;
+/** "Recolección jueves 3 de diciembre, 11:00 – 12:00": la fecha y la ventana en la hora de la plaza, como las da el servidor. */
+export function recoleccionEnTexto({ ventana }: Pick<PedidoDeLaLavanderia, 'ventana'>): string {
+  return `Recolección ${fechaEnTexto(ventana.fecha)}, ${ventanaEnTexto(ventana)}`;
+}
+
+/** "Lavado estándar": los servicios del pedido. */
+export function servicioEnTexto({ servicios }: Pick<PedidoDeLaLavanderia, 'servicios'>): string {
+  return servicios.map(({ nombre }) => nombre).join(', ');
 }
 
 /**

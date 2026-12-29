@@ -296,6 +296,16 @@ Criterio: A43-6
 
 Criterio: A43-6
 
+#### Scenario: alta-lavanderias-E39 — Qué foto pide la app
+- **DADO** el registro de la lavandería, que pide una foto, o su perfil, que admite más
+- **CUANDO** la persona llega a la sección de las fotos
+- **ENTONCES** el registro le dice que se vea la fachada y que en su perfil puede agregar el interior y sus equipos
+- **Y** el perfil le sugiere la fachada, el interior y sus equipos
+- **Y** solo es una indicación: el registro sigue pidiendo una foto, y ninguna se rechaza por lo que muestra
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #1, "foto") · C → C-331
+Criterio: A43-6
+
 #### Scenario: alta-lavanderias-E31 — El panel edita la descripción y las fotos
 - **DADO** una lavandería
 - **CUANDO** la administración cambia su descripción o sus fotos desde el panel
@@ -383,3 +393,19 @@ Criterio: A43-6
 - **ENTONCES** se le rechaza, sin cambiar nada ni mandar correo
 - **Y** ningún registro de la app crea una cuenta de socio lavandería (registro-E01)
 
+### Requirement: El registro y el perfil de la lavandería se leen bien en tableta y en celular
+
+La app DEBE (MUST) poner el registro de la lavandería y su perfil y horarios, con sus botones, en una columna centrada
+de 640 dp como máximo cuando la pantalla mide 600 dp de ancho o más, la de una tableta. En una pantalla más angosta, la
+de un celular, DEBEN (MUST) ocupar todo el ancho, como antes. Solo cambia la presentación.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3` (Módulo B #1 y #6) · C → C-314 y C-318 (decisiones 3 y 6 del acta del 2026-12-19): legible en tableta Android y adaptado al celular, sin declarar iPad mientras DD-157 siga abierta
+
+#### Scenario: alta-lavanderias-E38 — El registro y el perfil en tableta y en celular
+
+- **DADO** una pantalla de 800 dp de ancho
+- **CUANDO** la lavandería abre su registro o su perfil y horarios
+- **ENTONCES** el formulario y su botón van en una columna centrada de 640 dp como máximo
+- **Y** en una pantalla de 390 dp ocupan todo el ancho, como antes
+
+Criterio: A43-6

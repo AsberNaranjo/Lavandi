@@ -71,13 +71,14 @@ fija). El contrato habla de "ventanas de disponibilidad" (`:17:A.3`, Módulo B #
 SIN RESPUESTA — bloquea: agenda-E06 (DD-078: la regla de los pedidos de noche viene de dos notas de voz y EL CLIENTE
 no la ha confirmado por escrito). Se puede construir como dato de configuración de la plaza, sin elegir su valor.
 
-#### Scenario: agenda-E07 — Día festivo
+#### Scenario: agenda-E07 — Día de asueto en que la lavandería no abre
 
-- **DADO** un día festivo en el que la lavandería tiene su horario de siempre
+- **DADO** un día de asueto en el que la lavandería tiene su horario de siempre y no decidió abrir
 - **CUANDO** el usuario elige ese día en el selector
-- **ENTONCES** la agenda aplica la regla de días festivos que confirme EL CLIENTE
+- **ENTONCES** la agenda no ofrece ninguna ventana ese día y dice que es día de asueto, con su nombre
+- **Y** el servidor rechaza una ventana de ese día al crear el pedido
 
-SIN RESPUESTA — bloquea: agenda-E07 (DD-078, pregunta 5: fines de semana y días festivos).
+Regla del requisito "Días de asueto de cada lavandería" (C-310).
 
 ### Requirement: El usuario elige la ventana y el servidor la valida
 
@@ -139,3 +140,86 @@ Criterio: A43-2
 
 SIN RESPUESTA — bloquea: solo el valor de producción de la anticipación y del horizonte (DD-099, el resto de
 BR-17). El mecanismo se construye y se prueba con valores de prueba.
+
+### Requirement: Días de asueto de cada lavandería
+
+Un día de asueto, cada lavandería DEBE (MUST) aparecer cerrada por omisión, y la agenda DEBE (MUST) decir que es día de
+asueto. Cada lavandería DEBE (MUST) poder decidir con anticipación abrir un día de asueto, y ese día la agenda DEBE
+(MUST) ofrecer sus ventanas de siempre. Cada plaza DEBE (MUST) decir en su configuración qué calendario de asuetos usa:
+el de un país, que se calcula para cualquier año sin capturarlo a mano, y los días que la plaza agregue, como la jornada
+electoral. Solo entran los días de descanso obligatorio por ley.
+
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #7` ("Selector de fecha y hora, con ventanas de 1
+hora"); A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #6` ("Edición de información de la lavandería y
+ventanas de disponibilidad"); C → C-310; E → Ley Federal del Trabajo, artículo 74 (DD-155)
+
+#### Scenario: agenda-E13 — Los días de asueto de México
+
+- **DADO** cualquier año y una plaza con el calendario de México
+- **CUANDO** el servidor calcula sus días de asueto
+- **ENTONCES** son los días de descanso obligatorio de las fracciones I a VIII del artículo 74 de la Ley Federal del
+  Trabajo: 1 de enero, primer lunes de febrero, tercer lunes de marzo, 1 de mayo, 16 de septiembre, tercer lunes de
+  noviembre, 1 de octubre de cada seis años desde 2024 y 25 de diciembre, cada uno con su nombre
+- **Y** en 2027 son el 1 de enero, el 1 de febrero, el 15 de marzo, el 1 de mayo, el 16 de septiembre, el 15 de
+  noviembre y el 25 de diciembre; en 2030 se agrega el 1 de octubre
+
+Lectura provisional de DD-155, recomendación de Claude: la fracción IX, la jornada electoral, no entra porque cambia con
+cada elección. La DD sigue abierta.
+
+#### Scenario: agenda-E14 — La lavandería ve sus próximos días de asueto
+
+- **DADO** una lavandería de la cuenta, sin ningún día de asueto abierto
+- **CUANDO** pide sus días de asueto
+- **ENTONCES** recibe los de hoy en adelante, por un año, cada uno con su fecha, su nombre y que no abre
+
+#### Scenario: agenda-E15 — La lavandería decide abrir un día de asueto
+
+- **DADO** un día de asueto futuro y una lavandería con horario ese día de la semana
+- **CUANDO** la lavandería decide abrir ese día
+- **ENTONCES** la agenda de ese día ofrece sus ventanas de siempre, y su lista de asuetos dice que abre
+- **Y** las demás lavanderías siguen cerradas ese día
+
+#### Scenario: agenda-E16 — La lavandería vuelve a cerrar un día de asueto
+
+- **DADO** una lavandería que había decidido abrir un día de asueto
+- **CUANDO** decide no abrir y no tiene pedidos activos con su recolección ese día
+- **ENTONCES** la agenda de ese día vuelve a decir que es día de asueto
+- **Y** si tiene pedidos activos con su recolección ese día, el servidor no la cierra y dice cuántos son
+
+#### Scenario: agenda-E21 — Los días de asueto en tableta y en celular
+
+- **DADO** una lavandería en una pantalla de 800 dp de ancho
+- **CUANDO** abre sus días de asueto
+- **ENTONCES** la lista va en una columna centrada de 640 dp como máximo
+- **Y** en una pantalla de 390 dp ocupa todo el ancho
+
+Cita: C → C-314 y C-318 (decisiones 3 y 6 del acta del 2026-12-19): legible en tableta Android y adaptado al celular, sin declarar iPad mientras DD-157 siga abierta
+
+#### Scenario: agenda-E17 — Solo sus lavanderías, solo días de asueto y no pasados
+
+- **DADO** una cuenta de socio lavandería
+- **CUANDO** intenta abrir un día que no es de asueto, un día de asueto que ya pasó o un día de una lavandería que no es
+  suya
+- **ENTONCES** el servidor lo rechaza: los dos primeros con su mensaje y el tercero como si la lavandería no existiera
+
+#### Scenario: agenda-E18 — La plaza agrega un día, como la jornada electoral
+
+- **DADO** una plaza con el calendario de México que agrega el 6 de junio de 2027 como "Jornada electoral"
+- **CUANDO** el usuario pide las ventanas de ese día, o la lavandería sus días de asueto
+- **ENTONCES** ese día es de asueto con ese nombre, como los de la ley, y la lavandería puede decidir abrirlo
+- **Y** en otra plaza que no lo agrega, ese día es normal
+
+La jornada electoral es día de descanso obligatorio (fracción IX del artículo 74 de la Ley Federal del Trabajo), pero
+su fecha la fijan las leyes electorales, federal y de cada estado, así que no se calcula: la agrega cada plaza.
+
+#### Scenario: agenda-E19 — Una plaza sin calendario no tiene asuetos
+
+- **DADO** una plaza sin calendario de asuetos en su configuración
+- **CUANDO** el usuario pide las ventanas del 25 de diciembre
+- **ENTONCES** la agenda ofrece las ventanas de siempre y no dice que sea asueto
+
+#### Scenario: agenda-E20 — El calendario de la plaza se valida al guardarlo
+
+- **DADO** la configuración de una plaza
+- **CUANDO** se guarda un calendario con un país que no existe, o un día agregado sin fecha válida o sin nombre
+- **ENTONCES** no se guarda y dice qué está mal

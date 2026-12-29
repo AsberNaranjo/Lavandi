@@ -1,16 +1,23 @@
 // Los textos del Módulo C, del socio repartidor (openspec/changes/repartidor), juntos para revisarlos en un solo lugar.
 // Los títulos son los de las imágenes del Módulo C de la Propuesta 04 (c01-registro a c05-estadisticas). Los errores de
 // cada dato del registro, los nombres de los estados y los de los botones los da el servidor; aquí viven los mensajes que
-// pasan en el teléfono. Sin montos ni ingreso: esperan DD-019 y DD-013 (repartidor-E26 y E29). La calificación que
-// recibe es la de las estadísticas y el historial (C-200, repartidor-E27).
+// pasan en el teléfono. La calificación que recibe es la de las estadísticas y el historial (C-200, repartidor-E27). El
+// monto de cada entrega y el ingreso total acumulado (repartidor-E26, E29, E46 y E48) son la implementación provisional
+// de C-318 (decisión 5 del acta del 2026-12-19); DD-019 sigue abierta.
 import { MENSAJES } from '../acceso/mensajes';
 import type { Ventana } from '../agenda/api';
-import { eleccionEnTexto } from '../agenda/textos';
+import { eleccionEnTexto, fechaEnTexto } from '../agenda/textos';
 import { mensajeDeLaFalla } from '../cercanas/textos';
-import { TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA } from '../historial-lavanderia/textos';
+import type { TextosDelPaso } from '../estados/fotosDeEvidencia';
+import { pedidoConFolio } from '../estados/textos';
+import {
+  calificacionRecibidaEnTexto,
+  pesosDelServidor,
+  TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA,
+} from '../historial-lavanderia/textos';
 import { TEXTOS_DEL_RESUMEN } from '../pedido/textos';
 import { TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA } from '../pedidos-lavanderia/textos';
-import type { FallaDelRepartidor, LavanderiaDelPedido, PedidoDelRepartidor } from './api';
+import type { EntregaDelRepartidor, FallaDelRepartidor, LavanderiaDelPedido, PedidoDelRepartidor } from './api';
 
 export const TEXTOS_DEL_REPARTIDOR = {
   // El registro (repartidor-E01 y E02), con los títulos de la imagen c01-registro.
@@ -47,10 +54,27 @@ export const TEXTOS_DEL_REPARTIDOR = {
   mientrasSuspendida: 'Mientras esté suspendida no puedes ver ni mover pedidos.',
   revisarDeNuevo: 'Revisar de nuevo',
   // Los pedidos asignados (repartidor-E10), con el título de la imagen c02-asignados y los datos del componente 5.
+  modulo: 'Repartidor',
   pedidosAsignados: 'Pedidos asignados',
   cargando: 'Cargando tus pedidos…',
   // La lista vacía: un mensaje neutro, como la de la lavandería.
   sinPedidos: 'No tienes pedidos asignados.',
+  // Los filtros (repartidor-E57) y lo que dice cada uno sin pedidos.
+  filtros: {
+    todos: 'Todos',
+    nuevos: 'Nuevos',
+    'en-curso': 'En curso',
+    rechazados: 'Rechazados',
+    cancelados: 'Cancelados',
+  },
+  sinPedidosEnElFiltro: {
+    todos: 'No tienes pedidos asignados.',
+    nuevos: 'No tienes pedidos nuevos.',
+    'en-curso': 'No llevas ningún pedido.',
+    rechazados: 'No has rechazado ningún pedido.',
+    cancelados: 'Ningún cliente ha cancelado.',
+  },
+  situaciones: { rechazado: 'Lo rechazaste', cancelado: 'Cancelado' },
   recoleccion: 'Recolección',
   recogerEn: 'Recoger en',
   entregarEn: 'Entregar en',
@@ -68,16 +92,13 @@ export const TEXTOS_DEL_REPARTIDOR = {
   motivo: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.motivo,
   rechazarPedido: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.rechazarPedido,
   escribeElMotivo: TEXTOS_DE_LOS_PEDIDOS_DE_LA_LAVANDERIA.escribeElMotivo,
-  // La entrega con la foto de evidencia, obligatoria (C-263; repartidor-E23 y E24), con la composición del rechazo. La
-  // foto solo se toma con la cámara; sin ella, el botón no se puede tocar y dice qué falta, como el rechazo sin motivo.
-  // Sin escenario propio: sin permiso de la cámara, el permiso se da en los ajustes del teléfono.
+  // La entrega con sus fotos de evidencia, de una a tres (C-263 y C-305; repartidor-E23, E24 y E45), con la pieza de la
+  // recolección. Las fotos solo se toman con la cámara; sin ninguna, el botón no se puede tocar y dice qué falta, como
+  // el rechazo sin motivo. Sin escenario propio: sin permiso de la cámara, el permiso se da en los ajustes del teléfono.
   tituloDeLaEntrega: 'Entregar pedido',
-  paraLaEvidencia: 'Toma una foto de la entrega como evidencia.',
-  fotoDeEvidencia: 'Foto de evidencia',
-  laFotoDeLaEvidencia: 'La foto de la evidencia',
-  sinPermisoParaLaEvidencia: 'Sin permiso de la cámara no podemos tomar la foto. Puedes darlo en los ajustes del teléfono.',
+  paraLaEvidencia: 'Toma fotos de la entrega como evidencia. Al marcarlo se guardan y el pedido pasa a Entregado.',
+  fotosDeLaEntrega: 'Fotos de la entrega',
   marcarEntregado: 'Marcar entregado',
-  tomaLaFoto: 'Toma la foto para entregar',
   // El historial de entregas (repartidor-E25), con el título de la imagen c04-historial. Sin escenario propio: el
   // historial vacío, con un mensaje neutro, como el de la lavandería.
   historialDeEntregas: 'Historial de entregas',
@@ -92,10 +113,43 @@ export const TEXTOS_DEL_REPARTIDOR = {
   laSemana: TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA.laSemana,
   // La calificación que recibió él (C-200; M12 de la auditoría del 2026-12-07), como en las de la lavandería.
   calificacionPromedio: TEXTOS_DEL_HISTORIAL_DE_LA_LAVANDERIA.calificacionPromedio,
+  // El ingreso total acumulado, con las palabras del Módulo C #5 (repartidor-E29).
+  ingresoAcumulado: 'Ingreso total acumulado',
+  // El monto solo informa: el contrato excluye del Módulo C las liquidaciones y la dispersión de pagos (repartidor-E48).
+  esInformativo: 'Es informativo. El pago se hace fuera de la app.',
+  conTuLavanderia: 'Tu pago lo acuerdas con tu lavandería.',
   // El 409 sin mensaje del servidor: el pedido ya cambió. El servidor manda el suyo: "La oferta ya fue respondida.",
   // "Primero acepta el pedido." o "Ese no es el paso siguiente del pedido.".
   yaCambio: 'El pedido ya cambió. Revisa cómo está.',
 } as const;
+
+/** "Monto de la entrega: $35.00", la tarifa que regía cuando aceptó el pedido (repartidor-E26). */
+export function montoDeLaEntrega(monto: string): string {
+  return `Monto de la entrega: ${pesosDelServidor(monto)}`;
+}
+
+/** "No incluye 1 entrega sin monto." o "No incluye 3 entregas sin monto."; sin ninguna, null (repartidor-E29 y E46). */
+export function entregasSinMontoEnTexto(cuantas: number): string | null {
+  if (cuantas === 0) {
+    return null;
+  }
+  return `No incluye ${cuantas} ${cuantas === 1 ? 'entrega' : 'entregas'} sin monto.`;
+}
+
+/**
+ * Lo que lee el lector de pantalla en cada entrega, todo junto: "Pedido 3HT8W2QZ, entregado el viernes 4 de diciembre.
+ * Monto de la entrega: $35.00. Calificación: 5 de 5. Muy amable." Sin monto, sin esa frase.
+ */
+export function entregaParaLeer({ folio, fecha, monto_de_la_entrega, calificacion }: EntregaDelRepartidor): string {
+  return [
+    `${pedidoConFolio(folio)}, entregado el ${fechaEnTexto(fecha)}.`,
+    monto_de_la_entrega === null ? null : `${montoDeLaEntrega(monto_de_la_entrega)}.`,
+    `${calificacionRecibidaEnTexto(calificacion)}.`,
+    calificacion?.comentario ?? null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
 
 /** "Jueves 3 de diciembre · 11:00 – 12:00": la fecha y la ventana de la recolección, en la hora de la plaza. */
 export function recoleccionEnTexto(ventana: Ventana): string {
@@ -116,6 +170,15 @@ export function seEntregaDondeSeRecoge({
 }: Pick<PedidoDelRepartidor, 'entrega_en_la_recogida'>): boolean {
   return enLaRecogida;
 }
+
+/** Los textos del paso de la entrega en la pieza de varias fotos (src/piezas/RecoleccionConFotos.tsx; repartidor-E45). */
+export const TEXTOS_DEL_PASO_DE_ENTREGA: TextosDelPaso = {
+  paraQue: TEXTOS_DEL_REPARTIDOR.paraLaEvidencia,
+  fotos: TEXTOS_DEL_REPARTIDOR.fotosDeLaEntrega,
+  laFoto: (lugar) => `Foto ${lugar} de la entrega`,
+  terminar: TEXTOS_DEL_REPARTIDOR.marcarEntregado,
+  faltanFotos: (minimo) => (minimo === 1 ? 'Toma una foto para entregar' : `Toma ${minimo} fotos para entregar`),
+};
 
 /**
  * El mensaje de una consulta o una acción que no salió: el del servidor con el 409 y con el 403 del repartidor que ya

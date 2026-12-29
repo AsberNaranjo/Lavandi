@@ -31,6 +31,8 @@ export const CONTRATO_DEL_REPARTIDOR = {
   /** GET: { "<lista>": PedidoDelRepartidor[] }, de la recolección más próxima a la más lejana (repartidor-E10). */
   pedidos: 'repartidor/pedidos',
   lista: 'pedidos',
+  /** GET pedidos/<cerrados>: los que rechazó y los que su dueño canceló, del último al primero (repartidor-E56). */
+  cerrados: 'cerrados',
   /** Lo que devuelven la lectura, aceptar y los botones: { "<pedido>": PedidoDelRepartidor }. */
   pedido: 'pedido',
   /** POST pedidos/<id_publico>/<aceptar>, sin cuerpo (repartidor-E15). */
@@ -39,14 +41,19 @@ export const CONTRATO_DEL_REPARTIDOR = {
   rechazar: 'rechazar',
   motivo: 'motivo',
   /**
-   * POST pedidos/<id_publico>/<estado>, con { "<estado>": siguiente.estado }; con Entregado, siempre la <foto> (C-263;
-   * E23 y E24); con Recolectado, siempre las fotos, como "fotos[0]", "fotos[1]"… (C-257; E34).
+   * POST pedidos/<id_publico>/<estado>, con { "<estado>": siguiente.estado }; con Recolectado y con Entregado, siempre
+   * sus fotos, como "fotos[0]", "fotos[1]"… (C-257, C-263 y C-305; E24, E34 y E45).
    */
   estado: 'estado',
-  foto: 'foto',
-  /** GET: { "<lista>": PedidoEntregado[] }, sus entregas completadas, de la más reciente a la más antigua (E25). */
+  /**
+   * GET: { "<lista>": EntregaDelRepartidor[], "de_una_lavanderia": bool }, sus entregas completadas, de la más reciente
+   * a la más antigua (E25), cada una con su "monto_de_la_entrega" (E26 y E46; provisional, C-318).
+   */
   historial: 'repartidor/historial',
-  /** GET: { "entregas_del_dia": n, "entregas_de_la_semana": n } (E28). */
+  /**
+   * GET: { "entregas_del_dia": n, "entregas_de_la_semana": n, "ingreso_acumulado": "70.00", "entregas_sin_monto": n,
+   * "de_una_lavanderia": bool } (E28, E29 y E46; provisional, C-318).
+   */
   estadisticas: 'repartidor/estadisticas',
 } as const;
 
@@ -121,7 +128,7 @@ export async function registrarRepartidor(datos: DatosDelRegistro): Promise<Resu
 
 // Los datos en un formulario multipart. Los textos van como se escribieron; la foto, con sus bytes, como la arma
 // src/configuracion/foto-del-formulario.ts. Sin foto, no va: el servidor dice que falta.
-function formularioDelRegistro({ foto, ...textos }: DatosDelRegistro): FormData {
+export function formularioDelRegistro({ foto, ...textos }: DatosDelRegistro): FormData {
   const formulario = new FormData();
   for (const [campo, valor] of Object.entries(textos)) {
     formulario.append(campo, valor);
@@ -189,7 +196,7 @@ export interface EstadoOperativo {
 export interface PasoSiguiente {
   estado: string;
   boton: string;
-  /** Solo en Recolectado: las fotos que pide; null en los demás. */
+  /** En Recolectado y en Entregado: las fotos que pide; null en los demás. */
   fotos: FotosDelPaso | null;
 }
 
@@ -213,6 +220,8 @@ export interface PedidoDelRepartidor {
   estado: EstadoOperativo;
   /** Su oferta: ofrecido mientras no responde, aceptado cuando la aceptó; null sin oferta. */
   oferta: string | null;
+  /** Cuándo se le asignó, ISO 8601 en UTC; null si el servidor no lo manda. */
+  ofrecido_en: string | null;
   /** true solo mientras la oferta espera su respuesta: la tarjeta ofrece Aceptar y Rechazar (repartidor-E15 y E16). */
   por_responder: boolean;
   /** null si no aceptó, si la lavandería todavía no acepta el pedido, entre Recolectado y Listo y tras Entregado. */
@@ -267,6 +276,59 @@ export async function consultarPedidosDelRepartidor(
   return { ok: true, datos: pedidos as PedidoDelRepartidor[] };
 }
 
+/** Un pedido que ya no lleva sin haberlo entregado (repartidor-E56): lo rechazó él, o lo canceló su dueño. */
+export interface PedidoCerradoDelRepartidor {
+  id_publico: string;
+  folio: string;
+  situacion: 'rechazado' | 'cancelado';
+  /** El que él escribió al rechazar; null en el cancelado. */
+  motivo: string | null;
+  ventana: Ventana;
+  lavanderia: { nombre: string };
+}
+
+/** GET de los que rechazó y los que su dueño canceló, del último al primero, con la sesión (repartidor-E56). */
+export async function consultarCerradosDelRepartidor(
+  token: string,
+): Promise<ResultadoDelRepartidor<PedidoCerradoDelRepartidor[]>> {
+  const { pedidos: ruta, lista, cerrados } = CONTRATO_DEL_REPARTIDOR;
+  const resultado = await pedirDelRepartidor(`${ruta}/${cerrados}`, { metodo: 'GET', token });
+  if (!resultado.ok) {
+    return resultado;
+  }
+  const filas = esObjeto(resultado.datos) ? resultado.datos[lista] : null;
+  const pedidos = Array.isArray(filas) ? filas.map(leerCerrado) : null;
+  if (pedidos === null || !pedidos.every((pedido) => pedido !== null)) {
+    return { ok: false, motivo: 'servidor' };
+  }
+  return { ok: true, datos: pedidos as PedidoCerradoDelRepartidor[] };
+}
+
+function leerCerrado(datos: unknown): PedidoCerradoDelRepartidor | null {
+  if (
+    !esObjeto(datos) ||
+    typeof datos.id_publico !== 'string' ||
+    typeof datos.folio !== 'string' ||
+    (datos.situacion !== 'rechazado' && datos.situacion !== 'cancelado') ||
+    !(datos.motivo === null || typeof datos.motivo === 'string') ||
+    !esObjeto(datos.lavanderia) ||
+    typeof datos.lavanderia.nombre !== 'string'
+  ) {
+    return null;
+  }
+  const ventana = leerVentana(datos.ventana);
+  return ventana
+    ? {
+        id_publico: datos.id_publico,
+        folio: datos.folio,
+        situacion: datos.situacion,
+        motivo: datos.motivo,
+        ventana,
+        lavanderia: { nombre: datos.lavanderia.nombre },
+      }
+    : null;
+}
+
 /** POST de aceptar la oferta que espera su respuesta (repartidor-E15). El estado del pedido no cambia. */
 export function aceptarPedidoDelRepartidor(
   token: string,
@@ -315,35 +377,72 @@ export function marcarPasoDelRepartidor(
 }
 
 /**
+ * Una entrega de su historial: la del historial de la lavandería, sin el monto de esta, y con el monto de la entrega que
+ * fijó el servidor cuando él aceptó el pedido, la tarifa por entrega de su plaza en pesos con dos decimales ("35.00");
+ * null si la plaza no tenía tarifa (repartidor-E26 y E46; provisional, C-318).
+ */
+export interface EntregaDelRepartidor extends Omit<PedidoEntregado, 'monto'> {
+  monto_de_la_entrega: string | null;
+}
+
+/** Su historial: sus entregas y si es repartidor de una lavandería, para decirle con quién acuerda su pago (E48). */
+export interface HistorialDelRepartidor {
+  entregas: EntregaDelRepartidor[];
+  de_una_lavanderia: boolean;
+}
+
+/**
  * GET de su historial de entregas, con la sesión (repartidor-E25): las que él marcó Entregado, cada una con su folio, el
  * instante en UTC y su fecha en la de la plaza, con la misma forma del historial de la lavandería, y la calificación que
  * recibió él (E27; C-200; M12 de la auditoría del 2026-12-07). El servidor no da la que sigue en curso ni la de otro
- * repartidor. Sin monto: espera DD-019 y DD-013 (E26).
+ * repartidor. Cada una con su monto (E26); un servidor que todavía no lo manda cuenta como sin monto, y uno que no dice
+ * si es de una lavandería, como que no lo es (E46 y E48).
  */
-export async function consultarHistorialDelRepartidor(token: string): Promise<ResultadoDelRepartidor<PedidoEntregado[]>> {
+export async function consultarHistorialDelRepartidor(
+  token: string,
+): Promise<ResultadoDelRepartidor<HistorialDelRepartidor>> {
   const { historial, lista } = CONTRATO_DEL_REPARTIDOR;
   const resultado = await pedirDelRepartidor(historial, { metodo: 'GET', token });
   if (!resultado.ok) {
     return resultado;
   }
-  const filas = esObjeto(resultado.datos) ? resultado.datos[lista] : null;
-  const entregas = Array.isArray(filas) ? filas.map(leerPedidoEntregado) : null;
+  const datos = esObjeto(resultado.datos) ? resultado.datos : null;
+  const filas = datos ? datos[lista] : null;
+  const entregas = Array.isArray(filas) ? filas.map(leerEntregaDelRepartidor) : null;
+  const deUnaLavanderia = leerDeUnaLavanderia(datos);
   // Una respuesta fuera del contrato no se pinta a medias: cuenta como falla del servidor.
-  if (entregas === null || !entregas.every((entrega) => entrega !== null)) {
+  if (entregas === null || !entregas.every((entrega) => entrega !== null) || deUnaLavanderia === null) {
     return { ok: false, motivo: 'servidor' };
   }
-  return { ok: true, datos: entregas as PedidoEntregado[] };
+  return { ok: true, datos: { entregas: entregas as EntregaDelRepartidor[], de_una_lavanderia: deUnaLavanderia } };
 }
 
-/** Sus entregas completadas del día y de la semana, de lunes a domingo, en la zona horaria de su plaza, y su promedio. */
+// Una entrega del historial con su monto, o null si no es del contrato. El monto de la lavandería no le toca.
+function leerEntregaDelRepartidor(datos: unknown): EntregaDelRepartidor | null {
+  const entrega = leerPedidoEntregado(esObjeto(datos) ? { ...datos, monto: undefined } : datos);
+  const monto = leerMontoOpcional(esObjeto(datos) ? datos.monto_de_la_entrega : undefined);
+  if (entrega === null || monto === undefined) {
+    return null;
+  }
+  return { ...entrega, monto_de_la_entrega: monto };
+}
+
+/**
+ * Sus entregas completadas del día y de la semana, de lunes a domingo, en la zona horaria de su plaza, y su promedio. El
+ * ingreso total acumulado, la suma de los montos de todas sus entregas desde su alta (E29), y cuántas quedaron sin monto
+ * (E46); null y 0 con un servidor que todavía no los manda, y entonces no se muestran.
+ */
 export interface EstadisticasDelRepartidor extends PromedioDeCalificaciones {
   entregas_del_dia: number;
   entregas_de_la_semana: number;
+  ingreso_acumulado: string | null;
+  entregas_sin_monto: number;
+  de_una_lavanderia: boolean;
 }
 
 /**
  * GET de sus estadísticas, con la sesión (repartidor-E28): las mismas entregas del historial, contadas por el servidor
- * en la hora de su plaza. Sin ingreso total acumulado: espera DD-019 y DD-013 (repartidor-E29).
+ * en la hora de su plaza, y su ingreso total acumulado (E29; provisional, C-318).
  */
 export async function consultarEstadisticasDelRepartidor(
   token: string,
@@ -357,10 +456,43 @@ export async function consultarEstadisticasDelRepartidor(
   if (!esObjeto(datos) || !esConteo(datos.entregas_del_dia) || !esConteo(datos.entregas_de_la_semana) || !promedio) {
     return { ok: false, motivo: 'servidor' };
   }
+  const ingreso = leerMontoOpcional(datos.ingreso_acumulado);
+  const sinMonto = datos.entregas_sin_monto === undefined ? 0 : datos.entregas_sin_monto;
+  const deUnaLavanderia = leerDeUnaLavanderia(datos);
+  if (ingreso === undefined || !esConteo(sinMonto) || deUnaLavanderia === null) {
+    return { ok: false, motivo: 'servidor' };
+  }
   return {
     ok: true,
-    datos: { entregas_del_dia: datos.entregas_del_dia, entregas_de_la_semana: datos.entregas_de_la_semana, ...promedio },
+    datos: {
+      entregas_del_dia: datos.entregas_del_dia,
+      entregas_de_la_semana: datos.entregas_de_la_semana,
+      ...promedio,
+      ingreso_acumulado: ingreso,
+      entregas_sin_monto: sinMonto,
+      de_una_lavanderia: deUnaLavanderia,
+    },
   };
+}
+
+// Un monto del servidor: pesos con dos decimales, en texto ("35.00").
+const MONTO = /^\d+\.\d{2}$/;
+
+// Un monto que puede faltar: sin él, o en null, null; con él, del contrato; undefined si no lo es.
+function leerMontoOpcional(valor: unknown): string | null | undefined {
+  if (valor === undefined || valor === null) {
+    return null;
+  }
+  return typeof valor === 'string' && MONTO.test(valor) ? valor : undefined;
+}
+
+// Si es repartidor de una lavandería: sin el dato, no; con él, sí o no; null si no es del contrato.
+function leerDeUnaLavanderia(datos: Record<string, unknown> | null): boolean | null {
+  const valor = datos?.de_una_lavanderia;
+  if (valor === undefined) {
+    return false;
+  }
+  return typeof valor === 'boolean' ? valor : null;
 }
 
 // Un conteo: un número entero, cero o más.
@@ -368,7 +500,7 @@ function esConteo(valor: unknown): valor is number {
   return typeof valor === 'number' && Number.isInteger(valor) && valor >= 0;
 }
 
-/** El estado del botón Entregado, que siempre lleva la foto de la entrega (C-263; repartidor-E23 y E24). */
+/** El estado del botón Entregado, que siempre lleva las fotos de la entrega (C-263 y C-305; repartidor-E23 y E45). */
 export const ESTADO_ENTREGADO = 'entregado';
 
 /**
@@ -392,20 +524,22 @@ export function recolectarPedidoDelRepartidor(
 }
 
 /**
- * POST de Entregado con la foto de la entrega, obligatoria (C-263; repartidor-E23 y E24): en multipart, estado y foto
- * juntos, y el servidor la guarda en el almacenamiento privado, ligada al pedido y sin URL pública, en la misma
- * operación que el cambio. Sin foto, o con una que no acepta, lo dice con 422 en el campo, y entonces no guarda nada.
+ * POST de Entregado con las fotos de la entrega, de una a tres (C-263 y C-305; repartidor-E23, E24 y E45): en multipart,
+ * como Recolectado, el estado y cada foto en su lugar, "fotos[0]", "fotos[1]"…, ya comprimidas. El servidor las guarda
+ * en el almacenamiento privado, ligadas al pedido y sin URL pública, en la misma operación que el cambio. Sin fotos, con
+ * más que el máximo o con una que no acepta, lo dice con 422 en "fotos" o en "fotos.N", y entonces no guarda nada.
  */
 export function entregarPedidoDelRepartidor(
   token: string,
   idPublico: string,
-  foto: { uri: string },
+  fotos: { uri: string }[],
 ): Promise<ResultadoDelRepartidor<PedidoDelRepartidor>> {
-  const { estado, foto: campoDeLaFoto } = CONTRATO_DEL_REPARTIDOR;
-  const formulario = new FormData();
-  formulario.append(estado, ESTADO_ENTREGADO);
-  agregarFoto(formulario, campoDeLaFoto, foto);
-  return mandarAccion(rutaDeLaAccion(idPublico, estado), { metodo: 'POST', token, formulario });
+  const { estado } = CONTRATO_DEL_REPARTIDOR;
+  return mandarAccion(rutaDeLaAccion(idPublico, estado), {
+    metodo: 'POST',
+    token,
+    formulario: formularioDeLaRecoleccion(estado, fotos, ESTADO_ENTREGADO),
+  });
 }
 
 function rutaDeLaAccion(idPublico: string, accion: string): string {
@@ -487,6 +621,7 @@ export function leerPedidoDelRepartidor(datos: unknown): PedidoDelRepartidor | n
     folio: datos.folio,
     estado,
     oferta,
+    ofrecido_en: esObjeto(datos.asignacion) && typeof datos.asignacion.ofrecido_en === 'string' ? datos.asignacion.ofrecido_en : null,
     por_responder: datos.por_responder,
     siguiente,
     ventana,

@@ -37,7 +37,7 @@
 - [ ] 6.3 estados-E18: el mismo flujo de 60 segundos en iPhone (DD-069) — test: `movil/.maestro/estados/cambio-en-60-segundos.yaml` — tamaño S
 - [x] 6.4 estados-E19: el pedido rechazado por la lavandería, con su motivo y la devolución, en la API y en la app. Hecha el 2026-12-15 con la lectura provisional de DD-103, que sigue abierta (`openspec/changes/pago/design.md`, decisión 61) — test: `servidor/tests/Feature/Pago/ReembolsoAlRechazarTest.php` y `movil/__tests__/estados/rechazo.test.tsx` — tamaño S
 - [x] 6.5 estados-E20: el pedido cancelado, que ya no está bloqueado: C-259 y C-289 cierran DD-016. Va con la tarea 7.1 — test: `servidor/tests/Feature/Estados/CancelacionTest.php` — tamaño S
-- [ ] 6.6 estados-E21: el ciclo completo del pedido en el servidor, hasta Entregado (DD-012, DD-014, DD-022) — test: `servidor/tests/Feature/Estados/RecorridoCompletoTest.php` — tamaño M
+- [x] 6.6 estados-E21: el ciclo completo del pedido en el servidor, hasta Entregado (lecturas provisionales de DD-012, DD-014 y DD-022; las DD siguen abiertas) — test: `servidor/tests/Feature/Estados/RecorridoCompletoTest.php` — tamaño M
 - [ ] 6.7 estados-E22: el recorrido completo en el teléfono, en Android y en iPhone (DD-012; DD-055 y DD-079, por pago-E02; DD-014, DD-022, DD-069) — test: `movil/.maestro/estados/recorrido-completo.yaml` — tamaño M
 
 ## 7. La cancelación del pedido por su dueño (C-259 y C-289, que cierran DD-016)
@@ -48,6 +48,12 @@
 ## 8. Pulido del 2026-12-15
 
 - [x] 8.1 estados-E24 y estados-E20: la hora del seguimiento lleva su día cuando no es de hoy en la plaza, y el pedido cancelado muestra lo que ocurrió y "Cancelado" al final, sin "Pendiente" (decisión del 2026-12-15) — test: `movil/__tests__/estados/seguimiento.test.tsx` y `cancelacion.test.tsx` — tamaño S
+
+## 9. Como la lámina de la presentación (C-309)
+
+- [x] 9.1 estados-E33: arriba de la lista de los cinco, la barra con un tramo por estado y su nombre (verde y con palomita los cumplidos, el color del estado el actual, gris los pendientes), oculta para el lector de pantalla, y la frase del estado actual que aprobó Arthur; el título "Detalle" sobre la lista (`movil/src/piezas/SeguimientoDelPedido.tsx`, `movil/src/estados/textos.ts`) — test: `movil/__tests__/estados/seguimiento.test.tsx` — tamaño S
+- [x] 9.2 estados-E34: "Actualizado hace N s · se consulta cada 30 s", que cuenta cada segundo desde la última consulta que llegó y pasa a minutos pasado el minuto (`actualizadoEn` en `movil/src/estados/useSeguimiento.ts`) — test: `movil/__tests__/estados/consulta-periodica.test.tsx` y `movil/__tests__/estados/seguimiento.test.tsx` — tamaño S
+- [x] 9.3 estados-E35: el diálogo de la app en todas las confirmaciones (`movil/src/piezas/Dialogo.tsx`) — test: `movil/__tests__/piezas/dialogo.test.tsx` — tamaño S
 
 Cada tarea va en rojo, verde y refactor: primero el test que falla, con el identificador del escenario en su nombre; luego el código mínimo; luego la limpieza. Tamaños de S-006: S = 2 h, M = 5 h, L = 12 h.
 

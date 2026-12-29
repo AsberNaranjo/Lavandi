@@ -145,10 +145,29 @@ sigue abierta para esa parte.
 - **DADO** un repartidor con su teléfono registrado y la app cerrada
 - **CUANDO** se le asigna un pedido
 - **ENTONCES** recibe un aviso en el teléfono con el folio del pedido, por el mismo servicio de avisos del usuario
+- **Y** al tocarlo llega a la lista de sus pedidos, con la app cerrada o al fondo
 - **Y** si la oferta ya se retiró o el repartidor ya no opera cuando sale el aviso, no se manda; sin credenciales de
   Firebase, el aviso queda en la bitácora y la asignación se guarda igual
 
 Implementación provisional, recomendación de Claude en DD-054; la DD sigue abierta.
+
+#### Scenario: repartidor-E56 — La API da los pedidos que ya no lleva sin entregarlos
+- **DADO** un repartidor que rechazó un pedido y tenía otro que su dueño canceló
+- **CUANDO** consulta sus pedidos cerrados
+- **ENTONCES** recibe los suyos, del último al primero, con su folio, su ventana, su lavandería y si lo rechazó él, con su
+  motivo, o se canceló
+- **Y** no recibe ninguna dirección ni dato del cliente, ni pedidos de otro repartidor
+
+C → C-327
+
+#### Scenario: repartidor-E57 — Los filtros de sus pedidos y su orden
+- **DADO** un repartidor con pedidos por aceptar, en curso, rechazados y cancelados
+- **CUANDO** abre sus pedidos
+- **ENTONCES** ve primero los que esperan su respuesta, del último que se le asignó al primero, y después los que lleva, de
+  la recolección más próxima a la más lejana
+- **Y** los filtros Todos, Nuevos, En curso, Rechazados y Cancelados dicen cuántos hay y muestran los suyos
+
+C → C-327 y C-328
 
 ### Requirement: Solo se ofrecen pedidos con pago acreditado
 La API DEBE (MUST) ofrecerle al repartidor solo pedidos con su pago acreditado: un pedido que todavía no se confirma por su pago no aparece en su lista, no se le entrega por su identificador y no se puede aceptar.
@@ -297,25 +316,31 @@ Criterio: A43-3
 SIN RESPUESTA — bloquea: repartidor-E22 (DD-022 y DD-140: cómo se mapean Recolectado, En tránsito y Entregado a los cinco estados del usuario, y si el pedido lleva un viaje de repartidor o dos)
 
 ### Requirement: Evidencia de entrega
-Al marcar Entregado, el repartidor DEBE (MUST) tomar una foto como evidencia de entrega, solo con la cámara. La foto DEBE (MUST) guardarse en almacenamiento privado, ligada al pedido, en la misma operación que el cambio; sin ella, la API DEBE (MUST) rechazar Entregado.
+Al marcar Entregado, el repartidor DEBE (MUST) tomar de una al máximo de fotos como evidencia de entrega, solo con la cámara; el máximo lo fija la configuración del servidor y es tres por omisión. Las fotos DEBEN (MUST) guardarse en almacenamiento privado, ligadas al pedido, en la misma operación que el cambio; sin ninguna, o con más que el máximo, la API DEBE (MUST) rechazar Entregado.
 
-Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Almacenamiento de imágenes, "las evidencias de entrega"); C → C-263 (Arthur, `vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que con C-257 cierra DD-110: la foto al entregar también es obligatoria y solo con la cámara; D → `ADR-0006`
+Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Almacenamiento de imágenes, "las evidencias de entrega"); C → C-263 (Arthur, `vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que con C-257 cierra DD-110: la foto al entregar también es obligatoria y solo con la cámara; C → C-305 (Arthur, `vault/meta/actas/acta-2026-12-17-fotos-de-la-entrega.md`): hasta tres fotos, con una basta; D → `ADR-0006`
 
-El contrato guarda la evidencia de entrega; que sea obligatoria y que sea foto, no firma, lo decidió Arthur (C-263), grado C. Es el hallazgo A3 de la auditoría de la app (`vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md`).
+El contrato guarda la evidencia de entrega; que sea obligatoria y que sea foto, no firma, lo decidió Arthur (C-263), grado C. Es el hallazgo A3 de la auditoría de la app (`vault/evidencias/auditoria/auditoria-de-la-app-2026-12-07.md`). Que sean hasta tres lo decidió Arthur al probar la app en su teléfono (C-305), grado C: con una sola, "Tomar otra" reemplazaba la anterior.
 
 #### Scenario: repartidor-E23 — El repartidor toma la evidencia al entregar
 - **DADO** un pedido En tránsito del repartidor
-- **CUANDO** marca Entregado y toma una foto, solo con la cámara, sin galería ni archivos
-- **ENTONCES** la foto queda en el almacenamiento privado, ligada al pedido, y el pedido pasa a Entregado en la misma operación
-- **Y** no tiene URL pública
+- **CUANDO** marca Entregado y toma de una al máximo de fotos, solo con la cámara, sin galería ni archivos
+- **ENTONCES** las fotos quedan en el almacenamiento privado, ligadas al pedido como evidencia de entrega, y el pedido pasa a Entregado en la misma operación
+- **Y** no tienen URL pública
 
 #### Scenario: repartidor-E24 — Sin foto, no hay Entregado
 - **DADO** un pedido En tránsito del repartidor
 - **CUANDO** intenta marcar Entregado sin foto
 - **ENTONCES** la app no deja tocar "Marcar entregado" y dice qué falta
-- **Y** si la petición llega sin foto, la API la rechaza con 422, el pedido sigue En tránsito y no queda evidencia
+- **Y** si la petición llega sin fotos, con más que el máximo o con un archivo que no es imagen o que pesa más que el máximo, la API la rechaza con 422, el pedido sigue En tránsito y no queda ningún archivo ni evidencia
 
-La respondió C-263 (`vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que cierra DD-110 con C-257. Quién toma la foto si la lavandería entrega con su gente sigue en DD-022.
+#### Scenario: repartidor-E45 — Toma de una a tres fotos de la entrega, las ve y puede quitar cualquiera
+- **DADO** la evidencia de la entrega abierta, con el máximo de tres por omisión que da el servidor en el paso siguiente
+- **CUANDO** el repartidor toma una foto y después "Tomar otra foto"
+- **ENTONCES** la nueva se agrega junto a la anterior, sin reemplazarla, y ve la miniatura de cada una y puede quitar cualquiera
+- **Y** con el máximo ya no se ofrece tomar otra, y con una ya puede marcar Entregado
+
+La respondió C-263 (`vault/meta/actas/acta-2026-12-07-stripe-y-papeles.md`), que cierra DD-110 con C-257; cuántas fotos, C-305. Quién toma la foto si la lavandería entrega con su gente sigue en DD-022.
 
 ### Requirement: Evidencia de recolección
 Al marcar Recolectado, el repartidor DEBE (MUST) tomar al menos una foto de lo que recolecta, solo con la cámara. El pedido DEBE (MUST) pasar a Recolectado solo cuando el servidor guardó esas fotos en almacenamiento privado, ligadas al pedido; sin ellas, la API DEBE (MUST) rechazar el cambio.
@@ -379,11 +404,15 @@ Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #4) y `NSV
 Criterio: A43-6
 
 #### Scenario: repartidor-E26 — El monto de cada entrega
-- **DADO** una entrega completada del repartidor
-- **CUANDO** abre su historial
-- **ENTONCES** ve el monto que fije la respuesta pendiente
+- **DADO** una plaza con una tarifa por entrega de $35.00 y un pedido que el repartidor aceptó mientras regía
+- **CUANDO** lo entrega y abre su historial
+- **ENTONCES** ve en esa entrega "Monto de la entrega: $35.00"
+- **Y** la cifra es la que regía cuando aceptó el pedido: si la plaza cambia su tarifa antes de que lo entregue, esa entrega
+  sigue en $35.00
 
-SIN RESPUESTA — bloquea: repartidor-E26 (DD-019 y DD-013: cuánto recibe el repartidor por entrega y quién se lo paga; la plataforma informa, no liquida)
+Implementación provisional del 2026-12-19, recomendación de Claude, que Arthur pidió dejar hecha (C-318; `vault/meta/actas/acta-2026-12-19-asuetos-borrado-y-tableta.md`, decisión 5): el mecanismo B de `vault/negocio/propuesta-pago-al-repartidor.md`. DD-019 sigue abierta: la tarifa de producción la da EL CLIENTE, y si la plataforma le retiene algo al repartidor (DD-013). La app informa; no calcula liquidaciones ni dispersa pagos, que el contrato excluye del Módulo C (`NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`, exclusiones del Módulo C).
+
+Criterio: A43-6
 
 #### Scenario: repartidor-E27 — La calificación que recibió
 - **DADO** una entrega completada y calificada por el usuario
@@ -409,8 +438,112 @@ Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #5)
 Criterio: A43-6
 
 #### Scenario: repartidor-E29 — El ingreso total acumulado
-- **DADO** un repartidor con entregas completadas
+- **DADO** un repartidor con tres entregas completadas: dos con monto de $35.00 y una que aceptó cuando su plaza todavía no
+  tenía tarifa
 - **CUANDO** abre sus estadísticas
-- **ENTONCES** ve el ingreso total acumulado que fije la respuesta pendiente, desde la fecha que fije esa misma respuesta
+- **ENTONCES** ve el ingreso total acumulado, $70.00: la suma de los montos de todas sus entregas completadas desde su
+  alta, sin reiniciarse
+- **Y** debajo, "No incluye 1 entrega sin monto."
 
-SIN RESPUESTA — bloquea: repartidor-E29 (DD-019 y DD-013)
+Implementación provisional del 2026-12-19, recomendación de Claude, que Arthur pidió dejar hecha (C-318; `vault/meta/actas/acta-2026-12-19-asuetos-borrado-y-tableta.md`, decisión 5): el mecanismo B de `vault/negocio/propuesta-pago-al-repartidor.md`. DD-019 sigue abierta: la tarifa de producción la da EL CLIENTE, y si la plataforma le retiene algo al repartidor (DD-013). La app informa; no calcula liquidaciones ni dispersa pagos, que el contrato excluye del Módulo C (`NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`, exclusiones del Módulo C).
+
+Criterio: A43-6
+
+### Requirement: El monto de cada entrega sale de la tarifa de su plaza y solo informa
+El servidor DEBE (MUST) fijar en el pedido, en el momento en que el repartidor lo acepta, la tarifa por entrega que rige
+en la plaza, y no inventar una cifra si la plaza no la tiene. La app DEBE (MUST) decir que el monto es informativo y que
+el pago ocurre fuera de ella.
+
+Cita: A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #4 y #5, y sus exclusiones: "Cálculo automático de
+liquidaciones, propinas o dispersión de pagos a repartidores"); C → C-318 (decisión 5 del acta del 2026-12-19); D →
+ADR-0016, alternativa C (la tarifa es una fila de `parametros_plaza`, con su vigencia)
+
+#### Scenario: repartidor-E46 — Una plaza sin tarifa no inventa una cifra
+- **DADO** una plaza sin tarifa por entrega vigente
+- **CUANDO** el repartidor acepta un pedido de esa plaza y lo entrega
+- **ENTONCES** la entrega queda sin monto: el historial no muestra ninguna cifra en ella y el ingreso acumulado no la suma
+- **Y** las estadísticas dicen cuántas entregas quedaron sin monto
+
+Criterio: A43-6
+
+#### Scenario: repartidor-E47 — Cambiar la tarifa no toca lo ya fijado
+- **DADO** un pedido aceptado con la tarifa de $35.00
+- **CUANDO** la plaza pasa a una tarifa de $40.00
+- **ENTONCES** ese pedido sigue con $35.00 y el siguiente que se acepte lleva $40.00
+- **Y** si el pedido se le pasa a otro repartidor, deja de tener monto hasta que el nuevo lo acepta, y entonces lleva la
+  tarifa que rige en ese momento
+
+Criterio: A43-6
+
+#### Scenario: repartidor-E48 — El monto es informativo
+- **DADO** un repartidor en su historial o en sus estadísticas
+- **CUANDO** los abre
+- **ENTONCES** ve "Es informativo. El pago se hace fuera de la app."
+- **Y** si es repartidor de una lavandería, ve además "Tu pago lo acuerdas con tu lavandería."
+
+Criterio: A43-6
+
+#### Scenario: repartidor-E49 — La tarifa se valida al guardarse
+- **DADO** la clave `repartidor_tarifa_por_entrega` de una plaza
+- **CUANDO** se guarda con un valor que no es un texto de pesos con dos decimales, como `{"pesos": 35}` o `{"pesos": "-5.00"}`
+- **ENTONCES** no se guarda y el error dice: La tarifa por entrega va en pesos con dos decimales, como {"pesos": "35.00"}.
+- **Y** `{"pesos": "35.00"}` sí se guarda
+
+### Requirement: La lavandería registra a sus repartidores
+La plataforma DEBE (MUST) dejar que la lavandería vea a los repartidores ligados a ella y registre a uno desde la app,
+con los mismos datos del registro del repartidor. El que registra la lavandería DEBE (MUST) quedar pendiente hasta que la
+administración lo dé de alta, y NO DEBE (MUST NOT) recibir pedidos antes.
+
+Cita: **fuera del contrato**, C → C-320 (`vault/meta/actas/acta-2026-12-21-repartidores-y-entrada.md`), opción B de
+DD-152; cómo se formaliza, DD-159. Conserva A → `NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3` (Módulo C #1, "El alta,
+validación y autorización del repartidor corresponden a EL CLIENTE")
+
+#### Scenario: repartidor-E50 — La lavandería registra a su repartidor
+- **DADO** la sesión de una cuenta de socio lavandería
+- **CUANDO** desde "Mis repartidores" registra a uno con su nombre, su teléfono, su correo, una contraseña inicial, su
+  foto y su tipo de vehículo
+- **ENTONCES** queda una cuenta de repartidor pendiente, ligada a esa lavandería y en su plaza, y la sesión sigue siendo
+  la de la lavandería
+- **Y** el repartidor inicia sesión con ese correo y esa contraseña, y la app le dice que espera la autorización
+- **Y** cuando la administración lo da de alta, sale en la asignación de los pedidos de esa lavandería (repartidor-E41)
+- **Y** darlo de alta en una plaza que no es la de su lavandería se rechaza sin cambiar nada
+
+#### Scenario: repartidor-E51 — La lavandería ve a sus repartidores
+- **DADO** una lavandería con repartidores ligados a ella, y otros de su plaza que no lo están
+- **CUANDO** abre "Mis repartidores"
+- **ENTONCES** ve solo a los suyos, por nombre, con su vehículo, su teléfono y su estado: espera la autorización, activo
+  o suspendido
+- **Y** los de baja no salen
+
+#### Scenario: repartidor-E52 — Solo en su lavandería y con datos válidos
+- **DADO** la sesión de una cuenta de socio lavandería
+- **CUANDO** le falta un dato, o el correo ya tiene cuenta
+- **ENTONCES** la API responde 422 con el error en su campo, y no crea la cuenta ni guarda la foto
+- **Y** en la lavandería de otra cuenta responde 404, y a quien no es socio lavandería, 403
+- **Y** tras 10 registros de la misma cuenta en un minuto responde 429, aunque cambie el correo
+
+#### Scenario: repartidor-E53 — De quién es cada repartidor al asignar
+- **DADO** un pedido que se puede asignar
+- **CUANDO** la lavandería abre la asignación
+- **ENTONCES** la lista se llama "Tus repartidores", cada uno dice "De tu lavandería" y la pantalla avisa que solo salen
+  los suyos ya autorizados
+- **Y** en la de la administración, el que no es de ninguna lavandería dice "Independiente", y los demás, su lavandería
+
+C → C-324. Qué repartidores salen no cambia: repartidor-E41 (C-260).
+
+#### Scenario: repartidor-E54 — El pedido que su repartidor rechazó se nota en la lavandería
+- **DADO** un pedido aceptado que su repartidor rechazó con su motivo
+- **CUANDO** la lavandería ve sus pedidos
+- **ENTONCES** su tarjeta dice "Falta repartidor", quién lo rechazó y por qué, y ofrece "Asignar a otro"
+- **Y** en la asignación, quien lo rechazó dice "Rechazó este pedido"
+
+C → C-327. El rechazo es del repartidor, no del pedido, que sigue aceptado (repartidor-E18).
+
+#### Scenario: repartidor-E55 — La lavandería asigna varios pedidos a la vez
+- **DADO** una lavandería con dos o más pedidos sin repartidor
+- **CUANDO** toca "Asignar varios", marca unos, elige a uno de sus repartidores y lo confirma una vez
+- **ENTONCES** cada pedido marcado queda ofrecido a él, igual que si se asignara solo (repartidor-E38 y E41)
+- **Y** con los que quedan puede repetirlo con otro repartidor; si no queda ninguno, vuelve a sus pedidos
+- **Y** si alguno no se pudo asignar, los demás sí quedan y la pantalla dice cuál no y por qué
+
+C → C-327. A quién se asigna lo decide la persona: no hay asignación automática.

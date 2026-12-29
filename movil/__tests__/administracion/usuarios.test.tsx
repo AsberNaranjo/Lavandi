@@ -5,14 +5,13 @@
 //
 // El Módulo D #3 pide "Consulta de usuarios activos, historial y bloqueo" (NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3).
 // La app no da de alta, no edita ni borra usuarios; el filtro de usuarios activos espera DD-111 (administracion-app-E26)
-// y lo que pasa con un pedido activo al bloquear, DD-016 (administracion-app-E27). Las reglas son las del panel
+// y lo que pasa con un pedido activo al bloquear, DD-158 (administracion-app-E27). Las reglas son las del panel
 // (administracion-E01, E03 y E04): la app muestra lo que responde la API, con el contrato del comentario de
 // servidor/app/Http/Controllers/Api/Administracion/UsuariosController.php.
 //
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
 // administración (__tests__/apoyo/administracion.ts) y las cuentas de __tests__/apoyo/administracion/usuarios.ts.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
 
 import { leerRol, leerToken } from '../../src/sesion/almacen';
 import {
@@ -32,6 +31,7 @@ import {
   SIN_DATOS,
   variosUsuarios,
 } from '../apoyo/administracion/usuarios';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -47,8 +47,8 @@ function rutaDeLaFicha(idPublico: string): string {
 let dialogo: jest.SpyInstance;
 
 beforeEach(() => {
-  // Alert.alert puede ser ya una simulación de react-native que guarda las llamadas de todo el archivo.
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // El diálogo puede ser ya una simulación que guarda las llamadas de todo el archivo.
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
 });
 
@@ -93,16 +93,16 @@ function foliosDelHistorial(): string[] {
 }
 
 /** Los botones del diálogo de confirmación que se abrió, y su título y su texto. */
-function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: AlertButton[] } {
+function ultimoDialogo(): { titulo: string; texto: string | undefined; botones: BotonDelDialogo[] } {
   const [titulo, texto, botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
     string,
     string | undefined,
-    AlertButton[],
+    BotonDelDialogo[],
   ];
   return { titulo, texto, botones };
 }
 
-async function tocar(botones: AlertButton[], texto: string) {
+async function tocar(botones: BotonDelDialogo[], texto: string) {
   const boton = botones.find((opcion) => opcion.text === texto);
   expect(boton).toBeDefined();
   await act(async () => {
@@ -386,7 +386,7 @@ describe('administracion-app-E25: bloquear a un usuario y levantar el bloqueo', 
       await abrirLaFicha(plataforma, ANA.id_publico);
       await screen.findByRole('header', { name: 'Ana Prueba' });
       expect(screen.queryByRole('button', { name: 'Levantar el bloqueo' })).not.toBeOnTheScreen();
-      // Lo que pasa con un pedido en curso al bloquear espera DD-016 (administracion-app-E27): la ficha lo marca.
+      // Lo que pasa con un pedido en curso al bloquear espera DD-158 (administracion-app-E27): la ficha lo marca.
       const enEspera = screen.getByTestId('bloqueo-con-pedido-en-curso');
       expect(within(enEspera).getByText('Un pedido en curso al bloquear')).toBeOnTheScreen();
       expect(within(enEspera).getByText('Todavía no está definido')).toBeOnTheScreen();

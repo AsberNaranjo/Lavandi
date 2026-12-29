@@ -67,6 +67,10 @@ nunca en las dos.
 - [x] 3.10 registro-E35: "¿Quieres pedir o repartir?" arriba de los dos registros, con la nota de la lavandería (C-256; `src/acceso/EleccionDeRegistro.tsx`, textos en `src/acceso/textos.ts`) — test: `movil/__tests__/registro/eleccion.test.tsx` — tamaño S
 - [x] 3.11 registro-E34: las cuentas de prueba de cada papel entran a su módulo — test: `servidor/tests/Feature/Registro/CuentasDePruebaPorPapelTest.php` — tamaño S
 
+## 3-ter. Ver la contraseña y reintentar (2026-12-21; C-321)
+
+- [x] registro-E37 y E38: el ojo en todo campo de contraseña y "Intentar de nuevo" en las pantallas que no lo tenían — test: `movil/__tests__/registro/ver-contrasena-y-reintentar.test.tsx` — tamaño S
+
 ## 4. Bloqueadas: no entran a un sprint hasta que se responda su fila
 
 - [ ] 4.2 registro-E21: el servidor valida el token de identidad de Apple con `socialiteproviders/apple`. Bloqueada por

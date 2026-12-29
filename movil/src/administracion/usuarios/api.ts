@@ -84,7 +84,7 @@
 //     200  { "usuario": { ...su ficha, con "estado" en "bloqueado"... } }
 //          Se guarda la hora del bloqueo y se cierran todas sus sesiones: la siguiente petición de la app con cualquiera
 //          de ellas responde 401, y mientras siga bloqueada no entra con su correo ni con Google. Sus pedidos no cambian
-//          (DD-016). Una cuenta ya bloqueada se queda como está, con su hora de bloqueo.
+//          (DD-158). Una cuenta ya bloqueada se queda como está, con su hora de bloqueo.
 //     404  Como en todas las rutas. Nada cambia.
 //
 //     DELETE /api/administracion/usuarios/{id_publico}/bloqueo   Levanta el bloqueo (administracion-app-E25, con la
@@ -96,7 +96,7 @@
 //
 // No hay rutas para dar de alta, editar ni borrar usuarios: el Módulo D #3 dice consulta, historial y bloqueo. El filtro
 // de usuarios activos usa la regla del indicador (administracion-app-E26, lectura provisional de DD-111), y lo que pasa
-// con un pedido activo al bloquear espera DD-016 (administracion-app-E27).
+// con un pedido activo al bloquear espera DD-158 (administracion-app-E27).
 import { esObjeto } from '../../configuracion/lectura';
 import type { PedirALaAdministracion, ResultadoDeLaAdministracion } from '../api';
 

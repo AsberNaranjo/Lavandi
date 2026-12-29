@@ -32,8 +32,8 @@
 //
 // Las cifras, el rango ajustado, los textos de cada monto y de cada resultado y la regla del rango los da el servidor,
 // con las mismas clases que el panel (ADR-0022, decisión 9): la app no calcula ni valida ninguno. Las comisiones del
-// periodo (administracion-app-E40) llegan con su regla provisional de DD-020; los reembolsos y ajustes (E39, DD-012 y
-// DD-016) y la comisión de la pasarela (E41, DD-013) no vienen en la respuesta.
+// periodo (administracion-app-E40) llegan con su regla provisional de DD-020; los reembolsos y ajustes (E39,
+// DD-012) y la comisión de la pasarela (E41, DD-013) no vienen en la respuesta.
 //
 // Va sobre el cliente de la administración (src/administracion/api.ts), que pone el token y borra la sesión con un 401.
 // Como las demás consultas, nunca lanza: devuelve un Resultado. Una respuesta fuera del contrato no se pinta a medias:

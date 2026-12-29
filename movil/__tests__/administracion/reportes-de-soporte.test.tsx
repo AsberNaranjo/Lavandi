@@ -12,7 +12,6 @@
 // Se abre la app real, con las rutas de movil/app/ (ADR-0017), en iPhone y en Android, con el servidor simulado de la
 // administración (__tests__/apoyo/administracion.ts) y los reportes de __tests__/apoyo/administracion/reportes-de-soporte.ts.
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
 
 import {
   abrirLaAppConLaAdministracion,
@@ -28,6 +27,7 @@ import {
   MENSAJE_DE_NO_EXISTE,
   SIN_PLAZA,
 } from '../apoyo/administracion/reportes-de-soporte';
+import { DialogoDeLaApp, type BotonDelDialogo } from '../../src/piezas/dialogoDeLaApp';
 
 // La primera pantalla tarda más mientras Jest prepara el entorno.
 jest.setTimeout(60_000);
@@ -39,7 +39,7 @@ const RUTA_DE_LOS_REPORTES = '/administracion/reportes-de-soporte';
 let dialogo: jest.SpyInstance;
 
 beforeEach(() => {
-  dialogo = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  dialogo = jest.spyOn(DialogoDeLaApp, 'alert').mockImplementation(() => {});
   dialogo.mockClear();
 });
 
@@ -165,7 +165,7 @@ describe('administracion-app-E92: marcar como atendido', () => {
       const [titulo, texto, botones] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [
         string,
         string | undefined,
-        AlertButton[],
+        BotonDelDialogo[],
       ];
       expect(titulo).toBe('Marcar como atendido');
       expect(texto).toBe(
@@ -178,7 +178,7 @@ describe('administracion-app-E92: marcar como atendido', () => {
       expect(peticionesDeReportes()).not.toContain(`POST ${RUTA_DE_LOS_REPORTES}/${DE_ANA.id_publico}/atencion`);
 
       await fireEvent.press(screen.getByRole('button', { name: 'Marcar como atendido' }));
-      const [, , otraVez] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, string, AlertButton[]];
+      const [, , otraVez] = dialogo.mock.calls[dialogo.mock.calls.length - 1] as [string, string, BotonDelDialogo[]];
       await act(async () => {
         otraVez.find((boton) => boton.text === 'Marcar como atendido')?.onPress?.();
       });

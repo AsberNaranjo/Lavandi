@@ -1,8 +1,9 @@
 // Las favoritas de la cuenta para el paso de la dirección (direcciones-E06): las pide al servidor con la sesión al
 // abrirse la pantalla. Traen su punto guardado, así que elegirlas no geocodifica (direcciones-E07).
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { Falla } from '../configuracion/api';
+import { useReintento, type ConReintento } from '../configuracion/reintento';
 import { useSesion } from '../sesion/ProveedorDeSesion';
 import { consultarFavoritas, type Direccion } from './api';
 
@@ -12,9 +13,10 @@ export type EstadoDeLasFavoritas =
   | { fase: 'listas'; favoritas: Direccion[] }
   | { fase: 'error'; falla: Falla };
 
-export function useFavoritas(): EstadoDeLasFavoritas {
+export function useFavoritas(): ConReintento<EstadoDeLasFavoritas> {
   const { token } = useSesion();
   const [estado, setEstado] = useState<EstadoDeLasFavoritas>({ fase: 'cargando' });
+  const { intento, reintentar } = useReintento(useCallback(() => setEstado({ fase: 'cargando' }), []));
 
   useEffect(() => {
     // La pantalla solo se ve con sesión (app/_layout.tsx); mientras se lee, se espera.
@@ -30,7 +32,7 @@ export function useFavoritas(): EstadoDeLasFavoritas {
     return () => {
       vigente = false;
     };
-  }, [token]);
+  }, [token, intento]);
 
-  return estado;
+  return { ...estado, reintentar };
 }

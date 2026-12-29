@@ -30,8 +30,11 @@
 - Ubicación del teléfono, en primer o en segundo plano: ninguna función del Módulo C la usa.
 - Modelar documentos del repartidor. Si un día entran por Orden de Cambio, van en una entidad aparte, como deja
   previsto `vault/arquitectura/c3-api.md`.
-- Lo que bloquean DD-014, DD-053, DD-054, DD-022, DD-140, DD-019, DD-013 y DD-052. BR-29 (DD-110) lo cerraron C-257 y
-  C-263: ver "Las fotos de evidencia".
+- Lo que bloquean DD-014, DD-053, DD-054, DD-022, DD-140 y DD-052. BR-29 (DD-110) lo cerraron C-257 y C-263: ver "Las
+  fotos de evidencia". DD-019 y DD-013 siguen abiertas, pero el monto por entrega y el ingreso acumulado (E26 y E29) se
+  construyeron el 2026-12-19 como implementación provisional (C-318): ver "El monto de cada entrega".
+- Liquidar, dispersar o descontar nada del pago al repartidor: el contrato lo excluye del Módulo C. El monto solo
+  informa.
 
 ## Decisions
 
@@ -112,6 +115,11 @@ compuestas, `(id_repartidores, id_plazas)` → `repartidores(id_repartidores, id
 - en `calificaciones`, que crea `perfil-de-lavanderia` con `id_repartidores` opcional y sin llave foránea. Con la columna
   vacía, la llave no se revisa, así que las calificaciones de lavandería no cambian.
 
+**El monto de la entrega (2026-12-19, tareas 3.9 y 3.10)** suma otra migración hacia adelante
+(`2026_12_19_200000_agregar_el_monto_del_repartidor_a_pedidos.php`): `pedidos.monto_repartidor`, `numeric(12,2)`
+opcional, con `pedidos_monto_repartidor_check` (no negativo). No crea tabla: la tarifa es una clave más de
+`parametros_plaza` (ADR-0016, alternativa C). Ver "El monto de cada entrega".
+
 **Fechas de creación.** Las tres tablas llevan `created_at` y `updated_at` en `timestamptz`, como todas las tablas del
 negocio con llave propia. `pedido_asignaciones.created_at` es la hora en que se ofreció el pedido; `respondido_en`, la
 hora de la respuesta.
@@ -125,7 +133,8 @@ su `$table` y su `$primaryKey` (modelo-E16). `Repartidor` usa el ULID público (
 |---|---|---|
 | `usuarios`, `rol_usuario`, `roles` | El registro crea la cuenta con el rol `repartidor` y sus datos (E01, E02); la administración los edita (E08); la baja cierra la entrada (E07 y E31) | `registro-e-inicio-de-sesion` |
 | `plazas` | La plaza del repartidor y la zona horaria de sus estadísticas (E05, E28) | `plazas-y-zonas` |
-| `pedidos` | La lista y el detalle (E10 a E12); al aceptar se escribe `id_repartidores` (E15); cada botón cambia `id_estados_pedido` (E19); `confirmado_en` dice si el pago está acreditado (E30) | `resumen-y-confirmacion`; `confirmado_en` lo llena `pago` |
+| `pedidos` | La lista y el detalle (E10 a E12); al aceptar se escriben `id_repartidores` (E15) y `monto_repartidor` (E26); cada botón cambia `id_estados_pedido` (E19); `confirmado_en` dice si el pago está acreditado (E30) | `resumen-y-confirmacion`; `confirmado_en` lo llena `pago`; `monto_repartidor`, este cambio |
+| `parametros_plaza` | La tarifa por entrega de la plaza, `repartidor_tarifa_por_entrega`, con su vigencia (E26, E46, E47 y E49) | `plazas-y-zonas` |
 | `pedido_eventos` | Cada botón agrega su evento con `id_usuarios` y `ocurrido_en` (E19); el de Entregado da la fecha del historial y de las estadísticas (E25, E28) | `resumen-y-confirmacion` (base) y `estados-del-pedido` |
 | `estados_pedido` | Recolectado, En tránsito y Entregado. En tránsito es `en_entrega`, el estado interno de ADR-0021 (DD-123, cerrada) | `resumen-y-confirmacion` |
 | `pedido_direcciones` | La dirección de recogida y la de entrega en la lista (E10) | `resumen-y-confirmacion` |
@@ -294,8 +303,8 @@ escenario no hay código): la fila del modelo de datos, la migración, el escena
   historial (E25), ni uno que la lavandería rechazó. De la recolección más próxima a la más lejana.
 - **El pedido** lleva su folio, su estado, su oferta, la ventana, la recogida y la entrega (la copia del pedido, como la
   ve el usuario) y la lavandería con su dirección (`App\Http\Resources\PedidoDelRepartidorResource`). No lleva datos de
-  la cuenta que hizo el pedido: E10 no los pide, y cuáles ve el repartidor no lo fija la spec. Tampoco montos (E26,
-  DD-019 y DD-013).
+  la cuenta que hizo el pedido: E10 no los pide, y cuáles ve el repartidor no lo fija la spec. Tampoco el monto de la
+  entrega, que va en su historial (E26).
 - **El tiempo real** es la consulta cada 30 s de la app (ADR-0007): el servidor responde la lista de ese momento, y un
   pedido recién ofrecido aparece en la siguiente consulta (E11).
 
@@ -371,13 +380,15 @@ es grado C. Lo que se decidió al construirlo, por delegación de Arthur:
 - **Quién guarda los archivos:** `App\Pedidos\FotosDeEvidencia` los sube al almacenamiento privado, en
   `evidencias/<id_publico>/`, y llama al cambio con sus rutas; si el cambio no pasa (409, 422 o cualquier falla), borra
   los archivos. La usan el botón del repartidor y el de la lavandería.
-- **La petición:** el mismo `POST …/estado`, en multipart. Recolectado lleva `fotos[0]`, `fotos[1]`…, de una al máximo;
-  Entregado, `foto`, una. Las reglas de las fotos de Recolectado viven en `FotosDeEvidencia::reglasAlRecolectar()` y las
-  comparten las dos peticiones. Todo se valida antes de buscar el pedido, como el estado.
+- **La petición:** el mismo `POST …/estado`, en multipart. Recolectado y Entregado llevan `fotos[0]`, `fotos[1]`…, de
+  una al máximo de su paso (C-305: Entregado antes llevaba `foto`, una sola). Las reglas de las fotos de Recolectado
+  viven en `FotosDeEvidencia::reglasAlRecolectar()` y las comparten las dos peticiones; las del repartidor, que también
+  cubren Entregado, en `FotosDeEvidencia::reglasDelRepartidor()`. Todo se valida antes de buscar el pedido, como el
+  estado.
 - **El máximo, 5:** `FOTOS_MAXIMO_POR_RECOLECCION` (`config/fotos.php`, `maximo_por_recoleccion`). Es el mismo tope que
   el perfil de una lavandería; alcanza para las bolsas y un acercamiento, y con la compresión de la app
   (`COMPRESION_DE_FOTOS`, 1600 px y calidad 0.7, ADR-0006) cada foto sale de unos cientos de KB. El servidor lo da a la
-  app en el paso siguiente, `siguiente.fotos: { minimo: 1, maximo: 5 }`, solo en Recolectado: cambiarlo no toca el
+  app en el paso siguiente, `siguiente.fotos: { minimo: 1, maximo: 5 }`, en Recolectado: cambiarlo no toca el
   código ni pide una versión nueva de la app. El mínimo es 1. El `post_max_size` de PHP en el entorno debe dejar pasar
   cinco fotos: con la compresión de la app son unos pocos MB.
 - **La app:** "Marcar como recolectado" abre `/repartidor/pedidos/recoleccion/[id]` (y `/lavanderia/pedidos/recoleccion/[id]`
@@ -385,8 +396,11 @@ es grado C. Lo que se decidió al construirlo, por delegación de Arthur:
   la cámara, con miniaturas, "Quitar" y "Tomar otra foto" hasta el máximo; y "Terminar", apagado sin el mínimo y con el
   texto de lo que falta. El envío y sus errores los lleva `src/estados/useRecoleccionConFotos.ts`. Si algo falla, las
   fotos se quedan en la pantalla para intentarlo otra vez; al salir de la pantalla se pierden, y el pedido no cambió.
-- **La entrega:** "Marcar entregado" se apaga sin foto y dice "Toma la foto para entregar". La foto sigue siendo una,
-  solo de la cámara.
+- **La entrega, de una a tres (C-305):** `FOTOS_MAXIMO_POR_ENTREGA` (`config/fotos.php`, `maximo_por_entrega`), 3 por
+  omisión, que el servidor da en `siguiente.fotos: { minimo: 1, maximo: 3 }` cuando el paso siguiente es Entregado. La
+  pantalla de la entrega usa la misma pieza que la recolección, `RecoleccionConFotos`, con sus propios textos: "Tomar
+  otra foto" agrega, no reemplaza (repartidor-E45). "Marcar entregado" se apaga sin foto y dice "Toma una foto para
+  entregar". Solo de la cámara.
 - **Lo que no ve nadie todavía:** ninguna respuesta trae la ruta ni una URL de las fotos, y la administración no tiene
   dónde verlas: el panel y la app de la administración no muestran evidencias. Quién las ve, y desde dónde, no lo fija
   la spec.
@@ -408,7 +422,8 @@ de sus fotos, que ya es su confirmación. La lavandería tiene lo mismo (estados
   Si DD-022 deja que la lavandería marque Entregado con su gente, esa entrega no cuenta para el repartidor.
 - **Cada entrega** lleva su folio y la fecha en que la entregó, en la zona horaria de la plaza, con la misma forma que el
   historial de la lavandería (`App\Http\Resources\PedidoEntregadoResource`). De la más reciente a la más antigua.
-- **Sin monto ni calificación recibida:** esperan DD-019 y DD-013 (E26) y DD-052 (E27). Entran como campos nuevos.
+- **El monto de la entrega** (E26) va en `monto_de_la_entrega`, y la raíz dice si es repartidor de una lavandería
+  (`de_una_lavanderia`, E48): ver "El monto de cada entrega". La calificación recibida (E27) entró con C-200.
 
 ### Las estadísticas (tarea 1.8)
 
@@ -417,7 +432,44 @@ de sus fotos, que ya es su confirmación. La lavandería tiene lo mismo (estados
   (`App\Pedidos\EstadisticasDeLaLavanderia`).
 - **"Del día" y "de la semana"** se leen en la zona horaria de la plaza (lectura 5): una entrega a las 19:30 del jueves en
   la plaza es del jueves, aunque en UTC ya sea el viernes. La semana va de lunes a domingo e incluye hoy.
-- **Sin ingreso total acumulado:** espera DD-019 y DD-013 (E29). Entra como un campo nuevo.
+- **El ingreso total acumulado** (E29), las entregas sin monto (E46) y `de_una_lavanderia` (E48) salen de la misma
+  consulta: ver "El monto de cada entrega".
+
+### El monto de cada entrega (tareas 3.9 y 3.10, 2026-12-19)
+
+**Es provisional.** Es la recomendación de Claude que Arthur pidió dejar hecha (C-318;
+`vault/meta/actas/acta-2026-12-19-asuetos-borrado-y-tableta.md`, decisión 5): el mecanismo B de
+`vault/negocio/propuesta-pago-al-repartidor.md`, una tarifa fija por entrega en cada plaza. DD-019 sigue abierta: la
+tarifa de producción la da EL CLIENTE, y si la plataforma le retiene algo al repartidor es DD-013. La comisión del
+repartidor en el panel (administracion-E14) no cambia. La app informa: no calcula liquidaciones ni dispersa pagos, que el
+contrato excluye del Módulo C (`NSV-2026-001-v8.pdf:18:ANEXO A, Sección A.3`). Si EL CLIENTE elige otro mecanismo, cambia
+de dónde sale la cifra, no cómo se guarda ni cómo se muestra.
+
+- **La tarifa** es una fila de `parametros_plaza` con la clave `repartidor_tarifa_por_entrega` y el valor
+  `{"pesos": "35.00"}`, con su vigencia (ADR-0016, alternativa C). `App\Repartidores\TarifaPorEntrega` la valida al
+  guardarse, desde `ParametroPlaza::booted()`, como las claves de la agenda: un texto de pesos con dos decimales, sin
+  otra llave; si no vale, no se guarda (E49). Al leerse se valida otra vez, y una fila que no vale cuenta como sin tarifa.
+  Si dos filas vigentes se traslapan, rige la de `vigente_desde` más reciente. El sembrado de prueba
+  (`PlazasDePruebaSeeder`) pone $35.00 en cada plaza de prueba: es un valor de prueba, no la tarifa de producción.
+- **Se fija al aceptar** (`RespuestaDelRepartidor::aceptar()`), en `pedidos.monto_repartidor`, con la tarifa que rige en
+  la plaza en ese momento; sin tarifa vigente, queda en `null` y no se inventa una cifra (E46). No se fija al asignar,
+  porque una oferta todavía se puede rechazar o retirar: el pedido es suyo solo cuando la acepta, que es cuando se
+  escribe `pedidos.id_repartidores` (E15). Tampoco al entregar: la cifra tiene que ser la del momento en que se
+  comprometió con el pedido, no una que cambió mientras lo llevaba.
+- **Es una copia** de la tarifa, como el porcentaje de comisión que se congela al pagarse: si la plaza cambia su tarifa
+  después, los montos ya fijados no cambian, y el siguiente pedido que se acepte lleva la nueva (E47).
+- **Reasignar lo vacía.** Al retirar las ofertas abiertas (`AsignacionDeRepartidor`), `monto_repartidor` se vacía junto
+  con `id_repartidores`; el nuevo repartidor lo fija al aceptar, con la tarifa de ese momento (E47). Rechazar no fija
+  nada.
+- **En el historial** cada entrega lleva `monto_de_la_entrega`: el monto en texto, como "35.00", o `null`
+  (`App\Http\Resources\PedidoEntregadoDelRepartidorResource`). No se llama `monto` porque el historial de la lavandería
+  usa `monto` con otra forma (lo cobrado, la comisión y lo que le queda) y la app lee los dos con la misma función.
+- **En las estadísticas,** `ingreso_acumulado` es la suma de `monto_repartidor` de todas sus entregas completadas
+  (`Autorizacion::entregasDelRepartidor()`) desde su alta, sin reiniciarse; "0.00" si no suma nada. `entregas_sin_monto`
+  cuenta las que quedaron en `null`, para que la app diga cuántas no incluye (E29 y E46).
+- **`de_una_lavanderia`** va en la raíz del historial y de las estadísticas: es `repartidores.id_lavanderias` no vacía.
+  Con él, la app dice además "Tu pago lo acuerdas con tu lavandería." (E48).
+- **No lo muestra** en la lista de pedidos ni en la oferta: E26 lo pide en el historial, y lo mínimo no lo agranda.
 
 ### Adenda a ADR-0021: las transiciones del repartidor
 
@@ -587,7 +639,7 @@ Como sale en la lista, en el pedido y en las respuestas de aceptar, rechazar y l
   `colonia` y `municipio`, con las demás llaves en `null` (calle, números, código postal, referencias y coordenadas);
   la dirección completa viene en el pedido que aceptó. `entrega_en_la_recogida` dice si las dos completas son la misma,
   para que la app no lo deduzca de dos direcciones reducidas a su colonia.
-- No lleva datos de la cuenta que hizo el pedido, llaves internas ni montos (E26 espera DD-019 y DD-013).
+- No lleva datos de la cuenta que hizo el pedido, llaves internas ni montos: el de la entrega va en el historial (E26).
 
 ### `GET /api/repartidor/pedidos` (E10 a E12 y E30)
 
@@ -626,16 +678,18 @@ caracteres (`pedidos.motivo_de_rechazo_maximo`).
 pedido que aceptó: Recolectado desde `aceptado` (la lavandería ya lo aceptó), En tránsito desde `listo` y Entregado
 desde `en_entrega`.
 
-**Con la foto de la entrega (E23 y E24):** obligatoria con `entregado` y solo con él, en multipart, `estado=entregado` y
-`foto` (imagen de los tipos y del peso de `config/fotos.php`). La respuesta trae `evidencias`, con su tipo y su hora, sin
-ruta ni URL. Los 422 de la foto: "Toma la foto de la entrega." (sin foto), "La foto de evidencia se toma al marcar
-Entregado." (con otro botón), "La foto debe ser una imagen: jpg, jpeg, png, webp." y "La foto es muy pesada. Toma otra." (B6
-de la auditoría del 2026-12-07, C-263). Con cualquier error no se guarda nada.
+**Con las fotos de la entrega (E23, E24 y E45):** obligatorias con `entregado`, en multipart, `estado=entregado` y
+`fotos[0]`, `fotos[1]`…, de `siguiente.fotos.minimo` a `siguiente.fotos.maximo` (3 por omisión, C-305), cada una imagen
+de los tipos y del peso de `config/fotos.php`. La respuesta trae `evidencias`, con su tipo y su hora, sin ruta ni URL.
+Los 422, en `fotos` o en `fotos.N`: "Toma al menos una foto de la entrega." (sin fotos), "Puedes mandar hasta 3 fotos de
+la entrega.", "Las fotos de evidencia se toman al marcar Recolectado o Entregado." (con otro botón), "La foto debe ser
+una imagen: jpg, jpeg, png, webp." y "La foto es muy pesada. Toma otra." (B6 de la auditoría del 2026-12-07, C-263). Con
+cualquier error no se guarda nada.
 
 **Con las fotos de la recolección (E34 y E35):** obligatorias con `recolectado` y solo con él, en multipart,
 `estado=recolectado` y `fotos[0]`, `fotos[1]`…, de `siguiente.fotos.minimo` a `siguiente.fotos.maximo`. Los 422, en
 `fotos` o en `fotos.N`: "Toma al menos una foto de lo que recolectas.", "Puedes mandar hasta 5 fotos de lo que
-recolectas.", "Las fotos de la recolección se toman al marcar Recolectado." (con otro botón) y los de la foto. Con
+recolectas.", "Las fotos de evidencia se toman al marcar Recolectado o Entregado." (con otro botón) y los de la foto. Con
 cualquier error no se guarda nada y el pedido no cambia (E36).
 
 - **200** `{ "pedido": { … } }`, en su estado nuevo y con su `siguiente`. Se guarda el evento con su hora y la cuenta
@@ -658,20 +712,46 @@ todavía no acepta el pedido, entre Recolectado y Listo (le toca a la lavanderí
 ```json
 {
   "pedidos": [
-    { "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1z", "folio": "7KQ2M9XA", "entregado_en": "2026-12-04T01:30:00Z", "fecha": "2026-12-03" }
-  ]
+    {
+      "id_publico": "01jd8x6m3v2c9q4w5e7r8t0y1z",
+      "folio": "7KQ2M9XA",
+      "entregado_en": "2026-12-04T01:30:00Z",
+      "fecha": "2026-12-03",
+      "calificacion": null,
+      "monto_de_la_entrega": "35.00"
+    }
+  ],
+  "de_una_lavanderia": false
 }
 ```
 
 Sus entregas completadas, las que él marcó Entregado: ni una en curso ni la de otro repartidor. `entregado_en` es el
 instante en UTC; `fecha`, ese instante en la fecha de la plaza. De la más reciente a la más antigua; sin paginación; vacía
-si no hay. El detalle de cada una es `GET /api/repartidor/pedidos/{id_publico}`. Sin monto ni calificación (E26, E27).
+si no hay. El detalle de cada una es `GET /api/repartidor/pedidos/{id_publico}`. `calificacion` es la que le dio el
+usuario a él (E27), o `null`. `monto_de_la_entrega` es la tarifa que regía cuando aceptó el pedido, o `null` si la plaza
+no tenía (E26 y E46). `de_una_lavanderia` dice si es repartidor de una lavandería (E48). Provisional: C-318.
 
 ### `GET /api/repartidor/estadisticas` (E28)
 
-**200** `{ "entregas_del_dia": 2, "entregas_de_la_semana": 5 }`. Las mismas entregas del historial, por el instante en
-que marcó Entregado. "Del día" es hoy y "de la semana", de lunes a domingo, los dos en la zona horaria de su plaza. Sin
-entregas, los dos en 0. Sin ingreso total acumulado (E29, DD-019 y DD-013).
+**200**:
+
+```json
+{
+  "entregas_del_dia": 1,
+  "entregas_de_la_semana": 3,
+  "calificacion_promedio": null,
+  "numero_de_calificaciones": 0,
+  "ingreso_acumulado": "70.00",
+  "entregas_sin_monto": 1,
+  "de_una_lavanderia": false
+}
+```
+
+Las mismas entregas del historial, por el instante en que marcó Entregado. "Del día" es hoy y "de la semana", de lunes a
+domingo, los dos en la zona horaria de su plaza. Sin entregas, los dos en 0. `ingreso_acumulado` es la suma de los montos
+de todas sus entregas completadas desde su alta, sin reiniciarse, en texto con dos decimales; "0.00" si no suma nada
+(E29). `entregas_sin_monto` cuenta las que no tienen monto (E46). `de_una_lavanderia`, como en el historial (E48).
+Provisional: C-318.
 
 ### Lo que falta en el contrato, y espera su fila
 
@@ -681,7 +761,7 @@ entregas, los dos en 0. Sin ingreso total acumulado (E29, DD-019 y DD-013).
 | La entrada al registro en la app y los roles de la cuenta | E04 | DD-053 |
 | El aviso al teléfono de un pedido asignado con la app cerrada | E14 | DD-054 |
 | Cómo ve el usuario Recolectado, En tránsito y Entregado del repartidor; uno o dos viajes | E22 | DD-022, DD-140 |
-| El monto por entrega y el ingreso total acumulado | E26, E29 | DD-019, DD-013 |
+| La tarifa de producción del monto por entrega y si la plataforma le retiene algo. E26 y E29 ya funcionan con la tarifa de cada plaza, provisional (C-318) | E26, E29 | DD-019, DD-013 |
 | La calificación recibida por entrega | E27 | DD-052 |
 
 ## Implementación en la app
@@ -700,7 +780,7 @@ Android, con la app real y el servidor simulado con este contrato (`movil/__test
 | `/repartidor/espera` | La espera del alta, o de que le quiten la suspensión | E01, E03 |
 | `/repartidor/pedidos` | Los pedidos asignados, la primera del módulo, con sus datos arriba | E08, E10, E11, E15, E19, E20 |
 | `/repartidor/pedidos/rechazo/[id]` | El rechazo con motivo | E16, E17 |
-| `/repartidor/pedidos/entrega/[id]` | La entrega con la foto de evidencia | E23 |
+| `/repartidor/pedidos/entrega/[id]` | La entrega con sus fotos de evidencia, de una a tres | E23 y E45 |
 | `/repartidor/historial` | El historial de entregas | E25 |
 | `/repartidor/estadisticas` | Las estadísticas | E28 |
 
@@ -748,8 +828,9 @@ Android, con la app real y el servidor simulado con este contrato (`movil/__test
 
 ### La evidencia de entrega (tarea 2.5)
 
-- **"Entregado" abre la entrega** en lugar de mandarse desde la tarjeta: el pedido, la foto de evidencia y "Marcar
-  entregado", que manda el botón y la foto juntos, en multipart, como pide el contrato de arriba.
+- **"Entregado" abre la entrega** en lugar de mandarse desde la tarjeta: el pedido, las fotos de evidencia (de una a
+  tres desde C-305, tareas 1.13 y 2.12) y "Marcar entregado", que manda el botón y las fotos juntos, en multipart, como pide el
+  contrato de arriba.
 - **Solo la cámara:** la evidencia es de lo que pasó en la entrega, no una foto de la galería.
 - **Sin foto no se marca** (C-263, tarea 2.10): el botón se apaga y dice "Toma la foto para entregar"; antes se mandaba
   en JSON, sin foto, mientras BR-29 seguía abierta.
@@ -758,11 +839,19 @@ Android, con la app real y el servidor simulado con este contrato (`movil/__test
 
 - **Se abren desde sus pedidos,** con "Historial de entregas" y "Mis estadísticas" bajo el título, como las entradas de la
   lavandería mientras no exista una barra inferior.
-- **El historial** usa la tarjeta del historial de la lavandería (`TarjetaDePedidoEntregado`): folio y "Entregado el …"
-  en la fecha de la plaza, como los da el servidor. Sin monto ni calificación (E26 y E27).
+- **El historial** usa su propia tarjeta (`src/repartidor/TarjetaDeEntrega.tsx`), la del historial de la lavandería con
+  el monto de la entrega en lugar de lo cobrado y la comisión: folio, "Entregado el …" en la fecha de la plaza, "Monto de
+  la entrega: $35.00" (E26) y la calificación que recibió (E27), como los da el servidor. Sin monto, ninguna cifra (E46).
 - **Las estadísticas** usan la tarjeta de cifras que se sacó de las de la lavandería (`src/piezas/TarjetaDeCifras.tsx`):
-  "Entregas de hoy" y "Entregas de esta semana", con la nota de que la semana va de lunes a domingo. Sin ingreso
-  acumulado (E29) ni el desglose por día del mock c05 (fuera del contrato).
+  "Entregas de hoy", "Entregas de esta semana", la calificación promedio y "Ingreso total acumulado" (E29), con la nota
+  de que la semana va de lunes a domingo y, si hay, "No incluye N entrega(s) sin monto." (E46). Sin el desglose por día
+  del mock c05 (fuera del contrato).
+- **Las dos dicen que el monto es informativo:** "Es informativo. El pago se hace fuera de la app." y, al repartidor de
+  una lavandería, "Tu pago lo acuerdas con tu lavandería." (E48; `src/repartidor/ElMontoInforma.tsx`).
+- **La lectura es tolerante:** un servidor que todavía no manda `monto_de_la_entrega`, `ingreso_acumulado`,
+  `entregas_sin_monto` o `de_una_lavanderia` se lee como sin monto, sin ingreso, 0 y no; la app se ve como antes. Un
+  valor que sí llega pero no es del contrato (un monto sin dos decimales, un conteo negativo) cuenta como falla del
+  servidor, como en el resto de la app.
 
 ### Sus datos en Pedidos asignados (tarea 2.8)
 
@@ -782,8 +871,8 @@ decisión 55), para cumplir "Y el repartidor lo ve en su módulo" de E08 con una
 
 ### Lo que la app no hace todavía
 
-- **El enlace al registro** (E04, DD-053), **el aviso de asignación** (E14, DD-054), **los montos** (E26 y E29, DD-019 y
-  DD-013) y **la calificación recibida** (E27, DD-052): sin huecos ni datos de relleno.
+- **El enlace al registro** (E04, DD-053) y **el aviso de asignación** (E14, DD-054): sin huecos ni datos de relleno.
+  Los montos (E26 y E29) entraron el 2026-12-19, provisionales (C-318), y la calificación recibida (E27), con C-200.
 - **Un perfil del repartidor en la app:** no hay pantalla "Mi perfil". Lo que le editó la administración (E08) se ve en la
   cabecera de Pedidos asignados (tarea 2.8, "Sus datos en Pedidos asignados"), y el repartidor no edita sus datos.
 - **El texto del permiso de la cámara** (`src/alta-lavanderias/permisos-de-la-foto.json`, que `app.config.ts` lleva al
@@ -802,7 +891,7 @@ Con el servidor sembrado como dice "Cómo se prueba en local", la app apuntando 
    el que la lavandería no responde, ningún botón hasta que `lavanderia.norte@ejemplo.com` lo acepte.
 3. **Rechazar:** pide el motivo; sin él, el botón dice "Escribe el motivo". El pedido sale de la lista.
 4. **Entregar:** "En tránsito" y luego "Entregado", que abre la entrega: "Tomar foto" abre la cámara del emulador y
-   "Marcar entregado" lo manda con la foto.
+   "Tomar otra foto" agrega hasta tres, y "Marcar entregado" las manda.
 5. **Historial y estadísticas:** "Historial de entregas" y "Mis estadísticas", bajo el título.
 6. **La suspensión:** con `admin@ejemplo.com`, suspender al repartidor en `/admin/repartidores`; a los 30 s la lista
    recibe 401 y la app regresa a la entrada. Al entrar, dice "Tu cuenta de repartidor está suspendida…"; al quitarle

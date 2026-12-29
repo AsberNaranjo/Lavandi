@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
  *
  * No hay rutas para dar de alta, editar ni borrar usuarios: el Módulo D #3 dice consulta, historial y bloqueo. El filtro
  * de usuarios activos de un periodo usa la regla del indicador, App\Indicadores\UsuariosActivos (administracion-app-E26,
- * lectura provisional de DD-111), y lo que pasa con un pedido activo al bloquear espera DD-016 (administracion-app-E27).
+ * lectura provisional de DD-111), y lo que pasa con un pedido activo al bloquear espera DD-158 (administracion-app-E27).
  *
  * Contrato para la app. Todas las rutas llevan el token de administración y pasan por el componente de autorización:
  *
@@ -118,7 +118,7 @@ use Illuminate\Support\Str;
  *     200  { "usuario": { ...su ficha, con "estado" en "bloqueado"... } }
  *          Se guarda la hora del bloqueo y se cierran todas sus sesiones: la siguiente petición de la app con cualquiera
  *          de ellas responde 401, y mientras siga bloqueada no entra con su correo ni con Google. Sus pedidos no cambian
- *          (DD-016). Una cuenta ya bloqueada se queda como está, con su hora de bloqueo.
+ *          (DD-158). Una cuenta ya bloqueada se queda como está, con su hora de bloqueo.
  *     404  Como en todas las rutas. Nada cambia.
  *
  * ---------------------------------------------------------------------------------------------------------------------

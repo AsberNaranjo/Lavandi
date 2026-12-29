@@ -28,12 +28,12 @@ use Tests\TestCase;
  * Sección A.3, Módulo D #4, "Vista en tiempo real de todos los pedidos activos"; ADR-0007).
  *
  * Pedido activo es el confirmado que todavía no se entrega ni se cancela (design.md, lectura 1): con C-188, uno que
- * espera su pago no está activo. El rechazado sigue activo mientras DD-103 y DD-016 no digan qué pasa con él: está
- * pagado y no se entregó ni se canceló. El mapa de los mismos pedidos lo prueba MapaDelMonitoreoTest (administracion-E09
- * y E10); el cancelado espera DD-016 (administracion-E08).
+ * espera su pago no está activo. El rechazado sigue activo mientras DD-103 no diga qué pasa con él: está pagado y no se
+ * entregó ni se canceló. El mapa de los mismos pedidos lo prueba MapaDelMonitoreoTest (administracion-E09
+ * y E10). El cancelado sale del monitoreo (C-259 y C-289, que cierran DD-016).
  *
- * Escenarios: administracion-E06 y administracion-E07 · Spec: openspec/changes/administracion/specs/administracion/
- * spec.md · Tareas 2.1 y 2.2
+ * Escenarios: administracion-E06, administracion-E07 y administracion-E08 · Spec:
+ * openspec/changes/administracion/specs/administracion/spec.md · Tareas 2.1 a 2.3
  */
 class MonitoreoDePedidosTest extends TestCase
 {
@@ -119,6 +119,26 @@ class MonitoreoDePedidosTest extends TestCase
         foreach ($esperados as $codigo => $pedido) {
             $monitoreo->assertTableColumnFormattedStateSet('estado', $nombres[$codigo], $pedido);
         }
+    }
+
+    #[TestDox('administracion-E08: un pedido activo en el monitoreo deja de aparecer cuando el usuario lo cancela, sin cerrar la página; los demás se quedan')]
+    public function test_administracion_e08_el_pedido_cancelado_sale_del_monitoreo(): void
+    {
+        $sigue = $this->pedidoConfirmadoDe($this->cuentaDeUsuario());
+        $cancelado = $this->pedidoConfirmadoDe($this->cuentaDeUsuario());
+        $administracion = $this->comoAdministracion();
+
+        $monitoreo = Livewire::test(MonitoreoDePedidos::class)->assertCanSeeTableRecords([$sigue, $cancelado]);
+
+        // Son las 09:30 y la ventana empieza a las 11:00: todavía se puede cancelar (C-289).
+        $this->cancelarComoElUsuario($cancelado->usuario, $cancelado->id_publico)->assertOk();
+
+        $this->actingAs($administracion, 'web');
+        $monitoreo->call('$refresh')
+            ->assertCanSeeTableRecords([$sigue])
+            ->assertCanNotSeeTableRecords([$cancelado])
+            ->assertCountTableRecords(1)
+            ->assertDontSee($cancelado->folio);
     }
 
     #[TestDox('administracion-E06: el monitoreo es de solo lectura: no crea, ni edita, ni borra pedidos')]
