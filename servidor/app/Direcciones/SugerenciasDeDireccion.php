@@ -147,8 +147,11 @@ final class SugerenciasDeDireccion
     private function primeroLasCiudades(array $lista, string $texto): array
     {
         $ciudades = (array) config('territorio.primero');
-        // El número de la casa casi nunca viene en la calle: "Hidalgo 120" busca "Hidalgo".
-        $palabras = preg_split('/\s+/', (string) preg_replace('/\s+\d+$/', '', self::comparable($texto))) ?: [];
+        // Los números y las letras sueltas no cuentan: son los de la casa ("Hidalgo 120-B"), y casi nunca vienen.
+        $palabras = array_values(array_filter(
+            explode(' ', self::comparable($texto)),
+            fn (string $palabra): bool => strlen($palabra) > 1 && ! ctype_digit($palabra),
+        ));
         $grupos = [[], [], []];
         $vistas = [];
 
@@ -169,9 +172,12 @@ final class SugerenciasDeDireccion
         return array_merge(...$grupos);
     }
 
+    /** Sin acentos, mayúsculas ni signos, y con "blvd" completo: "Av." ya está dentro de "avenida". */
     private static function comparable(string $texto): string
     {
-        return Str::lower(Str::ascii(trim($texto)));
+        $limpio = trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($texto))));
+
+        return (string) preg_replace('/\bblvd\b/', 'boulevard', $limpio);
     }
 
     /**

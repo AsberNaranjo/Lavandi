@@ -180,6 +180,31 @@ class AutocompletadoTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    #[TestDox('direcciones-E21: el número de la casa escrito después de la calle no deja la lista vacía')]
+    public function test_direcciones_e21_photon_con_el_numero_de_la_casa(): void
+    {
+        $busquedas = [];
+        Http::fake(function (Request $peticion) use (&$busquedas) {
+            parse_str((string) parse_url($peticion->url(), PHP_URL_QUERY), $consulta);
+            $busquedas[] = $consulta['q'];
+
+            // Photon no encuentra una sola palabra con un número.
+            return Http::response($consulta['q'] === 'allende 120'
+                ? ['type' => 'FeatureCollection', 'features' => []]
+                : $this->respuestaDePhoton('torreon-avenida-allende'));
+        });
+        $photon = app(AutocompletadoDePhoton::class);
+
+        $this->assertNotEmpty($photon->sugerencias('Allende 120', self::SESION, null));
+        $this->assertNotEmpty($photon->sugerencias('Avenida Allende #45-A', self::SESION, null));
+        $this->assertNotEmpty($photon->sugerencias('Calle 5', self::SESION, null));
+        $this->assertSame(['allende 120', 'allende', 'avenida allende #45', 'calle 5'], $busquedas);
+
+        // La que se repitió sin el número también queda en la caché.
+        $photon->sugerencias('Allende 120', self::SESION, null);
+        $this->assertCount(4, $busquedas);
+    }
+
     #[TestDox('direcciones-E23: si Photon falla o no hay red, el servicio no está disponible')]
     public function test_direcciones_e23_si_photon_falla_no_esta_disponible(): void
     {

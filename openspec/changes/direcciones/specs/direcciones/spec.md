@@ -387,6 +387,7 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → 
   en la caja del territorio; si no, Photon, con solo calles y casas
 - **Y** responde hasta cinco, sin las que caen fuera del territorio (Matamoros, Tamaulipas, no), cada una con su
   colonia, su municipio y su código postal del catálogo cuando se saben
+- **Y** el número de la casa escrito después de la calle no deja la lista vacía
 - **Y** la app las muestra en una lista bajo la calle, con la atribución de su fuente, y la esconde al pasar a otro campo
 - **Y** cada cuenta tiene un límite de consultas por minuto
 
@@ -397,8 +398,8 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → 
 - **ENTONCES** la lista empieza con la mejor calle de cada una de estas ciudades: Torreón, Gómez Palacio, Lerdo,
   Matamoros y Durango; siguen las demás de esas ciudades y, al final, los otros municipios
 - **Y** los otros municipios del territorio no se quitan: salen cuando hay lugar en la lista
-- **Y** una calle que no lleva lo que la persona escribió, sin contar el número del final, no se adelanta por ser de otra
-  ciudad
+- **Y** una calle que no lleva lo que la persona escribió no se adelanta por ser de otra ciudad; los números, los signos y
+  las abreviaturas ("Av.", "Blvd.") no cuentan
 - **Y** con la lavandería del pedido no cambia nada: manda lo cercano (direcciones-E21)
 - **Y** las ciudades se configuran en el servidor
 
@@ -409,7 +410,7 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; A → 
 - **ENTONCES** el servidor las da con su punto, empatadas con el catálogo: de lo que trajo la lista, sin otra consulta,
   o del detalle del lugar de Google, una sola vez por lugar y sesión, que cierra la sesión
 - **Y** la app llena la calle, el número, la colonia, el código postal y el municipio, como al mover el pin: reemplaza lo
-  escrito y respeta lo que la persona corrija después
+  escrito y respeta lo que la persona corrija después; un código postal escrito mientras llegan conserva su municipio
 - **Y** al guardar, la app manda el lugar elegido con su sesión, y el servidor guarda la dirección con ese punto, sin
   geocodificar, si esa cuenta lo eligió en esa sesión y su municipio es el que se guarda; si no, geocodifica como en
   direcciones-E01

@@ -131,6 +131,36 @@ class SugerenciasDeCalleTest extends TestCase
         $this->pedirLista('calzada colon 120')->assertOk()->assertJsonPath('sugerencias.*.id_lugar', ['W1', 'W2', 'W3']);
     }
 
+    #[TestDox('direcciones-E32: las abreviaturas, los signos y el número de la casa no cambian el orden')]
+    public function test_direcciones_e32_con_abreviaturas_y_numero(): void
+    {
+        $this->simular([
+            $this->en('Lerdo', 'Durango', 'W1', 'Avenida Hidalgo'),
+            $this->en('Lerdo', 'Durango', 'W2', 'Avenida Miguel Hidalgo'),
+            $this->en('Torreón', 'Coahuila', 'W3', 'Avenida Hidalgo'),
+        ]);
+        CatalogoDePrueba::municipio('10012', 'Lerdo', 'Durango');
+
+        foreach (['Av. Hidalgo', 'av hidalgo #120', 'Avenida Hidalgo, 120-A', 'avenida hidalgo 120 b'] as $texto) {
+            $this->pedirLista($texto)->assertOk()->assertJsonPath('sugerencias.*.id_lugar', ['W1', 'W3', 'W2']);
+        }
+    }
+
+    #[TestDox('direcciones-E32: "Blvd." es un bulevar, y uno de otra calle no se adelanta')]
+    public function test_direcciones_e32_blvd_es_boulevard(): void
+    {
+        $this->simular([
+            $this->en('Torreón', 'Coahuila', 'W1', 'Boulevard Independencia'),
+            $this->en('Torreón', 'Coahuila', 'W2', 'Prolongación Boulevard Independencia'),
+            $this->en('Durango', 'Durango', 'W3', 'Avenida Independencia'),
+            $this->en('Gómez Palacio', 'Durango', 'W4', 'Boulevard Independencia'),
+        ]);
+
+        $this->pedirLista('Blvd. Independencia 300')
+            ->assertOk()
+            ->assertJsonPath('sugerencias.*.id_lugar', ['W1', 'W4', 'W2', 'W3']);
+    }
+
     #[TestDox('direcciones-E32: con la lavandería del pedido manda lo cercano, no la ciudad')]
     public function test_direcciones_e32_con_un_punto_cercano_no_cambia_el_orden(): void
     {
