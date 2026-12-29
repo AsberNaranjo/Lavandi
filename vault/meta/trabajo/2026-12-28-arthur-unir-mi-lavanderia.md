@@ -5,7 +5,7 @@ fuente: sesión de Arthur Naranjo del 2026-12-28; acta-2026-12-28-unir-mi-lavand
 fecha: 2026-12-28
 dueño: Arthur Naranjo
 rama: feat/registro-de-lavanderia
-situacion: en-curso
+situacion: terminada
 toca: openspec/changes/alta-de-lavanderias/, openspec/changes/direcciones/, openspec/changes/administracion-en-la-app/, openspec/changes/registro-e-inicio-de-sesion/, servidor/app/Direcciones/, movil/src/direcciones/, movil/src/alta-lavanderias/, vault/arquitectura/adr/ADR-0009-mapas.md, vault/meta/deuda/DD-137.md, servidor/app/Http/Controllers/Api/RegistroDeSocioController.php, movil/app/registro-de-lavanderia.tsx, movil/src/acceso/
 ---
 # Unir mi lavandería desde el registro
@@ -40,4 +40,6 @@ usarlo ahí espera la licencia (DD-138). Falta tocar las pantallas de este recor
 aparte y datos inventados (C-357). En su Wi-Fi la app no conectaba, y con una APK que usa IPv4 primero, sí. Ese ajuste **no
 está en el proyecto**: se decide en [[DD-162]].
 
-**Falta.** Subir la rama, abrir el PR y que Nadir confirme DD-053. Quedan abiertas [[DD-161]], [[DD-162]] y [[DD-163]].
+**El PR.** [#16](https://github.com/nhadadn/Lavandi/pull/16), abierto por Arthur el 2026-12-29.
+
+**Falta.** Que Nadir lo acepte y confirme DD-053. Quedan abiertas [[DD-161]], [[DD-162]] y [[DD-163]].
