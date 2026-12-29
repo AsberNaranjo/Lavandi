@@ -21,6 +21,7 @@ const ICONOS = {
   centrar: 'crosshairs-gps',
   elegido: 'radiobox-marked',
   estadisticas: 'chart-bar',
+  estrella: 'star',
   historial: 'history',
   horarios: 'store-clock-outline',
   inicio: 'home-outline',

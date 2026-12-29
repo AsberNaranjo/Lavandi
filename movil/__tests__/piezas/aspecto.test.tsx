@@ -159,11 +159,11 @@ describe('registro-E09 (C-237): el logotipo', () => {
     expect(logotipo.props.source).toEqual(require('../../assets/marca/logotipo.png'));
   });
 
-  test('registro-E09 — va al centro, del tamaño del mock, sin deformarse', async () => {
+  test('registro-E41 — va al centro, más grande que en el mock (C-362), sin deformarse', async () => {
     await render(<Logotipo />);
 
     const logotipo = screen.getByTestId('logotipo');
-    expect(logotipo).toHaveStyle({ alignSelf: 'center', width: espaciado[8], height: espaciado[8] });
+    expect(logotipo).toHaveStyle({ alignSelf: 'center', width: 1.5 * espaciado[8], height: 1.5 * espaciado[8] });
     expect(logotipo.props.resizeMode).toBe('contain');
   });
 });

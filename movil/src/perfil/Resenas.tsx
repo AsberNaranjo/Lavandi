@@ -53,7 +53,7 @@ const estilos = StyleSheet.create({
     paddingVertical: espaciado[3],
     borderWidth: 1,
     borderColor: color.semantico.borde,
-    borderRadius: radio.grande,
+    borderRadius: radio.tarjeta,
     backgroundColor: color.semantico.superficie,
   },
   cabeza: {

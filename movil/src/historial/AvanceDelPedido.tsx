@@ -14,16 +14,18 @@ interface Propiedades {
   pedido: Pick<PedidoDelHistorial, 'estado' | 'seguimiento'>;
   /** Sin la frase, donde falta lugar: la pantalla principal. */
   conFrase?: boolean;
+  /** Sin los nombres de los cinco debajo de la barra, donde el estado ya está escrito en grande. */
+  conNombres?: boolean;
 }
 
-export function AvanceDelPedido({ pedido, conFrase = true }: Propiedades) {
+export function AvanceDelPedido({ pedido, conFrase = true, conNombres = true }: Propiedades) {
   if (!estaEnCurso(pedido) || pedido.seguimiento.length === 0) {
     return null;
   }
   const frase = conFrase ? fraseDelEstado(pedido.estado.codigo) : null;
   return (
     <View style={estilos.avance} testID="avance-del-pedido">
-      <BarraDeAvance pasos={pasosALaVista(pedido)} />
+      <BarraDeAvance pasos={pasosALaVista(pedido)} conNombres={conNombres} />
       {frase ? <Text style={[estilos.frase, letra('cuerpo', 'regular')]}>{frase}</Text> : null}
     </View>
   );

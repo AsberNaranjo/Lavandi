@@ -281,7 +281,7 @@ describe('historial-E01: el usuario ve la lista de sus pedidos', () => {
     await screen.findByTestId(`pedido-${EN_PROCESO.id_publico}`);
     const enCurso = within(tarjeta(EN_PROCESO.id_publico));
     expect(enCurso.getAllByTestId(/^tramo-/, oculta)).toHaveLength(5);
-    expect(enCurso.getByTestId('tramo-recolectado', oculta)).toHaveStyle({ backgroundColor: color.estado.exito });
+    expect(enCurso.getByTestId('tramo-recolectado', oculta)).toHaveStyle({ backgroundColor: color.semantico.accion });
     expect(enCurso.getByTestId('tramo-en_proceso', oculta)).toHaveStyle({ backgroundColor: color.pedido.en_proceso });
     expect(enCurso.getByTestId('tramo-listo', oculta)).toHaveStyle({ backgroundColor: color.semantico.borde });
     expect(within(tarjeta(ENTREGADO_RECIENTE.id_publico)).queryByTestId('avance-del-pedido')).toBeNull();
