@@ -37,6 +37,7 @@ import {
 import { useRegresar } from '../../../../src/navegacion/regresar';
 import { Boton } from '../../../../src/piezas/Boton';
 import { CampoDeFoto } from '../../../../src/piezas/CampoDeFoto';
+import { CampoDelVehiculo } from '../../../../src/piezas/CampoDelVehiculo';
 import { CampoDeTexto, type TipoDeCampo } from '../../../../src/piezas/CampoDeTexto';
 import { Grupo } from '../../../../src/piezas/Grupo';
 import { MensajeDeError } from '../../../../src/piezas/MensajeDeError';
@@ -44,12 +45,11 @@ import { Pantalla } from '../../../../src/piezas/Pantalla';
 import { letra } from '../../../../src/tema/letra';
 import { color, espaciado, tipografia } from '../../../../src/tema/theme';
 
-// Los datos de texto, en el orden de la imagen 20.
-const CAMPOS: { campo: CampoDeLaEdicion; etiqueta: string; tipo: TipoDeCampo }[] = [
+// Los datos que se escriben, en el orden de la imagen 20; el vehículo, de su lista, va después (repartidor-E58).
+const CAMPOS: { campo: Exclude<CampoDeLaEdicion, 'tipo_vehiculo'>; etiqueta: string; tipo: TipoDeCampo }[] = [
   { campo: 'nombre', etiqueta: TEXTOS.nombre, tipo: 'texto' },
   { campo: 'telefono', etiqueta: TEXTOS.telefono, tipo: 'telefono' },
   { campo: 'correo', etiqueta: TEXTOS.correoElectronico, tipo: 'correo' },
-  { campo: 'tipo_vehiculo', etiqueta: TEXTOS.tipoDeVehiculo, tipo: 'texto' },
 ];
 
 export default function EdicionDelRepartidorEnLaAdministracion() {
@@ -137,6 +137,12 @@ function Formulario({
             error={edicion.errorDe(campo)}
           />
         ))}
+        <CampoDelVehiculo
+          valor={datos.tipo_vehiculo}
+          alElegir={(tipo) => setDatos((anteriores) => ({ ...anteriores, tipo_vehiculo: tipo }))}
+          error={edicion.errorDe('tipo_vehiculo')}
+          deshabilitado={edicion.enviando}
+        />
         <CampoDeFoto
           nombre={CONTRATO_DE_LOS_REPARTIDORES.foto}
           forma="circulo"

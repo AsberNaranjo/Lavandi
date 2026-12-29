@@ -130,6 +130,13 @@ class RepartidoresDeLaLavanderiaTest extends TestCase
         $this->registrarloComoLaLavanderia(['correo' => $this->socio->correo])
             ->assertUnprocessable()
             ->assertJsonPath('errors.correo.0', 'Ese correo ya tiene una cuenta.');
+        $this->registrarloComoLaLavanderia(['tipo_vehiculo' => null])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.tipo_vehiculo', ['Elige su tipo de vehículo.']);
+        // repartidor-E58: la lavandería elige de la misma lista.
+        $this->registrarloComoLaLavanderia(['tipo_vehiculo' => 'auto'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.tipo_vehiculo', ['Elige un tipo de vehículo de la lista.']);
 
         $this->assertSame($cuentas, Usuario::query()->count());
         $this->assertSame(0, Repartidor::query()->count());
