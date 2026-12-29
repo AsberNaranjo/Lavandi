@@ -186,9 +186,8 @@ Empieza por `CLAUDE.md` en la raíz del repo y por [[convenciones]].
 
 - [[recibido/README|cliente/recibido]] — **el buzón de todo lo que llega de EL CLIENTE**: una subcarpeta por fecha, archivos sin renombrar, y un `indice.md` por tanda que dice qué dice cada uno y a dónde fue. Es el espejo de `comunicaciones/`, que guarda lo que sale
 - `cliente/reportes-semanales/` · `cliente/notificaciones-de-entrega/` · `cliente/requerimientos/` · `cliente/ordenes-de-cambio/` · `cliente/comunicaciones/`. Cómo se usa cada una: [[protocolos-con-el-cliente]]
-- [[2026-12-28-oc-borrador-hora-en-que-estara-lista-la-ropa]]: Orden de Cambio en borrador, sin enviar ni firmar
 - Comunicaciones enviadas: [[2026-09-20-respuesta-al-feedback-del-manual]] (**2026-09-20 13:00, WhatsApp, literal**: devuelve el manual 1.1, pregunta el fondo hueso, deja el calzado como Orden de Cambio y propone que esta ronda cuente como la primera) · [[2026-09-07-lista-de-nombres-para-el-cliente]] y [[2026-09-08-lista-de-nombres-de-categoria]] (ambas enviadas, C-43)
-- Órdenes de Cambio en borrador: [[2026-12-03-oc-borrador-reparto-con-uber-y-didi]] (repartir con Uber y DiDi; fuera del contrato, C-129; monto y plazo en DD-144)
+- Órdenes de Cambio en borrador: [[2026-12-03-oc-borrador-reparto-con-uber-y-didi]] (repartir con Uber y DiDi; fuera del contrato, C-129; monto y plazo en DD-144) · [[2026-12-28-oc-borrador-hora-en-que-estara-lista-la-ropa]] (la hora en que estará lista la ropa; fuera del contrato, C-356; monto y plazo en [[DD-161]]). Las dos sin enviar ni firmar
 - Lo último recibido: `cliente/recibido/2026-12-27/indice.md` (la pieza 12 corregida por EL CLIENTE; comisión por confirmar en [[DD-160]])
 - Reporte para el cliente, sin enviar: [[2026-12-27-avance-contra-el-contrato]] (los 19 criterios del contrato, uno por uno); sus fuentes: [[2026-12-27-avance-contra-el-contrato-fuentes]]
 - Enviado el 2026-12-27, en espera de respuesta: [[2026-12-27-envio-de-las-presentaciones-corregidas]] (piezas 12 y 13 en ZIP, con la pregunta de la comisión)

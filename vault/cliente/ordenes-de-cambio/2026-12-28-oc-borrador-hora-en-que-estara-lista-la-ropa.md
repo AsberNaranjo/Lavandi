@@ -1,7 +1,7 @@
 ---
 estado: borrador
 grado: mixto
-fuente: pedido de Arthur Naranjo del 2026-12-28; acta-2026-12-28-requisitos-de-las-lavanderias.md (C-330, C-331); NSV-2026-001-v8.pdf:8:Cláusula IV y :17:ANEXO A, Sección A.3 (A); plantilla-orden-de-cambio.md
+fuente: acta-2026-12-28-unir-mi-lavanderia.md (C-356, pedido de Arthur Naranjo); acta-2026-12-28-requisitos-de-las-lavanderias.md (C-330, C-331); NSV-2026-001-v8.pdf:8:Cláusula IV y :17:ANEXO A, Sección A.3 (A); plantilla-orden-de-cambio.md
 fecha: 2026-12-28
 dueño: Nadir Hadad Navarrete
 ---
@@ -9,7 +9,8 @@ dueño: Nadir Hadad Navarrete
 
 **BORRADOR. No se ha enviado ni firmado.** La negocia y la envía Nadir. Los protocolos con el cliente siguen en
 borrador (DD-074). Mientras no esté firmada, nada de esto se construye (`NSV-2026-001-v8.pdf:8:Cláusula IV`;
-CLAUDE.md §2-bis).
+CLAUDE.md §2-bis). Desarrolla la opción (b) de [[DD-151]], que la lavandería ponga la hora; la recomendación de esa nota es la
+(a), que la app la calcule, y no necesita Orden de Cambio.
 
 ---
 
@@ -83,13 +84,13 @@ se cumpla con la puntualidad que ofrece Lavandi.
 
 | # | Qué | Quién |
 |---|---|---|
-| 1 | SIN RESPUESTA: ¿basta la hora en que la ropa está lista, o también quiere la hora de llegada a la casa? El segundo audio habla de "a qué hora se le va a entregar al cliente la ropa". La llegada depende también del reparto | EL CLIENTE |
-| 2 | SIN RESPUESTA: si la lavandería se atrasa, ¿puede cambiar la hora y se le avisa a quien pidió? No lo pidió en los audios. Si lo quiere, se agrega antes de firmar | EL CLIENTE |
-| 3 | SIN RESPUESTA: el tiempo de trabajo, para el punto 5 | Arthur |
-| 4 | SIN RESPUESTA: el precio y la forma de pago. La tarifa general del contrato es de $600.00 MXN por hora (`NSV-2026-001-v8.pdf:36:Tarifas aplicables en este contrato`) | Nadir |
-| 5 | El número. El borrador de Uber y DiDi, en la rama `cliente/reunion-2026-12-03`, tampoco lo tiene | Nadir |
+| 1 | SIN RESPUESTA (DD-151): ¿basta la hora en que la ropa está lista, o también quiere la hora de llegada a la casa? El segundo audio habla de "a qué hora se le va a entregar al cliente la ropa". La llegada depende también del reparto | EL CLIENTE |
+| 2 | SIN RESPUESTA (DD-151): si la lavandería se atrasa, ¿puede cambiar la hora y se le avisa a quien pidió? No lo pidió en los audios. Si lo quiere, se agrega antes de firmar | EL CLIENTE |
+| 3 | SIN RESPUESTA (DD-161): el tiempo de trabajo, para el punto 5 | Arthur |
+| 4 | SIN RESPUESTA (DD-161): el precio y la forma de pago. La tarifa general del contrato es de $600.00 MXN por hora (`NSV-2026-001-v8.pdf:36:Tarifas aplicables en este contrato`) | Nadir |
+| 5 | El número (DD-161). El borrador de Uber y DiDi ([[2026-12-03-oc-borrador-reparto-con-uber-y-didi]]) tampoco lo tiene | Nadir |
 
-La hora en que empieza el lavado la mencionó Arthur en la sesión; no está en las notas de voz. Por eso queda fuera.
+La hora en que empieza el lavado la mencionó Arthur (C-356); no está en las notas de voz. Por eso queda fuera.
 
 ## Control interno (no se envía)
 
@@ -98,4 +99,4 @@ La hora en que empieza el lavado la mencionó Arthur en la sesión; no está en 
 | Enviada el | |
 | Firmada el | |
 | PDF firmado | `cliente/ordenes-de-cambio/`, con el mismo nombre |
-| Cierra | DD-151, que hoy está en la rama `cliente/reunion-2026-12-03`, al firmarse o descartarse |
+| Cierra | DD-151 y DD-161, al firmarse o descartarse |

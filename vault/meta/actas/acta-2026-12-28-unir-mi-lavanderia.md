@@ -10,7 +10,7 @@ dueño: Arthur Naranjo
 Participantes: Arthur Naranjo · Claude Code.
 Fase(s) de la sesión: desarrollo (cimiento cerrado, C-218).
 
-Antes de numerar se revisó el mayor C-NN y el mayor DD en todas las ramas: eran C-353 y DD-160 (C-355 se agregó el mismo día).
+Antes de numerar se revisó el mayor C-NN y el mayor DD en todas las ramas: eran C-353 y DD-160 (C-355 a C-357 se agregaron el mismo día, y DD-161 a DD-163 también).
 
 ## Declaraciones (grado C)
 
@@ -21,14 +21,23 @@ Antes de numerar se revisó el mayor C-NN y el mayor DD en todas las ramas: eran
 - C-355 (Arthur Naranjo). Preguntó si hay "seguridad al momento de generar un perfil para pedir, repartir o unir la
   lavandería". Claude probó los tres registros y dijo que faltaban un límite por conexión y rechazar contraseñas fáciles.
   Arthur: "ok, sí, agrégalo porfa, no [podemos] entregar una app que no tenga esos límites seguros".
+- C-356 (Arthur Naranjo). Sobre lo que pidió EL CLIENTE en las notas de voz: "asegurarle a qué hora va a empezar a lavarse y
+  cuándo le entrega la lavandería la ropa al cliente". Claude contestó que está fuera del contrato y que la hora en que
+  empieza el lavado no está en las notas de voz. Arthur: "ok, entonces va lo siguiente: prepara la orden de cambio y recalca
+  dónde será eso en el contrato, porfa".
+- C-357 (Arthur Naranjo). "Ayúdame generando ahora sí el túnel para probar desde el celular". Autoriza un túnel hacia un
+  servidor de prueba en su PC, con una base aparte y datos inventados.
 
 ## Decisiones tomadas en la sesión
 | # | Decisión | Opciones consideradas | Quién decide | ADR / nota resultante |
 |---|---|---|---|---|
-| 1 | El registro pregunta "¿Qué quieres hacer?": Pedir, Repartir o Unir mi lavandería. La última crea la cuenta del socio y abre el registro de su lavandería, que queda pendiente hasta que la administración la aprueba. Está en el contrato: "Registro de lavandería" (`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo B #1) | Dejar solo la invitación por correo | Arthur (C-354) | alta-lavanderias-E40 y E41; registro-E35 |
+| 1 | El registro pregunta "¿Qué quieres hacer?": Pedir, Repartir o Unir mi lavandería. La última crea la cuenta del socio y abre el registro de su lavandería, que queda pendiente hasta que la administración la aprueba. El registro del negocio está en el contrato: "Registro de lavandería" (`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo B #1). Que el socio cree su cuenta desde la app no lo dice el contrato (BR-48): es C-354 y espera a DD-053. La aprobación previa sigue sin acordarse con EL CLIENTE (C-304, DD-150) | Dejar solo la invitación por correo | Arthur (C-354) | alta-lavanderias-E40 y E41; registro-E35 |
 | 2 | Un límite por dirección de internet en las entradas públicas y el rechazo de contraseñas fáciles. Claude extendió el límite al inicio de sesión y a la recuperación, que tenían el mismo hueco. La verificación del correo queda fuera: el contrato no la pide | Dejar solo el límite por correo y los 8 caracteres | Arthur (C-355); las cifras, propuesta técnica de Claude | ADR-0018, adenda del 2026-12-28; registro-E39 y E40 |
 
 ## Preguntas abiertas que salieron de la sesión
 | # | Pregunta | Bloquea | Fila en `deuda-de-decision.md` |
 |---|---|---|---|
 | 1 | ¿Nadir confirma esta entrada? | Cerrar DD-053 | DD-053 |
+| 2 | El plazo, el precio y el número de la Orden de Cambio de la hora de entrega | Enviarla | DD-161 |
+| 3 | ¿La app intenta IPv4 primero? | Que conecte en redes con IPv6 roto | DD-162 |
+| 4 | ¿Cómo se borra la cuenta de un socio que no registró lavandería? | Publicar en las tiendas | DD-163 |

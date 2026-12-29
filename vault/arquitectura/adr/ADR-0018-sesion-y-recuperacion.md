@@ -86,19 +86,24 @@ Lo decidió Arthur el 2026-11-20 (C-223):
 ## Adenda del 2026-12-28: el límite por dirección y las contraseñas fáciles
 
 Arthur la pidió después de una revisión de los tres registros en el servidor de prueba (C-355). Las cifras son técnicas, las
-propuso Claude y viven en configuración; ninguna viene del contrato.
+propuso Claude y viven en configuración; ninguna viene del contrato, que en su ANEXO A tampoco nombra estas medidas.
 
 - **Lo que faltaba.** El límite de la decisión 3 cuenta por correo **y** dirección: cambiar de correo en cada intento lo
   esquiva. Y la regla de la decisión 2 solo pide 8 caracteres: aceptaba `12345678`.
 - **Límite por dirección** (registro-E39): **30 intentos por minuto** en el inicio de sesión, en la recuperación y en los
-  tres registros, y **20 cuentas nuevas por hora** entre los tres registros. Son holgados porque las compañías de celular y
-  las redes compartidas sacan a muchas personas por una misma dirección.
-- **Contraseñas fáciles** (registro-E40): se rechazan las 2,087 más usadas de ocho caracteres o más, de la lista de
-  SecLists (licencia MIT, incluida en `servidor/resources/contrasenas/comunes.txt`), las repetidas o seguidas, y las que solo
-  son una palabra común, la marca, el nombre o el correo. No se eligió el servicio que consulta contraseñas filtradas por
-  internet: mandaría a un tercero un dato derivado de la contraseña y el registro dependería de él.
-- **Lo que no cubre.** No detiene a quien use muchas direcciones a la vez, y no comprueba que el correo sea de la persona:
-  la verificación del correo está fuera del contrato (`openspec/changes/registro-e-inicio-de-sesion/proposal.md`).
+  registros, y **20 cuentas nuevas por hora** entre todos los registros, también los repartidores que registra una lavandería.
+  En IPv6 cuenta la red /64, porque una sola conexión suele recibirla entera. Son holgados por criterio técnico (SIN
+  VERIFICAR): muchas personas pueden salir por una misma dirección, como en un Wi-Fi compartido.
+- **Las llaves de los contadores empiezan con `|` y su nombre.** Laravel las junta con el nombre del límite sin separarlos: la
+  revisión del código encontró que un correo escrito a propósito reiniciaba el tope por hora.
+- **Contraseñas fáciles** (registro-E40): se rechazan las 10 mil más usadas de la lista de SecLists (licencia MIT, incluida en
+  `servidor/resources/contrasenas/comunes.txt`; `github.com/danielmiessler/SecLists`, consultada el 2026-12-28), las repetidas o
+  seguidas, y las que solo son una palabra común, la marca, el nombre o el correo. No se eligió el servicio que consulta
+  contraseñas filtradas por internet: mandaría a un tercero un dato derivado de la contraseña y el registro dependería de él.
+- **Lo que no cubre.** No detiene a quien use muchas redes a la vez. Las cuentas creadas con Google no cuentan en el tope por
+  hora: ya tienen su límite de 5 intentos por minuto y piden una cuenta real de Google. Y no comprueba que el correo sea de la
+  persona: la verificación del correo está fuera del contrato
+  (`openspec/changes/registro-e-inicio-de-sesion/proposal.md`).
 - **Condición al desplegar:** si el servidor queda detrás de un proxy, se declara de confianza (`trustProxies`). Si no,
   todas las personas cuentan como una sola dirección y el límite las frena juntas.
 
