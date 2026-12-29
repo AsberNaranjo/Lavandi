@@ -113,7 +113,8 @@ Arthur aprobó un aspecto nuevo para cinco pantallas (C-362). Lo que necesita y 
   agrega código nativo, y en Android el desenfoque cuesta en teléfonos sencillos (grado E, `SIN VERIFICAR`). Si un día se
   quiere, cambia solo `movil/src/piezas/Panel.tsx`.
 - **Contraste.** `movil/__tests__/tema/tema.test.ts` mide el texto sobre el panel con negro debajo, su peor caso, y el texto
-  del botón en los dos extremos del relieve.
+  del botón en los dos extremos del relieve. También mide el texto que cae sobre la luz, en el centro de cada mancha: la
+  luz bajó de intensidad y los enlaces pasaron de `accion` a `accion_hover` para llegar a 4.5:1.
 - **Alternativa descartada.** Poner los valores en cada pantalla: rompe la regla de este ADR.
 - **Costo de revertir.** Bajo: son piezas y tokens; ninguna función depende de ellos.
 - **En toda la app** (C-363). `movil/src/piezas/Pantalla.tsx` pone la luz de fondo por omisión, y la tarjeta sale de
