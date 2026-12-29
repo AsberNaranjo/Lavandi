@@ -285,6 +285,9 @@ describe('historial-E01: el usuario ve la lista de sus pedidos', () => {
     expect(enCurso.getByTestId('tramo-en_proceso', oculta)).toHaveStyle({ backgroundColor: color.pedido.en_proceso });
     expect(enCurso.getByTestId('tramo-listo', oculta)).toHaveStyle({ backgroundColor: color.semantico.borde });
     expect(within(tarjeta(ENTREGADO_RECIENTE.id_publico)).queryByTestId('avance-del-pedido')).toBeNull();
+    // La frase también la dice el lector de pantalla: la tarjeta se anuncia completa.
+    expect(screen.getByRole('button', { name: /En proceso\. La lavandería está lavando tu ropa\.$/ })).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: /, Entregado$/ }).length).toBeGreaterThan(0);
   });
 
   test('historial-E24 — la lista se consulta cada 30 segundos mientras se ve; si una consulta no llega, se queda la que había', async () => {

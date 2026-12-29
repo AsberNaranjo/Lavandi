@@ -1,6 +1,6 @@
 // En qué va un pedido en curso, fuera de su seguimiento: la misma barra de los cinco estados y, en la lista "Mis pedidos",
 // la frase del actual (historial-E24). También va en la pantalla principal (cercanas-E28), para que la persona lo vea sin
-// abrirlo (C-329). La barra no la lee el lector de pantalla: la tarjeta ya dice el estado.
+// abrirlo (C-329). La barra no la lee el lector de pantalla: la tarjeta ya dice el estado y su frase.
 import { StyleSheet, Text, View } from 'react-native';
 
 import { pasosALaVista } from '../estados/seguimiento';
@@ -18,11 +18,21 @@ interface Propiedades {
   conNombres?: boolean;
 }
 
+/** Si el pedido lleva su avance: solo el que está en curso y del que llegaron los cinco estados. */
+function llevaAvance(pedido: Propiedades['pedido']): boolean {
+  return estaEnCurso(pedido) && pedido.seguimiento.length > 0;
+}
+
+/** La frase del estado actual, para el nombre accesible de la tarjeta que lleva el avance. */
+export function fraseDelAvance(pedido: Propiedades['pedido']): string | null {
+  return llevaAvance(pedido) ? fraseDelEstado(pedido.estado.codigo) : null;
+}
+
 export function AvanceDelPedido({ pedido, conFrase = true, conNombres = true }: Propiedades) {
-  if (!estaEnCurso(pedido) || pedido.seguimiento.length === 0) {
+  if (!llevaAvance(pedido)) {
     return null;
   }
-  const frase = conFrase ? fraseDelEstado(pedido.estado.codigo) : null;
+  const frase = conFrase ? fraseDelAvance(pedido) : null;
   return (
     <View style={estilos.avance} testID="avance-del-pedido">
       <BarraDeAvance pasos={pasosALaVista(pedido)} conNombres={conNombres} />
