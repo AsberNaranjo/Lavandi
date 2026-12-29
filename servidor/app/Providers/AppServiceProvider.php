@@ -14,6 +14,7 @@ use App\Models\Usuario;
 use App\Pedidos\EstadoDelPedidoCambiado;
 use App\Pedidos\PedidoConfirmado;
 use App\Repartidores\PedidoAsignado;
+use App\Validacion\ContrasenaFacil;
 use Closure;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -85,15 +87,26 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        // La regla de la contraseña sale de la configuración cada vez que se pide (ADR-0018, decisión 2).
-        Password::defaults(fn (): Password => Password::min((int) config('acceso.contrasena_minima')));
+        // La regla de la contraseña sale de la configuración cada vez que se pide (ADR-0018, decisión 2), y rechaza la
+        // que es fácil de adivinar (registro-E40).
+        Password::defaults(fn (): Password => Password::min((int) config('acceso.contrasena_minima'))->rules([new ContrasenaFacil]));
 
         // El límite de intentos del inicio de sesión, por correo y por dirección (ADR-0018, decisión 3;
         // registro-E30). Cuenta todo intento, abra sesión o no; al pasarlo, la contraseña ya no se revisa. Un correo
         // que no es texto cuenta como vacío: la validación, que corre después, responde con el error del campo.
-        RateLimiter::for('inicio-de-sesion', fn (Request $request): Limit => self::limiteDeIntentos(
-            self::correoYDireccion($request),
-        ));
+        // Además, un límite más alto solo por dirección, para que cambiar de correo en cada intento no lo esquive
+        // (registro-E39).
+        RateLimiter::for('inicio-de-sesion', fn (Request $request): array => [
+            self::limiteDeIntentos(self::correoYDireccion($request)),
+            self::limitePorDireccion($request),
+        ]);
+
+        // El límite por dirección de los tres registros, con un solo contador para los tres (registro-E39): los intentos
+        // por minuto y las cuentas nuevas por hora, que solo cuentan si la cuenta se creó.
+        RateLimiter::for('registros-por-direccion', fn (Request $request): array => [
+            self::limitePorDireccion($request),
+            self::limiteDeCuentasNuevas($request),
+        ]);
 
         // El mismo límite en las demás entradas públicas, cada una con su propio contador (B8 de la auditoría del
         // 2026-12-07; C-263): los registros de cada papel, por correo y por dirección, y la entrada con Google, que
@@ -177,8 +190,38 @@ class AppServiceProvider extends ServiceProvider
      */
     private static function limiteDeIntentos(string $clave): Limit
     {
-        return Limit::perMinute((int) config('acceso.intentos_por_minuto'))
-            ->by($clave)
+        return self::demasiadosIntentos(Limit::perMinute((int) config('acceso.intentos_por_minuto'))->by($clave));
+    }
+
+    /**
+     * Los intentos por minuto de una dirección, lleven el correo que lleven (acceso.intentos_por_direccion_por_minuto;
+     * registro-E39). También lo usa la recuperación (App\Providers\RecuperacionServiceProvider).
+     */
+    public static function limitePorDireccion(Request $request): Limit
+    {
+        return self::demasiadosIntentos(
+            Limit::perMinute((int) config('acceso.intentos_por_direccion_por_minuto'))->by('direccion|'.$request->ip()),
+        );
+    }
+
+    /**
+     * Las cuentas que una dirección puede crear por hora (acceso.cuentas_nuevas_por_direccion_por_hora; registro-E39).
+     */
+    private static function limiteDeCuentasNuevas(Request $request): Limit
+    {
+        return Limit::perHour((int) config('acceso.cuentas_nuevas_por_direccion_por_hora'))
+            ->by('cuentas|'.$request->ip())
+            ->after(fn (Response $respuesta): bool => $respuesta->getStatusCode() === Response::HTTP_CREATED)
+            ->response(fn (Request $request, array $encabezados) => response()->json(
+                ['message' => 'Se crearon muchas cuentas desde esta conexión. Intenta más tarde.'],
+                429,
+                $encabezados,
+            ));
+    }
+
+    private static function demasiadosIntentos(Limit $limite): Limit
+    {
+        return $limite
             ->response(fn (Request $request, array $encabezados) => response()->json(
                 ['message' => 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.'],
                 429,

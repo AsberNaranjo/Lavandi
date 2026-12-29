@@ -71,6 +71,11 @@ nunca en las dos.
 
 - [x] registro-E37 y E38: el ojo en todo campo de contraseña y "Intentar de nuevo" en las pantallas que no lo tenían — test: `movil/__tests__/registro/ver-contrasena-y-reintentar.test.tsx` — tamaño S
 
+## 3-quater. Límite por dirección y contraseñas fáciles (2026-12-28; C-355)
+
+- [x] registro-E39: los intentos por minuto y las cuentas nuevas por hora de una dirección, con cualquier correo — test: `servidor/tests/Feature/Registro/LimitePorDireccionTest.php` — tamaño S
+- [x] registro-E40: la contraseña fácil de adivinar se rechaza (`servidor/app/Validacion/ContrasenaFacil.php`) — test: `servidor/tests/Feature/Registro/ContrasenaFacilTest.php` — tamaño S
+
 ## 4. Bloqueadas: no entran a un sprint hasta que se responda su fila
 
 - [ ] 4.2 registro-E21: el servidor valida el token de identidad de Apple con `socialiteproviders/apple`. Bloqueada por

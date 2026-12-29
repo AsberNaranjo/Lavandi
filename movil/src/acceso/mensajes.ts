@@ -6,8 +6,9 @@ import type { Falla } from './api';
 export const MENSAJES = {
   sinConexion: 'No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.',
   servidor: 'Algo salió mal. Intenta de nuevo.',
-  // ADR-0018: 5 intentos por minuto. El texto no repite el número, que vive en la configuración del servidor.
-  demasiadosIntentos: 'Demasiados intentos. Espera un minuto e intenta de nuevo.',
+  // ADR-0018 y registro-E39: unos límites son por minuto y el de cuentas nuevas, por hora. El texto no dice cuánto
+  // esperar, porque los números viven en la configuración del servidor.
+  demasiadosIntentos: 'Demasiados intentos. Espera un poco e intenta de nuevo.',
   credenciales: 'El correo o la contraseña no son válidos.',
   google: 'No se pudo entrar con Google. Intenta de nuevo.',
   // Una cuenta sin ningún rol de la app, que no tiene módulo en ella (registro-E33; administracion-app-E09).

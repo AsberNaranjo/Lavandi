@@ -110,7 +110,7 @@ describe('registro-E26: la pantalla de recuperación en la app', () => {
     await usuario.type(await screen.findByLabelText('Correo electrónico'), 'persona@ejemplo.com');
     await usuario.press(screen.getByRole('button', { name: 'Enviar enlace' }));
 
-    expect(await screen.findByText('Demasiados intentos. Espera un minuto e intenta de nuevo.')).toBeOnTheScreen();
+    expect(await screen.findByText('Demasiados intentos. Espera un poco e intenta de nuevo.')).toBeOnTheScreen();
     expect(screen.queryByText('Revisa tu correo')).not.toBeOnTheScreen();
   });
 

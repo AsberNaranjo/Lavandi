@@ -14,7 +14,7 @@ return [
 
     /*
      * El mínimo de caracteres de una contraseña (ADR-0018, decisión 2). Lo aplica App\Validacion\Contrasena, la regla
-     * del registro y de la contraseña nueva.
+     * del registro y de la contraseña nueva, que además rechaza las fáciles (App\Validacion\ContrasenaFacil).
      */
     'contrasena_minima' => (int) env('ACCESO_CONTRASENA_MINIMA', 8),
 
@@ -26,6 +26,17 @@ return [
      * /api/repartidor/registro y POST /api/sesion/google (B8 de la auditoría del 2026-12-07), cada uno con su contador.
      */
     'intentos_por_minuto' => (int) env('ACCESO_INTENTOS_POR_MINUTO', 5),
+
+    /*
+     * Los límites por dirección de internet, lleve el correo que lleve cada intento (registro-E39; ADR-0018, adenda del
+     * 2026-12-28): los intentos por minuto del inicio de sesión, de la recuperación y de los tres registros, y las
+     * cuentas nuevas por hora entre los tres registros. Son holgados a propósito: las compañías de celular y las
+     * plazas con Wi-Fi sacan a muchas personas por una misma dirección. Si el servidor queda detrás de un proxy, ese
+     * proxy se declara de confianza (trustProxies) al desplegar; si no, todas las personas cuentan como una sola
+     * dirección (openspec/changes/publicacion/design.md).
+     */
+    'intentos_por_direccion_por_minuto' => (int) (env('ACCESO_INTENTOS_POR_DIRECCION_POR_MINUTO') ?: 30),
+    'cuentas_nuevas_por_direccion_por_hora' => (int) (env('ACCESO_CUENTAS_NUEVAS_POR_DIRECCION_POR_HORA') ?: 20),
 
     /*
      * Los días que dura el token de la app de una cuenta de administración, contados desde que abre la sesión; los de los

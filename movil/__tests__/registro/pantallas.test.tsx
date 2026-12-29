@@ -227,7 +227,7 @@ describe('registro-E09: la pantalla de inicio de sesión', () => {
     const usuario = await llenar('persona@ejemplo.com', 'otra');
     await usuario.press(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
-    expect(await screen.findByText('Demasiados intentos. Espera un minuto e intenta de nuevo.')).toBeOnTheScreen();
+    expect(await screen.findByText('Demasiados intentos. Espera un poco e intenta de nuevo.')).toBeOnTheScreen();
     expect(screen).toHavePathname('/inicio-de-sesion');
   });
 

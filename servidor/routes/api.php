@@ -44,7 +44,7 @@ use Illuminate\Support\Facades\Route;
 // Públicas: las que abren una sesión (registro-e-inicio-de-sesion).
 // Las tres con su límite de intentos, como el inicio de sesión (B8 de la auditoría del 2026-12-07; C-263).
 Route::post('registro', RegistroController::class)
-    ->middleware('throttle:registro')
+    ->middleware(['throttle:registro', 'throttle:registros-por-direccion'])
     ->name('registro');
 Route::post('sesion', [SesionController::class, 'iniciar'])
     ->middleware('throttle:inicio-de-sesion')
@@ -55,11 +55,11 @@ Route::post('sesion/google', SesionConGoogleController::class)
 // Pública: el registro del repartidor, que crea su cuenta pendiente de alta (repartidor-E01). El contrato está en el
 // controlador. Con su límite de intentos, como el registro.
 Route::post('repartidor/registro', [RepartidorController::class, 'registrar'])
-    ->middleware('throttle:registro-de-repartidor')
+    ->middleware(['throttle:registro-de-repartidor', 'throttle:registros-por-direccion'])
     ->name('repartidor.registro');
 // Pública: la cuenta del socio lavandería, que después registra su lavandería con su sesión (alta-lavanderias-E40).
 Route::post('socio/registro', RegistroDeSocioController::class)
-    ->middleware('throttle:registro-de-socio')
+    ->middleware(['throttle:registro-de-socio', 'throttle:registros-por-direccion'])
     ->name('socio.registro');
 
 // Pública: la petición del enlace de recuperación, con su límite por correo y por dirección (registro-E31).
