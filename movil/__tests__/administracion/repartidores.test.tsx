@@ -246,11 +246,14 @@ describe('administracion-app-E19: la lista y la ficha de los repartidores', () =
       expect(screen.getByLabelText(`Teléfono: ${repartidor.telefono}`)).toBeOnTheScreen();
       expect(screen.getByLabelText(`Correo: ${repartidor.correo}`)).toBeOnTheScreen();
       expect(screen.getByLabelText(`Tipo de vehículo: ${repartidor.tipo_vehiculo}`)).toBeOnTheScreen();
-      // La foto se anuncia "Foto de perfil", como en las imágenes 15 a 19; sin foto, el círculo vacío no se anuncia.
+      // La foto se anuncia "Foto de perfil", como en las imágenes 15 a 19; sin foto, el círculo lleva el ícono de persona y no se
+      // anuncia.
       if (repartidor.foto) {
         expect(screen.getByLabelText('Foto de perfil').props.source).toEqual({ uri: repartidor.foto.url });
       } else {
         expect(screen.queryByLabelText('Foto de perfil')).not.toBeOnTheScreen();
+        expect(screen.getByTestId('sin-foto', { includeHiddenElements: true })).not.toBeEmptyElement();
+        expect(screen.queryByTestId('sin-foto')).toBeNull();
       }
       expect(botonesDeLaFicha()).toEqual(botones);
       // Su posición no sale (DD-077), y la ficha no pide más que al repartidor y, si se puede dar de alta, las plazas.

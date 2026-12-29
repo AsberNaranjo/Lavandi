@@ -45,6 +45,7 @@ import { promedioEnTexto } from '../../../src/historial-lavanderia/textos';
 import { useRegresar } from '../../../src/navegacion/regresar';
 import { Boton } from '../../../src/piezas/Boton';
 import { Grupo } from '../../../src/piezas/Grupo';
+import { Icono } from '../../../src/piezas/Icono';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
@@ -153,13 +154,19 @@ export default function FichaDelRepartidorEnLaAdministracion() {
 }
 
 // La foto en un círculo, desde su URL firmada, que se anuncia "Foto de perfil" (imágenes 15 a 19). Sin foto, el círculo
-// queda vacío y el lector de pantalla lo salta, como la foto de perfil del resto de la app
-// (src/perfil-usuario/FotoDePerfil.tsx:16): la silueta de las imágenes es un SVG, y la app no tiene librería para
-// dibujarlo ni un token semántico con su color (#98A1AC; vault/design-system/design-system.md, decisión 3).
+// lleva el ícono de persona, como la foto de perfil del cliente (src/perfil-usuario/FotoDePerfil.tsx), y el lector de
+// pantalla lo salta.
 function FotoDelRepartidor({ foto }: { foto: RepartidorDeLaAdministracion['foto'] }) {
   if (!foto) {
     return (
-      <View style={estilos.foto} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+      <View
+        style={[estilos.foto, estilos.fotoVacia]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        testID="sin-foto"
+      >
+        <Icono nombre="persona" tamano={espaciado[6]} tono={color.semantico.texto_suave} />
+      </View>
     );
   }
   return (
@@ -302,6 +309,10 @@ const estilos = StyleSheet.create({
     borderWidth: grosor.control,
     borderColor: color.semantico.borde,
     backgroundColor: color.semantico.superficie_hundida,
+  },
+  fotoVacia: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   // La tarjeta de los datos, con un renglón por dato.
   tarjeta: {
