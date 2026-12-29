@@ -25,6 +25,12 @@ la suite completa del servidor en tres partes: 2,136 de 2,137. La que falla, med
 depende del orden en que se repartieron las carpetas: falla igual sin el cambio y pasa en el orden normal. En la app
 corrieron las 152 pruebas de `movil/__tests__/registro/`.
 
+**El recorrido completo, en el servidor de prueba.** Por la API y con datos inventados: la cuenta se crea, el negocio se
+registra en Durango y queda pendiente, el cliente no lo ve, la administración lo aprueba y entonces el cliente lo ve. Al
+terminar se dio de baja. Salió un hueco del entorno, no del código: a esa base le faltaba el catálogo del territorio y sin él
+ninguna lavandería puede elegir municipio. Se cargó con `direcciones:cargar-catalogo`; producción también lo necesita, y
+usarlo ahí espera la licencia (DD-138). Falta tocar las pantallas de este recorrido en el celular.
+
 **La prueba en el celular.** Arthur autorizó un túnel de Cloudflare hacia un servidor de prueba en su PC, con una base
 aparte y datos inventados. En su Wi-Fi, la app no conectaba: la red anuncia IPv6 y no lo entrega, y Android lo intenta
 primero hasta agotar el tiempo. La APK de prueba usa IPv4 primero; ese ajuste **no está en el proyecto** y falta decidir si
