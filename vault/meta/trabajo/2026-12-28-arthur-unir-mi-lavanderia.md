@@ -1,12 +1,12 @@
 ---
 estado: vigente
 grado: B
-fuente: sesión de Arthur Naranjo del 2026-12-28; acta-2026-12-28-unir-mi-lavanderia.md (C-354 a C-357)
+fuente: sesión de Arthur Naranjo del 2026-12-28; acta-2026-12-28-unir-mi-lavanderia.md (C-354 a C-359)
 fecha: 2026-12-28
 dueño: Arthur Naranjo
 rama: feat/registro-de-lavanderia
 situacion: en-curso
-toca: openspec/changes/alta-de-lavanderias/, openspec/changes/registro-e-inicio-de-sesion/, servidor/app/Http/Controllers/Api/RegistroDeSocioController.php, movil/app/registro-de-lavanderia.tsx, movil/src/acceso/
+toca: openspec/changes/alta-de-lavanderias/, openspec/changes/direcciones/, openspec/changes/administracion-en-la-app/, openspec/changes/registro-e-inicio-de-sesion/, servidor/app/Direcciones/, movil/src/direcciones/, movil/src/alta-lavanderias/, vault/arquitectura/adr/ADR-0009-mapas.md, vault/meta/deuda/DD-137.md, servidor/app/Http/Controllers/Api/RegistroDeSocioController.php, movil/app/registro-de-lavanderia.tsx, movil/src/acceso/
 ---
 # Unir mi lavandería desde el registro
 
@@ -16,8 +16,13 @@ La rama sale del `main` de Nadir, que ya trae el PR #15.
 **Cómo quedó.** El registro pregunta "¿Qué quieres hacer?" y suma "Unir mi lavandería". La cuenta nace con el rol de
 socio lavandería y la app abre el registro del negocio, que queda pendiente hasta su alta en la administración.
 
-**Cómo se comprobó.** Con todos los cambios de la rama: la app completa, 3,052 de 3,052, con tipos y estilo limpios; el
-servidor completo, 2,153 de 2,153, con el análisis estático y el estilo limpios.
+**Cómo se comprobó.** Con todos los cambios de la rama: la app completa, 3,073 de 3,073, con tipos y estilo limpios; el
+servidor completo, 2,158 de 2,158, con el análisis estático y el estilo limpios.
+
+**La dirección del negocio, con ayuda (C-358 y C-359).** Sugerencias mientras se escribe la calle, las colonias y el
+municipio con el código postal, en el registro y en el perfil (alta-lavanderias-E42 y E43). Sin un punto cercano, la lista
+empieza por La Laguna y Durango (direcciones-E32), y el servidor de prueba también ubica esas ciudades. La revisión encontró
+que al cambiar el código postal podía quedar el municipio anterior: se corrigió con su prueba.
 
 **Los registros, más seguros (C-355).** Un límite por dirección de internet en las entradas públicas y el rechazo de
 contraseñas fáciles (registro-E39 y E40; [[ADR-0018-sesion-y-recuperacion]], adenda del 2026-12-28).
