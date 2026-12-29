@@ -29,6 +29,7 @@ const estilos = StyleSheet.create({
     alignSelf: 'flex-start',
     width: ANCHO,
     maxWidth: '100%',
-    aspectRatio: PROPORCION_DEL_HORIZONTAL,
+    // Escrito, y no con aspectRatio: la imagen trae el alto de su archivo y ese ganaría.
+    height: ANCHO / PROPORCION_DEL_HORIZONTAL,
   },
 });

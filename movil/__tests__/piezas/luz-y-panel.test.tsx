@@ -1,7 +1,7 @@
 // Spec: openspec/changes/base-tecnica/specs/base-tecnica/spec.md, escenarios base-E14 y base-E15 (C-362; ADR-0013, adenda
 // del 2026-12-29): la luz de fondo, el panel translúcido, el regreso sobre una foto, el botón principal con relieve y la
 // barra inferior que flota. Cada color y cada medida sale de theme.ts: las pruebas comparan contra el tema.
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { StyleSheet, Text } from 'react-native';
 
@@ -64,7 +64,10 @@ describe('base-E14: la luz de fondo y el panel', () => {
       </Pantalla>,
     );
 
-    expect(screen.getByTestId('pantalla').children[0]).toHaveProp('testID', 'luz');
+    // El fondo cubre la pantalla completa, hasta debajo de la barra del sistema, y es lo primero: lo demás va encima.
+    const detras = screen.getByTestId('pantalla').children[0] as ReturnType<typeof screen.getByTestId>;
+    expect(detras).toHaveStyle({ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 });
+    expect(within(detras).getByTestId('luz', OCULTOS)).toBeTruthy();
     expect(screen.getByTestId('pantalla').props.edges).not.toMatchObject({ top: 'additive' });
     // Detrás de la hora y la batería va un velo, para que se lean encima de una foto o del mapa.
     expect(estiloPlano(screen.getByTestId('velo', OCULTOS)).backgroundImage).toContain(color.translucido.velo);

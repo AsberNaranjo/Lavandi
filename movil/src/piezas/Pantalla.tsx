@@ -181,7 +181,11 @@ export function Pantalla({
 
   return (
     <SafeAreaView edges={ORILLAS.filter((orilla) => !(hastaArriba && orilla === 'top') && !(barra && orilla === 'bottom'))} style={estilos.marco} testID={testID}>
-      {fondo}
+      {fondo ? (
+        <View pointerEvents="none" style={estilos.detras}>
+          {fondo}
+        </View>
+      ) : null}
       <KeyboardAvoidingView behavior="padding" style={estilos.ocupa} testID="sobre-el-teclado">
         {hastaArriba ? (
           <SafeAreaView edges={['top']} pointerEvents="box-none" style={estilos.flotante}>
@@ -251,6 +255,14 @@ const estilos = StyleSheet.create({
   // La barra inferior flota sobre el final del contenido: se deja su lugar (base-E15).
   sobreLaBarra: {
     paddingBottom: espaciado[5] + SOBRE_EL_CONTENIDO,
+  },
+  // Cubre la pantalla completa, también debajo de la barra del sistema.
+  detras: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   // Lo que va encima del contenido que llega hasta arriba. Va antes que él en el árbol, para leerse primero.
   flotante: {

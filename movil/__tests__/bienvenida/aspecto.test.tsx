@@ -132,7 +132,7 @@ describe('bienvenida-E09: la bienvenida con la foto a pantalla completa', () => 
     expect(screen.queryByTestId('ilustracion')).not.toBeOnTheScreen();
     const foto = screen.getByTestId('ilustracion', { includeHiddenElements: true });
     expect(foto.props.resizeMode).toBe('cover');
-    expect(foto).toHaveStyle({ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 });
+    expect(foto).toHaveStyle({ width: '100%', height: '100%' });
   });
 
   // C-361: los logotipos oficiales, sin redibujar. El archivo del repositorio es un marcador neutro (CLAUDE.md §5).
@@ -142,6 +142,9 @@ describe('bienvenida-E09: la bienvenida con la foto a pantalla completa', () => 
     const logotipo = screen.getByRole('header', { name: NOMBRE });
     expect(logotipo.props.source).toEqual(require('../../assets/marca/logotipo-horizontal.png'));
     expect(logotipo.props.resizeMode).toBe('contain');
+    // Con su alto escrito: sin él, la imagen reserva el alto del archivo y deja un hueco en el panel.
+    const { width, height } = estiloPlano(logotipo) as { width: number; height: number };
+    expect(width / height).toBeCloseTo(3.2948, 3);
     expect(screen.getByText('Lema de prueba aspecto')).toHaveStyle({
       color: color.semantico.texto,
       fontSize: tipografia.escala.cuerpo_grande,
