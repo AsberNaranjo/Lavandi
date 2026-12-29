@@ -27,7 +27,6 @@ import { Resenas } from '../../src/perfil/Resenas';
 import { ServiciosYPrecios } from '../../src/perfil/ServiciosYPrecios';
 import { calificacionDelPerfil, cuantasCalificaciones, TEXTOS_DEL_PERFIL } from '../../src/perfil/textos';
 import { usePerfilDeLavanderia } from '../../src/perfil/usePerfilDeLavanderia';
-import { Ambiente } from '../../src/piezas/Ambiente';
 import { Boton } from '../../src/piezas/Boton';
 import { FallaConReintento } from '../../src/piezas/FallaConReintento';
 import { Icono } from '../../src/piezas/Icono';
@@ -56,7 +55,6 @@ export default function PerfilDeLavanderia() {
   return (
     <Pantalla
       desplazable
-      fondo={<Ambiente />}
       hastaArriba={conFotos}
       alBorde={conFotos}
       encabezado={{ titulo: conFotos ? undefined : TEXTOS_DEL_PERFIL.encabezado, alRegresar: regresar }}

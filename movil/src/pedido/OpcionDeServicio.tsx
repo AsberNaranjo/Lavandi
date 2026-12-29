@@ -49,7 +49,7 @@ const estilos = StyleSheet.create({
     paddingVertical: espaciado[3],
     borderWidth: 1,
     borderColor: color.semantico.borde_fuerte,
-    borderRadius: radio.grande,
+    borderRadius: radio.mayor,
     backgroundColor: color.semantico.superficie,
   },
   elegida: {

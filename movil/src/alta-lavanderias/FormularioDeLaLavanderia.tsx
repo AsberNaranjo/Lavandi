@@ -37,6 +37,7 @@ import { CampoDeTexto } from '../piezas/CampoDeTexto';
 import { Interruptor } from '../piezas/Interruptor';
 import { Parrafo } from '../piezas/Parrafo';
 import { Selector } from '../piezas/Selector';
+import { TARJETA } from '../piezas/tarjeta';
 import { TituloDeSeccion } from '../piezas/TituloDeSeccion';
 import { letra } from '../tema/letra';
 import { accesibilidad, color, espaciado, grosor, radio, tipografia } from '../tema/theme';
@@ -491,10 +492,13 @@ function AvisoDeLaSeccion({ testID, texto }: { testID?: string; texto?: string }
 
 const estilos = StyleSheet.create({
   formulario: {
-    gap: espaciado[6],
+    gap: espaciado[4],
   },
+  // Cada parte del formulario en su tarjeta (base-E16).
   seccion: {
     gap: espaciado[3],
+    padding: espaciado[4],
+    ...TARJETA,
   },
   servicio: {
     gap: espaciado[2],
@@ -502,7 +506,7 @@ const estilos = StyleSheet.create({
   foto: {
     width: '100%',
     aspectRatio: PROPORCION_DE_LA_FOTO,
-    borderRadius: radio.grande,
+    borderRadius: radio.mayor,
     backgroundColor: color.semantico.superficie_hundida,
   },
   fotoDeLaLista: {
@@ -525,9 +529,11 @@ const estilos = StyleSheet.create({
     fontSize: tipografia.escala.cuerpo,
   },
   // Los siete días en una fila, cada uno del mismo ancho y con el área táctil mínima de alto.
+  // Ocupan casi todo el ancho de la tarjeta, para que cada uno se toque sin apuntar.
   dias: {
     flexDirection: 'row',
     gap: espaciado[1],
+    marginHorizontal: -espaciado[3],
   },
   dia: {
     flex: 1,
@@ -536,7 +542,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: grosor.control,
     borderColor: color.semantico.borde,
-    borderRadius: radio.medio,
+    borderRadius: radio.mayor,
     backgroundColor: color.semantico.superficie,
   },
   // Un día con recolección lleva el borde más marcado; el elegido, el color de acción.

@@ -253,7 +253,7 @@ const estilos = StyleSheet.create({
     paddingVertical: espaciado[2],
     borderWidth: grosor.control,
     borderColor: color.semantico.borde_fuerte,
-    borderRadius: radio.medio,
+    borderRadius: radio.mayor,
     backgroundColor: color.semantico.superficie,
   },
   campoConError: {
@@ -305,7 +305,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: espaciado[2],
-    borderRadius: radio.medio,
+    borderRadius: radio.mayor,
   },
   cerrarPresionado: {
     backgroundColor: color.semantico.superficie_hundida,
@@ -320,7 +320,7 @@ const estilos = StyleSheet.create({
     paddingVertical: espaciado[2],
     borderWidth: grosor.control,
     borderColor: color.semantico.borde_fuerte,
-    borderRadius: radio.medio,
+    borderRadius: radio.mayor,
     backgroundColor: color.semantico.superficie,
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo,

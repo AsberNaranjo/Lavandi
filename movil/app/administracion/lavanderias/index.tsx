@@ -57,7 +57,8 @@ import { Parrafo } from '../../../src/piezas/Parrafo';
 import { ResumenPorEstado } from '../../../src/piezas/ResumenPorEstado';
 import { TituloDeGrupo } from '../../../src/piezas/TituloDeGrupo';
 import { letra } from '../../../src/tema/letra';
-import { color, espaciado, grosor, radio, tipografia } from '../../../src/tema/theme';
+import { TARJETA } from '../../../src/piezas/tarjeta';
+import { color, espaciado, tipografia } from '../../../src/tema/theme';
 
 export default function Lavanderias() {
   const router = useRouter();
@@ -191,9 +192,6 @@ const estilos = StyleSheet.create({
   },
   tarjeta: {
     overflow: 'hidden',
-    borderWidth: grosor.control,
-    borderColor: color.semantico.borde,
-    borderRadius: radio.grande,
-    backgroundColor: color.semantico.superficie,
+    ...TARJETA,
   },
 });

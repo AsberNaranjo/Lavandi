@@ -207,7 +207,8 @@ const estilos = StyleSheet.create({
     position: 'absolute',
     top: SOBRE_EL_MAPA,
     right: 0,
-    bottom: 0,
+    // Sigue debajo de la barra inferior, para que la luz no se corte donde termina la hoja.
+    bottom: -2 * espaciado[8],
     left: 0,
     overflow: 'hidden',
     backgroundColor: color.semantico.fondo,

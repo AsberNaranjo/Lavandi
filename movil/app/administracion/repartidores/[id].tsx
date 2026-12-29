@@ -50,6 +50,7 @@ import { Parrafo } from '../../../src/piezas/Parrafo';
 import { Selector } from '../../../src/piezas/Selector';
 import { TituloDeSeccion } from '../../../src/piezas/TituloDeSeccion';
 import { letra } from '../../../src/tema/letra';
+import { TARJETA } from '../../../src/piezas/tarjeta';
 import { color, espaciado, grosor, radio, tipografia } from '../../../src/tema/theme';
 
 // El lado del círculo de la foto, con las medidas de tokens.json.
@@ -300,10 +301,7 @@ const estilos = StyleSheet.create({
   // La tarjeta de los datos, con un renglón por dato.
   tarjeta: {
     paddingHorizontal: espaciado[4],
-    borderWidth: grosor.control,
-    borderColor: color.semantico.borde,
-    borderRadius: radio.grande,
-    backgroundColor: color.semantico.superficie,
+    ...TARJETA,
   },
   // La etiqueta a la izquierda y el valor a la derecha; si no caben, el valor baja al siguiente renglón.
   dato: {

@@ -20,7 +20,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TituloDeSeccion } from '../../piezas/TituloDeSeccion';
 import { escalaDeTitular, letra } from '../../tema/letra';
-import { color, espaciado, grosor, radio, tipografia } from '../../tema/theme';
+import { TARJETA } from '../../piezas/tarjeta';
+import { color, espaciado, radio, tipografia } from '../../tema/theme';
 import type { Seccion } from '../rutas';
 import { TEXTOS_DE_LA_ADMINISTRACION } from '../textos';
 
@@ -150,10 +151,7 @@ const estilos = StyleSheet.create({
     paddingVertical: espaciado[3],
     paddingLeft: espaciado[4],
     paddingRight: espaciado[2],
-    borderWidth: grosor.control,
-    borderColor: color.semantico.borde,
-    borderRadius: radio.grande,
-    backgroundColor: color.semantico.superficie,
+    ...TARJETA,
   },
   presionada: {
     backgroundColor: color.semantico.superficie_hundida,

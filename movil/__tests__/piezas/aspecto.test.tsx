@@ -60,7 +60,7 @@ function enOrden(marcas: readonly string[]): string[] {
 }
 
 describe('registro-E04 y registro-E09 (tarea 2.3): el encabezado con regreso y título', () => {
-  test('registro-E04 — muestra el título de la pantalla como encabezado, en la superficie', async () => {
+  test('registro-E04 — muestra el título de la pantalla como encabezado, sobre la luz de fondo', async () => {
     await render(<Encabezado titulo="Crear cuenta" alRegresar={() => {}} />);
 
     expect(screen.getByRole('header', { name: 'Crear cuenta' })).toHaveStyle({
@@ -68,7 +68,7 @@ describe('registro-E04 y registro-E09 (tarea 2.3): el encabezado con regreso y t
       fontSize: tipografia.escala.cuerpo_grande,
       fontWeight: tipografia.peso.fuerte,
     });
-    expect(screen.getByTestId('encabezado')).toHaveStyle({ backgroundColor: color.semantico.superficie });
+    expect(estiloPlano(screen.getByTestId('encabezado')).backgroundColor).toBeUndefined();
   });
 
   test('registro-E04 — "Regresar" es un botón con el área táctil mínima y avisa al tocarlo', async () => {
@@ -95,13 +95,13 @@ describe('registro-E04 y registro-E09 (tarea 2.3): el encabezado con regreso y t
   });
 
   // El inicio de sesión abierto como primera pantalla es la raíz sin sesión (bienvenida-E04, C-237): no regresa a ningún
-  // lado. El título queda donde está en las demás pantallas.
-  test('registro-E09 — sin a dónde regresar, no hay "Regresar" y el lado izquierdo queda vacío, del mismo ancho', async () => {
+  // lado. El título empieza en el margen, sin el hueco del botón (base-E16).
+  test('registro-E09 — sin a dónde regresar, no hay "Regresar" y el título empieza en el margen', async () => {
     await render(<Encabezado titulo="Iniciar sesión" />);
 
     expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Iniciar sesión' })).toBeOnTheScreen();
-    expect(screen.getByTestId('sin-regreso')).toHaveStyle({ minWidth: accesibilidad.area_tactil_minima_dp });
+    expect(screen.getByTestId('encabezado').children).toHaveLength(1);
   });
 
   test('registro-E09 — la pantalla con encabezado sin regreso lo pone arriba del contenido', async () => {

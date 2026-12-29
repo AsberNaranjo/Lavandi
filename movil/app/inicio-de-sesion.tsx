@@ -32,7 +32,6 @@ import { useEntrada } from '../src/acceso/useEntrada';
 import { PARAMETRO_DE_QUIEN_LLEGA } from '../src/bienvenida/vista';
 import { nombreDeLaApp } from '../src/configuracion/entorno';
 import { useRegresarSiHayAnterior } from '../src/navegacion/regresar';
-import { Ambiente } from '../src/piezas/Ambiente';
 import { Boton } from '../src/piezas/Boton';
 import { BotonDeGoogle } from '../src/piezas/BotonDeGoogle';
 import { CampoDeTexto } from '../src/piezas/CampoDeTexto';
@@ -59,7 +58,7 @@ export default function InicioDeSesion() {
   const registrarse = () => router.push('/registro');
 
   return (
-    <Pantalla desplazable fondo={<Ambiente />} encabezado={{ titulo: 'Iniciar sesión', alRegresar: regresar }}>
+    <Pantalla desplazable encabezado={{ titulo: 'Iniciar sesión', alRegresar: regresar }}>
       <Logotipo />
       {quienLlega ? (
         <>

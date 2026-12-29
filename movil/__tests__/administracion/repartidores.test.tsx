@@ -615,7 +615,7 @@ describe('administracion-app-E78: los pendientes primero y las entregas del mes 
       for (const pendiente of [OTRO_PENDIENTE, PENDIENTE]) {
         const tarjeta = tarjetaDe(pendiente);
         // El borde ámbar de la tarjeta, el de atención, el mismo tono que su insignia.
-        expect(tarjeta).toHaveStyle({ borderLeftColor: color.estado.atencion });
+        expect(tarjeta).toHaveStyle({ borderColor: color.estado.atencion });
         expect(within(tarjeta).getByText(pendiente.nombre as string)).toBeOnTheScreen();
         expect(within(tarjeta).getByText('Pendiente')).toHaveStyle({ color: color.estado.atencion });
         expect(within(tarjeta).getByText('Sin plaza')).toBeOnTheScreen();

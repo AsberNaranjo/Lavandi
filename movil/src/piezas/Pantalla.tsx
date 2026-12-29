@@ -18,9 +18,10 @@
 // encabezado sigue a todo el ancho, como una barra (C-314 y C-318; openspec/changes/pedidos-de-la-lavanderia/design.md,
 // "La tableta"). En un celular no cambia nada.
 //
-// Con un fondo, como la luz de la marca o una foto, el encabezado va encima de él sin su superficie. La que llega hasta
-// arriba empieza en la orilla del teléfono: lleva un velo detrás de la hora y la batería, y su encabezado flota sobre el
-// contenido (base-E14; C-362).
+// Detrás de todo va la luz de la marca, en todas las pantallas; la que lo pide pone otra cosa, como una foto o la luz con
+// el color del estado. El encabezado va encima, sin superficie. La que llega hasta arriba empieza en la orilla del
+// teléfono: lleva un velo detrás de la hora y la batería, y su encabezado flota sobre el contenido (base-E14 y E16;
+// C-362).
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   Keyboard,
@@ -38,6 +39,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ANCHO_DE_LECTURA, usePantallaAncha } from '../tema/ancho';
 import { color, espaciado } from '../tema/theme';
+import { Ambiente } from './Ambiente';
 import { SOBRE_EL_CONTENIDO } from './BarraInferior';
 import { Encabezado } from './Encabezado';
 
@@ -60,7 +62,7 @@ interface Props {
   barra?: ReactNode;
   /** El contenido, sin márgenes ni separación: el mapa de la pantalla principal llega a las orillas. */
   alBorde?: boolean;
-  /** Lo que va detrás de todo, a pantalla completa: la luz de la marca (Ambiente) o una foto (base-E14). */
+  /** Lo que va detrás de todo, a pantalla completa, en lugar de la luz de la marca: una foto, o la luz con un tono. */
   fondo?: ReactNode;
   /** El contenido empieza en la orilla de arriba del teléfono, detrás de la hora, y el encabezado flota encima. */
   hastaArriba?: boolean;
@@ -155,7 +157,7 @@ export function Pantalla({
   columnaDeLectura = false,
   barra,
   alBorde = false,
-  fondo,
+  fondo = <Ambiente />,
   hastaArriba = false,
 }: Props) {
   const propio = useDesplazamiento(desplazable);
@@ -181,11 +183,9 @@ export function Pantalla({
 
   return (
     <SafeAreaView edges={ORILLAS.filter((orilla) => !(hastaArriba && orilla === 'top') && !(barra && orilla === 'bottom'))} style={estilos.marco} testID={testID}>
-      {fondo ? (
-        <View pointerEvents="none" style={estilos.detras}>
-          {fondo}
-        </View>
-      ) : null}
+      <View pointerEvents="none" style={estilos.detras}>
+        {fondo}
+      </View>
       <KeyboardAvoidingView behavior="padding" style={estilos.ocupa} testID="sobre-el-teclado">
         {hastaArriba ? (
           <SafeAreaView edges={['top']} pointerEvents="box-none" style={estilos.flotante}>
@@ -196,10 +196,10 @@ export function Pantalla({
               importantForAccessibility="no-hide-descendants"
               style={estilos.velo}
             />
-            {encabezado ? <Encabezado {...encabezado} sobreLaLuz /> : null}
+            {encabezado ? <Encabezado {...encabezado} /> : null}
           </SafeAreaView>
         ) : null}
-        {encabezado && !hastaArriba ? <Encabezado {...encabezado} sobreLaLuz={fondo !== undefined} /> : null}
+        {encabezado && !hastaArriba ? <Encabezado {...encabezado} /> : null}
         {desplazable ? (
           <ScrollView
             ref={refDelDesplazamiento}

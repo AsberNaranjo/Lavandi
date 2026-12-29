@@ -368,7 +368,7 @@ const estilos = StyleSheet.create({
     padding: espaciado[3],
     borderWidth: grosor.control,
     borderColor: color.estado.error,
-    borderRadius: radio.medio,
+    borderRadius: radio.mayor,
     backgroundColor: color.semantico.superficie,
   },
   division: {

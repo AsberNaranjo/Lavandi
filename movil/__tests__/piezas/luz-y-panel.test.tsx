@@ -76,7 +76,7 @@ describe('base-E14: la luz de fondo y el panel', () => {
   test('base-E14 — el encabezado sobre la luz no lleva la superficie, y el regreso va en su propia píldora con "Atrás"', async () => {
     const alRegresar = jest.fn();
     const usuario = userEvent.setup();
-    await render(<Encabezado titulo="Tu pedido" alRegresar={alRegresar} sobreLaLuz />);
+    await render(<Encabezado titulo="Tu pedido" alRegresar={alRegresar} />);
 
     expect(estiloPlano(screen.getByTestId('encabezado')).backgroundColor).toBeUndefined();
     const regresar = screen.getByRole('button', { name: 'Atrás' });
@@ -89,7 +89,7 @@ describe('base-E14: la luz de fondo y el panel', () => {
   });
 
   test('base-E14 — sin título, el encabezado lleva solo el regreso: el nombre lo dice la pantalla', async () => {
-    await render(<Encabezado alRegresar={() => {}} sobreLaLuz />);
+    await render(<Encabezado alRegresar={() => {}} />);
 
     expect(screen.queryByRole('header')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Atrás' })).toBeOnTheScreen();
