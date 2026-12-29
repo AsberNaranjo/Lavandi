@@ -537,6 +537,8 @@ describe('cercanas-E30: el pedido en curso manda y el mapa llega hasta arriba', 
       fontSize: tipografia.escala.titulo_mayor,
     });
     expect(enCurso.getByText(fraseDelEstado('recolectado') as string)).toBeOnTheScreen();
+    // El lector de pantalla también la dice.
+    expect(screen.getByRole('button', { name: new RegExp(`Recolectado. ${fraseDelEstado('recolectado')}$`) })).toBeOnTheScreen();
     expect(enCurso.queryByText('En proceso', { includeHiddenElements: true })).toBeNull();
   });
 

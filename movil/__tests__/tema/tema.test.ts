@@ -123,6 +123,19 @@ describe('ADR-0013: el texto se lee sobre el panel translúcido y sobre el botó
     }
   });
 
+  // "Tu pedido" (estados-E36): el nombre del estado, de 44, va sobre la luz de su propio color. Es texto grande: 3:1.
+  test.each(Object.entries(tema.color.pedido))(
+    'base-E16 — el nombre del estado %s, en grande, cumple sobre la luz de su color',
+    (_estado, tono) => {
+      const [centro] = luzDeFondo(tono).match(/#[0-9A-Fa-f]{8}/) ?? [];
+
+      expect(tema.tipografia.escala.despliegue_mayor).toBeGreaterThanOrEqual(24);
+      expect(contraste(tono, encima(centro as string, semantico.fondo))).toBeGreaterThanOrEqual(
+        tema.accesibilidad.contraste_minimo_texto_grande,
+      );
+    },
+  );
+
   test('ADR-0013 — el texto del botón principal cumple en los dos extremos de su degradado', () => {
     const extremos = tema.degradado.accion.match(/#[0-9A-Fa-f]{6}/g) ?? [];
 

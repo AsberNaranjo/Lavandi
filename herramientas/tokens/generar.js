@@ -183,7 +183,7 @@ const NOTAS = {
   grosor: 'Grosores de borde: control, el de campos y botones; foco, el contorno de foco visible.',
   alto: 'Altos fijos de controles. Los demás miden al menos accesibilidad.area_tactil_minima_dp.',
   elevacion: 'Sombras con la sintaxis de CSS, que React Native acepta en la propiedad boxShadow.',
-  degradado: 'Con la sintaxis de CSS, que React Native acepta en la propiedad experimental_backgroundImage.',
+  degradado: 'Con la sintaxis de CSS, que React Native acepta en la propiedad backgroundImage.',
   duracion: 'Milisegundos.',
   curva: 'Los cuatro números de Easing.bezier.',
 };

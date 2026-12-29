@@ -67,10 +67,10 @@ export default function FichaDelReporteDeSoporte() {
       ) : null}
       {reporte ? (
         <>
-          <View style={estilos.insignia}>
-            <InsigniaDelReporte estado={reporte.estado} testID="estado-del-reporte" />
-          </View>
           <View style={estilos.tarjeta}>
+            <View style={estilos.insignia}>
+              <InsigniaDelReporte estado={reporte.estado} testID="estado-del-reporte" />
+            </View>
             <Dato etiqueta={TEXTOS.llego} valor={instanteEnTexto(reporte.recibido_en)} testID="dato-llego" />
             <Dato
               etiqueta={TEXTOS.atendido}
@@ -141,6 +141,7 @@ const estilos = StyleSheet.create({
   },
   insignia: {
     flexDirection: 'row',
+    paddingTop: espaciado[4],
   },
   tarjeta: {
     paddingHorizontal: espaciado[4],

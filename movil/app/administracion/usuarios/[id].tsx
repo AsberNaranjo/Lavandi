@@ -203,8 +203,11 @@ const estilos = StyleSheet.create({
     color: color.semantico.texto_suave,
     fontSize: tipografia.escala.cuerpo,
   },
+  // El nombre con su insignia, en su tarjeta: la insignia no se lee igual sobre la luz.
   presentacion: {
     gap: espaciado[3],
+    padding: espaciado[4],
+    ...TARJETA,
   },
   // La insignia no se estira a todo lo ancho.
   insignia: {

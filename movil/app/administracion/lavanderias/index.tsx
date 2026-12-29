@@ -51,6 +51,7 @@ import { TEXTOS_DE_LA_ADMINISTRACION } from '../../../src/administracion/textos'
 import { useRegresar } from '../../../src/navegacion/regresar';
 import { Boton } from '../../../src/piezas/Boton';
 import { CampoDeTexto } from '../../../src/piezas/CampoDeTexto';
+import { Grupo } from '../../../src/piezas/Grupo';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
@@ -102,7 +103,9 @@ export default function Lavanderias() {
         {TEXTOS.invitarSocio}
       </Boton>
 
-      <CampoDeTexto nombre="buscar" etiqueta={TEXTOS.buscarPorNombre} valor={buscar} alCambiar={setBuscar} />
+      <Grupo>
+        <CampoDeTexto nombre="buscar" etiqueta={TEXTOS.buscarPorNombre} valor={buscar} alCambiar={setBuscar} />
+      </Grupo>
 
       {estado.fase === 'cargando' ? (
         <View style={estilos.cargando}>

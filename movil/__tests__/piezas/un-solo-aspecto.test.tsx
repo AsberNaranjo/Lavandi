@@ -38,6 +38,30 @@ function archivos(carpeta: string): string[] {
   );
 }
 
+// Archivos con un campo que no está escrito dentro de un Grupo ni de un Panel, y por qué no queda suelto.
+const EN_OTRA_TARJETA = [
+  // La pieza del campo está aparte en el mismo archivo, y quien la usa la pone dentro del Grupo.
+  'app/administracion/avisos/nuevo.tsx',
+  // Va dentro de la tarjeta del dato que cambia.
+  'app/administracion/comisiones.tsx',
+  'app/administracion/reembolsos.tsx',
+  'app/lavanderia/asuetos.tsx',
+  // Su contenedor lleva TARJETA: guarda el lugar de cada campo para desplazarse al que tiene error.
+  'app/pedido/direccion-nueva.tsx',
+  // Como los avisos: el nombre es una pieza aparte dentro del Grupo.
+  'app/perfil/index.tsx',
+  // Va dentro de la tarjeta del indicador o del reporte.
+  'src/administracion/descargas/PedirDescarga.tsx',
+  // Va en su propia hoja, que sube encima de la pantalla.
+  'src/administracion/rango/HojaDelRango.tsx',
+  // Cada sección del formulario lleva TARJETA.
+  'src/alta-lavanderias/FormularioDeLaLavanderia.tsx',
+  // La colonia y el municipio, que siempre van dentro de uno de los dos formularios de dirección.
+  'src/direcciones/CamposDelTerritorio.tsx',
+  // El filtro completo lleva TARJETA.
+  'src/historial/FiltroPorFecha.tsx',
+];
+
 describe('base-E16: un solo aspecto en toda la app', () => {
   beforeEach(() => {
     process.env.EXPO_PUBLIC_NOMBRE_APP = 'Nombre de prueba';
@@ -84,22 +108,25 @@ describe('base-E16: un solo aspecto en toda la app', () => {
     expect(conLaDeAntes).toEqual(['src/alta-lavanderias/FormularioDeLaLavanderia.tsx', 'src/piezas/FotoPrincipal.tsx']);
   });
 
-  test('base-E16 — ningún campo de un formulario queda suelto sobre la luz: va en un Grupo, un Panel o una tarjeta', () => {
+  test('base-E16 — ningún campo de un formulario queda suelto sobre la luz: va dentro de un Grupo o de un Panel', () => {
+    // Cada campo, por su lugar en el código: cuántos Grupo o Panel se abrieron antes que él y siguen abiertos.
+    const suelto = (codigo: string) =>
+      [...codigo.matchAll(/<(CampoDeTexto|CampoConTope|CampoDeFotos?|CampoDeLaColonia|CampoDelMunicipio|Selector|Interruptor)\b/g)].some(
+        ({ index }) => {
+          const antes = codigo.slice(0, index);
+          const abiertos = antes.match(/<(Grupo|Panel)\b/g)?.length ?? 0;
+          const cerrados = antes.match(/<\/(Grupo|Panel)>/g)?.length ?? 0;
+          return abiertos === cerrados;
+        },
+      );
     const raiz = join(__dirname, '..', '..');
     const sueltos = [...archivos(join(raiz, 'src')), ...archivos(join(raiz, 'app'))]
-      .filter((ruta) => ruta.endsWith('.tsx'))
-      .filter((ruta) => {
-        const codigo = readFileSync(ruta, 'utf8');
-        return /<(CampoDeTexto|CampoDeFoto|CampoDeFotos)\b/.test(codigo) && !/<(Grupo|Panel)\b|TARJETA/.test(codigo);
-      })
-      .map((ruta) => ruta.slice(raiz.length + 1).replace(/\\/g, '/'));
+      .filter((ruta) => ruta.endsWith('.tsx') && suelto(readFileSync(ruta, 'utf8')))
+      .map((ruta) => ruta.slice(raiz.length + 1).replace(/\\/g, '/'))
+      .sort();
 
-    // No van sueltos: están dentro de la tarjeta de quien los usa (la descarga y el territorio) o en su hoja (el rango).
-    expect(sueltos).toEqual([
-      'src/administracion/descargas/PedirDescarga.tsx',
-      'src/administracion/rango/HojaDelRango.tsx',
-      'src/direcciones/CamposDelTerritorio.tsx',
-    ]);
+    // Los que no llevan Grupo ni Panel, uno por uno, y dónde está su tarjeta. Uno nuevo hace fallar la prueba.
+    expect(sueltos).toEqual(EN_OTRA_TARJETA);
   });
 
   test('base-E16 — en Android, el interruptor encendido se distingue sobre la tarjeta blanca', async () => {

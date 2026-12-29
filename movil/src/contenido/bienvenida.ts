@@ -6,8 +6,8 @@
 // inciso B) y no han llegado (DD-081). Mientras tanto:
 // - el lema es la línea de la marca que dio EL CLIENTE para el manual de identidad: "Con seguridad y rapidez, de tu cel
 //   a tu closet" (C-77), con "puntualidad" en lugar de "rapidez" (C-99). No nombra la marca;
-// - en la bienvenida va una foto de ropa tendida de uso libre, CC0 (assets/bienvenida/fondo.jpg; su origen, en
-//   vault/marca/visual/foto-de-la-bienvenida.md), como en la muestra que aprobó Arthur (C-362);
+// - en la bienvenida va una foto de ropa tendida, CC0 según Openverse y sin verificar (assets/bienvenida/fondo.jpg; su origen,
+//   en vault/marca/visual/foto-de-la-bienvenida.md), como en la muestra que aprobó Arthur (C-362);
 // - las informativas llevan los títulos y textos de relleno de mocks/usuario/a01-informativas.html y un dibujo distinto
 //   cada una, hecho con los tokens (src/bienvenida/Dibujo.tsx; grado D, openspec/changes/bienvenida/design.md).
 // Con este contenido F-A01 no se acredita (bienvenida-E06).

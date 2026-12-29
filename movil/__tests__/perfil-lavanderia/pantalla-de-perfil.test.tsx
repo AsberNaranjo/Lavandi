@@ -247,7 +247,7 @@ describe('perfil-lavanderia-E09: la pantalla muestra el perfil', () => {
 
     expect(StyleSheet.flatten(screen.getByTestId('contenido').props.style).paddingHorizontal).toBeUndefined();
     expect(screen.getByTestId('velo', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Atrás' })).toHaveStyle({ backgroundColor: color.translucido.panel });
+    expect(screen.getByRole('button', { name: 'Atrás' })).toHaveStyle({ backgroundColor: color.semantico.superficie });
     // El nombre de la lavandería es el título: no hay otro encima de la foto.
     expect(screen.queryByRole('header', { name: 'Lavandería' })).not.toBeOnTheScreen();
     expect(StyleSheet.flatten(screen.getByTestId('bajo-las-fotos').props.style).marginTop).toBeLessThan(0);

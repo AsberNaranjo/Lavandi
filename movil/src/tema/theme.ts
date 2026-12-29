@@ -155,7 +155,7 @@ export const elevacion = {
   accion: '0 8px 24px rgba(41,120,153,.36)',
 } as const;
 
-// Con la sintaxis de CSS, que React Native acepta en la propiedad experimental_backgroundImage.
+// Con la sintaxis de CSS, que React Native acepta en la propiedad backgroundImage.
 export const degradado = {
   accion: 'linear-gradient(180deg, #2C7F9F 0%, #22698A 100%)',
 } as const;

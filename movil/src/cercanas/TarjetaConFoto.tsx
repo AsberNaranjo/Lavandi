@@ -46,6 +46,8 @@ export function TarjetaConFoto({ lavanderia, alTocar, elegida }: Propiedades) {
             <Image
               source={{ uri: url }}
               resizeMode="cover"
+              // En Android, a la medida de la tarjeta: la foto llega de hasta 1600 px y completa gasta mucha memoria.
+              resizeMethod="resize"
               onError={() => setSinCargar(url)}
               testID="foto-de-la-tarjeta"
               style={estilos.foto}

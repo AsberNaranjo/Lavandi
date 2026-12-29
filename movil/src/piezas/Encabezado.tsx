@@ -1,6 +1,6 @@
-// El encabezado de una pantalla: el botón "‹ Atrás" en su propia píldora translúcida y el título, sobre la luz de fondo o
+// El encabezado de una pantalla: el botón "‹ Atrás" en su propia píldora blanca y el título, sobre la luz de fondo o
 // una foto, sin franja blanca (base-E14 y E16; C-362). Sin título cuando el nombre lo dice la pantalla. Colores y medidas
-// de theme.ts (ADR-0013); el botón tiene el área táctil mínima. Sin a dónde regresar (el inicio de sesión abierto como
+// de theme.ts (ADR-0013); el botón tiene el área táctil mínima y es opaco: donde flota, el contenido pasa por debajo. Sin a dónde regresar (el inicio de sesión abierto como
 // primera pantalla, C-237) no hay botón, y el título empieza en el margen.
 //
 // El botón dice la palabra además de la flecha, y el lector de pantalla dice lo mismo que se ve: "Atrás" (M16 de la
@@ -69,7 +69,7 @@ const estilos = StyleSheet.create({
     borderRadius: radio.pildora,
     borderWidth: grosor.control,
     borderColor: color.translucido.borde,
-    backgroundColor: color.translucido.panel,
+    backgroundColor: color.semantico.superficie,
     boxShadow: elevacion[2],
   },
   contenidoDelRegreso: {

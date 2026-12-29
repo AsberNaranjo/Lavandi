@@ -180,8 +180,9 @@ const estilos = StyleSheet.create({
     color: color.semantico.texto,
     fontSize: tipografia.escala.cuerpo,
   },
+  // Va sobre la luz, sin tarjeta: el azul oscuro es el que se lee ahí (base-E16).
   elegidas: {
-    color: color.semantico.accion,
+    color: color.semantico.accion_hover,
     fontSize: tipografia.escala.menor,
   },
   flecha: {

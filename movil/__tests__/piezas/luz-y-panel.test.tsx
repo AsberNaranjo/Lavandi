@@ -1,4 +1,4 @@
-// Spec: openspec/changes/base-tecnica/specs/base-tecnica/spec.md, escenarios base-E14 y base-E15 (C-362; ADR-0013, adenda
+// Spec: openspec/changes/base-tecnica/specs/base/spec.md, escenarios base-E14 y base-E15 (C-362; ADR-0013, adenda
 // del 2026-12-29): la luz de fondo, el panel translúcido, el regreso sobre una foto, el botón principal con relieve y la
 // barra inferior que flota. Cada color y cada medida sale de theme.ts: las pruebas comparan contra el tema.
 import { render, screen, userEvent, within } from '@testing-library/react-native';
@@ -12,6 +12,7 @@ import { CampoDeTexto } from '../../src/piezas/CampoDeTexto';
 import { Encabezado } from '../../src/piezas/Encabezado';
 import { Panel } from '../../src/piezas/Panel';
 import { Pantalla } from '../../src/piezas/Pantalla';
+import { letra } from '../../src/tema/letra';
 import { tema } from '../../src/tema/theme';
 
 jest.setTimeout(60_000);
@@ -80,7 +81,8 @@ describe('base-E14: la luz de fondo y el panel', () => {
 
     expect(estiloPlano(screen.getByTestId('encabezado')).backgroundColor).toBeUndefined();
     const regresar = screen.getByRole('button', { name: 'Atrás' });
-    expect(regresar).toHaveStyle({ backgroundColor: color.translucido.panel, borderRadius: radio.pildora });
+    // Opaca: donde flota sobre el contenido, lo que pasa por debajo no se le encima a la palabra.
+    expect(regresar).toHaveStyle({ backgroundColor: color.semantico.superficie, borderRadius: radio.pildora });
     expect(estiloPlano(regresar).minHeight).toBeGreaterThanOrEqual(accesibilidad.area_tactil_minima_dp);
     expect(screen.getByText('Atrás', OCULTOS)).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Tu pedido' })).toBeOnTheScreen();
@@ -150,6 +152,9 @@ describe('base-E15: la barra inferior flota sobre el contenido', () => {
     });
     expect(screen.getByTestId('marca-inicio', OCULTOS)).toHaveStyle({ backgroundColor: color.semantico.ilustracion_fondo });
     expect(estiloPlano(screen.getByTestId('marca-pedidos', OCULTOS)).backgroundColor).toBeUndefined();
+    // La elegida también se distingue por su color y su letra fuerte.
+    expect(screen.getByText('Inicio')).toHaveStyle({ color: color.semantico.accion_hover, ...letra('cuerpo', 'fuerte') });
+    expect(screen.getByText('Pedidos')).toHaveStyle({ color: color.semantico.texto_suave, ...letra('cuerpo', 'regular') });
     for (const nombre of ['Inicio', 'Mis pedidos', 'Ayuda', 'Mi perfil']) {
       expect(estiloPlano(screen.getByRole('link', { name: nombre })).minHeight).toBeGreaterThanOrEqual(
         accesibilidad.area_tactil_minima_dp,
@@ -161,6 +166,14 @@ describe('base-E15: la barra inferior flota sobre el contenido', () => {
     await abrir('inicio');
 
     expect(estiloPlano(screen.getByTestId('contenido')).paddingBottom).toBeGreaterThan(espaciado[5]);
+  });
+
+  test('base-E15 — el contenido se desvanece detrás de la barra, hasta el color del fondo', async () => {
+    await abrir('inicio');
+
+    const desvanecido = estiloPlano(screen.getByTestId('desvanecido', OCULTOS)).backgroundImage as unknown as string;
+    expect(desvanecido).toContain(`${color.semantico.fondo}00 0%`);
+    expect(desvanecido).toContain(`${color.semantico.fondo} 60%`);
   });
 
   test('base-E15 — en una pantalla de adentro, como "Tu pedido", la elegida sí abre su pantalla', async () => {

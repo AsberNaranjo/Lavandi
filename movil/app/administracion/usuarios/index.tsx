@@ -43,6 +43,7 @@ import { useListaDeUsuarios } from '../../../src/administracion/usuarios/useList
 import { useRegresar } from '../../../src/navegacion/regresar';
 import { Boton } from '../../../src/piezas/Boton';
 import { CampoDeTexto } from '../../../src/piezas/CampoDeTexto';
+import { Grupo } from '../../../src/piezas/Grupo';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
@@ -76,7 +77,9 @@ export default function Usuarios() {
 
   return (
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.titulo, alRegresar: regresar }}>
-      <CampoDeTexto nombre="buscar" etiqueta={TEXTOS.buscar} valor={buscar} alCambiar={alBuscar} />
+      <Grupo>
+        <CampoDeTexto nombre="buscar" etiqueta={TEXTOS.buscar} valor={buscar} alCambiar={alBuscar} />
+      </Grupo>
       <View style={estilos.filtro} testID="activos-de-un-periodo">
         <Text style={[estilos.suave, letra('cuerpo', 'semifuerte')]}>{TEXTOS.usaronLaApp}</Text>
         <Pestanas

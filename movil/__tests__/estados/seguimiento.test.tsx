@@ -18,6 +18,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { MENSAJES } from '../../src/acceso/mensajes';
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
 import { cuandoEnLaPlaza } from '../../src/estados/seguimiento';
+import { luzDeFondo } from '../../src/piezas/Ambiente';
 import { colorDelEstado } from '../../src/piezas/InsigniaDeEstado';
 import { color, tipografia } from '../../src/tema/theme';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
@@ -526,7 +527,7 @@ describe('estados-E36: el estado se lee de lejos', () => {
 
     expect(screen.queryByTestId('estado-actual')).not.toBeOnTheScreen();
     const luz = screen.getByTestId('luz', { includeHiddenElements: true });
-    expect(StyleSheet.flatten(luz.props.style).backgroundImage).toContain(color.semantico.ilustracion_fondo);
+    expect(StyleSheet.flatten(luz.props.style).backgroundImage).toBe(luzDeFondo());
   });
 
   test('estados-E36 — el detalle va en su panel, y la barra inferior dice Pedidos y abre "Mis pedidos"', async () => {

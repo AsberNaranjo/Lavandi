@@ -18,7 +18,7 @@ export function PedidoEnCurso({ pedido, alTocar }: { pedido: PedidoDelHistorial;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={pedidoParaLeer(pedido)}
+      accessibilityLabel={[pedidoParaLeer(pedido), frase].filter(Boolean).join('. ')}
       onPress={alTocar}
       testID={`en-curso-${idPublico}`}
       style={({ pressed }) => [estilos.tarjeta, pressed ? estilos.presionada : null]}

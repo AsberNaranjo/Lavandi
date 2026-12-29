@@ -44,6 +44,7 @@ import {
 import { promedioEnTexto } from '../../../src/historial-lavanderia/textos';
 import { useRegresar } from '../../../src/navegacion/regresar';
 import { Boton } from '../../../src/piezas/Boton';
+import { Grupo } from '../../../src/piezas/Grupo';
 import { MensajeDeError } from '../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../src/piezas/Pantalla';
 import { Parrafo } from '../../../src/piezas/Parrafo';
@@ -114,18 +115,20 @@ export default function FichaDelRepartidorEnLaAdministracion() {
           </View>
           {repartidor.transiciones.includes('dar_de_alta') ? (
             <>
-              <Selector
-                nombre="plaza"
-                etiqueta={TEXTOS.plazaParaElAlta}
-                valor={plazaElegida ?? ''}
-                marcador={TEXTOS.eligeLaPlaza}
-                etiquetaDeLaBusqueda={TEXTOS.buscarPlaza}
-                opciones={(ficha.plazas.datos ?? []).map(({ nombre }) => ({ clave: nombre, texto: nombre }))}
-                elegida={plazaElegida}
-                alElegir={({ clave }) => setPlazaElegida(clave)}
-                error={ficha.errorDeLaPlaza}
-                deshabilitado={ficha.plazas.datos === null || ficha.enviando !== null}
-              />
+              <Grupo>
+                <Selector
+                  nombre="plaza"
+                  etiqueta={TEXTOS.plazaParaElAlta}
+                  valor={plazaElegida ?? ''}
+                  marcador={TEXTOS.eligeLaPlaza}
+                  etiquetaDeLaBusqueda={TEXTOS.buscarPlaza}
+                  opciones={(ficha.plazas.datos ?? []).map(({ nombre }) => ({ clave: nombre, texto: nombre }))}
+                  elegida={plazaElegida}
+                  alElegir={({ clave }) => setPlazaElegida(clave)}
+                  error={ficha.errorDeLaPlaza}
+                  deshabilitado={ficha.plazas.datos === null || ficha.enviando !== null}
+                />
+              </Grupo>
               {ficha.plazas.falla ? (
                 <>
                   <MensajeDeError texto={mensajeDeLosRepartidores(ficha.plazas.falla)} />
@@ -285,6 +288,8 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: espaciado[4],
+    padding: espaciado[4],
+    ...TARJETA,
   },
   presentacion: {
     flex: 1,
