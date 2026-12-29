@@ -356,7 +356,7 @@ provisional de DD-053.
 - **Y** solo la administración, con su token, abre la ruta (administracion-app-E06 y E07)
 
 Cita: A → `NSV-2026-001-v8.pdf:19:ANEXO A, Sección A.3` (Módulo D #1, "Alta, baja, suspensión y edición de socios."); C
-→ C-256 (las lavanderías se unen desde la administración); C → hallazgo A7 de la auditoría del 2026-12-07; D →
+→ C-256 (las lavanderías se unen desde la administración) y C-354 (también desde el registro de la app); C → hallazgo A7 de la auditoría del 2026-12-07; D →
 ADR-0022, decisión 9 (una sola clase para el panel y la API); D → `openspec/changes/alta-de-lavanderias/design.md`,
 «La invitación del socio»
 

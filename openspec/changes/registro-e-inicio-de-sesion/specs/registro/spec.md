@@ -312,18 +312,22 @@ Cita: A → `NSV-2026-001-v8.pdf:10:Cláusula X` (medidas de seguridad técnicas
 ### Requirement: Límite por dirección de internet
 
 El servidor DEBE (MUST) limitar también por dirección de internet, lleve el correo que lleve cada intento: los intentos
-por minuto del inicio de sesión, de la recuperación y de los tres registros, y las cuentas nuevas por hora entre los tres
-registros. Los límites viven en configuración.
+por minuto del inicio de sesión, de la recuperación y de los registros, y las cuentas nuevas por hora entre todos los
+registros: los tres públicos y el de los repartidores que registra una lavandería. En IPv6 cuenta la red de la conexión
+(/64) y no cada una de sus direcciones. Los límites viven en configuración.
 
 Cita: A → `NSV-2026-001-v8.pdf:10:Cláusula X` (medidas de seguridad técnicas razonables) · D → ADR-0018, adenda del
 2026-12-28 · C → C-355
+
+El ANEXO A no nombra esta medida: es una decisión técnica, pedida en C-355.
 
 #### Scenario: registro-E39 — Cambiar de correo no esquiva el límite
 
 - **DADO** el límite configurado de intentos por minuto y de cuentas nuevas por hora de una dirección
 - **CUANDO** desde esa dirección llega un intento más que el límite, con otro correo cada vez
 - **ENTONCES** el servidor responde que hay demasiados intentos, y pasado el minuto los vuelve a aceptar
-- **Y** al llegar al tope de cuentas nuevas, los tres registros lo dicen y no crean otra hasta que pase la hora
+- **Y** al llegar al tope de cuentas nuevas, los registros lo dicen y no crean otra hasta que pase la hora
+- **Y** ningún correo, escrito como sea, reinicia el contador de la dirección
 - **Y** un registro con datos que no valen no gasta el tope de cuentas, quien ya tiene cuenta sigue entrando y otra
   dirección no se ve afectada
 
@@ -336,13 +340,18 @@ servicio externo. Las contraseñas que ya existen siguen sirviendo.
 Cita: A → `NSV-2026-001-v8.pdf:10:Cláusula X` (medidas de seguridad técnicas razonables) · D → ADR-0018, adenda del
 2026-12-28 · C → C-355
 
+El ANEXO A no nombra esta medida: es una decisión técnica, pedida en C-355.
+
 #### Scenario: registro-E40 — Una contraseña fácil se rechaza
 
 - **DADO** una persona que crea su contraseña
 - **CUANDO** escribe una de las más usadas, una de caracteres repetidos o seguidos, o una que solo es una palabra común,
-  la marca, su nombre o su correo, con o sin números
+  la marca, su correo o, en los registros, su nombre, con o sin números y signos
 - **ENTONCES** el servidor la rechaza con "Esa contraseña es muy fácil de adivinar. Elige otra." junto al campo
 - **Y** una frase o una combinación que solo contiene una de esas palabras se acepta
+
+En la recuperación no se compara el nombre: contestar distinto según el nombre de la cuenta, sin haber validado el enlace,
+le diría a cualquiera cómo se llama la persona.
 
 ### Requirement: Enlaces a los documentos legales en el registro
 

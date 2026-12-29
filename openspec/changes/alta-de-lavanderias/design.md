@@ -230,7 +230,8 @@ Adenda del 2026-12-28 (C-354, que cambia C-256). Decisiones técnicas grado D:
 
 Adenda del 2026-12-15, con el hallazgo A7 de la auditoría del 2026-12-07: en producción nadie podía tener la cuenta de
 un socio lavandería, porque el alta de cuentas solo creaba usuarios y el panel no creaba socios. C-256 dice que las
-lavanderías se unen desde la administración, no desde el registro de la app, y pregunta "como abriran sesion, se les
+lavanderías se unen desde la administración, no desde el registro de la app (C-354 lo cambió el 2026-12-28: también desde el
+registro), y pregunta "como abriran sesion, se les
 dara una cuenta o como sera?".
 
 **Implementación provisional, recomendación de Claude; DD-053 sigue abierta.** Son decisiones técnicas grado D de esta
@@ -256,8 +257,8 @@ spec, no del contrato ni del cliente:
    su validación (`validar()`) y su alta (`invitar()`); el permiso lo da el componente de autorización
    (`Autorizacion::puedeInvitarSociosLavanderia()`): solo la administración.
 
-Si DD-053 decide otra entrada (por ejemplo, que la lavandería se registre sola desde la entrada de la app, o que la
-administración capture la lavandería completa), cambian E04 y E32 a E35; el registro del Módulo B (E01 a E03) no cambia.
+Desde el 2026-12-28 la lavandería también se registra sola desde la entrada de la app (C-354; E40 y E41). Si DD-053 decide
+otra entrada, cambian E04, E32 a E35, E40 y E41; el registro del Módulo B (E01 a E03) no cambia.
 
 ## La suspensión y la baja de un socio
 

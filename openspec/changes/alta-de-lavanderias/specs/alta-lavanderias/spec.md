@@ -34,8 +34,8 @@ Criterio: A43-6
 - **ENTONCES** la app la lleva a su módulo por su rol y, mientras la cuenta no tenga lavandería, al registro de la
   lavandería (E03)
 
-C-354 cambia C-256: la lavandería también se une desde el registro de la app. DD-053 sigue abierta hasta que Nadir lo
-confirme.
+C-354 cambia C-256: la lavandería también se une desde el registro de la app. Es una lectura
+provisional: DD-053 sigue abierta hasta que Nadir lo confirme, y si decide otra entrada cambian E04, E32 a E35, E40 y E41.
 
 ### Requirement: El socio lavandería crea su cuenta desde la app
 El registro de la app DEBE (MUST) ofrecer "Unir mi lavandería": crea la cuenta con el rol de socio lavandería y abre su

@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\Route;
  */
 
 // Públicas: las que abren una sesión (registro-e-inicio-de-sesion).
-// Las tres con su límite de intentos, como el inicio de sesión (B8 de la auditoría del 2026-12-07; C-263).
+// Todas con su límite de intentos, como el inicio de sesión (B8 de la auditoría del 2026-12-07; C-263).
 Route::post('registro', RegistroController::class)
     ->middleware(['throttle:registro', 'throttle:registros-por-direccion'])
     ->name('registro');
@@ -223,7 +223,7 @@ Route::middleware(['auth:sanctum', 'autorizar:lavanderia'])->prefix('socio')->gr
         ->name('socio.lavanderias.repartidores.lista');
     Route::post('lavanderias/{lavanderia}/repartidores', [RepartidoresDeLaLavanderiaController::class, 'registrar'])
         ->whereUlid('lavanderia')
-        ->middleware('throttle:repartidores-de-la-lavanderia')
+        ->middleware(['throttle:repartidores-de-la-lavanderia', 'throttle:registros-por-direccion'])
         ->name('socio.lavanderias.repartidores.registrar');
 });
 

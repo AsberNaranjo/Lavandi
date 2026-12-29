@@ -29,11 +29,12 @@ return [
 
     /*
      * Los límites por dirección de internet, lleve el correo que lleve cada intento (registro-E39; ADR-0018, adenda del
-     * 2026-12-28): los intentos por minuto del inicio de sesión, de la recuperación y de los tres registros, y las
-     * cuentas nuevas por hora entre los tres registros. Son holgados a propósito: las compañías de celular y las
-     * plazas con Wi-Fi sacan a muchas personas por una misma dirección. Si el servidor queda detrás de un proxy, ese
-     * proxy se declara de confianza (trustProxies) al desplegar; si no, todas las personas cuentan como una sola
-     * dirección (openspec/changes/publicacion/design.md).
+     * 2026-12-28): los intentos por minuto del inicio de sesión, de la recuperación y de los registros, y las cuentas
+     * nuevas por hora entre todos los registros, también el de los repartidores que registra una lavandería. En IPv6
+     * cuenta la red /64 de la conexión. Son holgados a propósito: muchas personas pueden salir por una misma dirección,
+     * como en un Wi-Fi compartido. Si el servidor queda detrás de un proxy, ese proxy se declara de confianza
+     * (trustProxies) al desplegar; si no, todas las personas cuentan como una sola dirección
+     * (openspec/changes/publicacion/design.md).
      */
     'intentos_por_direccion_por_minuto' => (int) (env('ACCESO_INTENTOS_POR_DIRECCION_POR_MINUTO') ?: 30),
     'cuentas_nuevas_por_direccion_por_hora' => (int) (env('ACCESO_CUENTAS_NUEVAS_POR_DIRECCION_POR_HORA') ?: 20),

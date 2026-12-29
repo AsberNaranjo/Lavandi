@@ -100,6 +100,45 @@ class LimitePorDireccionTest extends TestCase
         $this->registrar('/api/registro', 'cuatro@ejemplo.com')->assertCreated();
     }
 
+    #[TestDox('registro-E39: un correo escrito para coincidir con la llave de otro contador no le acorta la hora')]
+    public function test_registro_e39_un_correo_no_puede_tocar_el_contador_de_la_direccion(): void
+    {
+        // Laravel junta el nombre del límite con su llave, sin separarlos: sin un prefijo propio, "registro" con este
+        // correo es la misma llave que "registros-por-direccion" con la dirección, y la hora se vuelve un minuto.
+        for ($vuelta = 1; $vuelta <= 3; $vuelta++) {
+            $this->mandar('/api/registro', ['correo' => 's-por-direccioncuentas', 'password' => 'corta']);
+            foreach (range(1, self::CUENTAS) as $cuenta) {
+                $this->registrar('/api/registro', "vuelta{$vuelta}-{$cuenta}@ejemplo.com");
+            }
+            $this->travel(61)->seconds();
+        }
+
+        $this->assertSame(self::CUENTAS, Usuario::count());
+    }
+
+    #[TestDox('registro-E39: en IPv6 cuenta la red de la conexión y no cada una de sus direcciones; otra red no se frena')]
+    public function test_registro_e39_en_ipv6_cuenta_la_red_de_la_conexion(): void
+    {
+        $datos = fn (int $n): array => ['correo' => "persona{$n}@ejemplo.com", 'password' => 'corta'];
+        for ($intento = 1; $intento <= self::INTENTOS; $intento++) {
+            $this->mandar('/api/registro', $datos($intento), "2001:db8:1:1::{$intento}")->assertUnprocessable();
+        }
+
+        $this->mandar('/api/registro', $datos(90), '2001:db8:1:1:ffff::9')->assertTooManyRequests();
+        $this->mandar('/api/registro', $datos(91), '2001:db8:1:2::1')->assertUnprocessable();
+    }
+
+    #[TestDox('registro-E39: dos direcciones IPv4 escritas como IPv6 siguen siendo dos direcciones')]
+    public function test_registro_e39_dos_ipv4_escritas_como_ipv6_son_dos_direcciones(): void
+    {
+        for ($intento = 1; $intento <= self::INTENTOS; $intento++) {
+            $this->mandar('/api/registro', ['correo' => "persona{$intento}@ejemplo.com", 'password' => 'corta'], '::ffff:10.0.0.1');
+        }
+
+        $this->mandar('/api/registro', ['correo' => 'otra@ejemplo.com', 'password' => 'corta'], '10.0.0.1')->assertTooManyRequests();
+        $this->mandar('/api/registro', ['correo' => 'otra@ejemplo.com', 'password' => 'corta'], '::ffff:10.0.0.2')->assertUnprocessable();
+    }
+
     #[TestDox('registro-E39: un registro con datos que no valen no gasta el tope de cuentas nuevas')]
     public function test_registro_e39_un_registro_que_no_vale_no_gasta_el_tope_de_cuentas(): void
     {

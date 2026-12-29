@@ -121,7 +121,7 @@ class AppServiceProvider extends ServiceProvider
             self::correoYDireccion($request),
         ));
         RateLimiter::for('sesion-con-google', fn (Request $request): Limit => self::limiteDeIntentos(
-            (string) $request->ip(),
+            '|direccion|'.self::direccion($request),
         ));
 
         // Las señas sugeridas para la dirección nueva, por cuenta (C-291; direcciones-E25): cada consulta puede ir a un
@@ -200,7 +200,7 @@ class AppServiceProvider extends ServiceProvider
     public static function limitePorDireccion(Request $request): Limit
     {
         return self::demasiadosIntentos(
-            Limit::perMinute((int) config('acceso.intentos_por_direccion_por_minuto'))->by('direccion|'.$request->ip()),
+            Limit::perMinute((int) config('acceso.intentos_por_direccion_por_minuto'))->by('|direccion|'.self::direccion($request)),
         );
     }
 
@@ -210,7 +210,7 @@ class AppServiceProvider extends ServiceProvider
     private static function limiteDeCuentasNuevas(Request $request): Limit
     {
         return Limit::perHour((int) config('acceso.cuentas_nuevas_por_direccion_por_hora'))
-            ->by('cuentas|'.$request->ip())
+            ->by('|cuentas|'.self::direccion($request))
             ->after(fn (Response $respuesta): bool => $respuesta->getStatusCode() === Response::HTTP_CREATED)
             ->response(fn (Request $request, array $encabezados) => response()->json(
                 ['message' => 'Se crearon muchas cuentas desde esta conexión. Intenta más tarde.'],
@@ -229,8 +229,34 @@ class AppServiceProvider extends ServiceProvider
             ));
     }
 
-    private static function correoYDireccion(Request $request): string
+    /**
+     * La llave de un intento, por su correo y su dirección. Las llaves de estos límites empiezan con "|" y su nombre porque
+     * Laravel las junta con el nombre del límite sin separarlos: sin eso, un correo escrito a propósito coincide con la
+     * llave de otro contador y lo reinicia (registro-E39).
+     */
+    public static function correoYDireccion(Request $request): string
     {
-        return Usuario::normalizarCorreo(is_string($correo = $request->input('correo')) ? $correo : '').'|'.$request->ip();
+        $correo = is_string($correo = $request->input('correo')) ? $correo : '';
+
+        return '|correo|'.Usuario::normalizarCorreo($correo).'|'.self::direccion($request);
+    }
+
+    /**
+     * La dirección de internet de la conexión. En IPv6 es su red /64: una sola conexión recibe la red entera y puede
+     * cambiar de dirección en cada intento. Una IPv4 escrita como IPv6 (::ffff:10.0.0.1) cuenta como IPv4.
+     */
+    private static function direccion(Request $request): string
+    {
+        $binaria = inet_pton((string) $request->ip());
+
+        if ($binaria === false || strlen($binaria) === 4) {
+            return (string) $request->ip();
+        }
+
+        if (str_starts_with($binaria, str_repeat("\0", 10)."\xff\xff")) {
+            return (string) inet_ntop(substr($binaria, 12));
+        }
+
+        return inet_ntop(substr($binaria, 0, 8).str_repeat("\0", 8)).'/64';
     }
 }

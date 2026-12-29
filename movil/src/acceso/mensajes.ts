@@ -6,8 +6,7 @@ import type { Falla } from './api';
 export const MENSAJES = {
   sinConexion: 'No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.',
   servidor: 'Algo salió mal. Intenta de nuevo.',
-  // ADR-0018 y registro-E39: unos límites son por minuto y el de cuentas nuevas, por hora. El texto no dice cuánto
-  // esperar, porque los números viven en la configuración del servidor.
+  // Solo si el servidor no dijo cuál límite se pasó: el suyo dice si hay que esperar un minuto o más (registro-E39).
   demasiadosIntentos: 'Demasiados intentos. Espera un poco e intenta de nuevo.',
   credenciales: 'El correo o la contraseña no son válidos.',
   google: 'No se pudo entrar con Google. Intenta de nuevo.',
@@ -34,7 +33,7 @@ export function mensajeGeneral(falla: Falla, camposVisibles: readonly string[] =
     case 'sin-sesion':
       return falla.mensaje || MENSAJES.credenciales;
     case 'demasiados-intentos':
-      return MENSAJES.demasiadosIntentos;
+      return falla.mensaje || MENSAJES.demasiadosIntentos;
     case 'sin-conexion':
       return MENSAJES.sinConexion;
     case 'servidor':
