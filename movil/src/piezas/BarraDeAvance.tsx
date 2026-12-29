@@ -40,7 +40,10 @@ export function BarraDeAvance({
                 {situacion === 'cumplido' ? '✓' : ' '}
               </Text>
               <Text
-                numberOfLines={2}
+                // En una línea: si no cabe, la letra se ajusta; "Recolectado" en negritas se partía a media palabra.
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
                 style={[
                   estilos.nombreDelTramo,
                   situacion === 'actual' ? letra('cuerpo', 'fuerte') : letra('cuerpo', 'regular'),

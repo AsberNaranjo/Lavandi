@@ -71,7 +71,7 @@ export function MosaicoDeSecciones({ grupos, renglones, alAbrir }: Propiedades) 
                   />
                 ))}
                 {/* Con un número impar, la última va sola en su columna, de media anchura. */}
-                {par.length === 1 ? <View style={estilos.tarjeta} /> : null}
+                {par.length === 1 ? <View style={[estilos.tarjeta, estilos.hueco]} testID="hueco" /> : null}
               </View>
             ))}
           </View>
@@ -142,6 +142,11 @@ const estilos = StyleSheet.create({
     flexShrink: 1,
     flexBasis: 0,
     minWidth: 0,
+  },
+  // Lo mismo que ocupan los márgenes y el borde de una tarjeta: sin esto, la que va sola sale más ancha que su columna.
+  hueco: {
+    paddingLeft: espaciado[4] + TARJETA.borderWidth,
+    paddingRight: espaciado[2] + TARJETA.borderWidth,
   },
   conBorde: {
     flexDirection: 'row',

@@ -111,10 +111,15 @@ export default function Inicio() {
         )}
       </View>
       <View style={estilos.hoja} testID="hoja-de-inicio">
-        <View style={estilos.desvanecido} pointerEvents="none" />
-        <View style={estilos.fondoDeLaHoja} pointerEvents="none">
-          <Ambiente />
-        </View>
+        {/* Solo tapa al mapa: sin él, la luz de la pantalla ya está debajo y dos luces encimadas dejan un corte. */}
+        {punto ? (
+          <>
+            <View style={estilos.desvanecido} pointerEvents="none" />
+            <View style={estilos.fondoDeLaHoja} pointerEvents="none">
+              <Ambiente />
+            </View>
+          </>
+        ) : null}
         <ScrollView testID="hoja" contentContainerStyle={estilos.contenido}>
           {enCurso.length > 0 ? (
             <PedidoEnCurso

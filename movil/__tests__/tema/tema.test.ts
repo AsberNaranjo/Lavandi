@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } 
 import os from 'node:os';
 import path from 'node:path';
 
+import { luzDeFondo } from '../../src/piezas/Ambiente';
 import { tema } from '../../src/tema/theme';
 
 const RAIZ = path.resolve(__dirname, '..', '..');
@@ -98,6 +99,28 @@ describe('ADR-0013: el texto se lee sobre el panel translúcido y sobre el botó
     const panel = encima(tema.color.translucido.panel, NEGRO);
 
     expect(contraste(tono, panel)).toBeGreaterThanOrEqual(tema.accesibilidad.contraste_minimo_texto_normal);
+  });
+
+  // Los enlaces y el nombre del módulo usan accion_hover: accion es para rellenos y para texto sobre una tarjeta.
+  test.each([
+    ['texto', semantico.texto],
+    ['texto_suave', semantico.texto_suave],
+    ['accion_hover', semantico.accion_hover],
+    ['error', tema.color.estado.error],
+    ['exito', tema.color.estado.exito],
+    ['atencion', tema.color.estado.atencion],
+  ])('base-E16 — %s cumple sobre el centro de cada mancha de la luz de fondo', (_nombre, tono) => {
+    // En la luz con tono, solo se lee encima el texto común; el estado va en letra muy grande.
+    const comunes: string[] = [semantico.texto, semantico.texto_suave, semantico.accion_hover];
+    const luces = [luzDeFondo(), ...(comunes.includes(tono) ? Object.values(tema.color.pedido).map((estado) => luzDeFondo(estado)) : [])];
+    const manchas = luces.flatMap((luz) => luz.match(/#[0-9A-Fa-f]{8} 0%/g) ?? []).map((mancha) => mancha.slice(0, 9));
+
+    expect(manchas.length).toBeGreaterThanOrEqual(2);
+    for (const mancha of manchas) {
+      expect(contraste(tono, encima(mancha, semantico.fondo))).toBeGreaterThanOrEqual(
+        tema.accesibilidad.contraste_minimo_texto_normal,
+      );
+    }
   });
 
   test('ADR-0013 — el texto del botón principal cumple en los dos extremos de su degradado', () => {

@@ -201,6 +201,8 @@ Es aspecto: no agrega funciones.
 - **CUANDO** se dibuja
 - **ENTONCES** detrás lleva la luz de fondo, salvo la que pone una foto o el color del estado en su lugar
 - **Y** sus tarjetas salen de un solo estilo: translúcidas, de esquinas amplias, con sombra suave y sin contorno gris
+- **Y** los campos de un formulario van dentro de una tarjeta, no sueltos sobre la luz
+- **Y** todo texto que cae sobre la luz, también el de los enlaces, cumple 4.5:1 en su punto más intenso
 - **Y** la primera pantalla de la lavandería y la del repartidor abren con el logotipo oficial, el nombre del módulo y su
   título, que es el único encabezado
 - **Y** los accesos de esas dos van en una sola línea; con la letra del teléfono en grande, de dos en dos

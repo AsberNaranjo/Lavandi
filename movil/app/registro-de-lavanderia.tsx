@@ -16,6 +16,7 @@ import { Boton } from '../src/piezas/Boton';
 import { CampoDeTexto } from '../src/piezas/CampoDeTexto';
 import { Enlace } from '../src/piezas/Enlace';
 import { FallaConReintento } from '../src/piezas/FallaConReintento';
+import { Panel } from '../src/piezas/Panel';
 import { Pantalla } from '../src/piezas/Pantalla';
 import { Presentacion } from '../src/piezas/Presentacion';
 import { EnlacesLegales } from '../src/textos-legales/EnlacesLegales';
@@ -35,35 +36,37 @@ export default function RegistroDeLavanderia() {
     <Pantalla desplazable encabezado={{ titulo: TEXTOS.crearCuenta, alRegresar: regresar }}>
       <EleccionDeRegistro elegida="unir" />
       <Presentacion titulo={TEXTOS.uneTuLavanderia} texto={TEXTOS.queSigueAlUnirla} alineacion="inicio" />
-      <CampoDeTexto
-        nombre="nombre"
-        etiqueta={TEXTOS.nombre}
-        tipo="nombre"
-        valor={nombre}
-        alCambiar={setNombre}
-        error={errorDe('nombre')}
-      />
-      <CampoDeTexto
-        nombre="correo"
-        etiqueta="Correo electrónico"
-        tipo="correo"
-        valor={correo}
-        alCambiar={setCorreo}
-        error={errorDe('correo')}
-      />
-      <CampoDeTexto
-        nombre="password"
-        etiqueta="Contraseña"
-        tipo="contrasena-nueva"
-        valor={password}
-        alCambiar={setPassword}
-        error={errorDe('password')}
-      />
-      <EnlacesLegales enLinea />
-      <FallaConReintento texto={errorGeneral} alReintentar={sinConexion ? enviar : undefined} />
-      <Boton ocupado={enviando} onPress={enviar}>
-        {TEXTOS.crearCuentaYSeguir}
-      </Boton>
+      <Panel>
+        <CampoDeTexto
+          nombre="nombre"
+          etiqueta={TEXTOS.nombre}
+          tipo="nombre"
+          valor={nombre}
+          alCambiar={setNombre}
+          error={errorDe('nombre')}
+        />
+        <CampoDeTexto
+          nombre="correo"
+          etiqueta="Correo electrónico"
+          tipo="correo"
+          valor={correo}
+          alCambiar={setCorreo}
+          error={errorDe('correo')}
+        />
+        <CampoDeTexto
+          nombre="password"
+          etiqueta="Contraseña"
+          tipo="contrasena-nueva"
+          valor={password}
+          alCambiar={setPassword}
+          error={errorDe('password')}
+        />
+        <EnlacesLegales enLinea />
+        <FallaConReintento texto={errorGeneral} alReintentar={sinConexion ? enviar : undefined} />
+        <Boton ocupado={enviando} onPress={enviar}>
+          {TEXTOS.crearCuentaYSeguir}
+        </Boton>
+      </Panel>
       <Enlace pregunta="¿Ya tienes cuenta?" texto="Inicia sesión" alinear="centro" alTocar={regresar} />
     </Pantalla>
   );

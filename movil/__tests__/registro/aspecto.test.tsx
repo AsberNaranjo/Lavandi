@@ -201,7 +201,7 @@ describe('registro-E04 (tarea 2.3): el registro con el aspecto de la Propuesta 0
     expect(screen.queryByText(/Google/)).not.toBeOnTheScreen();
   });
 
-  test('registro-E04 — el enlace de abajo, centrado: la pregunta en el color del texto e "Inicia sesión" en el de acción', async () => {
+  test('registro-E04 — el enlace de abajo, centrado: la pregunta en el color del texto e "Inicia sesión" en el de los enlaces', async () => {
     await abrir('/registro');
 
     const enlace = await screen.findByRole('link', { name: '¿Ya tienes cuenta? Inicia sesión' });
@@ -210,7 +210,7 @@ describe('registro-E04 (tarea 2.3): el registro con el aspecto de la Propuesta 0
       color: color.semantico.texto,
       fontSize: tipografia.escala.menor,
     });
-    expect(screen.getByText('Inicia sesión')).toHaveStyle({ color: color.semantico.accion });
+    expect(screen.getByText('Inicia sesión')).toHaveStyle({ color: color.semantico.accion_hover });
   });
 
   test('registro-E04 y registro-E29 — no trae lo que el mock dibuja sin cita: ni "Nombre", ni la casilla de aceptación, ni Apple', async () => {

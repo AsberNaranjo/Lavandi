@@ -85,6 +85,7 @@ import { Interruptor } from '../../src/piezas/Interruptor';
 import { MensajeDeError } from '../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../src/piezas/Pantalla';
 import { Pestanas } from '../../src/piezas/Pestanas';
+import { TARJETA } from '../../src/piezas/tarjeta';
 import { useSesion } from '../../src/sesion/ProveedorDeSesion';
 import { letra } from '../../src/tema/letra';
 import { color, espaciado, tipografia } from '../../src/tema/theme';
@@ -438,6 +439,8 @@ function ElMapa({ inicio, alMover }: { inicio: ReturnType<typeof usePuntoDeInici
 const estilos = StyleSheet.create({
   campos: {
     gap: espaciado[4],
+    padding: espaciado[4],
+    ...TARJETA,
   },
   mapa: {
     gap: espaciado[2],

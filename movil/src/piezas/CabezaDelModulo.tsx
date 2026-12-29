@@ -27,7 +27,7 @@ const estilos = StyleSheet.create({
     gap: espaciado[5],
   },
   modulo: {
-    color: color.semantico.accion,
+    color: color.semantico.accion_hover,
     fontSize: tipografia.escala.cuerpo,
   },
 });

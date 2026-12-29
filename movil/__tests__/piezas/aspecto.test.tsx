@@ -185,13 +185,13 @@ describe('registro-E04 (tarea 2.3): el separador "o con tu correo"', () => {
 });
 
 describe('registro-E09 y registro-E26 (tarea 2.3): los enlaces', () => {
-  test('registro-E26 — "¿Olvidaste tu contraseña?" puede ir a la derecha sin perder el área táctil ni el color de acción', async () => {
+  test('registro-E26 — "¿Olvidaste tu contraseña?" puede ir a la derecha sin perder el área táctil ni el color del enlace', async () => {
     await render(<Enlace texto="¿Olvidaste tu contraseña?" alinear="fin" alTocar={() => {}} />);
 
     const enlace = screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' });
     expect(estiloPlano(enlace).alignSelf).toBe('flex-end');
     expect(estiloPlano(enlace).minHeight).toBeGreaterThanOrEqual(accesibilidad.area_tactil_minima_dp);
-    expect(screen.getByText('¿Olvidaste tu contraseña?')).toHaveStyle({ color: color.semantico.accion });
+    expect(screen.getByText('¿Olvidaste tu contraseña?')).toHaveStyle({ color: color.semantico.accion_hover });
   });
 
   test('registro-E09 — con pregunta, es un solo enlace con las dos partes en su nombre, y avisa al tocarlo', async () => {
@@ -203,7 +203,7 @@ describe('registro-E09 y registro-E26 (tarea 2.3): los enlaces', () => {
 
     expect(alTocar).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(screen.getByText('Regístrate')).toHaveStyle({ color: color.semantico.accion, fontSize: tipografia.escala.menor });
+    expect(screen.getByText('Regístrate')).toHaveStyle({ color: color.semantico.accion_hover, fontSize: tipografia.escala.menor });
   });
 });
 

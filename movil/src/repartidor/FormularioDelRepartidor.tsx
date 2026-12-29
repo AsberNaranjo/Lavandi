@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { CampoDeFoto } from '../piezas/CampoDeFoto';
 import { CampoDeTexto, type TipoDeCampo } from '../piezas/CampoDeTexto';
+import { Grupo } from '../piezas/Grupo';
 import type { DatosDelRegistro } from './api';
 import { TEXTOS_DEL_REPARTIDOR as TEXTOS } from './textos';
 
@@ -37,7 +38,7 @@ interface Propiedades {
 
 export function FormularioDelRepartidor({ datos, alCambiar, errorDe, enviando, laFoto }: Propiedades) {
   return (
-    <>
+    <Grupo>
       <CampoDeFoto
         nombre="foto"
         forma="circulo"
@@ -65,6 +66,6 @@ export function FormularioDelRepartidor({ datos, alCambiar, errorDe, enviando, l
           error={errorDe(campo)}
         />
       ))}
-    </>
+    </Grupo>
   );
 }

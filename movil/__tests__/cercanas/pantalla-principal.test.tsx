@@ -214,6 +214,8 @@ describe('base-E13: "Intentar de nuevo" en la pantalla principal', () => {
     const aviso = await screen.findByTestId('aviso-de-la-busqueda');
     expect(within(aviso).getByText('No pudimos obtener tu ubicación. Revisa que esté activada.')).toBeOnTheScreen();
     expect(consultasDeCercanas()).toHaveLength(0);
+    // base-E16: sin mapa que tapar, la hoja no pone otra luz encima de la de la pantalla (se veía un corte).
+    expect(screen.getAllByTestId('luz', { includeHiddenElements: true })).toHaveLength(1);
 
     gps.__ubicacion(UBICACION);
     await fireEvent.press(within(aviso).getByRole('button', { name: 'Intentar de nuevo' }));

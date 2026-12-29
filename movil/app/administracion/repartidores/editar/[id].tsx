@@ -38,6 +38,7 @@ import { useRegresar } from '../../../../src/navegacion/regresar';
 import { Boton } from '../../../../src/piezas/Boton';
 import { CampoDeFoto } from '../../../../src/piezas/CampoDeFoto';
 import { CampoDeTexto, type TipoDeCampo } from '../../../../src/piezas/CampoDeTexto';
+import { Grupo } from '../../../../src/piezas/Grupo';
 import { MensajeDeError } from '../../../../src/piezas/MensajeDeError';
 import { Pantalla } from '../../../../src/piezas/Pantalla';
 import { letra } from '../../../../src/tema/letra';
@@ -124,33 +125,35 @@ function Formulario({
         </>
       }
     >
-      {CAMPOS.map(({ campo, etiqueta, tipo }) => (
-        <CampoDeTexto
-          key={campo}
-          nombre={campo}
-          etiqueta={etiqueta}
-          tipo={tipo}
-          valor={datos[campo]}
-          alCambiar={(texto) => setDatos((anteriores) => ({ ...anteriores, [campo]: texto }))}
-          error={edicion.errorDe(campo)}
+      <Grupo>
+        {CAMPOS.map(({ campo, etiqueta, tipo }) => (
+          <CampoDeTexto
+            key={campo}
+            nombre={campo}
+            etiqueta={etiqueta}
+            tipo={tipo}
+            valor={datos[campo]}
+            alCambiar={(texto) => setDatos((anteriores) => ({ ...anteriores, [campo]: texto }))}
+            error={edicion.errorDe(campo)}
+          />
+        ))}
+        <CampoDeFoto
+          nombre={CONTRATO_DE_LOS_REPARTIDORES.foto}
+          forma="circulo"
+          textos={{
+            titulo: TEXTOS.fotoDePerfil,
+            laFoto: TEXTOS.fotoDePerfil,
+            tomarFoto: TEXTOS.tomarFoto,
+            elegirDeLaGaleria: TEXTOS.elegirDeLaGaleria,
+            sinPermisoDeLaCamara: TEXTOS.sinPermisoDeLaCamara,
+            fotoNoPreparada: TEXTOS.fotoNoPreparada,
+          }}
+          foto={fotoNueva ?? repartidor.foto?.url ?? null}
+          alCambiar={setFotoNueva}
+          error={edicion.errorDe(CONTRATO_DE_LOS_REPARTIDORES.foto)}
+          deshabilitado={edicion.enviando}
         />
-      ))}
-      <CampoDeFoto
-        nombre={CONTRATO_DE_LOS_REPARTIDORES.foto}
-        forma="circulo"
-        textos={{
-          titulo: TEXTOS.fotoDePerfil,
-          laFoto: TEXTOS.fotoDePerfil,
-          tomarFoto: TEXTOS.tomarFoto,
-          elegirDeLaGaleria: TEXTOS.elegirDeLaGaleria,
-          sinPermisoDeLaCamara: TEXTOS.sinPermisoDeLaCamara,
-          fotoNoPreparada: TEXTOS.fotoNoPreparada,
-        }}
-        foto={fotoNueva ?? repartidor.foto?.url ?? null}
-        alCambiar={setFotoNueva}
-        error={edicion.errorDe(CONTRATO_DE_LOS_REPARTIDORES.foto)}
-        deshabilitado={edicion.enviando}
-      />
+      </Grupo>
     </Pantalla>
   );
 }
