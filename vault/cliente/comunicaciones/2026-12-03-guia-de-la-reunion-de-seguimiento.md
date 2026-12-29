@@ -1,7 +1,7 @@
 ---
 estado: borrador
 grado: mixto
-fuente: declaraciones de Nadir del 2026-12-03 (C-305 a C-309, C); logística, roles y guion son propuesta de Claude, sin grado C; documentos de Arthur "Avance y pendientes" y "Lo que nos falta para terminar" del 2026-12-03
+fuente: declaraciones de Nadir del 2026-12-03 (C-332 a C-336, C); logística, roles y guion son propuesta de Claude, sin grado C; documentos de Arthur "Avance y pendientes" y "Lo que nos falta para terminar" del 2026-12-03
 fecha: 2026-12-03
 dueño: Nadir Hadad Navarrete
 ---
@@ -12,12 +12,12 @@ relación con la cuenta.
 
 ## Contexto que declaró Nadir (2026-12-03)
 
-- Arthur lleva la reunión; Nadir es el responsable de la cuenta (C-305).
-- El cliente no es de tecnología: le cuesta entrar a una llamada de Teams (C-306).
-- Percibe desinterés de nuestra parte (C-307).
-- Pide contenido y diapositivas para ir a prospectar lavanderías (C-308).
+- Arthur lleva la reunión; Nadir es el responsable de la cuenta (C-332).
+- El cliente no es de tecnología: le cuesta entrar a una llamada de Teams (C-333).
+- Percibe desinterés de nuestra parte (C-334).
+- Pide contenido y diapositivas para ir a prospectar lavanderías (C-335).
 - Mensaje que Nadir quiere dejar: la tarea principal es la app, va muy avanzada, y el cliente todavía no ha pagado
-  las cuentas (C-309).
+  las cuentas (C-336).
 
 ## Antes de entrar
 
@@ -25,8 +25,8 @@ relación con la cuenta.
    "Ya acordamos cambiar de Conekta a Stripe". En el vault, Conekta sigue siendo la del contrato hasta que se firme el
    cambio (DD-079; decisión 8 del `acta-2026-11-20-modelo-y-pasarela.md`, C-216); Stripe y Mercado Pago son candidatas
    (C-192). Decidir un solo nombre. La hoja del cambio es Orden de Cambio: la presenta Nadir.
-2. **Nombre del cliente.** Es Alfredo Navarrete Molina; "Molina" es su segundo apellido (C-312, cierra DD-143).
-3. **Las diapositivas**: la pieza 4 del kit (9 láminas) se quedó corta; Nadir pidió una completa (C-310). Es la
+2. **Nombre del cliente.** Es Alfredo Navarrete Molina; "Molina" es su segundo apellido (C-339, cierra DD-143).
+3. **Las diapositivas**: la pieza 4 del kit (9 láminas) se quedó corta; Nadir pidió una completa (C-337). Es la
    pieza 12, de 17 láminas con las pantallas de la app, y se manda el mismo día
    ([[2026-12-03-envio-de-la-presentacion-para-lavanderias]]).
 4. **Cortesía de contenido** (5 publicaciones por semana hasta el 27 de diciembre, C-71): el acuerdo

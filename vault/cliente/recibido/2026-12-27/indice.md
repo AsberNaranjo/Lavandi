@@ -16,8 +16,8 @@ copiar o buscar. La versión para usar es `cliente/kit-de-prospeccion/12-present
 
 | Tema | Pieza 12 anterior | PDF corregido | Dónde se resuelve |
 |---|---|---|---|
-| Comisión regular | 20 % | 5 % | [[DD-152]] |
-| Comisión de fundadoras | 10 % durante tres años | 0.005 % durante el primer año | [[DD-152]] |
+| Comisión regular | 20 % | 5 % | [[DD-160]] |
+| Comisión de fundadoras | 10 % durante tres años | 0.005 % durante el primer año | [[DD-160]] |
 | Precio | Igual en todas las socias, con envío incluido | «Lavandi establece los precios según el servicio»; no menciona el envío | DD-010, DD-025 |
 | Hora de entrega | No se decía | «Y se compromete a entregar a la hora estipulada» | DD-078, DD-151 |
 | Servicios | Lavandería | Lavandería, tintorería y planchaduría «si la ofrece» | — |

@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: B
-fuente: pedido de la sesión del 2026-12-27 (ZIP y comentario ejecutivo para EL CLIENTE); cliente/recibido/2026-12-27/indice.md; DD-152; plantilla-nota-ejecutiva-cliente.md
+fuente: pedido de la sesión del 2026-12-27 (ZIP y comentario ejecutivo para EL CLIENTE); cliente/recibido/2026-12-27/indice.md; DD-160; plantilla-nota-ejecutiva-cliente.md
 fecha: 2026-12-27
 dueño: Nadir Hadad Navarrete
 ---
@@ -9,7 +9,7 @@ dueño: Nadir Hadad Navarrete
 
 **Enviado el 2026-12-27,** según lo dicho en la sesión de ese día; se espera respuesta. Fue con `cliente/envios/Lavandi - Presentaciones actualizadas.zip`:
 la presentación completa, las cinco por tipo de negocio (PDF y PowerPoint) y qué decir en cada lámina. No lleva el resto
-del kit, que sigue con las condiciones anteriores. Este envío sirve para que confirme la comisión ([[DD-152]]).
+del kit, que sigue con las condiciones anteriores. Este envío sirve para que confirme la comisión ([[DD-160]]).
 
 ## Mensaje
 
@@ -42,7 +42,7 @@ Nadir
 | Destinatario | interlocutor único (Alfredo Navarrete) |
 | Respuesta recibida el | |
 | Qué respondió | |
-| Dónde quedó asentado | DD-152 y el acta de la sesión en que responda |
+| Dónde quedó asentado | DD-160 y el acta de la sesión en que responda |
 
 **Lo que puede preguntar.** Las notas dicen que el distintivo de fundador es físico y que la app todavía no programa la
 hora de entrega. Las dos cosas están fuera del contrato (DD-145, DD-151).

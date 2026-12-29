@@ -1,7 +1,7 @@
 ---
 estado: borrador
 grado: C
-fuente: pedidos de Nadir del 2026-12-03 al 2026-12-05 (C-308, C-310, C-315 a C-326); encargo-kit-de-prospeccion.md (C-117 a C-119, C-127 y ajustes del 2026-12-03 y 2026-12-04); plantilla-nota-ejecutiva-cliente.md
+fuente: pedidos de Nadir del 2026-12-03 al 2026-12-05 (C-335, C-337, C-342 a C-353); encargo-kit-de-prospeccion.md (C-117 a C-119, C-127 y ajustes del 2026-12-03 y 2026-12-04); plantilla-nota-ejecutiva-cliente.md
 fecha: 2026-12-05
 dueño: Nadir Hadad Navarrete
 ---
@@ -13,17 +13,17 @@ sola, y luego las presentaciones por pieza), que no se enviaron: ahora va todo j
 > **En pausa desde el 2026-12-27.** EL CLIENTE ya devolvió corregida la presentación completa
 > (`cliente/recibido/2026-12-27/indice.md`), así que alguna versión sí le llegó; cuándo, no consta aquí. Las piezas 12 y 13
 > ya traen sus cambios, pero las demás piezas, el paquete «Material completo» y los mensajes de abajo siguen con las
-> condiciones anteriores. No se manda nada hasta que se confirme la comisión ([[DD-152]]) y todo el kit diga lo mismo.
+> condiciones anteriores. No se manda nada hasta que se confirme la comisión ([[DD-160]]) y todo el kit diga lo mismo.
 
 ## Por qué existe (no se envía)
 
-EL CLIENTE pidió diapositivas para prospectar lavanderías (C-308), cada pieza del kit en diapositivas (C-315) y
-material para cada tipo de lavandería (C-318). Todo es cortesía adicional, fuera del contrato y del límite de la
+EL CLIENTE pidió diapositivas para prospectar lavanderías (C-335), cada pieza del kit en diapositivas (C-342) y
+material para cada tipo de lavandería (C-345). Todo es cortesía adicional, fuera del contrato y del límite de la
 cortesía del kit (C-119, C-127). Cómo se hizo: [[encargo-kit-de-prospeccion]], ajustes del 2026-12-03 y 2026-12-04.
 
-Los datos del material los dio Nadir el 2026-12-04 (C-317, C-320 a C-324): reparto, pago semanal, 20 % de comisión,
+Los datos del material los dio Nadir el 2026-12-04 (C-344, C-347 a C-351): reparto, pago semanal, 20 % de comisión,
 $40 por kilo en casi todas las prendas, 10 % durante tres años para las fundadoras y el WhatsApp de Alfredo. **Falta
-solo el aviso de privacidad (C-325)**: sigue en amarillo en la carta de interés, el formato de registro, la entrevista
+solo el aviso de privacidad (C-352)**: sigue en amarillo en la carta de interés, el formato de registro, la entrevista
 a personas y la conversación con personas que lavan en casa. Esas cuatro piezas no se usan con datos de personas hasta
 que exista. Todo lo demás ya se puede enseñar a una lavandería.
 

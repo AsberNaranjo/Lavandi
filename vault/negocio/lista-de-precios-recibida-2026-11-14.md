@@ -176,7 +176,7 @@ una regla que el cliente haya dicho (acta del 2026-11-18, "Datos de la sesión")
 | Chalecos | Pluma/grueso | 0.150 kg | $6.00 | Sí | Pesa menos que el de mezclilla; así está escrito |
 | Sudadera | Normal | 0.800 kg | $32.00 | Sí | Confirmado (C-285). La libreta dice "Sodadera" |
 | Batas | Trabajo | 0.100 kg | $4.00 | Sí | Peso y precio escritos uno encima de otro; Arthur fijó 0.100 kg y $4 (C-287) |
-| Batas | Casa/baño | 1.300 kg | $48.00 | **No** (36.92) | Confirmado (C-285). Es de las que no van a $40 el kilo (C-322: "casi todos, pero no todos") |
+| Batas | Casa/baño | 1.300 kg | $48.00 | **No** (36.92) | Confirmado (C-285). Es de las que no van a $40 el kilo (C-349: "casi todos, pero no todos") |
 | Batas | Seda | 0.800 kg | $32.00 | Sí | |
 | Varios | Overol | 1.00 kg | $40.00 | Sí | El 4 se ve como 7; la cuenta da 40 |
 | Varios | Palazzo | 0.350 kg | $14.00 | Sí | Se ve "74.00"; la cuenta da 14 |

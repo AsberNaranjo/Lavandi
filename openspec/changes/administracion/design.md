@@ -100,10 +100,10 @@ noche del 2026-12-15, P6). C-258 fija el 20 % global; falta sobre qué se calcul
    plaza (`App\Finanzas\Ingresos::FECHA_DEL_INGRESO`). Así las dos cifras del reporte se leen juntas.
 6. **La comisión de la pasarela no se descuenta** (DD-013, administracion-E22).
 
-Las lavanderías fundadoras con 10 % durante tres años: lo declaró Nadir en C-323 (`vault/meta/actas/acta-2026-12-04-presentaciones-por-pieza.md`),
-junto con el 20 % de cada pedido para Lavandi (C-321, misma acta), y sigue en DD-122 (contractual). El porcentaje
+Las lavanderías fundadoras con 10 % durante tres años: lo declaró Nadir en C-350 (`vault/meta/actas/acta-2026-12-04-presentaciones-por-pieza.md`),
+junto con el 20 % de cada pedido para Lavandi (C-348, misma acta), y sigue en DD-122 (contractual). El porcentaje
 propio por lavandería ya permite que la administración le fije a mano el 10 % a cada fundadora; que vuelva sola al
-20 % a los tres años no lo dice el contrato y no se construyó, ni la insignia que también pide C-323.
+20 % a los tres años no lo dice el contrato y no se construyó, ni la insignia que también pide C-350.
 
 ## Tablas y migración
 

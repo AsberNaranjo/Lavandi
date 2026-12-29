@@ -7,7 +7,7 @@ o planchaduría).
 
 Salen en vault/cliente/kit-de-prospeccion/por-tipo/, en PDF y PowerPoint, como la pieza 12.
 
-Lo pidió Nadir el 2026-12-04 (C-318, C-319). Cada presentación toma láminas de la presentación completa
+Lo pidió Nadir el 2026-12-04 (C-345, C-346). Cada presentación toma láminas de la presentación completa
 (presentacion_lato.py, con el diseño y los textos que corrigió EL CLIENTE el 2026-12-27) y les suma una lámina con lo que a ese tipo le importa. Esa lámina y las notas del orador
 salen de lo que la pieza 11 ya dice de cada tipo (GUIA_TIPOS en piezas.py) y de lo que la app hace para la lavandería
 por contrato (O-14). No se promete volumen, exclusividad ni qué pasa si se daña una prenda.

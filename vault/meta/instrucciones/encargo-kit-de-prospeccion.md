@@ -102,7 +102,7 @@ cuánto menor es la comisión de las fundadoras, el contacto y el aviso de priva
 
 ## Ajuste del 2026-12-03: la presentación completa (pieza 12)
 
-Nadir pidió "una versión mucho más completa en base a nuestro avance con la app" (C-310), porque el cliente quiere
+Nadir pidió "una versión mucho más completa en base a nuestro avance con la app" (C-337), porque el cliente quiere
 diapositivas para prospectar y material. Es **cortesía adicional**: pasa el límite de C-119 y C-127, y no entra al
 contrato.
 
@@ -129,7 +129,7 @@ falte, solo la marca Lavandi.
 
 ## Ajuste del 2026-12-04: una presentación por pieza
 
-EL CLIENTE quiere mostrar cada pieza del kit en diapositivas (C-315); Nadir eligió una presentación por pieza (C-316).
+EL CLIENTE quiere mostrar cada pieza del kit en diapositivas (C-342); Nadir eligió una presentación por pieza (C-343).
 Es **cortesía adicional**, fuera del contrato y del límite de C-119 y C-127.
 
 | Qué | Cómo |
@@ -143,7 +143,7 @@ Es **cortesía adicional**, fuera del contrato y del límite de C-119 y C-127.
 
 ## Ajuste del 2026-12-04, pieza 13: una presentación por tipo de lavandería
 
-EL CLIENTE quiere material para cada público (C-318); Nadir eligió una presentación por tipo (C-319). Cortesía
+EL CLIENTE quiere material para cada público (C-345); Nadir eligió una presentación por tipo (C-346). Cortesía
 adicional, fuera del contrato y del límite de C-119 y C-127.
 
 | Qué | Cómo |
@@ -163,6 +163,6 @@ La pieza 12 se rehízo con el diseño, los textos y la letra (Lato) del PDF que 
 |---|---|
 | Generador | `herramientas/kit-de-prospeccion/presentacion_lato.py`. `presentacion_completa.py` queda solo como base de las piezas que faltan |
 | Pantallas | `herramientas/kit-de-prospeccion/pantallas/`, recortadas de ese PDF. El fondo durazno es del kit, no de la app |
-| Condiciones | Las del PDF, sin confirmar (DD-152). Viven en el generador hasta que cambien todas las piezas |
+| Condiciones | Las del PDF, sin confirmar (DD-160). Viven en el generador hasta que cambien todas las piezas |
 | Pieza 13, por tipo | Las cinco pasaron al mismo diseño y condiciones. `presentaciones_por_tipo.py` toma láminas y armado de `presentacion_lato.py`. La de tintorerías ya no dice "lavado por kilo": recibe lavandería, tintorería y planchaduría según lo que ofrece, como en la lámina 17 del PDF |
 | Las demás piezas | Esperan: 00 a 11, las diapositivas por pieza y el paquete siguen con el diseño y las condiciones anteriores. La 11 todavía dice que a la tintorería se le invita por su lavado por kilo |

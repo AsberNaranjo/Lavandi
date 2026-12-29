@@ -7,7 +7,7 @@
 Salen en vault/cliente/kit-de-prospeccion/diapositivas/, cada una en PDF (letras de la marca incrustadas) y en
 PowerPoint (una imagen por lámina, como la pieza 12). El diseño y el armado son los de presentacion_completa.py.
 
-Lo pidió Nadir el 2026-12-04 (C-315): EL CLIENTE quiere mostrar cada pieza del kit en diapositivas. El texto es el
+Lo pidió Nadir el 2026-12-04 (C-342): EL CLIENTE quiere mostrar cada pieza del kit en diapositivas. El texto es el
 mismo de piezas.py, pasado a láminas: **si cambia el texto de una pieza, se cambia en los dos archivos.** Los datos
 que decide EL CLIENTE salen de pendientes.json y se ven en amarillo mientras falten (regla 3 del encargo).
 No llevan presentación: la 04 y la 12, que ya lo son, y la 10, que es el Excel donde se capturan los resultados.
