@@ -334,19 +334,22 @@ Cita: A → `NSV-2026-001-v8.pdf:4:Cláusula I`; A → `NSV-2026-001-v8.pdf:16:A
 ### Requirement: La colonia, por código postal
 
 El formulario DEBE (MUST) pedir el código postal, que es opcional y, si viene, son cinco números. Con un código postal
-del catálogo, la app DEBE (MUST) ofrecer sus colonias para elegir una. El catálogo ayuda y no bloquea: la colonia DEBE
+del catálogo, la app DEBE (MUST) poner su municipio y ofrecer sus colonias para elegir una. El catálogo ayuda y no bloquea: la colonia DEBE
 (MUST) poder escribirse a mano, y el servidor NO DEBE (MUST NOT) rechazar una colonia ni un código postal por no estar
 en el catálogo. La colonia sigue siendo obligatoria (direcciones-E02).
 
-Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; C → C-238; D → ADR-0009 (la colonia se captura en el formulario: decisión 4 de `presupuesto-de-mapas.md`, que el ADR adopta)
+Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; C → C-238 y C-358 (el municipio con el código postal); D → ADR-0009 (la colonia se captura en el formulario: decisión 4 de `presupuesto-de-mapas.md`, que el ADR adopta)
 
 #### Scenario: direcciones-E19 — Las colonias de un código postal
 
 - **DADO** el catálogo cargado con las colonias de un código postal
 - **CUANDO** la persona escribe ese código postal en el formulario
 - **ENTONCES** la app pide sus colonias al servidor y las ofrece en una lista, por nombre
+- **Y** si la persona no había elegido municipio, queda puesto el de ese código postal, sin esperar la colonia; otro
+  código postal lo cambia
+- **Y** si sus colonias fueran de dos municipios, no pone ninguno: queda el de la colonia que elija
 - **Y** al elegir una, el campo de la colonia queda con el nombre del catálogo
-- **Y** si la persona no había elegido municipio, queda elegido el de esa colonia
+- **Y** el municipio que eligió la persona no se cambia
 
 #### Scenario: direcciones-E20 — Un código postal sin catálogo, o una colonia que no aparece, se escribe a mano
 

@@ -61,6 +61,32 @@ C-256)
   campo con lo escrito
 - **Y** pasado el límite de intentos por minuto, responde que hay demasiados intentos, como los demás registros
 
+### Requirement: La dirección del negocio, con ayuda para escribirla
+La app DEBE (MUST) ayudar al socio a escribir la dirección de su lavandería, en el registro y en su perfil y horarios, con
+la misma ayuda de la dirección del pedido: sugerencias mientras escribe la calle y, con el código postal, sus colonias y su
+municipio. La ayuda NO DEBE (MUST NOT) bloquear: sin servicio o sin catálogo, la calle y la colonia se escriben.
+
+Cita: A → `NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3, Módulo B #1` (la dirección); C → C-358; D → ADR-0009, adenda del
+2026-12-28. El contrato pide la dirección y no dice cómo se captura: la ayuda es decisión técnica.
+
+#### Scenario: alta-lavanderias-E42 — Sugerencias mientras escribe la calle del negocio
+- **DADO** una cuenta de socio lavandería que registra su lavandería o la edita
+- **CUANDO** escribe al menos tres letras de la calle, deja de escribir un momento y toca una de las sugerencias
+- **ENTONCES** quedan llenos la calle, el código postal, la colonia y el municipio, y el número si la sugerencia lo trae,
+  con las reglas de direcciones-E21 a E23
+- **Y** la persona puede corregir cualquiera antes de enviar
+- **Y** el servidor da las sugerencias a las cuentas de usuario y de lavandería, y las niega a las de repartidor y de
+  administración
+- **Y** al guardar, el servidor ubica la dirección como siempre (E09 y E10): el punto de la sugerencia no viaja
+
+#### Scenario: alta-lavanderias-E43 — El código postal da las colonias y el municipio
+- **DADO** el catálogo del territorio cargado
+- **CUANDO** el socio escribe los cinco números del código postal de su negocio
+- **ENTONCES** su municipio queda puesto y sus colonias se ofrecen en una lista, como en direcciones-E19
+- **Y** si su colonia no aparece, o el código postal no está en el catálogo, la escribe (direcciones-E20)
+- **Y** abrir el perfil no cambia la dirección guardada; escribir otro código postal cambia el municipio
+- **Y** la edición de la administración no pide sugerencias ni colonias
+
 ### Requirement: Servicios y precio por kilo
 El registro DEBE (MUST) indicar cuáles de los tres tipos de servicio del contrato ofrece la lavandería —lavado
 estándar, lavado con planchado y lavado en seco— con su precio, y el servidor DEBE (MUST) rechazar cualquier otro tipo

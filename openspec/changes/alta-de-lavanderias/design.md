@@ -226,6 +226,18 @@ Adenda del 2026-12-28 (C-354, que cambia C-256). Decisiones técnicas grado D:
 3. **Sin Google:** la cuenta que nace con Google es de usuario (registro-E16).
 4. **La invitación se conserva** (E32 a E35).
 
+## La ayuda para escribir la dirección
+
+Adenda del 2026-12-28 (C-358; E42 y E43). Decisiones técnicas grado D:
+
+1. **Una sola pieza para las dos direcciones.** La ayuda vivía dentro de la pantalla de la dirección del pedido. Sale a
+   `useDireccionAsistida` y a `CamposDelTerritorio`, y la usan el pedido, el registro y el perfil. El código postal pasa
+   a ir antes de la colonia, porque de él sale la lista.
+2. **El punto de la sugerencia no se guarda.** En la dirección del pedido sí (direcciones-E22). Aquí el servidor sigue
+   ubicando la dirección al guardarla, ya con el número que la persona escribió: en las cinco búsquedas de prueba con
+   OpenStreetMap (2026-12-28), la elegida trajo la calle sin número.
+3. **La administración edita sin esta ayuda.** Sus rutas siguen cerradas para ella (ADR-0022, decisión 6).
+
 ## La invitación del socio
 
 Adenda del 2026-12-15, con el hallazgo A7 de la auditoría del 2026-12-07: en producción nadie podía tener la cuenta de

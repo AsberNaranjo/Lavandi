@@ -592,3 +592,29 @@ Encender Places en producción lo aceptan Nadir y EL CLIENTE (DD-137). Arthur la
 - **Notas:** [[presupuesto-de-mapas]], pendiente del autocompletado resuelto.
 - **Deuda:** DD-072 y DD-137.
 - **Acta:** C-292 y C-295.
+
+## Adenda del 2026-12-28 — Las sugerencias de la calle, también para la dirección del negocio
+
+**Contexto.** Al registrar su lavandería, el socio solo tenía ayuda en el municipio, y Arthur pidió la misma que tiene
+quien pide (C-358). El contrato pide la dirección del negocio y no dice cómo se captura
+(`NSV-2026-001-v8.pdf:17:ANEXO A, Sección A.3`, Módulo B #1): es decisión técnica, no una función nueva.
+
+**Decisión.**
+
+- `GET /api/direcciones/sugerencias` y `/sugerencias/elegida` admiten al usuario y al socio lavandería, con el mismo límite
+  por cuenta. El repartidor y la administración siguen sin ellas.
+- El punto de la sugerencia no se guarda en la lavandería: su dirección se sigue ubicando una vez, al guardarla
+  (alta-lavanderias-E09), ya con el número.
+
+**Alternativa descartada.** Guardar el punto de la sugerencia, como en el pedido (direcciones-E22): sin número, sería el de
+la calle y no el del local, y de ese punto sale la distancia que ve quien pide.
+
+**Costo.** Con Google Places encendido, cada dirección de lavandería escrita así suma una sesión de sugerencias, además de
+su geocodificación. Es una por registro o cambio de domicilio, no una por pedido. Encenderlo sigue en DD-137.
+
+**Reversión.** Quitar el rol de la ruta: la app deja la calle como texto libre.
+
+**Quién la decidió.** El pedido es de Arthur Naranjo (C-358). El diseño lo propuso y lo asentó Claude, grado D.
+
+**Trazabilidad.** alta-lavanderias-E42 y E43, y direcciones-E19; tareas 10.1 y 10.2 de
+`openspec/changes/alta-de-lavanderias/tasks.md`; [[acta-2026-12-28-unir-mi-lavanderia]].

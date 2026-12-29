@@ -64,6 +64,16 @@ M = 5 h, L = 12 h.
 - [x] 9.2 alta-lavanderias-E40 y E41 en la app: la tercera opción del registro y su pantalla — test:
   `movil/__tests__/alta-lavanderias/entrada.test.tsx` y `movil/__tests__/registro/eleccion.test.tsx` — tamaño S
 
+## 10. La dirección del negocio, con ayuda (C-358)
+
+- [x] 10.1 alta-lavanderias-E42 en el servidor: las sugerencias de la calle y la elegida, también para la cuenta de socio
+  lavandería — test: `servidor/tests/Feature/Direcciones/SugerenciasDeCalleTest.php` y
+  `servidor/tests/Feature/Autorizacion/RolPorModuloTest.php` — tamaño S
+- [x] 10.2 alta-lavanderias-E42 y E43 en la app: la ayuda de la dirección del pedido en una pieza compartida
+  (`movil/src/direcciones/useDireccionAsistida.ts` y `CamposDelTerritorio.tsx`), en el registro y en el perfil — test:
+  `movil/__tests__/alta-lavanderias/direccion-asistida.test.tsx` y
+  `movil/__tests__/administracion/edicion-de-lavanderia.test.tsx` — tamaño M
+
 ## Horas
 
 - **Listas para el sprint** (grupos 0 a 4): 6 tareas M y 9 tareas S, **48 h**. Antes de alinear con el modelo eran
