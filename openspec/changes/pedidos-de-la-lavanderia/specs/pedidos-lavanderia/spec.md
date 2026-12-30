@@ -122,7 +122,7 @@ Al aceptar un pedido, la lavandería DEBE (MUST) decir el día y la hora en que 
 servidor NO DEBE (MUST NOT) aceptarlo. La lavandería DEBE (MUST) verlos en su lista de pedidos.
 
 Cita: Orden de Cambio 3, punto I (`vault/cliente/ordenes-de-cambio/2026-12-28-oc-borrador-hora-en-que-estara-lista-la-ropa.md`),
-**SIN FIRMAR** al 2026-12-30. Se construye antes de la firma por la excepción de C-370 y no se publica hasta que se firme.
+**SIN FIRMAR** al 2026-12-30. Se construyó antes de la firma por la excepción de C-370, y su PR se abre por C-372.
 
 No entran, como dice su punto II: la hora de llegada a la casa, la hora en que empieza el lavado, cambiarla después de
 aceptar, avisos nuevos al teléfono ni sanciones por atraso.

@@ -8,8 +8,8 @@ dueño: Arthur Naranjo
 # Plan de trabajo — Orden de Cambio 3, la hora en que estará lista la ropa
 
 **Ya se construyó, el 2026-12-30, en la rama `feat/pedidos-lavanderia-hora-lista`,** por la excepción de C-370
-([[acta-2026-12-30-excepcion-orden-de-cambio-3]]). No se publica ni se abre su PR hasta que la Orden de Cambio 3 esté
-firmada ([[2026-12-28-oc-borrador-hora-en-que-estara-lista-la-ropa]]; `NSV-2026-001-v8.pdf:8:Cláusula IV`; `CLAUDE.md` §2-bis).
+([[acta-2026-12-30-excepcion-orden-de-cambio-3]]). Su PR se abre antes de la firma por C-372
+([[acta-2026-12-30-pr-de-la-orden-de-cambio-3]]); la Orden de Cambio 3 sigue sin firmar ([[2026-12-28-oc-borrador-hora-en-que-estara-lista-la-ropa]]; `NSV-2026-001-v8.pdf:8:Cláusula IV`; `CLAUDE.md` §2-bis).
 También le sirve a Arthur para estimar el plazo que falta en el documento ([[DD-161]]).
 
 ## Lo que hay que responder antes

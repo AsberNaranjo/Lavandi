@@ -391,7 +391,7 @@ C → C-362. Cambia de estados-E33 los nombres debajo de la barra, que repetían
 - **Y** si la lavandería todavía no lo acepta, o lo aceptó antes de este cambio, no se dice nada
 
 Cita: Orden de Cambio 3, punto I (`vault/cliente/ordenes-de-cambio/2026-12-28-oc-borrador-hora-en-que-estara-lista-la-ropa.md`),
-**SIN FIRMAR** al 2026-12-30. Se construye antes de la firma por la excepción de C-370 y no se publica hasta que se firme.
+**SIN FIRMAR** al 2026-12-30. Se construyó antes de la firma por la excepción de C-370, y su PR se abre por C-372.
 
 #### Scenario: estados-E35 — La confirmación, con el diálogo de la app
 

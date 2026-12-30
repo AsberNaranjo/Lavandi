@@ -26,7 +26,7 @@ M = 5 h, L = 12 h.
 
 ## 2-ter. La hora en que estará lista la ropa (Orden de Cambio 3, sin firmar; C-370)
 
-Se construye antes de la firma por la excepción de C-370, en su propia rama. No se publica hasta que se firme.
+Se construyó antes de la firma por la excepción de C-370, en su propia rama. Su PR se abre por C-372.
 
 - [x] 2.7 pedidos-lavanderia-E24 a pedidos-lavanderia-E28, en el servidor: aceptar exige `fecha` y `hora`, las guarda en
   `pedidos.estara_lista_en` junto con el estado y las responde en la hora de la plaza; `puede_estar_lista` dice cuáles

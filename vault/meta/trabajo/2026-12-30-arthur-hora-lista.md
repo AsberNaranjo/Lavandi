@@ -13,7 +13,7 @@ toca: servidor/ y movil/ (aceptar un pedido y su seguimiento), openspec de pedid
 **Para qué.** Tenerla hecha para cuando se firme (C-369 y C-370, [[acta-2026-12-30-excepcion-orden-de-cambio-3]]).
 Escenarios: pedidos-lavanderia-E24 a E28 y estados-E37.
 
-**No se publica ni se abre su PR hasta la firma.**
+**El PR** se abre antes de la firma por C-372 ([[acta-2026-12-30-pr-de-la-orden-de-cambio-3]]).
 
 **La rama** sale de `docs/orden-de-cambio-3-plan`, que sale de `feat/registro-sesion-sin-uso`: se une después de ellas.
 
@@ -30,7 +30,7 @@ Escenarios: pedidos-lavanderia-E24 a E28 y estados-E37.
 
 ## Lo que falta
 
-- **La firma de la Orden de Cambio 3.** Sin ella no hay PR.
+- **La firma de la Orden de Cambio 3.** El PR se abre sin ella (C-372); unirlo lo decide Nadir.
 - Las respuestas de EL CLIENTE a [[DD-151]] y el plazo y el precio de [[DD-161]].
 - Al publicarla: correr la migración y actualizar la app de las lavanderías el mismo día. Una app sin actualizar no puede
   aceptar pedidos.
