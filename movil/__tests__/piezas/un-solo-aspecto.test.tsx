@@ -60,6 +60,8 @@ const EN_OTRA_TARJETA = [
   'src/direcciones/CamposDelTerritorio.tsx',
   // El filtro completo lleva TARJETA.
   'src/historial/FiltroPorFecha.tsx',
+  // El tipo de vehículo: los dos formularios que lo usan lo ponen dentro de su Grupo.
+  'src/piezas/CampoDelVehiculo.tsx',
 ];
 
 describe('base-E16: un solo aspecto en toda la app', () => {
@@ -111,7 +113,7 @@ describe('base-E16: un solo aspecto en toda la app', () => {
   test('base-E16 — ningún campo de un formulario queda suelto sobre la luz: va dentro de un Grupo o de un Panel', () => {
     // Cada campo, por su lugar en el código: cuántos Grupo o Panel se abrieron antes que él y siguen abiertos.
     const suelto = (codigo: string) =>
-      [...codigo.matchAll(/<(CampoDeTexto|CampoConTope|CampoDeFotos?|CampoDeLaColonia|CampoDelMunicipio|Selector|Interruptor)\b/g)].some(
+      [...codigo.matchAll(/<(CampoDeTexto|CampoConTope|CampoDeFotos?|CampoDeLaColonia|CampoDelMunicipio|CampoDelVehiculo|Selector|Interruptor)\b/g)].some(
         ({ index }) => {
           const antes = codigo.slice(0, index);
           const abiertos = antes.match(/<(Grupo|Panel)\b/g)?.length ?? 0;
