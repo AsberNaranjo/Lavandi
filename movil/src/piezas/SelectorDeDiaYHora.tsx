@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { fechaDelSelector } from '../agenda/textos';
 import { letra } from '../tema/letra';
 import { color, espaciado, tipografia } from '../tema/theme';
-import { DiasDelSelector, OpcionDeHora } from './SelectorDeFechaYHora';
+import { DiasDelSelector, HuecoDeHora, OpcionDeHora } from './SelectorDeFechaYHora';
 import { TARJETA } from './tarjeta';
 
 const HORAS_POR_FILA = 3;
@@ -38,7 +38,7 @@ export function SelectorDeDiaYHora({ dias, diaElegido, alElegirDia, partes, hora
             <View key={fila[0]} style={estilos.fila}>
               {fila.map((hora, columna) =>
                 hora === null ? (
-                  <View key={columna} style={estilos.celdaVacia} />
+                  <HuecoDeHora key={columna} />
                 ) : (
                   <OpcionDeHora
                     key={hora}
@@ -87,8 +87,5 @@ const estilos = StyleSheet.create({
   fila: {
     flexDirection: 'row',
     gap: espaciado[2],
-  },
-  celdaVacia: {
-    flex: 1,
   },
 });

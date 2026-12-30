@@ -99,7 +99,7 @@ export function SelectorDeFechaYHora({
                 alElegir={() => alElegirVentana(otra)}
               />
             ) : (
-              <View style={estilos.celdaVacia} />
+              <HuecoDeHora />
             )}
           </View>
         ))}
@@ -173,6 +173,11 @@ function OpcionDeDia({
       </Text>
     </Pressable>
   );
+}
+
+/** El lugar de una hora que no hay, al final de una fila: ocupa lo mismo que las demás. Lo usa también SelectorDeDiaYHora. */
+export function HuecoDeHora() {
+  return <View style={estilos.hueco} />;
 }
 
 /** Una hora o una ventana que se puede elegir. La usa también SelectorDeDiaYHora. */
@@ -276,8 +281,10 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: espaciado[3],
   },
-  celdaVacia: {
+  // El borde y el margen interior de la ventana: sin ellos, el hueco es más angosto y las demás se ensanchan.
+  hueco: {
     flex: 1,
+    paddingHorizontal: espaciado[1] + grosor.control,
   },
   ventana: {
     flex: 1,
