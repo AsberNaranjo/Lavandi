@@ -1,7 +1,7 @@
 ---
 estado: vigente
 grado: D
-fuente: acta-2026-11-20-modelo-y-pasarela.md C-223 (C); ADR-0005 (D); openspec/changes/registro-e-inicio-de-sesion/design.md, preguntas abiertas 1, 2, 4, 5 y 6 (B); adenda del 2026-12-28: acta-2026-12-28-unir-mi-lavanderia.md, C-355 (C)
+fuente: acta-2026-11-20-modelo-y-pasarela.md C-223 (C); ADR-0005 (D); openspec/changes/registro-e-inicio-de-sesion/design.md, preguntas abiertas 1, 2, 4, 5 y 6 (B); adenda del 2026-12-28: acta-2026-12-28-unir-mi-lavanderia.md, C-355 (C); adenda del 2026-12-29: acta-2026-12-29-sesion-sin-uso.md, C-368 (C)
 fecha: 2026-11-20
 dueño: Arthur Naranjo
 adr: ADR-0018
@@ -106,6 +106,32 @@ propuso Claude y viven en configuración; ninguna viene del contrato, que en su 
   (`openspec/changes/registro-e-inicio-de-sesion/proposal.md`).
 - **Condición al desplegar:** si el servidor queda detrás de un proxy, se declara de confianza (`trustProxies`). Si no,
   todas las personas cuentan como una sola dirección y el límite las frena juntas.
+
+## Adenda del 2026-12-29: la sesión que nadie usa se cierra sola
+
+Arthur notó que la app sigue con la sesión iniciada al cerrarla y abrirla, sin un punto en que se cierre por seguridad
+(C-368). Tenía razón en lo segundo: los tokens de usuario, lavandería y repartidor no vencían nunca.
+
+- **Lo que no cambia.** Cerrar la app no cierra la sesión: el contrato pide mantenerla abierta "de forma segura, sin necesidad
+  de que escriba su contraseña cada vez" (`NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3`, Control de acceso).
+- **Lo que se agrega** (registro-E42). El servidor deja de reconocer la sesión que pasa su tope sin uso, y la app pide entrar
+  otra vez y dice por qué:
+
+  | Papel | Tope sin uso | Por qué |
+  |---|---|---|
+  | Usuario | 30 días | Solo ve lo suyo, y no todos lavan cada semana |
+  | Lavandería y repartidor | 24 horas | Ven el nombre, el teléfono y la dirección de sus clientes |
+  | Administración | 24 horas, y a los 30 días aunque la use a diario (ADR-0022, decisión 2) | Ve a todas las personas y el dinero |
+
+- **Las cifras son técnicas,** las propuso Claude y viven en configuración (`acceso.minutos_sin_uso`); ninguna viene del
+  contrato. Quien usa la app a diario casi nunca vuelve a escribir su contraseña.
+- **Lo que se descartó.** Cerrar la sesión cada vez que se cierra la app: contradice el contrato. Pocos minutos u horas: pide la
+  contraseña casi cada vez, y a quien reparte, en la calle. Una fecha fija para todos: saca también a quien sí la usa.
+- **Los avisos de pedidos siguen llegando** al teléfono con la sesión cerrada por falta de uso: solo dicen el folio, y sin ellos
+  el repartidor no se enteraría de un pedido nuevo.
+- **Lo que no cubre.** Un teléfono robado y desbloqueado sirve mientras se use dentro del tope. Para eso están la recuperación de
+  la contraseña, que cierra todas las sesiones (decisión 6), y el bloqueo de la cuenta por la administración.
+- **Revertir:** subir los minutos en la configuración, sin código ni versión nueva de la app.
 
 ## Trazabilidad
 
