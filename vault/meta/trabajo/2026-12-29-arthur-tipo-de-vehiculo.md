@@ -5,7 +5,7 @@ fuente: sesión con Arthur Naranjo del 2026-12-29
 fecha: 2026-12-29
 dueño: Arthur Naranjo
 rama: feat/repartidor-tipo-de-vehiculo
-situacion: en-curso
+situacion: terminada
 toca: movil/, servidor/, openspec de repartidor, modelo-de-datos.md, la Orden de Cambio de la hora
 ---
 # El tipo de vehículo del repartidor, de una lista
@@ -16,3 +16,9 @@ toca: movil/, servidor/, openspec de repartidor, modelo-de-datos.md, la Orden de
 regla del servidor. Escenario: repartidor-E58.
 
 **La rama** sale de `feat/base-aspecto-nuevo`, la del PR #17: se une después de él.
+
+**Cómo quedó.** Los cuatro formularios usan la lista y el servidor rechaza lo que no está en ella. Servidor: 2,166 pruebas en
+verde. App: 3,140 pruebas en verde sobre `7e0106fc`. Falta verla en un teléfono: el servidor de pruebas se quedó sin dirección
+al suspenderse la PC.
+
+**Pull request.** Por abrir: lo publica Arthur después del #16 y del #17.
