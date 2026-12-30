@@ -7,7 +7,8 @@ dueño: Arthur Naranjo
 ---
 # Plan de trabajo — Orden de Cambio 3, la hora en que estará lista la ropa
 
-**Es un plan, no una spec ni una implementación.** Nada de esto está construido. Se empieza cuando la Orden de Cambio 3 esté
+**Ya se construyó, el 2026-12-30, en la rama `feat/pedidos-lavanderia-hora-lista`,** por la excepción de C-370
+([[acta-2026-12-30-excepcion-orden-de-cambio-3]]). No se publica ni se abre su PR hasta que la Orden de Cambio 3 esté
 firmada ([[2026-12-28-oc-borrador-hora-en-que-estara-lista-la-ropa]]; `NSV-2026-001-v8.pdf:8:Cláusula IV`; `CLAUDE.md` §2-bis).
 También le sirve a Arthur para estimar el plazo que falta en el documento ([[DD-161]]).
 
@@ -21,7 +22,7 @@ También le sirve a Arthur para estimar el plazo que falta en el documento ([[DD
 
 ## Escenarios, sin numerar
 
-Los números se asignan al crear el cambio en `openspec/`, ya con la Orden de Cambio firmada como cita.
+Así se planearon. Los definitivos son pedidos-lavanderia-E24 a E28 y estados-E37.
 
 1. La lavandería acepta con día y hora: el pedido queda aceptado y guarda las dos cosas juntas.
 2. Sin día y hora no se acepta: el servidor lo rechaza con su mensaje y el pedido no cambia.
@@ -55,12 +56,13 @@ Pruebas que aceptan un pedido y cambian con esto: `AceptarTest.php` y `Soporte/P
 
 ## Orden
 
+Hecho: la spec, el servidor, la app y sus pruebas. Falta, al firmarse:
+
 1. Archivar la Orden de Cambio firmada y cerrar [[DD-151]] y [[DD-161]].
-2. Crear el cambio en `openspec/` con los escenarios de arriba.
-3. Servidor, con sus pruebas primero.
-4. App, con sus pruebas primero.
-5. Las dos baterías completas, una APK nueva y la prueba en un teléfono.
-6. El pull request.
+2. Ajustar lo que cambien las respuestas de arriba.
+3. Quitar "SIN FIRMAR" de las citas de `openspec/` y del código.
+4. Traer `main`, correr las dos baterías completas y probar en un teléfono.
+5. El pull request.
 
 ## Riesgo
 

@@ -31,6 +31,8 @@ Sí se dejó el plan de trabajo, para empezar en cuanto se firme: [[2026-12-29-p
 
 ## Preguntas abiertas
 
+Respondida el 2026-12-30: C-370, [[acta-2026-12-30-excepcion-orden-de-cambio-3]].
+
 | Pregunta | Quién responde |
 |---|---|
 | ¿Se hace una excepción a §2-bis para construir la Orden de Cambio 3 antes de la firma, sin publicarla? | Arthur, que puso la regla (C-181). Cambiar `CLAUDE.md` pide además la aprobación del PR |
