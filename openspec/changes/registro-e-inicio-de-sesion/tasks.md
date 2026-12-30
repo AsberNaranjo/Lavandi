@@ -103,6 +103,13 @@ nunca en las dos.
 - [x] El inicio de sesión con el formulario en su panel (C-362) — registro-E41:
   `movil/__tests__/registro/aspecto.test.tsx`
 
+## La sesión que nadie usa (C-368)
+
+- [x] El servidor cierra la sesión sin uso al tope de cada papel, de la configuración — registro-E42:
+  `servidor/tests/Feature/Registro/SesionSinUsoTest.php`
+- [x] La app dice por qué cerró la sesión, al abrirse y con ella abierta — registro-E42:
+  `movil/__tests__/sesion/sesion-vencida.test.tsx`
+
 ## Horas
 
 | Grupo | Tareas | Horas |

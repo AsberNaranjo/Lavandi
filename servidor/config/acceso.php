@@ -1,11 +1,14 @@
 <?php
 
+use App\Models\Rol;
+
 /*
 |--------------------------------------------------------------------------
-| Acceso: la contraseña, el límite de intentos y el vencimiento del token de la administración
+| Acceso: la contraseña, el límite de intentos y cuándo se cierra una sesión de la app
 |--------------------------------------------------------------------------
 |
-| Los valores que decidió Arthur en ADR-0018 (C-223), y el vencimiento del token de la administración de ADR-0022.
+| Los valores que decidió Arthur en ADR-0018 (C-223), el vencimiento del token de la administración de ADR-0022 y los
+| minutos sin uso que cierran la sesión de cada papel (ADR-0018, adenda del 2026-12-29; C-368).
 | Viven en configuración para ajustarse sin código nuevo si una revisión de seguridad lo pide.
 |
 */
@@ -41,11 +44,26 @@ return [
 
     /*
      * Los días que dura el token de la app de una cuenta de administración, contados desde que abre la sesión; los de los
-     * demás roles no vencen. Lo aplica App\Identidad\TokensDeLaApp, con el expires_at que Sanctum ya revisa
+     * demás roles no tienen fecha: se cierran por falta de uso (minutos_sin_uso). Lo aplica App\Identidad\TokensDeLaApp, con el expires_at que Sanctum ya revisa
      * (administracion-app-E01 y E05). La cifra es técnica, de ADR-0022 (decisión 2): no viene del contrato ni del
      * negocio. La variable vacía, como en .env.example, o en cero, también son 30: un token que nace vencido no abre
      * ninguna sesión.
      */
     'dias_del_token_de_administracion' => (int) (env('ACCESO_DIAS_DEL_TOKEN_DE_ADMINISTRACION') ?: 30),
+
+    /*
+     * Los minutos sin uso que cierran la sesión de la app de cada papel, contados desde su última petición (registro-E42;
+     * C-368). Mientras se use, sigue abierta sin pedir la contraseña, como pide el contrato
+     * (NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3, Control de acceso). Lo aplica
+     * App\Autorizacion\Autorizacion::sesionSinUso(), también en las sesiones que ya estaban abiertas. Las cifras son
+     * técnicas, de la adenda del 2026-12-29 de ADR-0018: más cortas para quien ve datos de otras personas. Vacía o en cero,
+     * queda la de fábrica: con cero ninguna sesión duraría.
+     */
+    'minutos_sin_uso' => [
+        Rol::USUARIO => (int) (env('ACCESO_MINUTOS_SIN_USO_DE_USUARIO') ?: 30 * 24 * 60),
+        Rol::LAVANDERIA => (int) (env('ACCESO_MINUTOS_SIN_USO_DE_LAVANDERIA') ?: 24 * 60),
+        Rol::REPARTIDOR => (int) (env('ACCESO_MINUTOS_SIN_USO_DE_REPARTIDOR') ?: 24 * 60),
+        Rol::ADMINISTRACION => (int) (env('ACCESO_MINUTOS_SIN_USO_DE_ADMINISTRACION') ?: 24 * 60),
+    ],
 
 ];

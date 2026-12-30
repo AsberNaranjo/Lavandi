@@ -12,6 +12,8 @@ export const MENSAJES = {
   google: 'No se pudo entrar con Google. Intenta de nuevo.',
   // Una cuenta sin ningún rol de la app, que no tiene módulo en ella (registro-E33; administracion-app-E09).
   sinAccesoALaApp: 'Esta cuenta no tiene acceso a la app.',
+  // El servidor ya no reconoce la sesión: venció, pasó su tope sin uso o se cerró desde otro lado (registro-E42).
+  sesionCerrada: 'Por seguridad cerramos tu sesión. Inicia sesión otra vez.',
 } as const;
 
 /**

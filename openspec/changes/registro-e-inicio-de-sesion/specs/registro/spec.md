@@ -93,8 +93,8 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3` (Módulo A #2) y `NSV
 
 ### Requirement: Sesión que se conserva sin volver a escribir la contraseña
 
-El servidor DEBE (MUST) reconocer la sesión por su token de Sanctum hasta que la persona la cierre. La app DEBE (MUST)
-guardar la sesión de forma segura y conservarla al volver a abrirse, sin pedir otra vez el correo ni la contraseña.
+El servidor DEBE (MUST) reconocer la sesión por su token de Sanctum hasta que la persona la cierre o pase su tope sin uso
+(registro-E42). La app DEBE (MUST) guardar la sesión de forma segura y conservarla al volver a abrirse, sin pedir otra vez el correo ni la contraseña.
 
 Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Control de acceso); D → ADR-0005 y ADR-0018 (dónde se guarda)
 
@@ -109,7 +109,8 @@ Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Control de acceso); 
 
 - **DADO** que la persona inició sesión y cerró la app
 - **CUANDO** vuelve a abrirla
-- **ENTONCES** entra con su sesión, sin que se le pida el correo ni la contraseña
+- **ENTONCES** entra con su sesión, sin que se le pida el correo ni la contraseña, si no pasó su tope sin uso
+  (registro-E42)
 - **Y** si el servidor ya no reconoce el token, la app lo borra y la lleva a la entrada
 - **Y** con la app abierta, si cualquier pantalla del usuario, de la lavandería o del repartidor recibe un 401 con el
   token de la sesión, la app también lo borra y abre el inicio de sesión como primera pantalla, como la administración
@@ -139,6 +140,28 @@ bienvenida-E01)
 - **Y** lo borra del teléfono y la lleva a la entrada
 - **Y** antes de cerrarla, en el perfil del usuario como en los demás módulos, la app pide confirmarlo ("¿Cerrar
   sesión?"); con "Cancelar" sigue dentro (C-263; hallazgo M1 de la auditoría del 2026-12-07)
+
+### Requirement: La sesión que nadie usa se cierra sola
+
+El servidor DEBE (MUST) dejar de reconocer la sesión de la app que lleva sin usarse más del tope de su papel: 30 días el
+usuario; 24 horas la lavandería, el repartidor y la administración. El tope vive en configuración (`acceso.minutos_sin_uso`)
+y cuenta desde la última petición de esa sesión. Mientras se use, NO DEBE (MUST NOT) pedir otra vez la contraseña.
+
+Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Control de acceso: "mantiene su sesión abierta de forma segura, sin
+necesidad de que escriba su contraseña cada vez"); A → `NSV-2026-001-v8.pdf:10:Cláusula X` (medidas de seguridad técnicas
+razonables); C → C-368; D → ADR-0018, adenda del 2026-12-29 (las cifras, que son técnicas y no vienen del contrato)
+
+#### Scenario: registro-E42 — Pasado su tope sin uso, la sesión pide entrar otra vez
+
+- **DADO** una sesión de la app abierta en un teléfono
+- **CUANDO** pasa el tope de su papel sin ninguna petición, y después la persona abre la app
+- **ENTONCES** el servidor responde 401 y la app borra la sesión del teléfono
+- **Y** abre el inicio de sesión, que lo explica: "Por seguridad cerramos tu sesión. Inicia sesión otra vez."
+- **Y** si la usó antes de su tope, sigue dentro y el tiempo vuelve a contar desde cero
+- **Y** la sesión de la misma cuenta en otro teléfono, si se usa, sigue abierta
+- **Y** si la persona cierra su sesión, el aviso no sale
+- **Y** los avisos de pedidos siguen llegando al teléfono, que solo dicen el folio: así el repartidor se entera de un pedido
+  nuevo y entra otra vez
 
 ### Requirement: Autorización en un solo componente, con el rol de usuario
 

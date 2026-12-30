@@ -101,7 +101,7 @@ Cita: A → `NSV-2026-001-v8.pdf:20:ANEXO A, Sección A.3` (Control de acceso); 
 
 #### Scenario: administracion-app-E05 — La sesión vence o se revoca
 
-- **DADO** un token de administración vencido, o revocado al cerrar la sesión, o revocado porque la cuenta creó una
+- **DADO** un token de administración vencido, o pasado de su tope sin uso (registro-E42), o revocado al cerrar la sesión, o revocado porque la cuenta creó una
   contraseña nueva con la recuperación (registro-E24)
 - **CUANDO** la app hace con él cualquier petición, desde cualquier pantalla del módulo
 - **ENTONCES** el servidor responde 401

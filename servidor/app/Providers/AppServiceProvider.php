@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Autorizacion\Autorizacion;
 use App\Avisos\AvisarAlRepartidor;
 use App\Avisos\AvisarAlUsuario;
 use App\Avisos\MandarCorreoDeConfirmacion;
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
@@ -90,6 +93,12 @@ class AppServiceProvider extends ServiceProvider
         // La regla de la contraseña sale de la configuración cada vez que se pide (ADR-0018, decisión 2), y rechaza la
         // que es fácil de adivinar (registro-E40).
         Password::defaults(fn (): Password => Password::min((int) config('acceso.contrasena_minima'))->rules([new ContrasenaFacil]));
+
+        // La sesión de la app que nadie usa se cierra al tope de su papel (registro-E42; C-368): el token deja de servir y
+        // la app, con el 401, lleva al inicio de sesión.
+        Sanctum::authenticateAccessTokensUsing(
+            fn (PersonalAccessToken $token, bool $vigente): bool => $vigente && ! app(Autorizacion::class)->sesionSinUso($token),
+        );
 
         // El límite de intentos del inicio de sesión, por correo y por dirección (ADR-0018, decisión 3;
         // registro-E30). Cuenta todo intento, abra sesión o no; al pasarlo, la contraseña ya no se revisa. Un correo

@@ -242,7 +242,7 @@ final class Autorizacion
     /**
      * Cuándo vence el token de la app que se crea para la cuenta (App\Identidad\TokensDeLaApp): el de la administración, a
      * los días de acceso.dias_del_token_de_administracion desde que se abre la sesión (ADR-0022, decisión 2;
-     * administracion-app-E01 y E05); los de los demás roles no vencen (registro-E10 y E11).
+     * administracion-app-E01 y E05); los de los demás roles no tienen fecha: se cierran por falta de uso (sesionSinUso()).
      */
     public function vencimientoDelTokenDeLaApp(Usuario $usuario): ?CarbonInterface
     {
@@ -251,6 +251,22 @@ final class Autorizacion
         }
 
         return now()->addDays((int) config('acceso.dias_del_token_de_administracion'));
+    }
+
+    /**
+     * Si la sesión de la app lleva sin usarse más de los minutos de su papel (acceso.minutos_sin_uso; registro-E42; C-368).
+     * Cuenta desde la última petición con ese token, que Sanctum guarda, o desde que se abrió si no ha tenido ninguna. Una
+     * cuenta con más de un papel toma el tope más corto. Sanctum lo pregunta en cada petición, antes de darla por buena
+     * (App\Providers\AppServiceProvider).
+     */
+    public function sesionSinUso(PersonalAccessToken $token): bool
+    {
+        $cuenta = $token->tokenable;
+        $minutos = $cuenta instanceof Usuario
+            ? $cuenta->roles->map(fn (Rol $rol): ?int => config("acceso.minutos_sin_uso.{$rol->codigo}"))->filter()->min()
+            : null;
+
+        return $minutos !== null && ($token->last_used_at ?? $token->created_at)->lt(now()->subMinutes($minutos));
     }
 
     /**
