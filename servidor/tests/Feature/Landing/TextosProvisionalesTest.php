@@ -132,6 +132,15 @@ class TextosProvisionalesTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/[0-9$]/', $this->texto($precio[0]), 'Sin cifras mientras DD-010 siga abierta.');
     }
 
+    #[TestDox('Ningún texto provisional nombra a la pasarela: así, cambiarla no deja un nombre viejo en la portada (ADR-0024)')]
+    public function test_ningun_texto_provisional_nombra_a_la_pasarela(): void
+    {
+        $portada = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('con tarjeta o en OXXO', $portada);
+        $this->assertDoesNotMatchRegularExpression('/conekta|stripe/i', $portada);
+    }
+
     #[TestDox('landing-E20: sin el archivo de EL CLIENTE, el acordeón muestra de 6 a 8 preguntas provisionales, marcadas; con él, las suyas')]
     public function test_landing_e20_preguntas_provisionales(): void
     {

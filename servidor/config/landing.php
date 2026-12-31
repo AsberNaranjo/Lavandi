@@ -243,7 +243,7 @@ return [
         ],
         'beneficios_socios' => [
             'mas_clientes' => 'Su lavandería aparece en la app para las personas de su zona que buscan dónde lavar su ropa.',
-            'pagos_seguros' => 'Sus clientes pagan dentro de la app, con tarjeta o en OXXO, por medio de Conekta. La app nunca guarda los datos de la tarjeta.',
+            'pagos_seguros' => 'Sus clientes pagan dentro de la app, con tarjeta o en OXXO. La app nunca guarda los datos de la tarjeta.',
         ],
         'testimonios' => [
             'marcador' => 'Aquí va la opinión de una persona que ya usó la app, con su autorización.',

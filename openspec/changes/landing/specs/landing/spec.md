@@ -122,6 +122,7 @@ Contenido configurable: el texto de invitación lo entrega EL CLIENTE (DD-117).
 - **CUANDO** alguien abre la portada
 - **ENTONCES** "Beneficios para socios" muestra tres pilares titulados más clientes, pagos seguros y cero gestión de
   cobranza
+- **Y** el texto provisional de "pagos seguros" no nombra a la pasarela, para que cambiarla no deje un nombre viejo
 
 Los títulos son del contrato. El texto que explica "cero gestión de cobranza" promete que la plataforma cobra por el
 socio, y el modelo de liquidación no está decidido (DD-013): es contenido configurable y no se escribe hasta que esa
