@@ -46,6 +46,8 @@ let ubicacion: Coordenadas | Error = UBICACION_POR_OMISION;
 // sale de la red.
 let precisionesQueFallan: Accuracy[] = [];
 let ultimaConocida: Coordenadas | null = null;
+// El teléfono no contesta: ni da la ubicación actual ni falla, como uno bajo techo, sin red y sin señal del GPS.
+let sinContestar = false;
 
 function posicion(coordenadas: Coordenadas) {
   return {
@@ -66,6 +68,9 @@ export const getBackgroundPermissionsAsync = jest.fn(async (): Promise<Permiso> 
 export const requestBackgroundPermissionsAsync = jest.fn(async (): Promise<Permiso> => SIN_PEDIR);
 
 export const getCurrentPositionAsync = jest.fn(async (opciones?: { accuracy?: Accuracy }) => {
+  if (sinContestar) {
+    return new Promise<never>(() => {});
+  }
   if (ubicacion instanceof Error) {
     throw ubicacion;
   }
@@ -102,6 +107,11 @@ export function __ultimaConocida(valor: Coordenadas | null): void {
   ultimaConocida = valor;
 }
 
+/** Solo para las pruebas: si el teléfono se queda sin contestar cuando le piden la ubicación actual. */
+export function __sinContestar(valor: boolean): void {
+  sinContestar = valor;
+}
+
 /** Solo para las pruebas: todo como en una app recién instalada, y las llamadas en cero. */
 export function __reiniciar(): void {
   actual = SIN_PEDIR;
@@ -109,6 +119,7 @@ export function __reiniciar(): void {
   ubicacion = UBICACION_POR_OMISION;
   precisionesQueFallan = [];
   ultimaConocida = null;
+  sinContestar = false;
   for (const funcion of [
     getForegroundPermissionsAsync,
     requestForegroundPermissionsAsync,

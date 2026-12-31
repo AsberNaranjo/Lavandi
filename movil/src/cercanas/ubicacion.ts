@@ -27,21 +27,40 @@ export async function pedirPermiso(): Promise<Permiso> {
 }
 
 /**
+ * Cuánto se espera la ubicación con cada precisión (cercanas-E31). Sin red y sin señal del GPS, Android no contesta ni
+ * falla, y sin un plazo la pantalla se queda buscando. Lo confirma Arthur.
+ */
+export const PLAZO_DE_LA_UBICACION_MS = 8_000;
+
+/** Lo que tarde la lectura, hasta el plazo; después, falla. */
+async function conPlazo<T>(lectura: Promise<T>): Promise<T> {
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const plazo = new Promise<never>((_, fallar) => {
+    reloj = setTimeout(() => fallar(new Error('Se acabó el plazo de la ubicación')), PLAZO_DE_LA_UBICACION_MS);
+  });
+  try {
+    return await Promise.race([lectura, plazo]);
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
+/**
  * Dónde está el teléfono ahora. La precisión equilibrada basta para buscar lavanderías en línea recta (ADR-0009). En
  * Android esa precisión sale de la red; sin red (o en el emulador, que solo simula el GPS) no llega, y entonces se pide
- * con precisión alta, que usa el GPS. Si tampoco llega, sirve la última ubicación que el teléfono recuerda. Sin
- * ninguna, lanza: la pantalla lo dice (cercanas-E04).
+ * con precisión alta, que usa el GPS. Si tampoco llega, sirve la última ubicación que el teléfono recuerda. Cada lectura
+ * tiene su plazo. Sin ninguna, lanza: la pantalla lo dice y deja volver a intentar (cercanas-E31).
  */
 export async function ubicacionActual(): Promise<Punto> {
   for (const accuracy of [Location.Accuracy.Balanced, Location.Accuracy.High]) {
     try {
-      const { coords } = await Location.getCurrentPositionAsync({ accuracy });
+      const { coords } = await conPlazo(Location.getCurrentPositionAsync({ accuracy }));
       return { latitud: coords.latitude, longitud: coords.longitude };
     } catch {
-      // Se intenta con la siguiente precisión.
+      // Falló o se acabó su plazo: se intenta con la siguiente precisión.
     }
   }
-  const ultima = await Location.getLastKnownPositionAsync();
+  const ultima = await conPlazo(Location.getLastKnownPositionAsync());
   if (!ultima) {
     throw new Error('Sin ubicación');
   }

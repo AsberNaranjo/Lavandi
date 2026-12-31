@@ -15,6 +15,7 @@ import { Platform, StyleSheet } from 'react-native';
 import * as Mapas from 'react-native-maps';
 
 import { marcarBienvenidaVista } from '../../src/bienvenida/vista';
+import { PLAZO_DE_LA_UBICACION_MS } from '../../src/cercanas/ubicacion';
 import { comprobarInstalacion } from '../../src/instalacion/marca';
 import { guardarToken } from '../../src/sesion/almacen';
 import { fraseDelEstado } from '../../src/estados/textos';
@@ -170,6 +171,35 @@ afterEach(() => {
   global.fetch = fetchOriginal;
   delete configuracionDeLaApp.extra;
   jest.restoreAllMocks();
+});
+
+describe('cercanas-E31: el teléfono no da su ubicación', () => {
+  test.each(PLATAFORMAS)(
+    'cercanas-E31 — (%s) si el teléfono no contesta, la búsqueda no se queda esperando: lo dice, y "Intentar de nuevo" vuelve a leer la ubicación',
+    async (plataforma) => {
+      jest.replaceProperty(Platform, 'OS', plataforma);
+      gps.__permiso(gps.PermissionStatus.GRANTED);
+      gps.__ubicacion(UBICACION);
+      gps.__sinContestar(true);
+      servidor(TRES_LAVANDERIAS);
+      await comprobarInstalacion();
+      await marcarBienvenidaVista();
+      await guardarToken(TOKEN);
+      await renderRouter(APP, { initialUrl: '/inicio' });
+      await waitFor(() => expect(gps.getCurrentPositionAsync).toHaveBeenCalled());
+
+      await act(() => jest.advanceTimersByTimeAsync(2 * PLAZO_DE_LA_UBICACION_MS));
+
+      expect(await screen.findByText('No pudimos obtener tu ubicación. Revisa que esté activada.')).toBeOnTheScreen();
+      expect(consultasDeCercanas()).toEqual([]);
+
+      gps.__sinContestar(false);
+      await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+
+      expect(await screen.findByText(UNO.nombre)).toBeOnTheScreen();
+      expect(consultasDeCercanas()).toEqual([CONSULTA]);
+    },
+  );
 });
 
 // UX-02 de la reauditoría del 2026-12-08: la falla de la búsqueda tiene salida.

@@ -78,6 +78,11 @@ después (ver `design.md`, Open Questions). Este cambio no crea tablas.
 - [x] El estado del pedido en grande y el mapa hasta arriba (C-362) — cercanas-E30:
   `movil/__tests__/cercanas/pantalla-principal.test.tsx` y `movil/__tests__/cercanas/encuadre-del-mapa.test.tsx`
 
+## La espera de la ubicación (C-374)
+
+- [x] cercanas-E31 (`movil/`): la lectura de la ubicación tiene un plazo, y la pantalla dice que no llegó —
+  `movil/__tests__/cercanas/ubicacion.test.ts` y `movil/__tests__/cercanas/pantalla-principal.test.tsx`
+
 ## Horas
 
 - Listas: 23 h (1.1, 1.2, 1.3, 2.1, 2.2, 3.1 y 4.1). Bloqueadas: 6 h (1.4, 2.3 y 3.2). Total: 29 h.

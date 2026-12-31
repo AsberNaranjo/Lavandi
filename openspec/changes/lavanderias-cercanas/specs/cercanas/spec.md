@@ -41,6 +41,17 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #3` y `NSV-
 - **ENTONCES** la app consulta las lavanderías con la ubicación actual del teléfono
 - **Y** centra el mapa en ella
 
+#### Scenario: cercanas-E31 — El teléfono no da su ubicación
+
+- **DADO** que la persona dio el permiso, y un teléfono que no contesta con su ubicación ni dice que falló, como uno sin
+  red y sin señal del GPS
+- **CUANDO** la app la pide y se acaba el plazo
+- **ENTONCES** usa la última ubicación que recuerda el teléfono
+- **Y** si no recuerda ninguna, deja de buscar, dice que no pudo obtener la ubicación y ofrece "Intentar de nuevo"
+- **Y** lo mismo al abrir el mapa de la dirección nueva: sin ubicación, lo dice y deja escribir la dirección
+
+C → C-374. El plazo, 8 segundos por cada una de las dos precisiones, es propuesta de Claude, por confirmar con Arthur.
+
 #### Scenario: cercanas-E05 — Sin permiso de ubicación
 
 - **DADO** que la persona negó el permiso de ubicación
