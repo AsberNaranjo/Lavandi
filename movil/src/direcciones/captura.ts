@@ -36,12 +36,14 @@ export const SIN_SENAS: SenasEscritas = {
 /**
  * El municipio elegido: el código que viaja y el texto que muestra el campo. porLaApp: lo eligió la app, con el código
  * postal o la colonia de la lista (direcciones-E19) o con la sugerencia (direcciones-E25), no la persona; así otro código
- * postal, otra colonia u otra sugerencia lo cambian.
+ * postal, otra colonia u otra sugerencia lo cambian. deSuCodigoPostal: lo puso con las colonias del código postal, y no
+ * con las señas de un punto; así se distingue del municipio que quedó del pin anterior (direcciones-E28).
  */
 export interface MunicipioElegido {
   codigo: string;
   texto: string;
   porLaApp: boolean;
+  deSuCodigoPostal?: boolean;
 }
 
 /**
@@ -61,8 +63,13 @@ export interface Captura {
   /** La clave de la colonia elegida de la lista; null si se escribió a mano o no se eligió. */
   coloniaDeLaLista: string | null;
   formaDeLaColonia: FormaDeLaColonia;
-  /** Los campos que escribió, borró o eligió la persona desde que movió el pin por última vez. */
+  /** Los campos que escribió, borró o eligió la persona desde que movió el pin: la sugerencia que llegue los respeta. */
   escritos: CampoSugerible[];
+  /**
+   * Los campos que tienen lo que puso la persona, aunque después haya movido el pin o pasado al mapa: dejan de serlo
+   * cuando una sugerencia los llena. Todos los escritos son suyos.
+   */
+  suyos: CampoSugerible[];
   /** Lo que llenó la última sugerencia, para avisarlo y dar su atribución; null si no llenó nada. */
   sugerida: { fuente: FuenteDeLaSugerencia; campos: CampoSugerible[] } | null;
   /**
@@ -78,6 +85,7 @@ export const CAPTURA_INICIAL: Captura = {
   coloniaDeLaLista: null,
   formaDeLaColonia: 'segun-lo-escrito',
   escritos: [],
+  suyos: [],
   sugerida: null,
   lugar: null,
 };
@@ -86,8 +94,13 @@ function esSugerible(campo: string): campo is CampoSugerible {
   return (CAMPOS_DE_TEXTO_SUGERIBLES as readonly string[]).includes(campo) || campo === 'municipio';
 }
 
-/** El campo es de la persona: lo escribió, lo borró o lo eligió desde que movió el pin por última vez. */
+/** Lo que tiene el campo es de la persona: lo escribió, lo borró o lo eligió, y ninguna sugerencia lo ha llenado. */
 export function esDeLaPersona(captura: Captura, campo: CampoSugerible): boolean {
+  return captura.suyos.includes(campo);
+}
+
+/** La sugerencia que llegue no cambia el campo: la persona lo corrigió desde que movió el pin por última vez. */
+function seRespeta(captura: Captura, campo: CampoSugerible): boolean {
   return captura.escritos.includes(campo);
 }
 
@@ -101,7 +114,11 @@ export function marcarEscrito(captura: Captura, campo: keyof SenasDeLaDireccion)
   if (!esSugerible(campo) || captura.escritos.includes(campo)) {
     return captura;
   }
-  return { ...captura, escritos: [...captura.escritos, campo] };
+  return {
+    ...captura,
+    escritos: [...captura.escritos, campo],
+    suyos: esDeLaPersona(captura, campo) ? captura.suyos : [...captura.suyos, campo],
+  };
 }
 
 /** La persona escribe en un campo de texto. Si cambia la calle del lugar que eligió, el lugar se quita (direcciones-E22). */
@@ -178,6 +195,7 @@ export function empezarAElegir(captura: Captura, principal: string): Captura {
   const esSuMunicipio = esDeLaPersona(captura, 'municipio') || esDeLaPersona(captura, 'codigo_postal');
   return {
     ...olvidarLoEscrito(captura),
+    suyos: captura.suyos.filter((campo) => campo !== 'calle'),
     senas,
     municipio: esSuMunicipio ? captura.municipio : null,
     lugar: null,
@@ -193,7 +211,7 @@ export function elegirElLugar(captura: Captura, sugerencia: SugerenciaDeDireccio
   const conPunto = sugerencia.fuente !== null && sugerencia.latitud !== null && sugerencia.longitud !== null;
   return {
     ...llena,
-    lugar: conPunto && !esDeLaPersona(captura, 'calle') ? { ...lugar, calle: llena.senas.calle } : null,
+    lugar: conPunto && !seRespeta(captura, 'calle') ? { ...lugar, calle: llena.senas.calle } : null,
   };
 }
 
@@ -210,7 +228,7 @@ export function llenarConLaSugerencia(captura: Captura, sugerencia: SugerenciaDe
   const senas = { ...captura.senas };
   const campos: CampoSugerible[] = [];
   for (const campo of CAMPOS_DE_TEXTO_SUGERIBLES) {
-    if (esDeLaPersona(captura, campo)) {
+    if (seRespeta(captura, campo)) {
       continue;
     }
     senas[campo] = sugerencia[campo] ?? '';
@@ -219,9 +237,10 @@ export function llenarConLaSugerencia(captura: Captura, sugerencia: SugerenciaDe
     }
   }
   let municipio = captura.municipio;
-  // Si la persona escribió otro código postal mientras llegaban las señas, el municipio que ya puso es el suyo.
-  const loPusoSuCodigoPostal = municipio !== null && esDeLaPersona(captura, 'codigo_postal');
-  if (!esDeLaPersona(captura, 'municipio') && !loPusoSuCodigoPostal) {
+  // Si la persona escribió otro código postal mientras llegaban las señas, el municipio que ya puso es el suyo; el que
+  // quedó del pin anterior, no.
+  const loPusoSuCodigoPostal = municipio?.deSuCodigoPostal === true && seRespeta(captura, 'codigo_postal');
+  if (!seRespeta(captura, 'municipio') && !loPusoSuCodigoPostal) {
     municipio = sugerencia.municipio
       ? { codigo: sugerencia.municipio.codigo, texto: municipioEnTexto(sugerencia.municipio), porLaApp: true }
       : null;
@@ -229,10 +248,11 @@ export function llenarConLaSugerencia(captura: Captura, sugerencia: SugerenciaDe
       campos.push('municipio');
     }
   }
-  const llenaLaColonia = !esDeLaPersona(captura, 'colonia');
+  const llenaLaColonia = !seRespeta(captura, 'colonia');
   return {
     ...captura,
     senas,
+    suyos: captura.escritos,
     municipio,
     // Si la sugerencia cambió la calle del lugar elegido, ese lugar ya no es el de la dirección (direcciones-E22).
     lugar: captura.lugar && captura.lugar.calle === senas.calle ? captura.lugar : null,

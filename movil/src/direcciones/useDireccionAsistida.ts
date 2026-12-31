@@ -81,12 +81,16 @@ export function useDireccionAsistida(
     }
   });
 
-  // El municipio que pone la app, con su estado si está en la lista. Se anuncia si cambia.
+  // El municipio que pone la app con el código postal o su colonia, con su estado si está en la lista. Se anuncia si
+  // cambia.
   function ponerElMunicipio({ codigo, nombre }: ColoniaDelCatalogo['municipio']) {
     const delCatalogo =
       municipios.fase === 'listos' ? municipios.municipios.find((uno) => uno.codigo === codigo) : undefined;
     const texto = delCatalogo ? municipioEnTexto(delCatalogo) : nombre;
-    alCambiar((anterior) => ({ ...anterior, municipio: { codigo, texto, porLaApp: true } }));
+    alCambiar((anterior) => ({
+      ...anterior,
+      municipio: { codigo, texto, porLaApp: true, deSuCodigoPostal: true },
+    }));
     if (captura.municipio?.codigo !== codigo) {
       anunciar(`${etiquetaDelMunicipio}: ${texto}`);
     }

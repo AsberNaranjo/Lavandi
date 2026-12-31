@@ -116,6 +116,8 @@ Criterio: A43-6
 - **Y** el número interior y las referencias no se tocan
 - **Y** lo que la persona escribe, borra o elige después de mover el pin se queda, aunque llegue la sugerencia, hasta
   que vuelva a moverlo
+- **Y** si escribe un código postal antes de que lleguen las señas, su municipio se respeta; si ese código no pone
+  ninguno, queda el del pin nuevo, nunca el del anterior
 - **Y** al volver al mapa desde "Escribirla", la sugerencia del pin vuelve a llenar, sin otra consulta
 
 Decisión: C-291 pidió que el pin llene la dirección. La regla de cuándo reemplaza lo escrito la pidió Arthur Naranjo el
@@ -350,7 +352,8 @@ Cita: A → `NSV-2026-001-v8.pdf:16:ANEXO A, Sección A.3, Módulo A #8`; C → 
 - **ENTONCES** la app pide sus colonias al servidor y las ofrece en una lista, por nombre
 - **Y** si la persona no había elegido municipio, queda puesto el de ese código postal, sin esperar la colonia
 - **Y** si cambia un código postal completo, se quitan la colonia y el municipio que eran de él, y se ponen los del nuevo;
-  si el nuevo no está en el catálogo, o la respuesta no llega, quedan vacíos. Lo que la persona escribió o eligió se queda
+  si el nuevo no está en el catálogo, o la respuesta no llega, quedan vacíos. Lo que la persona escribió o eligió se queda,
+  también si pasó al mapa, movió el pin o eligió una sugerencia y las señas no llegaron
 - **Y** si sus colonias fueran de dos municipios, no pone ninguno: queda el de la colonia que elija
 - **Y** al elegir una, el campo de la colonia queda con el nombre del catálogo
 - **Y** el municipio que eligió la persona no se cambia
